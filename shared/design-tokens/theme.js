@@ -1,0 +1,244 @@
+/**
+ * Alladin design system — single source for web, admin (via CSS), and mobile.
+ * Admin can override brand colors via store settings API.
+ */
+
+/** Sampled from brand logo assets (admin/public/logo.png, icon01.png). */
+export const LOGO_PRIMARY = "#eaae36";
+export const LOGO_PRIMARY_HOVER = "#d49a2e";
+export const LOGO_SECONDARY = "#0a0a0a";
+
+/** Text on brand secondary band (footer, nav, auth panel) — always light. */
+export const ON_BRAND_TEXT = "#f5f5f5";
+export const ON_BRAND_TEXT_MUTED = "rgba(245, 245, 245, 0.72)";
+
+export const DEFAULT_BRAND = {
+  primary_color: LOGO_PRIMARY,
+  secondary_color: LOGO_SECONDARY,
+  welcome_message: "Free shipping from China to Tanzania",
+};
+
+/** Semantic palette (light / dark surfaces) — not overridden by admin */
+export const SURFACE_TOKENS = {
+  light: {
+    bgBase: "#ffffff",
+    bgMuted: "#f5f5f5",
+    bgElevated: "#ffffff",
+    bgInverse: LOGO_SECONDARY,
+    textPrimary: "#1a1a1a",
+    textSecondary: "#525252",
+    textMuted: "#737373",
+    textInverse: "#fafafa",
+    onBrandText: ON_BRAND_TEXT,
+    onBrandTextMuted: ON_BRAND_TEXT_MUTED,
+    border: "#e5e5e5",
+    borderStrong: "#d4d4d4",
+    shadow: "0 1px 3px rgba(0,0,0,0.08), 0 4px 12px rgba(0,0,0,0.04)",
+    shadowLg: "0 8px 24px rgba(0,0,0,0.1)",
+  },
+  dark: {
+    bgBase: "#121212",
+    bgMuted: "#1a1a1a",
+    bgElevated: "#1f1f1f",
+    bgInverse: "#f5f5f5",
+    textPrimary: "#f5f5f5",
+    textSecondary: "#a3a3a3",
+    textMuted: "#9ca3af",
+    textInverse: "#1a1a1a",
+    onBrandText: ON_BRAND_TEXT,
+    onBrandTextMuted: ON_BRAND_TEXT_MUTED,
+    border: "#2e2e2e",
+    borderStrong: "#404040",
+    shadow: "0 1px 3px rgba(0,0,0,0.4)",
+    shadowLg: "0 8px 24px rgba(0,0,0,0.5)",
+  },
+};
+
+export const RADIUS = {
+  sm: 4,
+  md: 8,
+  lg: 12,
+  xl: 16,
+};
+
+/** Storefront layout — web CSS vars (not overridden by admin brand). */
+export const STORE_LAYOUT = {
+  filterSidebarWidth: "16rem",
+  filterListMaxHeight: "12.5rem",
+  filterItemMinHeight: "2.5rem",
+  filterThumbSize: "1.75rem",
+  stickyOffset: "7rem",
+  filterPanelPadding: "1rem",
+  filterSectionGap: "0.75rem",
+  mobileNavHeight: "4.25rem",
+  catalogueTileAspect: "1",
+  catalogueBrowseGap: "1.25rem",
+};
+
+/** CSS custom property names for storefront layout (use with var()). */
+export const STORE_CSS = {
+  filterSidebarWidth: "--store-filter-sidebar-width",
+  filterListMaxHeight: "--store-filter-list-max-height",
+  filterItemMinHeight: "--store-filter-item-min-height",
+  filterThumbSize: "--store-filter-thumb-size",
+  stickyOffset: "--store-sticky-offset",
+  filterPanelPadding: "--store-filter-panel-padding",
+  filterSectionGap: "--store-filter-section-gap",
+  mobileNavHeight: "--store-mobile-nav-height",
+  catalogueTileAspect: "--store-catalogue-tile-aspect",
+  catalogueBrowseGap: "--store-catalogue-browse-gap",
+};
+
+function storeLayoutCssVars() {
+  return {
+    [STORE_CSS.filterSidebarWidth]: STORE_LAYOUT.filterSidebarWidth,
+    [STORE_CSS.filterListMaxHeight]: STORE_LAYOUT.filterListMaxHeight,
+    [STORE_CSS.filterItemMinHeight]: STORE_LAYOUT.filterItemMinHeight,
+    [STORE_CSS.filterThumbSize]: STORE_LAYOUT.filterThumbSize,
+    [STORE_CSS.stickyOffset]: STORE_LAYOUT.stickyOffset,
+    [STORE_CSS.filterPanelPadding]: STORE_LAYOUT.filterPanelPadding,
+    [STORE_CSS.filterSectionGap]: STORE_LAYOUT.filterSectionGap,
+    [STORE_CSS.mobileNavHeight]: STORE_LAYOUT.mobileNavHeight,
+    [STORE_CSS.catalogueTileAspect]: STORE_LAYOUT.catalogueTileAspect,
+    [STORE_CSS.catalogueBrowseGap]: STORE_LAYOUT.catalogueBrowseGap,
+  };
+}
+
+export function hexToRgb(hex) {
+  const h = String(hex || "").replace("#", "");
+  if (h.length !== 6) return null;
+  const n = parseInt(h, 16);
+  return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+}
+
+export function mixWithWhite(hex, amount = 0.15) {
+  const rgb = hexToRgb(hex);
+  if (!rgb) return hex;
+  const r = Math.round(rgb.r + (255 - rgb.r) * amount);
+  const g = Math.round(rgb.g + (255 - rgb.g) * amount);
+  const b = Math.round(rgb.b + (255 - rgb.b) * amount);
+  return `#${[r, g, b].map((x) => x.toString(16).padStart(2, "0")).join("")}`;
+}
+
+/** Dark text on gold primary buttons; white on deep primaries. */
+export function contrastOnPrimary(hex) {
+  const rgb = hexToRgb(hex);
+  if (!rgb) return "#ffffff";
+  const luminance = (0.299 * rgb.r + 0.587 * rgb.g + 0.114 * rgb.b) / 255;
+  return luminance > 0.55 ? LOGO_SECONDARY : "#ffffff";
+}
+
+export function darken(hex, amount = 0.12) {
+  const rgb = hexToRgb(hex);
+  if (!rgb) return hex;
+  const f = 1 - amount;
+  const r = Math.round(rgb.r * f);
+  const g = Math.round(rgb.g * f);
+  const b = Math.round(rgb.b * f);
+  return `#${[r, g, b].map((x) => x.toString(16).padStart(2, "0")).join("")}`;
+}
+
+export function rgbaFromHex(hex, alpha = 1) {
+  const rgb = hexToRgb(hex);
+  if (!rgb) return `rgba(0, 0, 0, ${alpha})`;
+  return `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${alpha})`;
+}
+
+/**
+ * Build mobile color map from brand + light/dark mode.
+ */
+export function buildMobileColors(isDark, brand = DEFAULT_BRAND) {
+  const surfaces = isDark ? SURFACE_TOKENS.dark : SURFACE_TOKENS.light;
+  const primary = brand.primary_color || DEFAULT_BRAND.primary_color;
+  return {
+    btnOnPrimary: contrastOnPrimary(primary),
+    bg: surfaces.bgBase,
+    bgMuted: surfaces.bgMuted,
+    bgElevated: surfaces.bgElevated,
+    bgInverse: surfaces.bgInverse,
+    surface: surfaces.bgMuted,
+    border: surfaces.border,
+    borderStrong: surfaces.borderStrong,
+    text: surfaces.textPrimary,
+    muted: surfaces.textSecondary,
+    caption: isDark ? "#b8b8b8" : surfaces.textSecondary,
+    textInverse: surfaces.textInverse,
+    onBrand: surfaces.onBrandText ?? ON_BRAND_TEXT,
+    onBrandMuted: surfaces.onBrandTextMuted ?? ON_BRAND_TEXT_MUTED,
+    accent: primary,
+    accentHover: darken(primary, 0.1),
+    accentSoft: rgbaFromHex(primary, isDark ? 0.28 : 0.14),
+    primary: primary,
+    secondary: brand.secondary_color || DEFAULT_BRAND.secondary_color,
+    tabBarBg: surfaces.bgElevated,
+    headerBg: brand.secondary_color || DEFAULT_BRAND.secondary_color,
+    /** Floating chips on product images — matches web `.dark .product-card__wishlist`. */
+    overlayOnImage: isDark ? "rgba(31, 31, 31, 0.95)" : "rgba(255, 255, 255, 0.95)",
+    overlayOnImageBorder: surfaces.border,
+    dangerBg: isDark ? "#3f1721" : "#fef2f2",
+    dangerText: "#dc2626",
+    success: "#16a34a",
+    sale: "#dc2626",
+    shadow: surfaces.shadow,
+  };
+}
+
+/**
+ * CSS custom properties for web/admin document root.
+ */
+export function buildCssVarMap(brand = DEFAULT_BRAND, isDark = false) {
+  const surfaces = isDark ? SURFACE_TOKENS.dark : SURFACE_TOKENS.light;
+  const primary = brand.primary_color || DEFAULT_BRAND.primary_color;
+  const secondary = brand.secondary_color || DEFAULT_BRAND.secondary_color;
+
+  return {
+    "--brand-primary": primary,
+    "--brand-primary-hover": darken(primary, 0.1),
+    "--brand-primary-soft": mixWithWhite(primary, isDark ? 0.85 : 0.9),
+    "--brand-secondary": secondary,
+    "--bg-base": surfaces.bgBase,
+    "--bg-muted": surfaces.bgMuted,
+    "--bg-elevated": surfaces.bgElevated,
+    "--bg-inverse": surfaces.bgInverse,
+    "--text-primary": surfaces.textPrimary,
+    "--text-secondary": surfaces.textSecondary,
+    "--text-muted": surfaces.textMuted,
+    "--text-inverse": surfaces.textInverse,
+    "--text-on-brand": surfaces.onBrandText,
+    "--text-on-brand-muted": surfaces.onBrandTextMuted,
+    "--btn-on-primary": contrastOnPrimary(primary),
+    "--border": surfaces.border,
+    "--border-strong": surfaces.borderStrong,
+    "--shadow-card": surfaces.shadow,
+    "--shadow-lg": surfaces.shadowLg,
+    "--radius-sm": `${RADIUS.sm}px`,
+    "--radius-md": `${RADIUS.md}px`,
+    "--radius-lg": `${RADIUS.lg}px`,
+    /* legacy aliases used in existing web components */
+    "--bg-card": surfaces.bgElevated,
+    "--bg-surface": surfaces.bgMuted,
+    "--accent": primary,
+    "--accent-hover": darken(primary, 0.1),
+    ...storeLayoutCssVars(),
+  };
+}
+
+export function applyCssVarsToElement(el, brand, isDark) {
+  if (!el) return;
+  const vars = buildCssVarMap(brand, isDark);
+  Object.entries(vars).forEach(([key, value]) => {
+    el.style.setProperty(key, value);
+  });
+}
+
+export function normalizeBrandFromApi(settings) {
+  if (!settings) return { ...DEFAULT_BRAND };
+  return {
+    primary_color: settings.primary_color || DEFAULT_BRAND.primary_color,
+    secondary_color: settings.secondary_color || DEFAULT_BRAND.secondary_color,
+    welcome_message: settings.welcome_message || DEFAULT_BRAND.welcome_message,
+    store_name: settings.store_name,
+    tagline: settings.tagline,
+    logo_url: settings.logo_url,
+  };
+}

@@ -1,0 +1,128 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Exception;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+
+class AdminDashboardController extends Controller
+{
+    // ─────────────────────────────────────────────────────────────────────────
+    // GET /admin/getDashboardStats
+    // ─────────────────────────────────────────────────────────────────────────
+    public function getDashboardStats()
+    {
+        try {
+            $totalOrders = DB::table('orders')->whereNull('deleted_at')->count();
+
+            $totalRevenue = DB::table('orders')
+                ->whereNull('deleted_at')
+                ->where('payment_status', 'paid')
+                ->sum('total_tzs');
+
+            $pendingOrders = DB::table('orders')
+                ->whereNull('deleted_at')
+                ->whereIn('order_status', ['pending_payment', 'awaiting_fulfillment'])
+                ->count();
+
+            $shippingOrders = DB::table('orders')
+                ->whereNull('deleted_at')
+                ->whereIn('order_status', ['processing', 'shipped'])
+                ->count();
+
+            $totalCustomers = DB::table('users')
+                ->join('roles', 'users.role_id', '=', 'roles.id')
+                ->where('roles.name', 'customer')
+                ->whereNull('users.deleted_at')
+                ->count();
+
+            $totalProducts = DB::table('products')->whereNull('deleted_at')->count();
+
+            $outOfStockProducts = DB::table('products')
+                ->whereNull('deleted_at')
+                ->where('status', 'active')
+                ->where('stock_quantity', '=', 0)
+                ->count();
+
+            $lowStockProducts = DB::table('products')
+                ->whereNull('deleted_at')
+                ->where('status', 'active')
+                ->where('stock_quantity', '>', 0)
+                ->where('stock_quantity', '<=', 5)
+                ->count();
+
+            $inStockOkProducts = DB::table('products')
+                ->whereNull('deleted_at')
+                ->where('status', 'active')
+                ->where('stock_quantity', '>', 5)
+                ->count();
+
+            $recentOrders = DB::table('orders as o')
+                ->leftJoin('currencies as cur', 'o.currency_id', '=', 'cur.id')
+                ->whereNull('o.deleted_at')
+                ->select(
+                    'o.id',
+                    'o.order_number',
+                    'o.customer_name',
+                    'o.total_tzs',
+                    'o.order_status',
+                    'o.payment_status',
+                    'o.created_at',
+                    'cur.symbol as currency_symbol',
+                    'cur.code as currency_code'
+                )
+                ->orderByDesc('o.created_at')
+                ->limit(10)
+                ->get();
+
+            $revenueByDay = DB::table('orders')
+                ->whereNull('deleted_at')
+                ->where('payment_status', 'paid')
+                ->where('created_at', '>=', now()->subDays(30))
+                ->selectRaw('DATE(created_at) as date, SUM(total_tzs) as revenue, COUNT(*) as count')
+                ->groupByRaw('DATE(created_at)')
+                ->orderBy('date')
+                ->get();
+
+            $topProducts = DB::table('order_items as oi')
+                ->join('orders as ord', 'oi.order_id', '=', 'ord.id')
+                ->join('products as p', 'oi.product_id', '=', 'p.id')
+                ->whereNull('oi.deleted_at')
+                ->whereNull('ord.deleted_at')
+                ->whereNull('p.deleted_at')
+                ->whereNotIn('ord.order_status', ['cancelled', 'refunded'])
+                ->selectRaw('p.id, p.name, p.sku, SUM(oi.quantity) as total_sold, SUM(oi.line_total_tzs) as total_revenue')
+                ->groupBy('p.id', 'p.name', 'p.sku')
+                ->orderByDesc('total_sold')
+                ->limit(10)
+                ->get();
+
+            return response()->json([
+                'message' => 'Dashboard stats fetched successfully',
+                'stats' => [
+                    'total_orders' => (int) $totalOrders,
+                    'total_revenue_tzs' => (float) $totalRevenue,
+                    'pending_orders' => (int) $pendingOrders,
+                    'shipping_orders' => (int) $shippingOrders,
+                    'total_customers' => (int) $totalCustomers,
+                    'total_products' => (int) $totalProducts,
+                    'low_stock_products' => (int) $lowStockProducts,
+                    'out_of_stock_products' => (int) $outOfStockProducts,
+                    'in_stock_ok_products' => (int) $inStockOkProducts,
+                ],
+                'recent_orders' => $recentOrders,
+                'revenue_by_day' => $revenueByDay->map(fn ($row) => [
+                    'date' => is_string($row->date) ? substr($row->date, 0, 10) : $row->date,
+                    'revenue' => (float) $row->revenue,
+                    'count' => (int) $row->count,
+                ]),
+                'top_products' => $topProducts,
+            ], 200);
+        } catch (Exception $e) {
+            Log::error('getDashboardStats: '.$e->getMessage());
+
+            return response()->json(['error' => 'Error fetching dashboard stats'], 500);
+        }
+    }
+}

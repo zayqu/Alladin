@@ -1,0 +1,92 @@
+<?php
+
+namespace App\Models;
+
+use App\Support\PublicMediaUrl;
+use Illuminate\Database\Eloquent\Model;
+
+class StoreSetting extends Model
+{
+    protected $fillable = [
+        'store_name',
+        'tagline',
+        'description',
+        'email',
+        'phone',
+        'address',
+        'language',
+        'timezone',
+        'date_format',
+        'weight_unit',
+        'dimension_unit',
+        'maintenance_mode',
+        'guest_checkout',
+        'show_out_of_stock',
+        'logo_url',
+        'primary_color',
+        'secondary_color',
+        'welcome_message',
+        'privacy_policy',
+        'privacy_policy_version',
+        'privacy_policy_updated_at',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'maintenance_mode' => 'boolean',
+            'guest_checkout' => 'boolean',
+            'show_out_of_stock' => 'boolean',
+            'privacy_policy_version' => 'integer',
+            'privacy_policy_updated_at' => 'datetime',
+        ];
+    }
+
+    /** Current published privacy policy version (0 = no policy published yet). */
+    public static function privacyPolicyVersion(): int
+    {
+        return (int) (static::query()->value('privacy_policy_version') ?? 0);
+    }
+
+    /** Application-wide store configuration (single row). */
+    public static function current(): self
+    {
+        $row = static::query()->first();
+        if ($row) {
+            return $row;
+        }
+
+        return static::query()->create([
+            'store_name' => 'Alladin',
+            'tagline' => 'Luxury Accessories for Every Occasion',
+            'description' => 'Premium accessories store offering authentic luxury watches, jewelry, bags, and more.',
+            'email' => 'hello@alladin.store',
+            'phone' => '+255 712 000 000',
+            'address' => 'Dar es Salaam, Tanzania',
+            'language' => 'en',
+            'timezone' => 'Africa/Dar_es_Salaam',
+            'date_format' => 'DD MMM YYYY',
+            'weight_unit' => 'g',
+            'dimension_unit' => 'cm',
+            'maintenance_mode' => false,
+            'guest_checkout' => true,
+            'show_out_of_stock' => true,
+            'primary_color' => '#eaae36',
+            'secondary_color' => '#0a0a0a',
+            'welcome_message' => 'Free shipping from China to Tanzania',
+        ]);
+    }
+
+    /** Branding + theme fields exposed to storefront clients. */
+    public function toThemePayload(): array
+    {
+        return [
+            'store_name' => $this->store_name,
+            'tagline' => $this->tagline,
+            'logo_url' => PublicMediaUrl::resolve($this->logo_url),
+            'primary_color' => $this->primary_color ?: '#eaae36',
+            'secondary_color' => $this->secondary_color ?: '#0a0a0a',
+            'welcome_message' => $this->welcome_message,
+        ];
+    }
+}

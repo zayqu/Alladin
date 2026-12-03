@@ -1,76 +1,73 @@
-// stores/userStore.js
-import { ref } from "vue";
-import { defineStore } from "pinia";
-import { API_BASE_URL } from "@/hooks/config";
 import axios from "axios";
-import { useLoadingStore } from "./loading";
-import { useToast } from "@/hooks/toast";
-import { useRouter } from "vue-router";
-import { useAxiosError } from "@/hooks/axiosError";
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
+import api from "@/api/http";
+import { usePermissionStore } from "@/stores/permissionStore.js";
+import {
+  clearLastActivityAt,
+  shouldForceAdminReLogin,
+  writeLastActivityAt,
+} from "@/utils/adminIdleSession.js";
 
-export const useUserStore = defineStore(
-  "userStore",
-  () => {
-    const user = ref(null);
-    const token = ref(null);
-    const loading = useLoadingStore();
-    const { showToast } = useToast();
-    const { handleAxiosError } = useAxiosError();
-    const router = useRouter();
+export const useUserStore = create(
+  persist(
+    (set, get) => ({
+      user: null,
+      token: null,
 
-    const signIn = async ({ email, password }) => {
-      try {
-        loading.setLoading(true);
-        const url = `${API_BASE_URL}/signin`;
-        console.log("Signing in with URL:", url);
-        const response = await axios.post(
-          url,
-          { email, password },
-          { headers: { "Content-Type": "application/json" } }
-        );
+      signIn: async ({ email, password }) => {
+        const { data } = await api.post("/api/v1/admin/adminSignin", { email, password });
+        set({ user: data.user ?? null, token: data.token ?? null });
+        if (data.token) {
+          axios.defaults.headers.common["Authorization"] = `Bearer ${data.token}`;
+        }
+        await usePermissionStore.getState().fetchMyPermissions();
+        writeLastActivityAt();
+        return data;
+      },
 
-        // Store user and token
-        user.value = response.data.user;
-        token.value = response.data.token;
-
-        showToast(response.data.message, "success");
-        router.push("/dashboard");
-
-        return response.data;
-      } catch (error) {
-        handleAxiosError(error);
-      } finally {
-        loading.setLoading(false);
-      }
-    };
-
-    const signout = async () => {
-      try {
-        // Clear local state
-        user.value = null;
-        token.value = null;
-
-        // Remove token from axios defaults
+      signOut: async () => {
+        try {
+          await api.post("/api/v1/admin/adminLogout");
+        } catch {
+          // Still clear local session even if token revoke fails (e.g. expired).
+        }
         delete axios.defaults.headers.common["Authorization"];
+        usePermissionStore.getState().clearPermissions();
+        clearLastActivityAt();
+        set({ user: null, token: null });
+      },
 
-        // Clear persisted data
-        localStorage.removeItem("userStore");
-
-        showToast("Signed out successfully", "success");
-        router.push("/");
-      } catch (error) {
-        console.error("Logout API error:", error);
-      }
-    };
-
-    return {
-      user,
-      token,
-      signIn,
-      signout,
-    };
-  },
-  {
-    persist: true,
-  }
+      isAuthenticated: () => {
+        if (!get().token) return false;
+        if (shouldForceAdminReLogin()) {
+          delete axios.defaults.headers.common["Authorization"];
+          usePermissionStore.getState().clearPermissions();
+          clearLastActivityAt();
+          set({ user: null, token: null });
+          return false;
+        }
+        return true;
+      },
+    }),
+    {
+      name: "alladin-admin-react-user",
+      partialize: (state) => ({ user: state.user, token: state.token }),
+      onRehydrateStorage: () => (state) => {
+        if (state?.token) {
+          if (shouldForceAdminReLogin()) {
+            delete axios.defaults.headers.common["Authorization"];
+            clearLastActivityAt();
+            state.user = null;
+            state.token = null;
+            return;
+          }
+          axios.defaults.headers.common["Authorization"] = `Bearer ${state.token}`;
+          void usePermissionStore.getState().fetchMyPermissions();
+        } else {
+          delete axios.defaults.headers.common["Authorization"];
+        }
+      },
+    }
+  )
 );

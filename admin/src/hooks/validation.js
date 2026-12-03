@@ -9,11 +9,8 @@ export const useValidation = () => {
     phone: "Phone number must be exactly 9 digits.",
   };
 
-  // Validator functions
   const requiredValidation = (value) => {
-    if (!value) {
-      return messages.required;
-    }
+    if (!value) return messages.required;
     return "";
   };
 
@@ -29,34 +26,20 @@ export const useValidation = () => {
   };
 
   const dateValidation = (date) => {
-    if (!date) {
-      return messages.required;
-    }
-
+    if (!date) return messages.required;
     const parsedDate = new Date(date);
-    if (isNaN(parsedDate.getTime())) {
-      return messages.invalidDate;
-    }
-
+    if (Number.isNaN(parsedDate.getTime())) return messages.invalidDate;
     return "";
   };
 
   const dateRangeValidation = (startDate, endDate) => {
-    if (!endDate) {
-      return messages.required;
-    }
-
+    if (!endDate) return messages.required;
     const start = new Date(startDate);
     const end = new Date(endDate);
-
-    if (isNaN(start.getTime()) || isNaN(end.getTime())) {
+    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
       return messages.invalidDate;
     }
-
-    if (end < start) {
-      return messages.endDateError;
-    }
-
+    if (end < start) return messages.endDateError;
     return "";
   };
 

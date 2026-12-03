@@ -1,0 +1,172 @@
+import React from "react";
+import { ActivityIndicator, Text, TextInput, TouchableOpacity, View, StyleSheet } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import http from "../../api/http";
+import { useCurrencyStore } from "../../stores/currencyStore";
+import { asList } from "../../utils/apiList";
+import { inputStyle, panelStyle } from "../../theme/ui";
+import RemoteImage from "../RemoteImage";
+import { formatProductPrice } from "../../utils/formatProductPrice";
+import { SEARCH } from "@shared/storefrontLabels.js";
+
+function useDebounced(value, ms) {
+  const [v, setV] = React.useState(value);
+  React.useEffect(() => {
+    const t = setTimeout(() => setV(value), ms);
+    return () => clearTimeout(t);
+  }, [value, ms]);
+  return v;
+}
+
+/**
+ * Storefront search with trending + live product suggestions.
+ */
+export default function ShopSearchBar({
+  colors,
+  placeholder = SEARCH.placeholder,
+  onSubmit,
+  onSelectProduct,
+  style,
+  value: controlledValue,
+  onChangeText: controlledOnChange,
+}) {
+  const selectedCurrencyId = useCurrencyStore((s) => s.selectedCurrencyId);
+  const [internalQuery, setInternalQuery] = React.useState("");
+  const isControlled = controlledValue !== undefined;
+  const query = isControlled ? controlledValue : internalQuery;
+  const setQuery = isControlled ? controlledOnChange : setInternalQuery;
+  const [open, setOpen] = React.useState(false);
+  const [suggestions, setSuggestions] = React.useState([]);
+  const [trending, setTrending] = React.useState([]);
+  const [loading, setLoading] = React.useState(false);
+  const debounced = useDebounced(query, 300);
+
+  React.useEffect(() => {
+    if (!open || debounced.trim()) return;
+    http
+      .get("/v1/getProductsPublic", { params: { per_page: 6, currency_id: selectedCurrencyId ?? undefined } })
+      .then((r) => setTrending(asList(r.data.products)))
+      .catch(() => setTrending([]));
+  }, [open, debounced, selectedCurrencyId]);
+
+  React.useEffect(() => {
+    const q = debounced.trim();
+    if (!open || !q) {
+      setSuggestions([]);
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    http
+      .get("/v1/getProductsPublic", { params: { search: q, per_page: 6, currency_id: selectedCurrencyId ?? undefined } })
+      .then((r) => setSuggestions(asList(r.data.products)))
+      .catch(() => setSuggestions([]))
+      .finally(() => setLoading(false));
+  }, [debounced, open, selectedCurrencyId]);
+
+  const submit = (term) => {
+    const trimmed = (term ?? query).trim();
+    if (!trimmed) return;
+    setOpen(false);
+    setQuery("");
+    onSubmit(trimmed);
+  };
+
+  const pickProduct = (product) => {
+    setOpen(false);
+    setQuery("");
+    if (onSelectProduct) onSelectProduct(product);
+  };
+
+  const items = debounced.trim() ? suggestions : trending;
+  const panelLabel = loading ? SEARCH.searching : debounced.trim() ? SEARCH.resultsLabel : SEARCH.trendingLabel;
+
+  return (
+    <View style={[{ zIndex: 20 }, style]}>
+      <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
+        <View style={{ flex: 1, position: "relative" }}>
+          <Ionicons name="search" size={18} color={colors.muted} style={{ position: "absolute", left: 12, top: 14, zIndex: 1 }} />
+          <TextInput
+            value={query}
+            onChangeText={setQuery}
+            onFocus={() => setOpen(true)}
+            placeholder={placeholder}
+            placeholderTextColor={colors.muted}
+            returnKeyType="search"
+            onSubmitEditing={() => submit()}
+            style={inputStyle(colors, { paddingLeft: 38, flex: 1 })}
+          />
+        </View>
+        <TouchableOpacity
+          onPress={() => submit()}
+          style={{
+            backgroundColor: colors.accent,
+            paddingHorizontal: 14,
+            paddingVertical: 12,
+            borderRadius: 8,
+          }}
+          accessibilityLabel="Search"
+        >
+          <Ionicons name="arrow-forward" size={18} color={colors.btnOnPrimary ?? "#fff"} />
+        </TouchableOpacity>
+      </View>
+
+      {open && (items.length > 0 || loading || debounced.trim()) ? (
+        <View style={[panelStyle(colors, { marginTop: 8, overflow: "hidden", maxHeight: 280 }), { elevation: 4 }]}>
+          <Text style={{ paddingHorizontal: 12, paddingVertical: 8, fontSize: 11, fontWeight: "700", color: colors.muted, textTransform: "uppercase" }}>
+            {panelLabel}
+          </Text>
+          {items.length === 0 && !loading && debounced.trim() ? (
+            <Text style={{ paddingHorizontal: 12, paddingBottom: 12, color: colors.muted, fontSize: 13 }}>{SEARCH.noMatches("Tap search")}</Text>
+          ) : (
+            items.map((p) => (
+              <TouchableOpacity
+                key={p.id}
+                onPress={() => pickProduct(p)}
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 10,
+                  paddingHorizontal: 12,
+                  paddingVertical: 10,
+                  borderTopWidth: StyleSheet.hairlineWidth,
+                  borderTopColor: colors.border,
+                }}
+              >
+                <View style={{ width: 40, height: 40, borderRadius: 6, overflow: "hidden", backgroundColor: colors.bgMuted ?? colors.bg }}>
+                  <RemoteImage uri={p.primary_image} containerStyle={{ flex: 1 }} accessibilityLabel={p.name} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ color: colors.text, fontWeight: "600", fontSize: 13 }} numberOfLines={1}>
+                    {p.name}
+                  </Text>
+                  <Text style={{ color: colors.accent, fontWeight: "700", fontSize: 12, marginTop: 2 }}>
+                    {formatProductPrice(p.price, p.currency_code)}
+                  </Text>
+                </View>
+              </TouchableOpacity>
+            ))
+          )}
+          {debounced.trim() ? (
+            <TouchableOpacity
+              onPress={() => submit(debounced)}
+              style={{
+                paddingHorizontal: 12,
+                paddingVertical: 12,
+                borderTopWidth: StyleSheet.hairlineWidth,
+                borderTopColor: colors.border,
+              }}
+            >
+              <Text style={{ color: colors.accent, fontWeight: "700", fontSize: 12 }}>{SEARCH.viewAllResults(debounced.trim())}</Text>
+            </TouchableOpacity>
+          ) : null}
+          {loading ? (
+            <View style={{ paddingVertical: 10, alignItems: "center" }}>
+              <ActivityIndicator color={colors.accent} size="small" />
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+    </View>
+  );
+}

@@ -1,11 +1,10 @@
-// utils/icons.js
 import {
-  UserIcon,
   AcademicCapIcon,
   BriefcaseIcon,
   ClipboardDocumentIcon,
   ShieldCheckIcon,
-} from "@heroicons/vue/24/outline";
+  UserIcon,
+} from "@heroicons/react/24/outline";
 
 export const getIconComponent = (iconName) => {
   switch (iconName) {
@@ -20,6 +19,6 @@ export const getIconComponent = (iconName) => {
     case "ShieldCheckIcon":
       return ShieldCheckIcon;
     default:
-      return UserIcon; // default fallback
+      return UserIcon;
   }
 };

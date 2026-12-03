@@ -1,0 +1,512 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Product;
+use App\Support\MoneyConverter;
+use App\Support\ProductImageSource;
+use App\Support\PublicMediaUrl;
+use Exception;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+
+class ProductController extends Controller
+{
+    public function getProductsPublic(Request $request)
+    {
+        try {
+            $query = DB::table('products as p')
+                ->join('categories as c', 'p.category_id', '=', 'c.id')
+                ->leftJoin('brands as b', 'p.brand_id', '=', 'b.id')
+                ->leftJoin('product_images as pi', function ($join) {
+                    $join->on('p.id', '=', 'pi.product_id')
+                        ->where('pi.is_primary', '=', true)
+                        ->whereNull('pi.deleted_at');
+                })
+                ->whereNull('p.deleted_at')
+                ->whereNull('c.deleted_at')
+                ->where(function ($q) {
+                    $q->whereNull('p.brand_id')->orWhereNull('b.deleted_at');
+                })
+                ->where('p.status', 'active')
+                ->where('c.is_active', true)
+                ->select(
+                    'p.*',
+                    'c.name as category_name',
+                    'b.name as brand_name',
+                    DB::raw('COALESCE(pi.image_url, pi.path) as primary_image')
+                );
+
+            if ($request->filled('category_id')) {
+                $query->where('p.category_id', (int) $request->category_id);
+            } elseif ($request->filled('category')) {
+                $cat = $request->input('category');
+                if (is_numeric($cat)) {
+                    $query->where('p.category_id', (int) $cat);
+                } else {
+                    $query->where('c.slug', $cat);
+                }
+            }
+
+            if ($request->filled('brand_id')) {
+                $query->where('p.brand_id', (int) $request->brand_id);
+            } elseif ($request->filled('brand')) {
+                $br = $request->input('brand');
+                if (is_numeric($br)) {
+                    $query->where('p.brand_id', (int) $br);
+                } else {
+                    $query->where('b.slug', $br);
+                }
+            }
+
+            if ($request->filled('search')) {
+                $s = '%'.$request->search.'%';
+                $query->where(function ($q) use ($s) {
+                    $q->where('p.name', 'like', $s)
+                        ->orWhere('p.slug', 'like', $s);
+                });
+            }
+
+            $sort = $request->input('sort');
+            if (in_array($sort, ['price_asc', 'price_desc'], true)) {
+                $query->leftJoin('currencies as price_cur', function ($join) {
+                    $join->on(DB::raw('UPPER(price_cur.code)'), '=', DB::raw('UPPER(p.currency_code)'))
+                        ->whereNull('price_cur.deleted_at');
+                });
+            }
+            match ($sort) {
+                'new' => $query->orderByDesc('p.id'),
+                'price_asc' => $query->orderByRaw('(p.price * COALESCE(price_cur.rate_to_tzs, 1)) ASC')->orderBy('p.id'),
+                'price_desc' => $query->orderByRaw('(p.price * COALESCE(price_cur.rate_to_tzs, 1)) DESC')->orderByDesc('p.id'),
+                default => $query->orderBy('p.sort_order')->orderBy('p.name')->orderBy('p.id'),
+            };
+
+            $perPage = min(max((int) $request->input('per_page', 24), 1), 100);
+
+            // `currency_id` is accepted for storefront parity (cart/checkout).
+            $products = $query->paginate($perPage);
+            $this->attachGalleryImagesToCollection($products);
+            $products->getCollection()->transform(fn ($row) => $this->enrichProductPricing($row));
+
+            return response()->json([
+                'message' => 'Products fetched successfully',
+                'products' => $products,
+            ], 200);
+        } catch (Exception $e) {
+            Log::error('Error fetching public products: '.$e->getMessage());
+
+            return response()->json(['error' => 'Error fetching products'], 500);
+        }
+    }
+
+    public function getProductPublic(string $identifier)
+    {
+        try {
+            $product = $this->findPublicProductRow($identifier);
+
+            if (! $product) {
+                return response()->json(['error' => 'Product not found'], 404);
+            }
+
+            $productId = (int) $product->id;
+
+            $images = DB::table('product_images')
+                ->where('product_id', $productId)
+                ->whereNull('deleted_at')
+                ->orderBy('sort_order')
+                ->get()
+                ->map(fn ($img) => $this->mapProductImageRow($img));
+
+            return response()->json([
+                'message' => 'Product fetched successfully',
+                'product' => $this->enrichProductPricing($product),
+                'images' => $images,
+            ], 200);
+        } catch (Exception $e) {
+            Log::error('Error fetching product: '.$e->getMessage());
+
+            return response()->json(['error' => 'Error fetching product'], 500);
+        }
+    }
+
+    public function getProductReviewsPublic(string $identifier)
+    {
+        try {
+            $product = $this->findPublicProductRow($identifier, true);
+
+            if (! $product) {
+                return response()->json(['error' => 'Product not found'], 404);
+            }
+
+            $reviews = DB::table('product_reviews as pr')
+                ->join('users as u', 'pr.user_id', '=', 'u.id')
+                ->where('pr.product_id', $product->id)
+                ->where('pr.is_approved', true)
+                ->whereNull('pr.deleted_at')
+                ->select('pr.*', 'u.name as customer_name')
+                ->orderByDesc('pr.created_at')
+                ->get();
+
+            return response()->json(['reviews' => $reviews], 200);
+        } catch (Exception $e) {
+            Log::error('Error fetching product reviews: '.$e->getMessage());
+
+            return response()->json(['error' => 'Error fetching reviews'], 500);
+        }
+    }
+
+    /**
+     * @param  bool  $minimal  When true, only selects p.id (lighter query for review resolution).
+     * @return object|null
+     */
+    protected function findPublicProductRow(string $identifier, bool $minimal = false)
+    {
+        $query = DB::table('products as p')
+            ->join('categories as c', 'p.category_id', '=', 'c.id')
+            ->leftJoin('brands as b', 'p.brand_id', '=', 'b.id')
+            ->whereNull('p.deleted_at')
+            ->whereNull('c.deleted_at')
+            ->where(function ($q) {
+                $q->whereNull('p.brand_id')->orWhereNull('b.deleted_at');
+            })
+            ->where('p.status', 'active')
+            ->where('c.is_active', true);
+
+        if (ctype_digit($identifier)) {
+            $query->where('p.id', (int) $identifier);
+        } else {
+            $query->where('p.slug', $identifier);
+        }
+
+        if ($minimal) {
+            return $query->select('p.id')->first();
+        }
+
+        return $query->select(
+            'p.*',
+            'c.name as category_name',
+            'c.slug as category_slug',
+            'b.name as brand_name',
+            'b.slug as brand_slug'
+        )->first();
+    }
+
+    public function getProducts(Request $request)
+    {
+        try {
+            $query = DB::table('products as p')
+                ->join('categories as c', 'p.category_id', '=', 'c.id')
+                ->leftJoin('brands as b', 'p.brand_id', '=', 'b.id')
+                ->leftJoin('product_images as pi', function ($join) {
+                    $join->on('p.id', '=', 'pi.product_id')
+                        ->where('pi.is_primary', '=', true)
+                        ->whereNull('pi.deleted_at');
+                })
+                ->whereNull('p.deleted_at')
+                ->whereNull('c.deleted_at')
+                ->select(
+                    'p.*',
+                    'c.name as category_name',
+                    'b.name as brand_name',
+                    DB::raw('COALESCE(pi.image_url, pi.path) as primary_image')
+                );
+
+            if ($request->filled('search')) {
+                $s = '%'.$request->search.'%';
+                $query->where(function ($q) use ($s) {
+                    $q->where('p.name', 'like', $s);
+                });
+            }
+
+            if ($request->filled('status')) {
+                $query->where('p.status', $request->status);
+            }
+
+            if ($request->filled('stock_band')) {
+                switch ($request->stock_band) {
+                    case 'out':
+                        $query->where('p.stock_quantity', '=', 0);
+                        break;
+                    case 'low':
+                        $query->where('p.stock_quantity', '>', 0)->where('p.stock_quantity', '<=', 5);
+                        break;
+                    case 'ok':
+                        $query->where('p.stock_quantity', '>', 5);
+                        break;
+                }
+            }
+
+            $products = $query->orderBy('p.id', 'desc')->paginate(30);
+            $products->getCollection()->transform(function ($row) {
+                $row->primary_image = PublicMediaUrl::resolve($row->primary_image ?? null);
+
+                return $row;
+            });
+
+            return response()->json([
+                'message' => 'Products fetched successfully',
+                'products' => $products,
+            ], 200);
+        } catch (Exception $e) {
+            Log::error('Error fetching products (admin): '.$e->getMessage());
+
+            return response()->json(['error' => 'Error fetching products'], 500);
+        }
+    }
+
+    public function getProduct(int $id)
+    {
+        try {
+            $product = DB::table('products as p')
+                ->join('categories as c', 'p.category_id', '=', 'c.id')
+                ->leftJoin('brands as b', 'p.brand_id', '=', 'b.id')
+                ->whereNull('p.deleted_at')
+                ->where('p.id', $id)
+                ->select(
+                    'p.*',
+                    'c.name as category_name',
+                    'b.name as brand_name'
+                )
+                ->first();
+
+            if (! $product) {
+                return response()->json(['error' => 'Product not found'], 404);
+            }
+
+            $images = DB::table('product_images')
+                ->where('product_id', $id)
+                ->whereNull('deleted_at')
+                ->orderBy('sort_order')
+                ->get()
+                ->map(fn ($img) => $this->mapProductImageRow($img));
+
+            $attributeValues = DB::table('product_attribute_values')
+                ->where('product_id', $id)
+                ->get(['product_attribute_id', 'value']);
+
+            return response()->json([
+                'message' => 'Product fetched successfully',
+                'product' => $product,
+                'images' => $images,
+                'attribute_values' => $attributeValues,
+            ], 200);
+        } catch (Exception $e) {
+            Log::error('Error fetching product (admin): '.$e->getMessage());
+
+            return response()->json(['error' => 'Error fetching product'], 500);
+        }
+    }
+
+    public function addProduct(Request $request)
+    {
+        try {
+            $data = $request->validate([
+                'category_id' => 'required|integer|exists:categories,id',
+                'brand_id' => 'nullable|integer|exists:brands,id',
+                'name' => 'required|string|max:191',
+                'slug' => 'nullable|string|max:191',
+                'description' => 'nullable|string',
+                'price' => 'required|numeric|min:0',
+                'currency_code' => 'required|string|max:12',
+                'original_price' => 'nullable|numeric|min:0',
+                'original_price_currency' => 'nullable|string|max:12',
+                'stock_quantity' => 'nullable|integer|min:0',
+                'status' => 'nullable|string|max:32',
+                'sort_order' => 'nullable|integer|min:0',
+            ]);
+
+            $currencyCode = strtoupper($data['currency_code']);
+            if (! MoneyConverter::isKnownCurrency($currencyCode)) {
+                throw ValidationException::withMessages([
+                    'currency_code' => ['Unknown or inactive currency code'],
+                ]);
+            }
+
+            $originalCurrency = null;
+            if (! empty($data['original_price'])) {
+                $originalCurrency = strtoupper($data['original_price_currency'] ?? $currencyCode);
+                if (! MoneyConverter::isKnownCurrency($originalCurrency)) {
+                    throw ValidationException::withMessages([
+                        'original_price_currency' => ['Unknown or inactive currency code'],
+                    ]);
+                }
+            }
+
+            $slug = $data['slug'] ?? Str::slug($data['name']);
+
+            $product = Product::create([
+                'category_id' => $data['category_id'],
+                'brand_id' => $data['brand_id'] ?? null,
+                'name' => $data['name'],
+                'slug' => $slug,
+                'description' => $data['description'] ?? null,
+                'price' => $data['price'],
+                'currency_code' => $currencyCode,
+                'original_price' => $data['original_price'] ?? null,
+                'original_price_currency' => $originalCurrency,
+                'stock_quantity' => $data['stock_quantity'] ?? 0,
+                'status' => $data['status'] ?? 'draft',
+                'sort_order' => $data['sort_order'] ?? 0,
+            ]);
+
+            return response()->json([
+                'message' => 'Product created successfully',
+                'product' => $product,
+            ], 201);
+        } catch (ValidationException $e) {
+            return response()->json([
+                'message' => 'Validation failed',
+                'errors' => $e->errors(),
+            ], 422);
+        } catch (Exception $e) {
+            Log::error('Error creating product: '.$e->getMessage());
+
+            return response()->json(['error' => 'Error creating product'], 500);
+        }
+    }
+
+    public function updateProduct(Request $request, int $id)
+    {
+        try {
+            $product = Product::find($id);
+            if (! $product) {
+                return response()->json(['error' => 'Product not found'], 404);
+            }
+
+            $data = $request->validate([
+                'category_id' => 'sometimes|integer|exists:categories,id',
+                'brand_id' => 'nullable|integer|exists:brands,id',
+                'name' => 'sometimes|string|max:191',
+                'slug' => 'nullable|string|max:191',
+                'description' => 'nullable|string',
+                'price' => 'sometimes|numeric|min:0',
+                'currency_code' => 'sometimes|string|max:12',
+                'original_price' => 'nullable|numeric|min:0',
+                'original_price_currency' => 'nullable|string|max:12',
+                'stock_quantity' => 'nullable|integer|min:0',
+                'status' => 'nullable|string|max:32',
+                'sort_order' => 'nullable|integer|min:0',
+            ]);
+
+            if (isset($data['currency_code'])) {
+                $data['currency_code'] = strtoupper($data['currency_code']);
+                if (! MoneyConverter::isKnownCurrency($data['currency_code'])) {
+                    throw ValidationException::withMessages([
+                        'currency_code' => ['Unknown or inactive currency code'],
+                    ]);
+                }
+            }
+
+            if (array_key_exists('original_price_currency', $data) && $data['original_price_currency'] !== null) {
+                $data['original_price_currency'] = strtoupper($data['original_price_currency']);
+                if (! MoneyConverter::isKnownCurrency($data['original_price_currency'])) {
+                    throw ValidationException::withMessages([
+                        'original_price_currency' => ['Unknown or inactive currency code'],
+                    ]);
+                }
+            }
+
+            if (isset($data['name']) && empty($data['slug'])) {
+                $data['slug'] = Str::slug($data['name']);
+            }
+
+            $product->fill($data);
+            $product->save();
+
+            return response()->json(['message' => 'Product updated successfully'], 200);
+        } catch (ValidationException $e) {
+            return response()->json([
+                'message' => 'Validation failed',
+                'errors' => $e->errors(),
+            ], 422);
+        } catch (Exception $e) {
+            Log::error('Error updating product: '.$e->getMessage());
+
+            return response()->json(['error' => 'Error updating product'], 500);
+        }
+    }
+
+    public function deleteProduct(int $id)
+    {
+        try {
+            $product = Product::find($id);
+            if (! $product) {
+                return response()->json(['error' => 'Product not found'], 404);
+            }
+
+            $product->delete();
+
+            return response()->json(['message' => 'Product deleted successfully'], 200);
+        } catch (Exception $e) {
+            Log::error('Error deleting product: '.$e->getMessage());
+
+            return response()->json(['error' => 'Error deleting product'], 500);
+        }
+    }
+
+    private function mapProductImageRow(object $img): object
+    {
+        $img->url = PublicMediaUrl::resolve($img->image_url ?: $img->path);
+        $img->image_url = $img->url;
+        $img->source = ProductImageSource::type($img->path ?? null);
+
+        return $img;
+    }
+
+    /**
+     * @param  \Illuminate\Contracts\Pagination\LengthAwarePaginator|\Illuminate\Support\Collection  $products
+     */
+    private function attachGalleryImagesToCollection($products): void
+    {
+        $collection = method_exists($products, 'getCollection')
+            ? $products->getCollection()
+            : collect($products);
+
+        $ids = $collection->pluck('id')->map(fn ($id) => (int) $id)->filter()->values()->all();
+        if ($ids === []) {
+            return;
+        }
+
+        $grouped = DB::table('product_images')
+            ->whereIn('product_id', $ids)
+            ->whereNull('deleted_at')
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get()
+            ->groupBy('product_id');
+
+        $collection->transform(function ($row) use ($grouped) {
+            $row->primary_image = PublicMediaUrl::resolve($row->primary_image ?? null);
+            $row->images = ($grouped[(int) $row->id] ?? collect())
+                ->map(fn ($img) => $this->mapProductImageRow($img))
+                ->values()
+                ->all();
+
+            return $this->enrichProductPricing($row);
+        });
+    }
+
+    private function enrichProductPricing(object $row): object
+    {
+        $currency = $row->currency_code ?? 'TZS';
+        $row->price_tzs = MoneyConverter::toTzs((float) ($row->price ?? 0), $currency);
+
+        if (! empty($row->original_price)) {
+            $origCurrency = $row->original_price_currency ?? $currency;
+            $row->original_price_tzs = MoneyConverter::toTzs((float) $row->original_price, $origCurrency);
+            $row->compare_at_price_tzs = $row->original_price_tzs;
+        } else {
+            $row->original_price_tzs = null;
+            $row->compare_at_price_tzs = null;
+        }
+
+        if (isset($row->stock_quantity)) {
+            $row->stock_quantity = (int) $row->stock_quantity;
+        }
+
+        return $row;
+    }
+}

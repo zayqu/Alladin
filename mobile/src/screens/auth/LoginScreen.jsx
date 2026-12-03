@@ -1,0 +1,141 @@
+import React from "react";
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Text,
+  TextInput,
+  TouchableOpacity,
+} from "react-native";
+import { useHeaderHeight } from "@react-navigation/elements";
+import { useUserStore } from "../../stores/userStore";
+import { useAppTheme } from "../../hooks/useAppTheme";
+import AuthShell from "../../components/shop/AuthShell";
+import CountryCodePicker from "../../components/shop/CountryCodePicker";
+import AuthFormAlert, { AuthAlertRegisterLink } from "../../components/shop/AuthFormAlert";
+import { inputStyle, primaryButtonStyle, primaryButtonTextStyle } from "../../theme/ui";
+import { getAuthErrorMessage, isAccountNotFound, isWrongPassword } from "../../utils/authError";
+import { AUTH } from "@shared/storefrontLabels.js";
+
+export default function LoginScreen({ navigation, route }) {
+  const signInSync = useUserStore((s) => s.signIn);
+  const headerHeight = useHeaderHeight();
+  const [country_code, setCc] = React.useState("+255");
+  const [phone, setPhone] = React.useState("");
+  const [password, setPassword] = React.useState("");
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState("");
+  const [errorHint, setErrorHint] = React.useState(null);
+  const { colors } = useAppTheme();
+
+  const clearError = () => {
+    setError("");
+    setErrorHint(null);
+  };
+
+  const submit = async () => {
+    clearError();
+    setBusy(true);
+    try {
+      const result = await signInSync({ country_code, phone, password });
+      if (!result.ok) {
+        const err = result.error;
+        setError(getAuthErrorMessage(err, "Sign in failed. Please try again."));
+        if (isAccountNotFound(err)) {
+          setErrorHint(
+            <AuthAlertRegisterLink navigation={navigation} colors={colors} params={route.params} />
+          );
+        } else if (isWrongPassword(err)) {
+          setErrorHint(
+            <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 18 }}>
+              Forgot your password? Try the same password you used when you registered, or{" "}
+              <Text
+                onPress={() => navigation.navigate("Register", route.params)}
+                style={{ color: colors.accent, fontWeight: "700", textDecorationLine: "underline" }}
+              >
+                create a new account
+              </Text>{" "}
+              only if you do not already have one.
+            </Text>
+          );
+        }
+        return;
+      }
+      const next = route.params?.next;
+      const checkoutParams = route.params?.checkoutParams;
+      if (next === "Checkout") {
+        navigation.replace("Checkout", checkoutParams ?? {});
+        return;
+      }
+      if (next === "Orders" || next === "Wishlist" || next === "Profile" || next === "DeleteAccount") {
+        navigation.replace(next);
+        return;
+      }
+      if (navigation.canGoBack()) navigation.goBack();
+      else navigation.navigate("Tabs");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <KeyboardAvoidingView
+      style={{ flex: 1 }}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      keyboardVerticalOffset={Platform.OS === "ios" ? headerHeight : 0}
+    >
+      <AuthShell title="Sign in" subtitle={AUTH.loginSubtitle}>
+        {error || errorHint ? (
+          <AuthFormAlert message={error} colors={colors}>
+            {errorHint}
+          </AuthFormAlert>
+        ) : null}
+
+        <CountryCodePicker
+          value={country_code}
+          onChange={(v) => {
+            clearError();
+            setCc(v);
+          }}
+          colors={colors}
+        />
+        <TextInput
+          value={phone}
+          onChangeText={(v) => {
+            clearError();
+            setPhone(v.replace(/[^\d\s\-()+]/g, ""));
+          }}
+          placeholder="Phone number"
+          placeholderTextColor={colors.muted}
+          keyboardType="phone-pad"
+          style={[inputStyle(colors), { marginBottom: 12 }]}
+        />
+        <TextInput
+          value={password}
+          onChangeText={(v) => {
+            clearError();
+            setPassword(v);
+          }}
+          placeholder="Password"
+          placeholderTextColor={colors.muted}
+          secureTextEntry
+          style={[inputStyle(colors), { marginBottom: 16 }]}
+        />
+
+        <TouchableOpacity
+          onPress={submit}
+          disabled={busy}
+          style={[primaryButtonStyle(colors), { opacity: busy ? 0.7 : 1 }]}
+        >
+          <Text style={primaryButtonTextStyle(colors)}>{busy ? "Signing in…" : "Sign in"}</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          onPress={() => navigation.navigate("Register", route.params)}
+          style={{ marginTop: 16 }}
+        >
+          <Text style={{ color: colors.accent, textAlign: "center", fontWeight: "600" }}>Create an account</Text>
+        </TouchableOpacity>
+      </AuthShell>
+    </KeyboardAvoidingView>
+  );
+}

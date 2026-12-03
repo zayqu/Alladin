@@ -1,31 +1,34 @@
 {
-  "name": "alladin",
-  "version": "0.0.0",
+  "name": "admin_react",
   "private": true,
+  "version": "0.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "lint": "eslint . --max-warnings 0",
+    "test": "npm run test:session && npm run lint && npm run build",
+    "test:session": "node --test src/utils/adminIdleSession.test.js src/utils/formatProductPrice.test.js"
   },
   "dependencies": {
-    "@capacitor/toast": "^8.0.1",
-    "@heroicons/vue": "^2.2.0",
-    "@tailwindcss/vite": "^4.2.1",
-    "axios": "^1.13.6",
-    "pinia": "^3.0.4",
-    "pinia-plugin-persistedstate": "^4.7.1",
-    "tailwindcss": "^4.2.1",
-    "vue": "^3.5.29",
-    "vue-router": "^5.0.3",
-    "vue-toastification": "^2.0.0-rc.5"
+    "@heroicons/react": "2.2.0",
+    "@tailwindcss/vite": "4.2.1",
+    "axios": "1.13.6",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "react-hot-toast": "2.6.0",
+    "react-icons": "^5.6.0",
+    "react-router-dom": "7.9.4",
+    "tailwindcss": "4.2.1",
+    "xlsx": "^0.18.5",
+    "zustand": "5.0.8"
   },
   "devDependencies": {
-    "@vitejs/plugin-vue": "^6.0.4",
-    "vite": "^7.3.1",
-    "vite-plugin-vue-devtools": "^8.0.6"
-  },
-  "engines": {
-    "node": "^20.19.0 || >=22.12.0"
+    "@eslint/js": "^10.0.1",
+    "@vitejs/plugin-react": "5.1.1",
+    "eslint": "^10.2.1",
+    "globals": "^17.5.0",
+    "vite": "7.3.1"
   }
 }

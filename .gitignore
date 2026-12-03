@@ -19,6 +19,7 @@ coverage
 !.vscode/extensions.json
 .idea
 .history
+.cursor
 *.suo
 *.ntvs*
 *.njsproj

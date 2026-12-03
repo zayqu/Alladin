@@ -1,33 +1,33 @@
-import { Toast } from '@capacitor/toast';  // Capacitor Toast plugin
-import { Capacitor } from '@capacitor/core';  // For checking if platform is native (iOS/Android)
-import { useToast as useVueToast } from 'vue-toastification';  // For web-based toasts
+import React from "react";
+import toast from "react-hot-toast";
+import { HiOutlineExclamationTriangle } from "react-icons/hi2";
 
-export function useToast() {
-  const isNative = Capacitor.isNativePlatform();  // Check if the platform is native (iOS/Android)
-  const toast = useVueToast();  // Vue Toastification instance for web
+export const toastContainerProps = {
+  position: "top-right",
+  toastOptions: {
+    duration: 4000,
+  },
+  containerStyle: {
+    top: 20,
+    right: 20,
+    left: 20,
+    bottom: 20,
+  },
+};
 
-  // Function to show a toast message
-  const showToast = async (message, type = 'success', duration = 'short') => {
-
-    if (isNative) {
-      // Show toast on native mobile platforms (Android/iOS)
-      await Toast.show({
-        text: message,
-        duration: duration,
+export const useToast = () => {
+  const showToast = (message, type = "info") => {
+    if (type === "success") toast.success(message);
+    else if (type === "error") toast.error(message);
+    else if (type === "warning")
+      toast(message, {
+        icon: React.createElement(HiOutlineExclamationTriangle, {
+          className: "text-xl text-brand shrink-0",
+          "aria-hidden": true,
+        }),
       });
-    } else {
-      // Web fallback using Vue Toastification
-      if (type === 'success') {
-        toast.success(message);
-      } else if (type === 'error') {
-        toast.error(message);
-      } else if (type === 'warning') {
-        toast.warning(message);
-      } else {
-        toast.info(message);
-      }
-    }
+    else toast(message);
   };
 
   return { showToast };
-}
+};
