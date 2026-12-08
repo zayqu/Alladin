@@ -1,7 +1,7 @@
 import React from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { ChevronRightIcon } from "@heroicons/react/24/outline";
-import { HiOutlineCreditCard } from "react-icons/hi2";
+import { HiOutlineCreditCard, HiOutlineCube } from "react-icons/hi2";
 import { useCartStore } from "@/stores/cartStore.js";
 import { useCurrencyStore } from "@/stores/currencyStore.js";
 import { useUserStore } from "@/stores/userStore.js";
