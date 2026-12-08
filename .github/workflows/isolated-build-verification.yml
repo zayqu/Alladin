@@ -1,0 +1,32 @@
+name: Isolated build verification
+on:
+  push:
+    branches: ['audit/isolated-build-verification']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        component: [web, admin, mobile]
+    defaults:
+      run:
+        working-directory: ${{ matrix.component }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Isolated verification
+        env:
+          EXPO_PUBLIC_API_URL: http://127.0.0.1:8000
+          EXPO_PUBLIC_SHOP_URL: http://127.0.0.1:5173
+          EXPO_PUBLIC_FORCE_PRODUCTION_API: '0'
+          CI: 'true'
+        run: npm test
