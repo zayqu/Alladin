@@ -1,7 +1,7 @@
-export function asList(value) {
+export function asList(value, fallback = []) {
   if (Array.isArray(value)) return value;
   if (value && typeof value === "object" && Array.isArray(value.data)) return value.data;
-  return [];
+  return fallback;
 }
 
 /** Pagination fields for shop list UIs (null if response is not a Laravel paginator). */

@@ -77,6 +77,7 @@ export default function HomeScreen({ navigation }) {
   const [loading, setLoading] = React.useState(true);
   const [refreshing, setRefreshing] = React.useState(false);
   const [loadError, setLoadError] = React.useState(false);
+  const homeRequest = React.useRef(0);
   const [currencyOpen, setCurrencyOpen] = React.useState(false);
   const selectedCurrencyId = useCurrencyStore((s) => s.selectedCurrencyId);
   const currencyList = useCurrencyStore((s) => s.list);
@@ -95,31 +96,30 @@ export default function HomeScreen({ navigation }) {
 
   const loadHome = React.useCallback(
     async ({ silent } = {}) => {
+      const request = ++homeRequest.current;
       if (!silent) {
         setLoading(true);
       }
       setLoadError(false);
-      try {
-        const productParams = { per_page: 12, currency_id: selectedCurrencyId ?? undefined };
-        const [catRes, brandRes, featRes, newRes] = await Promise.all([
-          http.get("/v1/getCategoriesPublic"),
-          http.get("/v1/getBrandsPublic", { params: { per_page: 24 } }).catch(() => ({ data: {} })),
-          http.get("/v1/getProductsPublic", { params: productParams }).catch(() => ({ data: { products: [] } })),
-          http.get("/v1/getProductsPublic", { params: { ...productParams, sort: "new" } }).catch(() => ({ data: { products: [] } })),
-        ]);
-        setCategories(asList(catRes.data.categories));
-        setBrands(asList(brandRes.data.brands));
-        setFeatured(asList(featRes.data.products));
-        setNewArrivals(asList(newRes.data.products));
-      } catch {
-        setLoadError(true);
-        setCategories([]);
-        setBrands([]);
-        setFeatured([]);
-        setNewArrivals([]);
-      } finally {
-        if (!silent) setLoading(false);
-      }
+      const options = { timeout: 15_000 };
+      const productParams = { per_page: 12, currency_id: selectedCurrencyId ?? undefined };
+      const [catRes, brandRes, featRes, newRes] = await Promise.allSettled([
+        http.get("/v1/getCategoriesPublic", options),
+        http.get("/v1/getBrandsPublic", { ...options, params: { per_page: 24 } }),
+        http.get("/v1/getProductsPublic", { ...options, params: productParams }),
+        http.get("/v1/getProductsPublic", { ...options, params: { ...productParams, sort: "new" } }),
+      ]);
+      if (request !== homeRequest.current) return;
+
+      const featuredProducts = asList(featRes.value?.data?.products, null);
+      const latestProducts = asList(newRes.value?.data?.products, null);
+      const productsUnavailable = featuredProducts === null || latestProducts === null;
+      setCategories(asList(catRes.value?.data?.categories));
+      setBrands(asList(brandRes.value?.data?.brands));
+      setFeatured(featuredProducts ?? []);
+      setNewArrivals(latestProducts ?? []);
+      setLoadError(productsUnavailable && !featuredProducts?.length && !latestProducts?.length);
+      setLoading(false);
     },
     [selectedCurrencyId]
   );
@@ -267,7 +267,7 @@ export default function HomeScreen({ navigation }) {
         >
           <Text style={{ color: colors.text, fontWeight: "700" }}>Couldn’t load the storefront</Text>
           <Text style={{ color: colors.muted, marginTop: 6, fontSize: 13, lineHeight: 18 }}>
-            Check your internet connection, then try again.
+            Products are temporarily unavailable. Please try again.
             {__DEV__ ? `\n\nAPI: ${API_BASE_URL}` : ""}
           </Text>
           <TouchableOpacity
