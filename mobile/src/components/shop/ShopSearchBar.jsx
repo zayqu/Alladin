@@ -1,9 +1,8 @@
 import React from "react";
 import { ActivityIndicator, Text, TextInput, TouchableOpacity, View, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import http from "../../api/http";
+import { fetchCatalogPage } from "../../api/catalog";
 import { useCurrencyStore } from "../../stores/currencyStore";
-import { asList } from "../../utils/apiList";
 import { inputStyle, panelStyle } from "../../theme/ui";
 import RemoteImage from "../RemoteImage";
 import { formatProductPrice } from "../../utils/formatProductPrice";
@@ -43,10 +42,11 @@ export default function ShopSearchBar({
 
   React.useEffect(() => {
     if (!open || debounced.trim()) return;
-    http
-      .get("/v1/getProductsPublic", { params: { per_page: 6, currency_id: selectedCurrencyId ?? undefined } })
-      .then((r) => setTrending(asList(r.data.products)))
-      .catch(() => setTrending([]));
+    let active = true;
+    void fetchCatalogPage({ per_page: 6, currency_id: selectedCurrencyId ?? undefined })
+      .then(({ rows }) => { if (active) setTrending(rows); })
+      .catch(() => { if (active) setTrending([]); });
+    return () => { active = false; };
   }, [open, debounced, selectedCurrencyId]);
 
   React.useEffect(() => {
@@ -56,12 +56,13 @@ export default function ShopSearchBar({
       setLoading(false);
       return;
     }
+    let active = true;
     setLoading(true);
-    http
-      .get("/v1/getProductsPublic", { params: { search: q, per_page: 6, currency_id: selectedCurrencyId ?? undefined } })
-      .then((r) => setSuggestions(asList(r.data.products)))
-      .catch(() => setSuggestions([]))
-      .finally(() => setLoading(false));
+    void fetchCatalogPage({ search: q, per_page: 6, currency_id: selectedCurrencyId ?? undefined })
+      .then(({ rows }) => { if (active) setSuggestions(rows); })
+      .catch(() => { if (active) setSuggestions([]); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
   }, [debounced, open, selectedCurrencyId]);
 
   const submit = (term) => {

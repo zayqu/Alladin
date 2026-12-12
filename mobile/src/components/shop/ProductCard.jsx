@@ -29,6 +29,7 @@ export default function ProductCard({
   style,
   width,
   enableQuickView = true,
+  browseOnly = false,
 }) {
   const navigation = useNavigation();
   const { width: screenWidth } = useWindowDimensions();
@@ -111,7 +112,7 @@ export default function ProductCard({
         <TouchableOpacity onPress={onPress} activeOpacity={0.85}>
           <View style={{ aspectRatio: 1, backgroundColor: colors.bgMuted ?? colors.bg }}>
             <ProductCardGallery product={product} width={cardWidth} accessibilityLabel={product.name} />
-            {outOfStock ? (
+            {!browseOnly && outOfStock ? (
               <View
                 style={{
                   position: "absolute",
@@ -128,7 +129,7 @@ export default function ProductCard({
                 </Text>
               </View>
             ) : null}
-            <TouchableOpacity
+            {!browseOnly ? <TouchableOpacity
               onPress={(e) => {
                 e?.stopPropagation?.();
                 void handleWishlist();
@@ -148,8 +149,8 @@ export default function ProductCard({
               accessibilityLabel={wishlisted ? "Remove from wishlist" : "Add to wishlist"}
             >
               <Ionicons name={wishlisted ? "heart" : "heart-outline"} size={18} color={wishlisted ? "#ef4444" : colors.text} />
-            </TouchableOpacity>
-            {enableQuickView ? (
+            </TouchableOpacity> : null}
+            {enableQuickView && !browseOnly ? (
               <TouchableOpacity
                 onPress={(e) => {
                   e?.stopPropagation?.();
@@ -182,10 +183,10 @@ export default function ProductCard({
             <Text style={{ fontWeight: "600", color: colors.text, fontSize: 13, marginTop: 4 }} numberOfLines={2}>
               {product.name}
             </Text>
-            <ProductPrice product={product} />
+            {!browseOnly ? <ProductPrice product={product} /> : null}
           </View>
         </TouchableOpacity>
-        <View
+        {!browseOnly ? <View
           style={{
             flexDirection: "row",
             borderTopWidth: StyleSheet.hairlineWidth,
@@ -224,10 +225,10 @@ export default function ProductCard({
               {compactActions ? "Buy" : "Buy now"}
             </Text>
           </TouchableOpacity>
-        </View>
+        </View> : null}
       </View>
 
-      {enableQuickView ? (
+      {enableQuickView && !browseOnly ? (
         <ProductQuickViewModal
           visible={quickOpen}
           product={product}

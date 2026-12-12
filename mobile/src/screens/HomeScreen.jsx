@@ -12,7 +12,8 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import http from "../api/http";
+import { publicHttp } from "../api/http";
+import { CATALOG_PAGE_SIZE, fetchCatalogPage, readCatalogSnapshot } from "../api/catalog";
 import { useAppTheme } from "../hooks/useAppTheme";
 import { useCurrencyStore } from "../stores/currencyStore";
 import { useUserStore } from "../stores/userStore";
@@ -47,7 +48,7 @@ function wishlistItemAsProduct(item) {
   };
 }
 
-function ProductGrid({ products, navigation, cardWidth }) {
+function ProductGrid({ products, navigation, cardWidth, browseOnly }) {
   if (!products.length) return null;
   return (
     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, paddingHorizontal: 16 }}>
@@ -56,6 +57,7 @@ function ProductGrid({ products, navigation, cardWidth }) {
           key={p.id}
           product={p}
           width={cardWidth}
+          browseOnly={browseOnly}
           onPress={() => navigateToProductDetail(navigation, p)}
         />
       ))}
@@ -72,14 +74,17 @@ export default function HomeScreen({ navigation }) {
   const { banners: footerBanners } = useBanners(BANNER_PLACEMENTS.FOOTER);
   const [categories, setCategories] = React.useState([]);
   const [brands, setBrands] = React.useState([]);
-  const [featured, setFeatured] = React.useState([]);
-  const [newArrivals, setNewArrivals] = React.useState([]);
+  const [catalog, setCatalog] = React.useState(null);
   const [loading, setLoading] = React.useState(true);
   const [refreshing, setRefreshing] = React.useState(false);
   const [loadError, setLoadError] = React.useState(false);
   const homeRequest = React.useRef(0);
   const [currencyOpen, setCurrencyOpen] = React.useState(false);
   const selectedCurrencyId = useCurrencyStore((s) => s.selectedCurrencyId);
+  const currentCatalog = catalog?.currencyId === selectedCurrencyId ? catalog : null;
+  const featured = currentCatalog?.featured.rows ?? [];
+  const newArrivals = currentCatalog?.latest.rows ?? [];
+  const showingSaved = currentCatalog?.featured.saved || currentCatalog?.latest.saved;
   const currencyList = useCurrencyStore((s) => s.list);
   const setSelectedCurrencyId = useCurrencyStore((s) => s.setSelectedCurrencyId);
   const getSelectedCurrency = useCurrencyStore((s) => s.getSelectedCurrency);
@@ -101,24 +106,43 @@ export default function HomeScreen({ navigation }) {
         setLoading(true);
       }
       setLoadError(false);
-      const options = { timeout: 15_000 };
-      const productParams = { per_page: 12, currency_id: selectedCurrencyId ?? undefined };
-      const [catRes, brandRes, featRes, newRes] = await Promise.allSettled([
-        http.get("/v1/getCategoriesPublic", options),
-        http.get("/v1/getBrandsPublic", { ...options, params: { per_page: 24 } }),
-        http.get("/v1/getProductsPublic", { ...options, params: productParams }),
-        http.get("/v1/getProductsPublic", { ...options, params: { ...productParams, sort: "new" } }),
-      ]);
-      if (request !== homeRequest.current) return;
+      const options = { timeout: 6_000 };
+      const productParams = { page: 1, per_page: CATALOG_PAGE_SIZE, currency_id: selectedCurrencyId ?? undefined };
+      const latestParams = { ...productParams, sort: "new" };
+      const isCurrent = () => request === homeRequest.current;
 
-      const featuredProducts = asList(featRes.value?.data?.products, null);
-      const latestProducts = asList(newRes.value?.data?.products, null);
-      const productsUnavailable = featuredProducts === null || latestProducts === null;
-      setCategories(asList(catRes.value?.data?.categories));
-      setBrands(asList(brandRes.value?.data?.brands));
-      setFeatured(featuredProducts ?? []);
-      setNewArrivals(latestProducts ?? []);
-      setLoadError(productsUnavailable && !featuredProducts?.length && !latestProducts?.length);
+      void publicHttp.get("/v1/getCategoriesPublic", options).then((res) => {
+        if (isCurrent()) setCategories(asList(res.data.categories));
+      }).catch(() => {});
+      void publicHttp.get("/v1/getBrandsPublic", { ...options, params: { per_page: 24 } }).then((res) => {
+        if (isCurrent()) setBrands(asList(res.data.brands));
+      }).catch(() => {});
+
+      const [savedFeatured, savedLatest] = await Promise.all([
+        readCatalogSnapshot(productParams),
+        readCatalogSnapshot(latestParams),
+      ]);
+      if (!isCurrent()) return;
+      const savedSection = (rows) => ({ rows: rows.slice(0, 12), saved: rows.length > 0 });
+      setCatalog((previous) => previous?.currencyId === selectedCurrencyId ? previous : {
+        currencyId: selectedCurrencyId,
+        featured: savedSection(savedFeatured),
+        latest: savedSection(savedLatest),
+      });
+
+      const loadSection = async (section, params) => {
+        try {
+          const { rows } = await fetchCatalogPage(params);
+          if (isCurrent()) setCatalog((previous) => ({ ...previous, [section]: { rows: rows.slice(0, 12), saved: false } }));
+          return true;
+        } catch {
+          if (isCurrent()) setCatalog((previous) => ({ ...previous, [section]: savedSection(previous[section].rows) }));
+          return false;
+        }
+      };
+      const results = await Promise.all([loadSection("featured", productParams), loadSection("latest", latestParams)]);
+      if (!isCurrent()) return;
+      setLoadError(results.includes(false));
       setLoading(false);
     },
     [selectedCurrencyId]
@@ -126,6 +150,7 @@ export default function HomeScreen({ navigation }) {
 
   React.useEffect(() => {
     void loadHome();
+    return () => { homeRequest.current += 1; };
   }, [loadHome]);
 
   const onRefresh = React.useCallback(async () => {
@@ -253,21 +278,23 @@ export default function HomeScreen({ navigation }) {
         </ScrollView>
       </View>
 
-      {loadError ? (
+      {showingSaved || (loadError && !featured.length && !newArrivals.length) ? (
         <View
           style={{
             marginHorizontal: 16,
             marginBottom: 12,
             padding: 14,
             borderRadius: 14,
-            backgroundColor: colors.dangerBg,
+            backgroundColor: showingSaved ? colors.bgElevated : colors.dangerBg,
             borderWidth: StyleSheet.hairlineWidth,
             borderColor: colors.border,
           }}
         >
-          <Text style={{ color: colors.text, fontWeight: "700" }}>Couldn’t load the storefront</Text>
+          <Text accessibilityLiveRegion="polite" style={{ color: colors.text, fontWeight: "700" }}>
+            {showingSaved ? "Showing saved products" : "Couldn’t load the storefront"}
+          </Text>
           <Text style={{ color: colors.muted, marginTop: 6, fontSize: 13, lineHeight: 18 }}>
-            Products are temporarily unavailable. Please try again.
+            {showingSaved ? "Open a product to check its current price and availability." : "Products are temporarily unavailable. Please try again."}
             {__DEV__ ? `\n\nAPI: ${API_BASE_URL}` : ""}
           </Text>
           <TouchableOpacity
@@ -299,7 +326,7 @@ export default function HomeScreen({ navigation }) {
           />
         }
       >
-        {loading ? (
+        {loading && !featured.length && !newArrivals.length ? (
           <View style={{ paddingVertical: 40, alignItems: "center" }}>
             <ActivityIndicator color={colors.accent} />
           </View>
@@ -325,7 +352,7 @@ export default function HomeScreen({ navigation }) {
                 <Text style={{ color: colors.accent, fontWeight: "700", fontSize: 13 }}>{HOME_SECTIONS.viewAll}</Text>
               </TouchableOpacity>
             </View>
-            <ProductGrid products={featured} navigation={navigation} cardWidth={cardWidth} />
+            <ProductGrid products={featured} navigation={navigation} cardWidth={cardWidth} browseOnly={currentCatalog?.featured.saved} />
           </View>
         ) : null}
 
@@ -347,7 +374,7 @@ export default function HomeScreen({ navigation }) {
                 <Text style={{ color: colors.accent, fontWeight: "700", fontSize: 13 }}>{HOME_SECTIONS.viewAll}</Text>
               </TouchableOpacity>
             </View>
-            <ProductGrid products={newArrivals} navigation={navigation} cardWidth={cardWidth} />
+            <ProductGrid products={newArrivals} navigation={navigation} cardWidth={cardWidth} browseOnly={currentCatalog?.latest.saved} />
           </View>
         ) : null}
 

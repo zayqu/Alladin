@@ -10,10 +10,11 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import http from "../api/http";
+import { publicHttp } from "../api/http";
+import { CATALOG_PAGE_SIZE, fetchCatalogPage, readCatalogSnapshot } from "../api/catalog";
 import { useAppTheme } from "../hooks/useAppTheme";
 import { useCurrencyStore } from "../stores/currencyStore";
-import { asList, paginatorMeta } from "../utils/apiList";
+import { asList } from "../utils/apiList";
 import ProductCard from "../components/shop/ProductCard";
 import CatalogueFilterModal from "../components/shop/CatalogueFilterModal";
 import ScreenHeader from "../components/shop/ScreenHeader";
@@ -69,12 +70,14 @@ export default function ProductListScreen({ route, navigation }) {
   const debouncedSearch = useDebounced(searchInput, 350);
   const [sort, setSort] = React.useState(initialSort);
   const [sortMenuOpen, setSortMenuOpen] = React.useState(false);
-  const [rows, setRows] = React.useState([]);
-  const [meta, setMeta] = React.useState(null);
+  const [list, setList] = React.useState(null);
+  const firstPageRequest = React.useRef(0);
+  const pendingPage = React.useRef(null);
   const [loading, setLoading] = React.useState(true);
   const [loadingMore, setLoadingMore] = React.useState(false);
   const [refreshing, setRefreshing] = React.useState(false);
   const [loadError, setLoadError] = React.useState(false);
+  const [pageError, setPageError] = React.useState(false);
   const hasActiveFilters = !!(categoryId || categorySlug || brandId || brandSlug);
   const showBrandChips = !hasActiveFilters && !debouncedSearch.trim();
 
@@ -86,7 +89,7 @@ export default function ProductListScreen({ route, navigation }) {
       setBrands([]);
       return;
     }
-    http
+    publicHttp
       .get("/v1/getBrandsPublic", { params: { per_page: 24 } })
       .then((r) => setBrands(asList(r.data.brands)))
       .catch(() => setBrands([]));
@@ -108,7 +111,7 @@ export default function ProductListScreen({ route, navigation }) {
     const genericTitle = !title || title === "Category" || title === "Brand";
     if (!genericTitle || tabMode) return;
     if (categorySlug) {
-      http
+      publicHttp
         .get("/v1/getCategoriesPublic")
         .then((r) => {
           const match = asList(r.data.categories).find((c) => c.slug === categorySlug);
@@ -118,7 +121,7 @@ export default function ProductListScreen({ route, navigation }) {
       return;
     }
     if (brandSlug) {
-      http
+      publicHttp
         .get("/v1/getBrandsPublic", { params: { per_page: 100 } })
         .then((r) => {
           const match = asList(r.data.brands).find((b) => b.slug === brandSlug);
@@ -136,102 +139,90 @@ export default function ProductListScreen({ route, navigation }) {
     if (initialSearch) setSearchInput(initialSearch);
   }, [initialSearch]);
 
-  const filterKey = React.useMemo(
-    () =>
-      JSON.stringify({
-        categoryId: categoryId ?? null,
-        categorySlug: categorySlug ?? null,
-        brandId: brandId ?? null,
-        brandSlug: brandSlug ?? null,
-        debouncedSearch,
-        sort,
-        selectedCurrencyId,
-      }),
-    [categoryId, categorySlug, brandId, brandSlug, debouncedSearch, sort, selectedCurrencyId]
-  );
+  const params = React.useMemo(() => ({
+    per_page: CATALOG_PAGE_SIZE,
+    currency_id: selectedCurrencyId ?? undefined,
+    search: debouncedSearch.trim() || undefined,
+    sort: sort || undefined,
+    ...(categoryId != null && categoryId !== "" ? { category_id: categoryId } : { category: categorySlug || undefined }),
+    ...(brandId != null && brandId !== "" ? { brand_id: brandId } : { brand: brandSlug || undefined }),
+  }), [categoryId, categorySlug, brandId, brandSlug, debouncedSearch, sort, selectedCurrencyId]);
+  const filterKey = JSON.stringify(params);
+  const currentList = list?.key === filterKey ? list : null;
+  const rows = currentList?.rows ?? [];
+  const meta = currentList?.meta;
+  const showingSaved = rows.length > 0 && (currentList.saved || loadError);
 
-  const fetchPage = React.useCallback(
-    async (nextPage, append) => {
-      const params = {
-        page: nextPage,
-        per_page: 20,
-        currency_id: selectedCurrencyId ?? undefined,
-      };
-      if (debouncedSearch.trim()) params.search = debouncedSearch.trim();
-      if (sort) params.sort = sort;
-      if (categoryId != null && categoryId !== "") {
-        params.category_id = categoryId;
-      } else if (categorySlug) {
-        params.category = categorySlug;
-      }
-      if (brandId != null && brandId !== "") {
-        params.brand_id = brandId;
-      } else if (brandSlug) {
-        params.brand = brandSlug;
-      }
+  const loadFirstPage = React.useCallback(async (pull = false) => {
+    const request = ++firstPageRequest.current;
+    const isCurrent = () => request === firstPageRequest.current;
+    const firstPage = { ...params, page: 1 };
+    pendingPage.current = null;
+    setRefreshing(pull);
+    setLoading(!pull);
+    setLoadingMore(false);
+    setPageError(false);
+    setLoadError(false);
 
-      const r = await http.get("/v1/getProductsPublic", { params });
-      const raw = r.data.products;
-      const list = asList(raw);
-      const m = paginatorMeta(raw);
-      setMeta(m);
-      if (append) {
-        setRows((prev) => [...prev, ...list]);
-      } else {
-        setRows(list);
+    const savedRows = await readCatalogSnapshot(firstPage);
+    if (!isCurrent()) return;
+    if (savedRows.length) {
+      setList((previous) => previous?.key === filterKey ? previous : {
+        key: filterKey, rows: savedRows, meta: null, saved: true,
+      });
+    }
+
+    try {
+      const result = await fetchCatalogPage(firstPage);
+      if (isCurrent()) setList({ key: filterKey, ...result, saved: false });
+    } catch {
+      if (isCurrent()) {
+        setList((previous) => previous?.key === filterKey ? { ...previous, saved: true } : previous);
+        setLoadError(true);
       }
-    },
-    [categoryId, categorySlug, brandId, brandSlug, debouncedSearch, sort, selectedCurrencyId]
-  );
+    } finally {
+      if (isCurrent()) {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    }
+  }, [filterKey, params]);
 
   React.useEffect(() => {
-    let cancelled = false;
-
-    void (async () => {
-      setLoading(true);
-      setLoadError(false);
-      try {
-        await fetchPage(1, false);
-      } catch {
-        if (!cancelled) {
-          setRows([]);
-          setMeta(null);
-          setLoadError(true);
-        }
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [filterKey, fetchPage]);
+    void loadFirstPage();
+    return () => { firstPageRequest.current += 1; };
+  }, [loadFirstPage]);
 
   const sortLabel = SORT_OPTIONS.find((o) => o.value === sort)?.label ?? "Sort";
   const searchPending = searchInput !== debouncedSearch;
+  const onRefresh = () => loadFirstPage(true);
 
-  const onLoadMore = () => {
-    if (!meta || loading || loadingMore) return;
-    const { current_page: cur, last_page: last } = meta;
-    if (cur >= last) return;
+  const loadMore = async (retry = false) => {
+    if (!meta || loading || refreshing || loadError || pendingPage.current !== null || (pageError && !retry)) return;
+    const { current_page: currentPage, last_page: lastPage } = meta;
+    if (currentPage >= lastPage) return;
+
+    const request = firstPageRequest.current;
+    pendingPage.current = request;
+    setPageError(false);
     setLoadingMore(true);
-    void fetchPage(cur + 1, true).finally(() => setLoadingMore(false));
-  };
-
-  const onRefresh = React.useCallback(async () => {
-    setRefreshing(true);
-    setLoadError(false);
     try {
-      await fetchPage(1, false);
+      const result = await fetchCatalogPage({ ...params, page: currentPage + 1 });
+      if (request === firstPageRequest.current) {
+        setList((previous) => {
+          const existingIds = new Set(previous.rows.map((row) => String(row.id)));
+          return { ...previous, meta: result.meta, rows: [...previous.rows, ...result.rows.filter((row) => !existingIds.has(String(row.id)))] };
+        });
+      }
     } catch {
-      setRows([]);
-      setMeta(null);
-      setLoadError(true);
+      if (request === firstPageRequest.current) setPageError(true);
     } finally {
-      setRefreshing(false);
+      if (request === firstPageRequest.current) {
+        pendingPage.current = null;
+        setLoadingMore(false);
+      }
     }
-  }, [fetchPage]);
+  };
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={tabMode ? ["top", "left", "right"] : ["bottom", "left", "right"]}>
@@ -343,10 +334,15 @@ export default function ProductListScreen({ route, navigation }) {
         ) : null}
       </View>
 
-      {loadError ? (
+      {showingSaved || loadError ? (
         <View style={{ paddingHorizontal: 16, paddingBottom: 10 }}>
-          <View style={panelStyle(colors, { padding: 14, backgroundColor: colors.dangerBg })}>
-            <Text style={{ color: colors.text, fontWeight: "700" }}>{CATALOG_LIST.loadErrorTitle}</Text>
+          <View style={panelStyle(colors, { padding: 14, backgroundColor: showingSaved ? colors.bgElevated : colors.dangerBg })}>
+            <Text accessibilityLiveRegion="polite" style={{ color: colors.text, fontWeight: "700" }}>
+              {showingSaved ? "Showing saved products" : CATALOG_LIST.loadErrorTitle}
+            </Text>
+            <Text style={{ color: colors.muted, marginTop: 6 }}>
+              {showingSaved ? "Open a product to check its current price and availability." : "Products are temporarily unavailable. Please try again."}
+            </Text>
             <TouchableOpacity onPress={() => void onRefresh()} style={{ marginTop: 10, alignSelf: "flex-start" }}>
               <Text style={{ color: colors.accent, fontWeight: "700" }}>{CATALOG_LIST.retry}</Text>
             </TouchableOpacity>
@@ -385,28 +381,33 @@ export default function ProductListScreen({ route, navigation }) {
             ) : null
           }
           onEndReachedThreshold={0.35}
-          onEndReached={onLoadMore}
-          ListEmptyComponent={
+          onEndReached={() => void loadMore()}
+          ListEmptyComponent={!loadError && !refreshing && currentList ? (
             <View style={[panelStyle(colors), { marginTop: 32, padding: 20, alignItems: "center" }]}>
               <Text style={{ color: colors.text, fontWeight: "700" }}>
-                {loadError ? CATALOG_LIST.loadErrorTitle : CATALOG_LIST.emptyTitle}
+                {CATALOG_LIST.emptyTitle}
               </Text>
               <Text style={{ color: colors.muted, textAlign: "center", marginTop: 8, fontSize: 13 }}>
-                {loadError ? CATALOG_LIST.loadErrorBody : CATALOG_LIST.emptyBody}
+                {CATALOG_LIST.emptyBody}
               </Text>
             </View>
-          }
+          ) : null}
           ListFooterComponent={
             loadingMore ? (
               <View style={{ paddingVertical: 20 }}>
                 <ActivityIndicator color={colors.accent} />
               </View>
+            ) : pageError ? (
+              <TouchableOpacity onPress={() => void loadMore(true)} style={{ alignSelf: "center", padding: 12 }}>
+                <Text style={{ color: colors.accent, fontWeight: "700" }}>Retry loading more products</Text>
+              </TouchableOpacity>
             ) : null
           }
           renderItem={({ item }) => (
             <ProductCard
               product={item}
               width={cardWidth}
+              browseOnly={showingSaved}
               onPress={() => navigateToProductDetail(navigation, item)}
             />
           )}

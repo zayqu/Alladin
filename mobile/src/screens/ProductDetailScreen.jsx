@@ -16,7 +16,8 @@ import { Ionicons } from "@expo/vector-icons";
 import RemoteImage from "../components/RemoteImage";
 import ProductBreadcrumb from "../components/shop/ProductBreadcrumb";
 import { SHOP_WEB_URL } from "../constants/config";
-import http from "../api/http";
+import http, { publicHttp } from "../api/http";
+import { fetchCatalogPage } from "../api/catalog";
 import { useCartStore } from "../stores/cartStore";
 import { useCurrencyStore } from "../stores/currencyStore";
 import { useUserStore } from "../stores/userStore";
@@ -27,7 +28,6 @@ import { formatProductPrice } from "../utils/formatProductPrice";
 import { useAppTheme } from "../hooks/useAppTheme";
 import { useToastStore } from "../stores/toastStore";
 import { hapticSuccess } from "../utils/haptics";
-import { asList } from "../utils/apiList";
 import ProductCard from "../components/shop/ProductCard";
 import { navigateToProductDetail } from "../navigation/navigateProductDetail";
 import { navigateToCart, navigateToLogin } from "../navigation/getRootNavigation";
@@ -98,6 +98,8 @@ export default function ProductDetailScreen({ route, navigation }) {
   const [images, setImages] = React.useState([]);
   const [reviews, setReviews] = React.useState([]);
   const [loading, setLoading] = React.useState(true);
+  const [loadError, setLoadError] = React.useState(false);
+  const [loadAttempt, setLoadAttempt] = React.useState(0);
   const [carouselIndex, setCarouselIndex] = React.useState(0);
   const [qty, setQty] = React.useState(1);
   const [addBusy, setAddBusy] = React.useState(false);
@@ -134,38 +136,49 @@ export default function ProductDetailScreen({ route, navigation }) {
   };
 
   React.useEffect(() => {
-    if (!idOrSlug) return;
+    if (!idOrSlug) {
+      setProduct(null);
+      setLoading(false);
+      return;
+    }
+
+    let active = true;
     setLoading(true);
-    void Promise.all([
-      http.get(`/v1/getProductPublic/${idOrSlug}`, { params: { currency_id: selectedCurrencyId } }),
-      http.get(`/v1/getProductReviews/${idOrSlug}`).catch(() => ({ data: { reviews: [] } })),
-    ])
-      .then(([pRes, rRes]) => {
-        const p = pRes.data.product ?? null;
-        setProduct(p);
-        if (p) trackView(p);
-        setImages(pRes.data.images ?? []);
-        setReviews(rRes.data.reviews ?? []);
-        if (p?.category_id) {
-          http
-            .get("/v1/getProductsPublic", {
-              params: { category_id: p.category_id, per_page: 9, currency_id: selectedCurrencyId },
+    setLoadError(false);
+    setReviews([]);
+    setRelatedProducts([]);
+    const params = { currency_id: selectedCurrencyId ?? undefined };
+    void publicHttp.get(`/v1/getProductPublic/${idOrSlug}`, { params, timeout: 6_000 })
+      .then(({ data }) => {
+        if (!active) return;
+        const loadedProduct = data?.product;
+        if (!loadedProduct) throw new Error("Invalid product response");
+        setProduct(loadedProduct);
+        setImages(data.images ?? []);
+        trackView(loadedProduct);
+
+        if (loadedProduct.category_id) {
+          void fetchCatalogPage({ ...params, category_id: loadedProduct.category_id, per_page: 9 })
+            .then(({ rows }) => {
+              if (active) setRelatedProducts(rows.filter((row) => row.id !== loadedProduct.id).slice(0, 8));
             })
-            .then((relRes) => {
-              setRelatedProducts(asList(relRes.data.products).filter((row) => row.id !== p.id).slice(0, 8));
-            })
-            .catch(() => setRelatedProducts([]));
-        } else {
-          setRelatedProducts([]);
+            .catch(() => {});
         }
       })
-      .catch(() => {
+      .catch((error) => {
+        if (!active) return;
         setProduct(null);
         setImages([]);
-        setReviews([]);
+        setLoadError(error.response?.status !== 404);
       })
-      .finally(() => setLoading(false));
-  }, [idOrSlug, selectedCurrencyId, trackView]);
+      .finally(() => { if (active) setLoading(false); });
+
+    void publicHttp.get(`/v1/getProductReviews/${idOrSlug}`, { timeout: 6_000 })
+      .then(({ data }) => { if (active) setReviews(data.reviews ?? []); })
+      .catch(() => {});
+
+    return () => { active = false; };
+  }, [idOrSlug, loadAttempt, selectedCurrencyId, trackView]);
 
   React.useEffect(() => {
     setCarouselIndex(0);
@@ -253,9 +266,14 @@ export default function ProductDetailScreen({ route, navigation }) {
   if (!product) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg, justifyContent: "center", padding: 24 }} edges={["bottom", "left", "right"]}>
-        <Text style={{ color: colors.text, textAlign: "center", marginBottom: 16 }}>Product not found.</Text>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={primaryButtonStyle(colors, { alignSelf: "center" })}>
-          <Text style={primaryButtonTextStyle(colors)}>Go back</Text>
+        <Text accessibilityLiveRegion="polite" style={{ color: colors.text, textAlign: "center", marginBottom: 16 }}>
+          {loadError ? "Couldn’t verify this product’s price and availability." : "Product not found."}
+        </Text>
+        <TouchableOpacity
+          onPress={() => loadError ? setLoadAttempt((attempt) => attempt + 1) : navigation.goBack()}
+          style={primaryButtonStyle(colors, { alignSelf: "center" })}
+        >
+          <Text style={primaryButtonTextStyle(colors)}>{loadError ? "Retry" : "Go back"}</Text>
         </TouchableOpacity>
       </SafeAreaView>
     );
