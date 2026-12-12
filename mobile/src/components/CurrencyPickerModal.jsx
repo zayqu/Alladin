@@ -11,9 +11,11 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAppTheme } from "../hooks/useAppTheme";
 
-export default function CurrencyPickerModal({ visible, onClose, currencies, selectedId, onSelect }) {
+export default function CurrencyPickerModal({ visible, onClose, currencies, selectedId, preferredId, onSelect }) {
   const { colors } = useAppTheme();
   const insets = useSafeAreaInsets();
+  const isAutomatic = !currencies.some((currency) => String(currency.id) === String(preferredId));
+  const automaticCode = isAutomatic && currencies.find((currency) => currency.id === selectedId)?.code;
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
@@ -38,8 +40,21 @@ export default function CurrencyPickerModal({ visible, onClose, currencies, sele
             keyExtractor={(item) => String(item.id)}
             style={{ maxHeight: 360 }}
             ItemSeparatorComponent={() => <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.border }} />}
+            ListHeaderComponent={currencies.length > 0 ? (
+              <TouchableOpacity
+                onPress={() => {
+                  onSelect(null);
+                  onClose();
+                }}
+                style={{ paddingVertical: 14, paddingHorizontal: 4 }}
+              >
+                <Text style={{ color: colors.text, fontWeight: isAutomatic ? "800" : "500" }}>
+                  Automatic{automaticCode ? ` (${automaticCode})` : ""}
+                </Text>
+              </TouchableOpacity>
+            ) : null}
             renderItem={({ item }) => {
-              const active = item.id === selectedId;
+              const active = String(item.id) === String(preferredId);
               return (
                 <TouchableOpacity
                   onPress={() => {
@@ -52,9 +67,6 @@ export default function CurrencyPickerModal({ visible, onClose, currencies, sele
                     {item.code ?? item.name}
                     {item.name && item.code ? ` · ${item.name}` : ""}
                   </Text>
-                  {item.is_default ? (
-                    <Text style={{ color: colors.muted, fontSize: 12, marginTop: 2 }}>Default</Text>
-                  ) : null}
                 </TouchableOpacity>
               );
             }}

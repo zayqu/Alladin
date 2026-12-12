@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import api from "@/api/http.js";
+import { automaticStorefrontCurrency, storefrontCurrencyId } from "@shared/storefrontCurrency.js";
 
 export const useCurrencyStore = create(
   persist(
@@ -8,27 +9,27 @@ export const useCurrencyStore = create(
       list: [],
       defaultCurrency: null,
       selectedCurrencyId: null,
+      preferredCurrencyId: null,
 
       fetchCurrencies: async () => {
         try {
           const { data } = await api.get("/api/v1/getActiveCurrencies");
           const list = data.currencies ?? [];
-          const defaultCurrency =
-            data.default_currency ?? list.find((c) => c.is_default) ?? list[0] ?? null;
-
-          set({ list, defaultCurrency });
-
-          const currentId = get().selectedCurrencyId;
-          const stillValid = currentId && list.some((c) => c.id === currentId);
-          if (!stillValid && defaultCurrency) {
-            set({ selectedCurrencyId: defaultCurrency.id });
-          }
+          const defaultCurrency = automaticStorefrontCurrency(list, data.default_currency);
+          set((state) => ({
+            list,
+            defaultCurrency,
+            selectedCurrencyId: storefrontCurrencyId(list, state.preferredCurrencyId, defaultCurrency),
+          }));
         } catch {
           // silent
         }
       },
 
-      setSelectedCurrencyId: (id) => set({ selectedCurrencyId: id }),
+      setSelectedCurrencyId: (id) => set((state) => ({
+        preferredCurrencyId: id,
+        selectedCurrencyId: storefrontCurrencyId(state.list, id, state.defaultCurrency),
+      })),
 
       getSelectedCurrency: () => {
         const { list, selectedCurrencyId, defaultCurrency } = get();
@@ -37,7 +38,9 @@ export const useCurrencyStore = create(
     }),
     {
       name: "alladin-web-currency",
-      partialize: (state) => ({ selectedCurrencyId: state.selectedCurrencyId }),
+      version: 1,
+      migrate: (saved) => ({ preferredCurrencyId: saved?.selectedCurrencyId ?? null }),
+      partialize: (state) => ({ preferredCurrencyId: state.preferredCurrencyId }),
     }
   )
 );

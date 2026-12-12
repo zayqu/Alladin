@@ -86,6 +86,7 @@ export default function HomeScreen({ navigation }) {
   const newArrivals = currentCatalog?.latest.rows ?? [];
   const showingSaved = currentCatalog?.featured.saved || currentCatalog?.latest.saved;
   const currencyList = useCurrencyStore((s) => s.list);
+  const preferredCurrencyId = useCurrencyStore((s) => s.preferredCurrencyId);
   const setSelectedCurrencyId = useCurrencyStore((s) => s.setSelectedCurrencyId);
   const getSelectedCurrency = useCurrencyStore((s) => s.getSelectedCurrency);
   const token = useUserStore((s) => s.token);
@@ -176,6 +177,7 @@ export default function HomeScreen({ navigation }) {
         onClose={() => setCurrencyOpen(false)}
         currencies={currencyList}
         selectedId={selectedCurrencyId}
+        preferredId={preferredCurrencyId}
         onSelect={setSelectedCurrencyId}
       />
       <View

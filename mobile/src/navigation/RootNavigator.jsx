@@ -193,7 +193,8 @@ export default function RootNavigator() {
   }, [hydrate]);
 
   React.useEffect(() => {
-    void useCurrencyStore.getState().fetchCurrencies();
+    void Promise.resolve(useCurrencyStore.persist.rehydrate())
+      .then(() => useCurrencyStore.getState().fetchCurrencies());
   }, []);
 
   React.useEffect(() => {

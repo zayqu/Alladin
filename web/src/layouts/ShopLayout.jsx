@@ -38,6 +38,7 @@ const ShopLayout = () => {
   const token = useUserStore((s) => s.token);
   const currencies = useCurrencyStore((s) => s.list);
   const selectedCurrencyId = useCurrencyStore((s) => s.selectedCurrencyId);
+  const preferredCurrencyId = useCurrencyStore((s) => s.preferredCurrencyId);
   const setSelectedCurrencyId = useCurrencyStore((s) => s.setSelectedCurrencyId);
   const fetchCurrencies = useCurrencyStore((s) => s.fetchCurrencies);
   const brand = useStoreThemeStore((s) => s.brand);
@@ -45,6 +46,10 @@ const ShopLayout = () => {
 
   const storeName = brand.store_name || "Alladin";
   const welcomeMsg = brand.welcome_message || "Free shipping from China to Tanzania";
+  const currencyPreference = currencies.find((currency) => String(currency.id) === String(preferredCurrencyId))?.id ?? "";
+  const currencyCode = currencies.find((currency) => currency.id === selectedCurrencyId)?.code;
+  const automaticLabel = `Automatic${currencyCode && currencyPreference === "" ? ` (${currencyCode})` : ""}`;
+  const changeCurrency = (event) => setSelectedCurrencyId(event.target.value || null);
 
   React.useEffect(() => {
     fetchCurrencies();
@@ -77,8 +82,8 @@ const ShopLayout = () => {
               <label className="flex items-center gap-1.5">
                 <span>Currency</span>
                 <select
-                  value={selectedCurrencyId ?? ""}
-                  onChange={(e) => setSelectedCurrencyId(Number(e.target.value))}
+                  value={currencyPreference}
+                  onChange={changeCurrency}
                   className="text-xs rounded px-2 py-0.5 border focus:outline-none focus:ring-1"
                   style={{
                     background: "rgba(255,255,255,0.1)",
@@ -86,6 +91,7 @@ const ShopLayout = () => {
                     borderColor: "rgba(255,255,255,0.2)",
                   }}
                 >
+                  <option value="" style={{ color: "#1a1a1a" }}>{automaticLabel}</option>
                   {currencies.map((c) => (
                     <option key={c.id} value={c.id} style={{ color: "#1a1a1a" }}>
                       {c.code}
@@ -118,11 +124,12 @@ const ShopLayout = () => {
           <div className="flex items-center gap-0.5 sm:gap-2 ml-auto shrink-0">
             {currencies.length > 1 && (
               <select
-                value={selectedCurrencyId ?? ""}
-                onChange={(e) => setSelectedCurrencyId(Number(e.target.value))}
+                value={currencyPreference}
+                onChange={changeCurrency}
                 className="store-currency-select md:hidden"
                 aria-label="Currency"
               >
+                <option value="">{automaticLabel}</option>
                 {currencies.map((c) => (
                   <option key={c.id} value={c.id}>{c.code}</option>
                 ))}
