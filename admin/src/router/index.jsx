@@ -93,6 +93,8 @@ import {
 const ProtectedRoute = ({ children }) => {
   const isAuthenticated = useUserStore((state) => state.isAuthenticated);
   const loaded = usePermissionStore((s) => s.loaded);
+  const loadError = usePermissionStore((s) => s.loadError);
+  const fetchPermissions = usePermissionStore((s) => s.fetchMyPermissions);
   const rights = usePermissionStore((s) => s.rights);
   const location = useLocation();
 
@@ -101,6 +103,16 @@ const ProtectedRoute = ({ children }) => {
   }
 
   if (!loaded) {
+    if (loadError) {
+      return (
+        <div className="flex min-h-[40vh] flex-col items-center justify-center gap-4" role="alert">
+          <p>Couldn’t load your Admin permissions.</p>
+          <button type="button" className="admin-btn-primary px-4 py-2" onClick={() => void fetchPermissions()}>
+            Retry
+          </button>
+        </div>
+      );
+    }
     return (
       <div className="flex min-h-[40vh] items-center justify-center">
         <div className="h-8 w-8 animate-spin rounded-full border-2 border-brand border-t-transparent" />

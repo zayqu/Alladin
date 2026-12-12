@@ -1,5 +1,5 @@
 import React from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { CheckCircleIcon } from "@heroicons/react/24/solid";
 import api from "@/api/http.js";
 import { formatMoneyTzs } from "@/hooks/formatMoney.js";
@@ -36,52 +36,37 @@ function cityLine(order) {
 
 const OrderConfirmPage = () => {
   const { orderId } = useParams();
-  const [searchParams] = useSearchParams();
   const token = useUserStore((s) => s.token);
-  const clearCart = useCartStore((s) => s.clearCart);
   const fetchCart = useCartStore((s) => s.fetchCart);
   const receipt = React.useMemo(() => readOrderReceipt(orderId), [orderId]);
-  const [apiOrder, setApiOrder] = React.useState(null);
-  const [fetchDone, setFetchDone] = React.useState(!token);
-  const paidFromCallback = searchParams.get("paid") === "1";
+  const [lookup, setLookup] = React.useState(null);
+  const [attempt, setAttempt] = React.useState(0);
+  const result = token && lookup?.orderId === orderId && lookup?.token === token ? lookup : null;
+  const apiOrder = result?.order ?? null;
+  const order = apiOrder ?? receipt;
+  const paymentConfirmed = apiOrder?.payment_status === "paid";
+  const confirmedOrderId = paymentConfirmed ? apiOrder.id : null;
+  const checkingPayment = Boolean(token && result?.attempt !== attempt);
 
   React.useEffect(() => {
     if (!token) return;
-    let cancelled = false;
-    queueMicrotask(() => {
-      if (!cancelled) setFetchDone(false);
-    });
+    let active = true;
     api
-      .get(`/api/v1/customer/getMyOrder/${orderId}`)
-      .then((r) => {
-        if (!cancelled) setApiOrder(r.data.order ?? null);
+      .get(`/api/v1/customer/getMyOrder/${encodeURIComponent(orderId)}`, { timeout: 10_000 })
+      .then(({ data }) => {
+        if (active) setLookup({ orderId, token, attempt, order: data.order ?? null });
       })
       .catch(() => {
-        if (!cancelled) setApiOrder(null);
-      })
-      .finally(() => {
-        if (!cancelled) setFetchDone(true);
+        if (active) setLookup({ orderId, token, attempt, order: null });
       });
-    return () => {
-      cancelled = true;
-    };
-  }, [orderId, token]);
-
-  const baseOrder = apiOrder ?? receipt;
-  const order =
-    paidFromCallback && baseOrder && baseOrder.payment_status !== "paid"
-      ? { ...baseOrder, payment_status: "paid", order_status: "awaiting_fulfillment" }
-      : baseOrder;
+    return () => { active = false; };
+  }, [orderId, token, attempt]);
 
   React.useEffect(() => {
-    if (order?.payment_status !== "paid") return;
-    clearCart();
-    void fetchCart();
-  }, [order?.payment_status, order?.id, clearCart, fetchCart]);
+    if (confirmedOrderId != null) void fetchCart();
+  }, [confirmedOrderId, fetchCart]);
 
-  const loading = !fetchDone;
-
-  if (loading) return <PageSpinner />;
+  if (token && !result) return <PageSpinner />;
 
   if (!order) {
     return (
@@ -96,6 +81,11 @@ const OrderConfirmPage = () => {
           {ORDER_CONFIRM.continueShopping}
         </Link>
         {token ? (
+          <button type="button" className="btn-outline text-sm" onClick={() => setAttempt((n) => n + 1)} disabled={checkingPayment}>
+            {checkingPayment ? "Checking…" : "Retry loading order"}
+          </button>
+        ) : null}
+        {token ? (
           <Link to="/account/orders" className="block text-sm font-semibold hover:underline" style={{ color: "var(--brand-primary)" }}>
             {ORDER_CONFIRM.myOrders}
           </Link>
@@ -109,9 +99,9 @@ const OrderConfirmPage = () => {
   }
 
   const pendingManual =
-    order.payment_method === "manual_transfer" && order.payment_status !== "paid";
+    order.payment_method === "manual_transfer" && !paymentConfirmed;
   const pendingPesapal =
-    order.payment_method === "pesapal" && order.payment_status !== "paid";
+    order.payment_method === "pesapal" && !paymentConfirmed;
 
   return (
     <div className="max-w-xl mx-auto space-y-8 py-10">
@@ -122,7 +112,7 @@ const OrderConfirmPage = () => {
         </h1>
         <p style={{ color: "var(--text-muted)" }}>
           {pendingPesapal
-            ? ORDER_CONFIRM.pendingPesapalBody
+            ? "Your order was recorded. Check payment status after completing payment."
             : pendingManual
               ? ORDER_CONFIRM.pendingManualBody
               : ORDER_CONFIRM.receivedBody}
@@ -144,13 +134,22 @@ const OrderConfirmPage = () => {
             className="text-sm rounded-2xl border px-4 py-3"
             style={{ background: "var(--bg-surface)", borderColor: "var(--border)", color: "var(--text-secondary)" }}
           >
-            {ORDER_CONFIRM.pendingPesapalNote}
+            {apiOrder?.payment_status === "failed"
+              ? "Payment didn’t go through. You can try again."
+              : apiOrder
+                ? "Pesapal hasn’t confirmed payment yet."
+                : "Payment status is unavailable. Check your order again."}
           </p>
-          <PesapalPayButton
+          {token ? (
+            <button type="button" className="btn-outline text-sm" onClick={() => setAttempt((n) => n + 1)} disabled={checkingPayment}>
+              {checkingPayment ? "Checking…" : "Check payment status"}
+            </button>
+          ) : null}
+          {(apiOrder || (!token && order.payment_status === "pending")) ? <PesapalPayButton
             orderId={order.id}
             guestEmail={order.guest_email ?? order.customer_email}
             guestPhone={order.customer_phone ?? order.guest_phone}
-          />
+          /> : null}
         </div>
       ) : null}
 
@@ -181,7 +180,7 @@ const OrderConfirmPage = () => {
             className="text-xs font-bold px-3 py-1 rounded"
             style={{ background: "color-mix(in srgb, var(--brand-primary) 15%, transparent)", color: "var(--brand-primary)" }}
           >
-            {(order.order_status ?? "").replace(/_/g, " ").toUpperCase() || "—"}
+            {(apiOrder?.order_status ?? "").replace(/_/g, " ").toUpperCase() || "Awaiting verification"}
           </span>
         </div>
         <div className="flex justify-between items-center">
@@ -191,6 +190,12 @@ const OrderConfirmPage = () => {
           <span className="text-xs font-bold px-3 py-1 rounded-full bg-zinc-500/10" style={{ color: "var(--text-secondary)" }}>
             {(order.payment_method ?? "").replace(/_/g, " ").toUpperCase()}
           </span>
+        </div>
+        <div className="flex justify-between items-center">
+          <p className="text-sm" style={{ color: "var(--text-muted)" }}>Payment status</p>
+          <p className="text-sm font-semibold capitalize" style={{ color: "var(--text-primary)" }}>
+            {(apiOrder?.payment_status ?? "Unverified").replace(/_/g, " ")}
+          </p>
         </div>
         <div className="flex justify-between items-center">
           <p className="text-sm" style={{ color: "var(--text-muted)" }}>

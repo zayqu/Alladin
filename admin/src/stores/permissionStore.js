@@ -6,6 +6,7 @@ export const usePermissionStore = create((set, get) => ({
   rights: [],
   loaded: false,
   loading: false,
+  loadError: false,
 
   /** Apply menus + rights payload without a network round-trip. */
   setFromPayload: (data) => {
@@ -14,6 +15,7 @@ export const usePermissionStore = create((set, get) => ({
       rights: Array.isArray(data?.rights) ? data.rights : [],
       loaded: true,
       loading: false,
+      loadError: false,
     });
   },
 
@@ -21,20 +23,20 @@ export const usePermissionStore = create((set, get) => ({
     const { force = false, silent = false } = options;
     if (!force && get().loading) return get();
 
-    if (!silent) set({ loading: true });
+    if (!silent) set({ loading: true, loadError: false });
 
     try {
-      const { data } = await api.get("/api/v1/admin/getMyPermissions");
+      const { data } = await api.get("/api/v1/admin/getMyPermissions", { timeout: 10_000 });
       get().setFromPayload(data);
     } catch {
-      set({ menus: [], rights: [], loaded: true, loading: false });
+      set({ menus: [], rights: [], loaded: false, loading: false, loadError: true });
     }
     return get();
   },
 
   refreshPermissions: () => get().fetchMyPermissions({ force: true, silent: true }),
 
-  clearPermissions: () => set({ menus: [], rights: [], loaded: false, loading: false }),
+  clearPermissions: () => set({ menus: [], rights: [], loaded: false, loading: false, loadError: false }),
 
   can: (submenuCode, actionCode = "view") => {
     if (!submenuCode) return false;

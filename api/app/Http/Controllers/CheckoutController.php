@@ -210,21 +210,23 @@ class CheckoutController extends Controller
     // ─────────────────────────────────────────────────────────────────────────
     public function updateCartItem(Request $request)
     {
-        try {
-            $data = $request->validate([
-                'cart_item_id' => 'required|integer|exists:cart_items,id',
-                'quantity' => 'required|integer|min:0',
-            ]);
+        $data = $request->validate([
+            'cart_item_id' => 'required|integer',
+            'quantity' => 'required|integer|min:0',
+        ]);
 
-            $item = CartItem::find($data['cart_item_id']);
+        try {
+            $cart = $this->resolveCart($request);
+            $item = $cart ? CartItem::where('cart_id', $cart->id)->find($data['cart_item_id']) : null;
             if (! $item) {
                 return response()->json(['error' => 'Cart item not found'], 404);
             }
 
-            if ($data['quantity'] === 0) {
+            $quantity = (int) $data['quantity'];
+            if ($quantity === 0) {
                 $item->delete();
             } else {
-                $item->quantity = $data['quantity'];
+                $item->quantity = $quantity;
                 $item->save();
             }
 

@@ -63,7 +63,6 @@ export const useUserStore = create(
             return;
           }
           axios.defaults.headers.common["Authorization"] = `Bearer ${state.token}`;
-          void usePermissionStore.getState().fetchMyPermissions();
         } else {
           delete axios.defaults.headers.common["Authorization"];
         }

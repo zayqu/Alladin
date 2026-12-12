@@ -84,6 +84,28 @@ class AdminPermissionTest extends TestCase
         $this->assertContains('payments', $menuCodes);
     }
 
+    public function test_admin_can_create_and_edit_a_product_minimum_order(): void
+    {
+        Sanctum::actingAs(User::where('email', 'admin@alladin.store')->firstOrFail());
+        $categoryId = DB::table('categories')->insertGetId(['name' => 'Test event chairs', 'slug' => 'test-event-chairs']);
+        $created = $this->postJson('/api/v1/admin/addProduct', [
+            'category_id' => $categoryId,
+            'name' => 'Test event chair',
+            'price' => 10000,
+            'currency_code' => 'TZS',
+            'stock_quantity' => 100,
+            'status' => 'active',
+            'minimum_order_quantity' => 10,
+        ])->assertCreated()->assertJsonPath('product.minimum_order_quantity', 10);
+
+        $id = $created->json('product.id');
+        $this->putJson("/api/v1/admin/updateProduct/{$id}", ['minimum_order_quantity' => 12])->assertOk();
+        $this->getJson("/api/v1/admin/getProduct/{$id}")->assertOk()->assertJsonPath('product.minimum_order_quantity', 12);
+        $this->getJson("/api/v1/getProductPublic/{$id}")->assertOk()->assertJsonPath('product.minimum_order_quantity', 12);
+        $this->putJson("/api/v1/admin/updateProduct/{$id}", ['minimum_order_quantity' => 0])
+            ->assertUnprocessable()->assertJsonValidationErrors('minimum_order_quantity');
+    }
+
     public function test_update_user_rights_persists_to_database(): void
     {
         $admin = User::where('email', 'admin@alladin.store')->firstOrFail();

@@ -29,7 +29,7 @@ const MainLayout = () => {
   }, [token, fetchMyPermissions]);
 
   React.useEffect(() => {
-    if (!token) return;
+    if (!token || !usePermissionStore.getState().loaded) return;
     void usePermissionStore.getState().refreshPermissions();
   }, [location.pathname, token]);
 
