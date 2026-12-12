@@ -3,13 +3,14 @@ import { Link } from "react-router-dom";
 import { EyeIcon } from "@heroicons/react/24/outline";
 import api from "@/api/http";
 import toast from "react-hot-toast";
-import { formatMoneyTzs } from "@/hooks/formatMoney.js";
+import { useFormatMoney } from "@/hooks/formatMoney.js";
 import { formatApiErrorMessage } from "@/utils/apiError.js";
 import { useInfiniteList } from "@/hooks/useInfiniteList.js";
 import InfiniteScrollFooter, { ListSerialCell, ListSerialHeader } from "@/components/InfiniteScrollFooter.jsx";
 import { paginatedPayload } from "@/utils/infiniteApi.js";
 
 const RefundsPage = () => {
+  const { formatMoneyTzs } = useFormatMoney();
   const fetchPage = React.useCallback(async (page) => {
     const { data } = await api.get("/api/v1/admin/getOrders", {
       params: { order_status: "refunded", page, per_page: 25 },

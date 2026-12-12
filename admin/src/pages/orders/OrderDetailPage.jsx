@@ -2,7 +2,7 @@ import React from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeftIcon } from "@heroicons/react/24/outline";
 import api from "@/api/http";
-import { formatMoneyTzs } from "@/hooks/formatMoney.js";
+import { useFormatMoney } from "@/hooks/formatMoney.js";
 import toast from "react-hot-toast";
 import { formatApiErrorMessage } from "@/utils/apiError.js";
 import { asList } from "@/utils/apiList.js";
@@ -76,6 +76,7 @@ function formatActivityRow(log) {
 }
 
 const OrderDetailPage = () => {
+  const { formatMoneyTzs } = useFormatMoney();
   const { id } = useParams();
   const navigate = useNavigate();
 

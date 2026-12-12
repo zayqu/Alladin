@@ -2,6 +2,7 @@ import React from "react";
 import { ArrowUpTrayIcon, ArchiveBoxIcon } from "@heroicons/react/24/outline";
 import api from "@/api/http";
 import { confirm } from "@/hooks/confirm.js";
+import { useFormatMoney } from "@/hooks/formatMoney.js";
 import { useInfiniteList } from "@/hooks/useInfiniteList.js";
 import InfiniteScrollFooter, {
   ListImageCell,
@@ -17,6 +18,7 @@ import { AddSubmenuButton, PermissionActionButton, RowSubmenuActions } from "@/c
 const SUBMENU = "cat-products";
 
 const ProductsPage = () => {
+  const { formatProductPrice } = useFormatMoney();
   const [search, setSearch] = React.useState("");
   const [status, setStatus] = React.useState("");
   const [importOpen, setImportOpen] = React.useState(false);
@@ -132,7 +134,7 @@ const ProductsPage = () => {
                     </td>
                     <td className="px-4 py-3 text-zinc-600 dark:text-zinc-300">{p.category_name}</td>
                     <td className="px-4 py-3 text-brand font-semibold">
-                      {Number(p.price).toLocaleString()} {p.currency_code ?? "TZS"}
+                      {formatProductPrice(p.price, p.currency_code)}
                     </td>
                     <td className="px-4 py-3">
                       <span className={p.stock_quantity <= 5 ? "text-red-400 font-semibold" : "text-zinc-600 dark:text-zinc-300"}>

@@ -16,15 +16,17 @@ export const useCurrencyStore = create(
         try {
           const { data } = await api.get("/api/v1/getActiveCurrencies");
           const list = data.currencies ?? [];
-          const defaultCurrency = data.default_currency ?? list.find((c) => c.is_default) ?? list[0] ?? null;
+          const defaultCurrency = list.find((c) => String(c.id) === String(data.default_currency?.id))
+            ?? list.find((c) => c.is_default)
+            ?? list.find((c) => c.code === "USD")
+            ?? list[0] ?? null;
 
-          set({ list, defaultCurrency, loading: false });
-
-          const currentId = get().selectedCurrencyId;
-          const stillValid = currentId && list.some((c) => c.id === currentId);
-          if (!stillValid && defaultCurrency) {
-            set({ selectedCurrencyId: defaultCurrency.id });
-          }
+          set(({ selectedCurrencyId }) => ({
+            list,
+            defaultCurrency,
+            selectedCurrencyId: list.find((c) => String(c.id) === String(selectedCurrencyId))?.id ?? null,
+            loading: false,
+          }));
         } catch (e) {
           set({
             loading: false,

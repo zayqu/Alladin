@@ -6,9 +6,10 @@ import { gatewayIconByName } from "@/ui/iconHelpers.jsx";
 import api from "@/api/http";
 import toast from "react-hot-toast";
 import { formatApiErrorMessage } from "@/utils/apiError.js";
-import { formatMoneyTzs } from "@/hooks/formatMoney.js";
+import { useFormatMoney } from "@/hooks/formatMoney.js";
 
 export default function EditGatewayPage() {
+  const { formatMoneyTzs } = useFormatMoney();
   const { id } = useParams();
   const navigate = useNavigate();
   const [loading, setLoading] = React.useState(true);

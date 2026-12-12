@@ -5,7 +5,7 @@ import { HiOutlineExclamationTriangle } from "react-icons/hi2";
 import api from "@/api/http";
 import { gatewayIconByName } from "@/ui/iconHelpers.jsx";
 import { confirm } from "@/hooks/confirm.js";
-import { formatMoneyTzs } from "@/hooks/formatMoney.js";
+import { useFormatMoney } from "@/hooks/formatMoney.js";
 import toast from "react-hot-toast";
 import { formatApiErrorMessage } from "@/utils/apiError.js";
 import { useInfiniteList } from "@/hooks/useInfiniteList.js";
@@ -17,6 +17,7 @@ import PermissionGate from "@/components/PermissionGate.jsx";
 const SUBMENU = "pay-gateways";
 
 export default function GatewaysPage() {
+  const { formatMoneyTzs } = useFormatMoney();
   const navigate = useNavigate();
 
   const fetchPage = React.useCallback(async (_page) => {

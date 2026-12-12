@@ -2,7 +2,7 @@ import React from "react";
 import api from "@/api/http";
 import toast from "react-hot-toast";
 import { formatApiErrorMessage } from "@/utils/apiError.js";
-import { formatMoneyTzs } from "@/hooks/formatMoney.js";
+import { useFormatMoney } from "@/hooks/formatMoney.js";
 import { useInfiniteList } from "@/hooks/useInfiniteList.js";
 import InfiniteScrollFooter, { ListSerialCell, ListSerialHeader } from "@/components/InfiniteScrollFooter.jsx";
 import { paginatedPayload } from "@/utils/infiniteApi.js";
@@ -24,6 +24,7 @@ function statusBadge(status) {
 }
 
 export default function PurchaseOrdersPage() {
+  const { formatMoneyTzs } = useFormatMoney();
   const fetchPage = React.useCallback(async (page) => {
     const { data } = await api.get("/api/v1/admin/getPurchaseOrders", { params: { page, per_page: 30 } });
     return paginatedPayload(data.purchase_orders);

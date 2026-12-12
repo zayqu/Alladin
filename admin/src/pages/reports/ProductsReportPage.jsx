@@ -8,7 +8,7 @@ import {
   HiOutlineSun,
 } from "react-icons/hi2";
 import api from "@/api/http";
-import { formatMoneyTzs } from "@/hooks/formatMoney.js";
+import { useFormatMoney } from "@/hooks/formatMoney.js";
 import toast from "react-hot-toast";
 import { formatApiErrorMessage } from "@/utils/apiError.js";
 
@@ -27,6 +27,7 @@ function productReportGlyph(category) {
 const fmtPct = (v) => `${v >= 0 ? "▲" : "▼"} ${Math.abs(Number(v))}% vs last period`;
 
 export default function ProductsReportPage() {
+  const { formatMoneyTzs } = useFormatMoney();
   const [period, setPeriod] = React.useState("30d");
   const [loading, setLoading] = React.useState(true);
   const [kpis, setKpis] = React.useState(null);

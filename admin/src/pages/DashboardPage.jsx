@@ -1,7 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import api from "@/api/http";
-import { formatMoneyTzs } from "@/hooks/formatMoney.js";
+import { useFormatMoney } from "@/hooks/formatMoney.js";
 import toast from "react-hot-toast";
 import {
   HiOutlineArrowPath,
@@ -71,6 +71,7 @@ const quickActions = [
 ];
 
 const DashboardPage = () => {
+  const { formatMoneyTzs } = useFormatMoney();
   const today = new Date().toLocaleDateString("en-US", {
     weekday: "long",
     year: "numeric",

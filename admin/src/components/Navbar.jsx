@@ -31,13 +31,7 @@ const Navbar = ({
   const currencies = useCurrencyStore((s) => s.list);
   const selectedCurrencyId = useCurrencyStore((s) => s.selectedCurrencyId);
   const setSelectedCurrencyId = useCurrencyStore((s) => s.setSelectedCurrencyId);
-  const fetchCurrencies = useCurrencyStore((s) => s.fetchCurrencies);
-
-  React.useEffect(() => {
-    if (!currencies.length) {
-      void fetchCurrencies();
-    }
-  }, [currencies.length, fetchCurrencies]);
+  const defaultCurrency = useCurrencyStore((s) => s.defaultCurrency);
 
   React.useEffect(() => {
     const handleClickOutside = (event) => {
@@ -93,21 +87,18 @@ const Navbar = ({
 
         <div className="flex shrink-0 items-center gap-2 sm:gap-4">
           <label className="hidden items-center gap-2 text-sm text-gray-600 dark:text-gray-300 sm:flex">
-            <span className="whitespace-nowrap">Currency</span>
+            <span className="whitespace-nowrap">Display currency</span>
             <select
               value={selectedCurrencyId ?? ""}
-              onChange={(e) => setSelectedCurrencyId(Number(e.target.value))}
+              onChange={(e) => setSelectedCurrencyId(e.target.value ? Number(e.target.value) : null)}
               className="admin-select min-w-[7rem]"
             >
-              {currencies.length === 0 ? (
-                <option value="">…</option>
-              ) : (
-                currencies.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.code} ({c.symbol})
-                  </option>
-                ))
-              )}
+              <option value="">Store default{defaultCurrency ? ` (${defaultCurrency.code})` : ""}</option>
+              {currencies.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.code} ({c.symbol})
+                </option>
+              ))}
             </select>
           </label>
 

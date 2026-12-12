@@ -2,7 +2,7 @@ import React from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeftIcon } from "@heroicons/react/24/outline";
 import api from "@/api/http";
-import { formatMoneyTzs } from "@/hooks/formatMoney.js";
+import { useFormatMoney } from "@/hooks/formatMoney.js";
 import toast from "react-hot-toast";
 import { formatApiErrorMessage } from "@/utils/apiError.js";
 import { PaymentMethodGlyph } from "@/ui/iconHelpers.jsx";
@@ -31,6 +31,7 @@ const methodLabel = (paymentMethod, provider) => {
 };
 
 const TransactionDetailPage = () => {
+  const { formatMoneyTzs } = useFormatMoney();
   const { id } = useParams();
   const navigate = useNavigate();
   const [payment, setPayment] = React.useState(null);

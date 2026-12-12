@@ -45,6 +45,7 @@ const GeneralSettingsPage = () => {
   });
 
   const currencyList = ref([]);
+  const savedCurrencyId = ref("");
   const pageLoading = ref(true);
   const saving = ref(false);
 
@@ -102,17 +103,13 @@ const GeneralSettingsPage = () => {
         await useCurrencyStore.getState().fetchCurrencies();
         const st = useCurrencyStore.getState();
         currencyList.value = st.list;
-        const curId = st.selectedCurrencyId ?? st.defaultCurrency?.id;
-        if (curId) {
-          form.value.currencyId = String(curId);
-        }
-
         const { data } = await api.get("/api/v1/admin/getStoreSettings");
         applySettingsFromApi(data.settings);
 
         const def = st.defaultCurrency ?? st.list.find((c) => c.is_default);
         if (def?.id) {
-          form.value.currencyId = String(def.id);
+          savedCurrencyId.value = String(def.id);
+          form.value.currencyId = savedCurrencyId.value;
         }
       } catch (err) {
         const msg = err?.response?.data?.error ?? err.message ?? "Could not load settings";
@@ -128,12 +125,15 @@ const GeneralSettingsPage = () => {
     saving.value = true;
     try {
       await api.put("/api/v1/admin/updateStoreSettings", buildUpdatePayload());
-      if (form.value.currencyId) {
+      const currencyStore = useCurrencyStore.getState();
+      if (form.value.currencyId && form.value.currencyId !== savedCurrencyId.value) {
+        const currencyId = form.value.currencyId;
         await api.post("/api/v1/admin/setDefaultCurrency", {
-          currency_id: Number(form.value.currencyId),
+          currency_id: Number(currencyId),
         });
-        await useCurrencyStore.getState().fetchCurrencies();
-        useCurrencyStore.getState().setSelectedCurrencyId(Number(form.value.currencyId));
+        savedCurrencyId.value = currencyId;
+        await currencyStore.fetchCurrencies();
+        currencyStore.setSelectedCurrencyId(null);
       }
       const { data: fresh } = await api.get("/api/v1/admin/getStoreSettings");
       applySettingsFromApi(fresh.settings);
@@ -160,9 +160,9 @@ const GeneralSettingsPage = () => {
     form.value.weightUnit = "g";
     form.value.dimensionUnit = "cm";
     form.value.logoUrl = "";
-    const tzs = currencyList.value.find((c) => c.code === "TZS");
-    if (tzs) {
-      form.value.currencyId = String(tzs.id);
+    const usd = currencyList.value.find((c) => c.code === "USD");
+    if (usd) {
+      form.value.currencyId = String(usd.id);
     }
     toast.success("Defaults applied");
   };
@@ -487,12 +487,7 @@ const GeneralSettingsPage = () => {
               </label>
               <select
                 value={form.value.currencyId ?? ""}
-                onChange={(event) => {
-                  form.value.currencyId = event.target.value;
-                  if (event.target.value) {
-                    useCurrencyStore.getState().setSelectedCurrencyId(Number(event.target.value));
-                  }
-                }}
+                onChange={(event) => { form.value.currencyId = event.target.value; }}
                 className={classList(
                   "w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand transition-colors"
                 )}
@@ -505,8 +500,7 @@ const GeneralSettingsPage = () => {
                 ))}
               </select>
               <p className={classList("text-xs text-zinc-500 mt-1")}>
-                Currencies and exchange rates are managed in the API; default store currency is TZS unless you change it
-                here.
+                Used when a shopper has no currency preference.
               </p>
             </div>
             <div>

@@ -2,7 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { EyeIcon, ArchiveBoxIcon } from "@heroicons/react/24/outline";
 import api from "@/api/http";
-import { formatMoneyTzs } from "@/hooks/formatMoney.js";
+import { useFormatMoney } from "@/hooks/formatMoney.js";
 import { useInfiniteList } from "@/hooks/useInfiniteList.js";
 import InfiniteScrollFooter, { ListSerialCell, ListSerialHeader } from "@/components/InfiniteScrollFooter.jsx";
 import { paginatedPayload } from "@/utils/infiniteApi.js";
@@ -21,6 +21,7 @@ const statusBadge = (s) => {
 };
 
 const AllOrdersPage = () => {
+  const { formatMoneyTzs } = useFormatMoney();
   const [search, setSearch] = React.useState("");
   const [statusFilter, setStatusFilter] = React.useState("");
 

@@ -9,6 +9,7 @@ import toast from "react-hot-toast";
 
 const StoreSettingsPage = () => {
   const fetchCurrencies = useCurrencyStore((s) => s.fetchCurrencies);
+  const setSelectedCurrencyId = useCurrencyStore((s) => s.setSelectedCurrencyId);
 
   const [currencies, setCurrencies] = React.useState([]);
   const [loading, setLoading] = React.useState(true);
@@ -95,6 +96,7 @@ const StoreSettingsPage = () => {
   const handleSetDefault = async (id) => {
     try {
       await api.post("/api/v1/admin/setDefaultCurrency", { currency_id: id });
+      setSelectedCurrencyId(null);
       toast.success("Default currency updated");
       fetchAll();
       fetchCurrencies();
@@ -171,7 +173,7 @@ const StoreSettingsPage = () => {
         <div>
           <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">Currencies</h1>
           <p className="text-sm text-zinc-500 mt-1">
-            Manage store currencies. Default currency is TZS — all prices are stored in TZS and converted at checkout.
+            Manage the store default currency and exchange rates for price display.
           </p>
         </div>
         <button onClick={() => { setAddMode(true); setEditId(null); setForm(defaultForm); }}

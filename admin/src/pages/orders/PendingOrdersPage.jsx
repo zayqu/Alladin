@@ -2,7 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { EyeIcon, ClockIcon } from "@heroicons/react/24/outline";
 import api from "@/api/http";
-import { formatMoneyTzs } from "@/hooks/formatMoney.js";
+import { useFormatMoney } from "@/hooks/formatMoney.js";
 import { useInfiniteList } from "@/hooks/useInfiniteList.js";
 import InfiniteScrollFooter, { ListSerialCell, ListSerialHeader } from "@/components/InfiniteScrollFooter.jsx";
 import { paginatedPayload } from "@/utils/infiniteApi.js";
@@ -30,6 +30,7 @@ async function fetchMergedOrdersPage(page, statuses) {
 }
 
 const PendingOrdersPage = () => {
+  const { formatMoneyTzs } = useFormatMoney();
   const fetchPage = React.useCallback(
     (page) => fetchMergedOrdersPage(page, ["pending_payment", "awaiting_fulfillment"]),
     []

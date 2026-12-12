@@ -2,7 +2,7 @@ import React from "react";
 import { BanknotesIcon } from "@heroicons/react/24/outline";
 import api from "@/api/http";
 import { confirm } from "@/hooks/confirm.js";
-import { formatMoneyTzs } from "@/hooks/formatMoney.js";
+import { useFormatMoney } from "@/hooks/formatMoney.js";
 import toast from "react-hot-toast";
 import { formatApiErrorMessage } from "@/utils/apiError.js";
 import { useInfiniteList } from "@/hooks/useInfiniteList.js";
@@ -42,6 +42,7 @@ function accountHint(row) {
 }
 
 export default function PayoutsPage() {
+  const { formatMoneyTzs } = useFormatMoney();
   const [search, setSearch] = React.useState("");
   const [filterStatus, setFilterStatus] = React.useState("");
   const [filterType, setFilterType] = React.useState("");
