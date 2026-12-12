@@ -15,7 +15,7 @@ import PageSpinner from "@/components/shop/PageSpinner.jsx";
 import StorePanel from "@/components/shop/StorePanel.jsx";
 import ProductCard from "@/components/shop/ProductCard.jsx";
 import ProductImageGallery from "@/components/shop/ProductImageGallery.jsx";
-import { isInStock, stockQuantity } from "@shared/productStock.js";
+import { canOrderMinimum, minimumOrderQuantity, stockQuantity } from "@shared/productStock.js";
 
 const StarRating = ({ rating, size = "w-4 h-4" }) => (
   <div className="flex items-center gap-0.5">
@@ -31,6 +31,7 @@ const StarRating = ({ rating, size = "w-4 h-4" }) => (
 
 function PurchaseActions({ product, qty, setQty, inStock, adding, wishlisted, onAddToCart, onBuyNow, onWishlist }) {
   const availableQty = stockQuantity(product);
+  const minimum = minimumOrderQuantity(product);
   return (
     <>
       <div className="py-3 border-y" style={{ borderColor: "var(--border)" }}>
@@ -54,6 +55,8 @@ function PurchaseActions({ product, qty, setQty, inStock, adding, wishlisted, on
         </p>
       </div>
 
+      {minimum > 1 && <p className="text-sm">Minimum order: {minimum} units</p>}
+
       {inStock && (
         <div className="flex items-center gap-3">
           <span className="text-sm font-medium" style={{ color: "var(--text-secondary)" }}>
@@ -65,7 +68,7 @@ function PurchaseActions({ product, qty, setQty, inStock, adding, wishlisted, on
           >
             <button
               type="button"
-              onClick={() => setQty((q) => Math.max(1, q - 1))}
+              onClick={() => setQty(Math.max(minimum, qty - 1))}
               className="w-10 h-10 text-lg font-medium hover:bg-black/5 dark:hover:bg-white/5"
               style={{ color: "var(--text-primary)" }}
             >
@@ -76,7 +79,7 @@ function PurchaseActions({ product, qty, setQty, inStock, adding, wishlisted, on
             </span>
             <button
               type="button"
-              onClick={() => setQty((q) => Math.min(stockQuantity(product) ?? q, q + 1))}
+              onClick={() => setQty(Math.min(availableQty ?? qty + 1, qty + 1))}
               className="w-10 h-10 text-lg font-medium hover:bg-black/5 dark:hover:bg-white/5"
               style={{ color: "var(--text-primary)" }}
             >
@@ -138,7 +141,8 @@ const ProductDetailPage = () => {
   const [reviews, setReviews] = React.useState([]);
   const [images, setImages] = React.useState([]);
   const [loading, setLoading] = React.useState(true);
-  const [qty, setQty] = React.useState(1);
+  const [requestedQty, setQty] = React.useState(1);
+  const qty = Math.max(minimumOrderQuantity(product), requestedQty);
   const [adding, setAdding] = React.useState(false);
 
   const wishlisted = React.useMemo(
@@ -195,14 +199,14 @@ const ProductDetailPage = () => {
   }, [idOrSlug, selectedCurrencyId, trackView]);
 
   const handleAddToCart = async () => {
-    if (!product) return;
+    if (!product || !canOrderMinimum(product) || qty > (stockQuantity(product) ?? qty)) return;
     setAdding(true);
     await addItem(product.id, qty, selectedCurrencyId);
     setAdding(false);
   };
 
   const handleBuyNow = async () => {
-    if (!product) return;
+    if (!product || !canOrderMinimum(product) || qty > (stockQuantity(product) ?? qty)) return;
     setAdding(true);
     await addItem(product.id, qty, selectedCurrencyId);
     setAdding(false);
@@ -271,7 +275,7 @@ const ProductDetailPage = () => {
   const avgRating = reviews.length
     ? Math.round(reviews.reduce((s, r) => s + r.rating, 0) / reviews.length)
     : 0;
-  const inStock = isInStock(product);
+  const inStock = canOrderMinimum(product);
 
   const purchaseProps = {
     product,

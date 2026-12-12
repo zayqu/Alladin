@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Product;
+use App\Support\MinimumOrderQuantity;
 use App\Support\MoneyConverter;
 use App\Support\ProductImageSource;
 use App\Support\PublicMediaUrl;
@@ -314,6 +315,7 @@ class ProductController extends Controller
                 'original_price' => 'nullable|numeric|min:0',
                 'original_price_currency' => 'nullable|string|max:12',
                 'stock_quantity' => 'nullable|integer|min:0',
+                'minimum_order_quantity' => 'nullable|integer|min:1|max:999999999',
                 'status' => 'nullable|string|max:32',
                 'sort_order' => 'nullable|integer|min:0',
             ]);
@@ -348,6 +350,7 @@ class ProductController extends Controller
                 'original_price' => $data['original_price'] ?? null,
                 'original_price_currency' => $originalCurrency,
                 'stock_quantity' => $data['stock_quantity'] ?? 0,
+                'minimum_order_quantity' => $data['minimum_order_quantity'] ?? null,
                 'status' => $data['status'] ?? 'draft',
                 'sort_order' => $data['sort_order'] ?? 0,
             ]);
@@ -387,6 +390,7 @@ class ProductController extends Controller
                 'original_price' => 'nullable|numeric|min:0',
                 'original_price_currency' => 'nullable|string|max:12',
                 'stock_quantity' => 'nullable|integer|min:0',
+                'minimum_order_quantity' => 'nullable|integer|min:1|max:999999999',
                 'status' => 'nullable|string|max:32',
                 'sort_order' => 'nullable|integer|min:0',
             ]);
@@ -491,6 +495,7 @@ class ProductController extends Controller
 
     private function enrichProductPricing(object $row): object
     {
+        $row->minimum_order_quantity = MinimumOrderQuantity::forProduct($row);
         $currency = $row->currency_code ?? 'TZS';
         $row->price_tzs = MoneyConverter::toTzs((float) ($row->price ?? 0), $currency);
 

@@ -1,3 +1,4 @@
+import { canOrderMinimum, minimumOrderQuantity } from "@shared/productStock.js";
 import React from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { TrashIcon, TagIcon } from "@heroicons/react/24/outline";
@@ -73,6 +74,8 @@ const CartPage = () => {
   const discountTzs = couponResult?.discount_tzs ?? 0;
   const totalTzs = Math.max(0, subtotalTzs - discountTzs);
 
+  const belowMinimum = items.some((item) => Number(item.quantity) < minimumOrderQuantity(item));
+
   if (loading) return <PageSpinner />;
 
   if (items.length === 0) {
@@ -140,6 +143,16 @@ const CartPage = () => {
                       </span>
                     </p>
 
+                    {Number(item.quantity) < minimumOrderQuantity(item) && (
+                      <div className="mt-2 text-sm">
+                        <p className="text-red-600">Minimum order: {minimumOrderQuantity(item)} units</p>
+                        {canOrderMinimum(item) ? (
+                          <button type="button" className="underline" onClick={() => updateItem(item.id, minimumOrderQuantity(item))}>
+                            Set to minimum
+                          </button>
+                        ) : <p>Remove this item to continue.</p>}
+                      </div>
+                    )}
                     <div className="flex items-center justify-between mt-auto pt-3 gap-3">
                       <div
                         className="inline-flex items-center border text-sm"
@@ -155,7 +168,7 @@ const CartPage = () => {
                         <span className="w-9 text-center font-semibold">{item.quantity}</span>
                         <button
                           type="button"
-                          onClick={() => updateItem(item.id, item.quantity + 1)}
+                          onClick={() => updateItem(item.id, Number(item.quantity) + 1)}
                           className="w-9 h-9 font-medium hover:bg-black/5 dark:hover:bg-white/5"
                         >
                           +
@@ -252,7 +265,8 @@ const CartPage = () => {
                 }
                 navigate("/checkout");
               }}
-              className="btn-primary w-full py-3 mt-2"
+              disabled={belowMinimum}
+              className="btn-primary w-full py-3 mt-2 disabled:opacity-50"
             >
               {CART.proceedToCheckout}
             </button>

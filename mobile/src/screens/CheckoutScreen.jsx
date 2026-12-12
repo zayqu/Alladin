@@ -20,7 +20,7 @@ import { useCartStore } from "../stores/cartStore";
 import { useCurrencyStore } from "../stores/currencyStore";
 import { useUserStore } from "../stores/userStore";
 import { useAppTheme } from "../hooks/useAppTheme";
-import { useFormatMoney } from "../hooks/useFormatMoney";
+import { formatMoney } from "../utils/formatMoney";
 import { useToastStore } from "../stores/toastStore";
 import { clearCheckoutDraft, readCheckoutDraft, saveOrderReceipt } from "../utils/checkoutDraft";
 import {
@@ -37,9 +37,11 @@ import {
   screenTitleStyle,
 } from "../theme/ui";
 import { CHECKOUT, CHECKOUT_PAYMENT_METHODS, DEFAULT_CHECKOUT_PAYMENT_METHOD, PRIVACY, ORDER_CONFIRM } from "@shared/storefrontLabels.js";
+import { parseShippingQuote } from "@shared/shippingQuote.js";
 import { usePrivacyPolicyStore, userNeedsPolicyAcceptance } from "../stores/privacyPolicyStore";
 
 const CHECKOUT_PAYMENT = CHECKOUT_PAYMENT_METHODS[0];
+const fmt = (amount) => formatMoney(amount, { code: "TZS" });
 
 function Section({ title, children, colors }) {
   return (
@@ -56,12 +58,7 @@ export default function CheckoutScreen({ navigation, route }) {
   const user = useUserStore((s) => s.user);
   const { items, cart, fetchCart, guestToken } = useCartStore();
   const selectedCurrencyId = useCurrencyStore((s) => s.selectedCurrencyId);
-  const currencyCode = useCurrencyStore((s) => {
-    const cur = s.list.find((c) => c.id === s.selectedCurrencyId) ?? s.defaultCurrency ?? s.list[0];
-    return cur?.code ?? "TZS";
-  });
   const { colors } = useAppTheme();
-  const fmt = useFormatMoney();
 
   const state = route.params ?? {};
 
@@ -130,10 +127,10 @@ export default function CheckoutScreen({ navigation, route }) {
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
   const subtotalTzs =
-    state.subtotalTzs ?? cart?.subtotal_tzs ?? items.reduce((s, i) => s + (i.price_tzs ?? 0) * i.quantity, 0);
+    cart?.subtotal_tzs ?? items.reduce((s, i) => s + (i.price_tzs ?? 0) * i.quantity, 0);
   const discountTzs = couponDiscountTzs;
-  const shippingFee = Math.max(0, parseFloat(String(form.shipping_fee_tzs).replace(",", ".")) || 0);
-  const totalTzs = Math.max(0, subtotalTzs + shippingFee - discountTzs);
+  const shippingFee = parseShippingQuote(form.shipping_fee_tzs);
+  const totalTzs = Math.max(0, subtotalTzs + (shippingFee ?? 0) - discountTzs);
 
   const applyCoupon = React.useCallback(
     async (codeOverride) => {
@@ -179,6 +176,10 @@ export default function CheckoutScreen({ navigation, route }) {
   }, [cartLoading, items.length, couponCode, applyCoupon]);
 
   const submit = async () => {
+    if (shippingFee === null) {
+      Alert.alert("Checkout", "Enter a valid shipping fee in TZS.");
+      return;
+    }
     if (items.length === 0) {
       navigateToCart(navigation);
       return;
@@ -305,9 +306,9 @@ export default function CheckoutScreen({ navigation, route }) {
                 }}
               >
                 <Text style={{ color: colors.muted, fontSize: 12, lineHeight: 18 }}>
-                  {CHECKOUT.shippingQuoteHintMobile} ({currencyCode})
+                  {CHECKOUT.shippingQuoteHintMobile}
                 </Text>
-                {field("shipping_fee_tzs", `Shipping fee (${currencyCode})`, { keyboardType: "decimal-pad", style: { marginTop: 10 } })}
+                {field("shipping_fee_tzs", "Shipping fee (TZS)", { keyboardType: "decimal-pad", style: { marginTop: 10 } })}
               </View>
             </Section>
 
@@ -399,7 +400,7 @@ export default function CheckoutScreen({ navigation, route }) {
               ) : null}
               <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 6 }}>
                 <Text style={{ color: colors.muted, fontSize: 14 }}>Shipping</Text>
-                <Text style={{ color: colors.text }}>{fmt(shippingFee)}</Text>
+                <Text style={{ color: colors.text }}>{shippingFee === null ? "—" : fmt(shippingFee)}</Text>
               </View>
               <View
                 style={{

@@ -34,9 +34,15 @@ const config = {
   },
 };
 
-function getStateFromPath(path, options) {
-  const normalized = path.replace(/^\//, "").split("?")[0];
-  const query = path.includes("?") ? path.split("?")[1] : "";
+function getStateFromPath(path, options = config) {
+  const queryStart = path.indexOf("?");
+  const normalized = (queryStart < 0 ? path : path.slice(0, queryStart)).replace(/^\/+|\/+$/g, "");
+  try {
+    decodeURI(normalized);
+  } catch {
+    return undefined;
+  }
+  const query = queryStart < 0 ? "" : path.slice(queryStart + 1);
   const params = Object.fromEntries(new URLSearchParams(query));
 
   if (normalized === "products" || normalized === "products/list") {
@@ -49,6 +55,8 @@ function getStateFromPath(path, options) {
             params: {
               initialSearch: params.search ?? "",
               initialSort: params.sort ?? "",
+              categorySlug: params.category || undefined,
+              brandSlug: params.brand || undefined,
               title: params.search ? "Search results" : "Products",
             },
           },
@@ -60,20 +68,20 @@ function getStateFromPath(path, options) {
     };
   }
 
-  const state = defaultGetStateFromPath(path, { ...options, config });
+  const state = defaultGetStateFromPath(path, options);
   if (state) return state;
 
   const categoryMatch = normalized.match(/^categories\/([^/]+)$/);
   if (categoryMatch) {
     return {
-      routes: [{ name: "ProductList", params: { categorySlug: categoryMatch[1], title: "Category" } }],
+      routes: [{ name: "ProductList", params: { categorySlug: decodeURIComponent(categoryMatch[1]), title: "Category" } }],
     };
   }
 
   const brandMatch = normalized.match(/^brands\/([^/]+)$/);
   if (brandMatch) {
     return {
-      routes: [{ name: "ProductList", params: { brandSlug: brandMatch[1], title: "Brand" } }],
+      routes: [{ name: "ProductList", params: { brandSlug: decodeURIComponent(brandMatch[1]), title: "Brand" } }],
     };
   }
 

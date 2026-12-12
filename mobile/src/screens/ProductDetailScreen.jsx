@@ -31,7 +31,7 @@ import { hapticSuccess } from "../utils/haptics";
 import ProductCard from "../components/shop/ProductCard";
 import { navigateToProductDetail } from "../navigation/navigateProductDetail";
 import { navigateToCart, navigateToLogin } from "../navigation/getRootNavigation";
-import { isInStock, isOutOfStock, stockQuantity } from "@shared/productStock.js";
+import { canOrderMinimum, minimumOrderQuantity, stockQuantity } from "@shared/productStock.js";
 import {
   panelStyle,
   primaryButtonStyle,
@@ -47,7 +47,7 @@ function normalizeImageUrl(row) {
   return row.url ?? row.image_url ?? row.path ?? null;
 }
 
-function PurchasePanel({ product, qty, setQty, inStock, stockQty, colors }) {
+function PurchasePanel({ product, qty, setQty, inStock, stockQty, minimum, colors }) {
   return (
     <>
       <View style={{ marginTop: 12, paddingVertical: 12, borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.border }}>
@@ -60,20 +60,21 @@ function PurchasePanel({ product, qty, setQty, inStock, stockQty, colors }) {
             color: inStock ? "#16a34a" : colors.dangerText,
           }}
         >
-          {inStock ? `${Number(stockQty)} in stock` : "Out of stock"}
+          {inStock ? (stockQty === null ? "In stock" : `${stockQty} in stock`) : stockQty === 0 ? "Out of stock" : "Insufficient stock for minimum order"}
         </Text>
+        {minimum > 1 ? <Text style={{ color: colors.muted, marginTop: 4 }}>Minimum order: {minimum} units</Text> : null}
       </View>
 
       {inStock ? (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12, marginTop: 14 }}>
           <Text style={{ fontSize: 14, fontWeight: "600", color: colors.text }}>Qty</Text>
           <View style={qtyControlStyle(colors)}>
-            <TouchableOpacity onPress={() => setQty((q) => Math.max(1, q - 1))} style={qtyBtnStyle()}>
+            <TouchableOpacity onPress={() => setQty(Math.max(minimum, qty - 1))} style={qtyBtnStyle()}>
               <Text style={{ fontSize: 18, fontWeight: "600", color: colors.text }}>−</Text>
             </TouchableOpacity>
             <Text style={{ width: 32, textAlign: "center", fontWeight: "700", color: colors.text }}>{qty}</Text>
             <TouchableOpacity
-              onPress={() => setQty((q) => Math.min(Number(stockQty) || q + 1, q + 1))}
+              onPress={() => setQty(Math.min(stockQty ?? qty + 1, qty + 1))}
               style={qtyBtnStyle()}
             >
               <Text style={{ fontSize: 18, fontWeight: "600", color: colors.text }}>+</Text>
@@ -101,7 +102,10 @@ export default function ProductDetailScreen({ route, navigation }) {
   const [loadError, setLoadError] = React.useState(false);
   const [loadAttempt, setLoadAttempt] = React.useState(0);
   const [carouselIndex, setCarouselIndex] = React.useState(0);
-  const [qty, setQty] = React.useState(1);
+  const [requestedQty, setQty] = React.useState(1);
+  const minimum = minimumOrderQuantity(product);
+  const qty = Math.max(minimum, requestedQty);
+  const inStock = canOrderMinimum(product);
   const [addBusy, setAddBusy] = React.useState(false);
   const [showReviewForm, setShowReviewForm] = React.useState(false);
   const [reviewForm, setReviewForm] = React.useState({ rating: 5, title: "", body: "" });
@@ -241,7 +245,7 @@ export default function ProductDetailScreen({ route, navigation }) {
   };
 
   const handleAdd = async (goCart) => {
-    if (!product || outOfStock) return;
+    if (!product || !inStock || qty > (stockQuantity(product) ?? qty)) return;
     setAddBusy(true);
     try {
       await addItem(product.id, qty, selectedCurrencyId);
@@ -280,8 +284,6 @@ export default function ProductDetailScreen({ route, navigation }) {
   }
 
   const stockQty = stockQuantity(product);
-  const outOfStock = isOutOfStock(product);
-  const inStock = isInStock(product);
   const stickyBottom = Math.max(insets.bottom, 8);
 
   return (
@@ -399,6 +401,7 @@ export default function ProductDetailScreen({ route, navigation }) {
           setQty={setQty}
           inStock={inStock}
           stockQty={stockQty}
+          minimum={minimum}
           colors={colors}
         />
 

@@ -18,3 +18,13 @@ export function isOutOfStock(productOrQty) {
 export function isInStock(productOrQty) {
   return !isOutOfStock(productOrQty);
 }
+
+export function minimumOrderQuantity(product) {
+  const quantity = Number(product?.minimum_order_quantity);
+  return Number.isSafeInteger(quantity) && quantity > 0 ? quantity : 1;
+}
+
+export function canOrderMinimum(product) {
+  const available = stockQuantity(product);
+  return available === null || available >= minimumOrderQuantity(product);
+}

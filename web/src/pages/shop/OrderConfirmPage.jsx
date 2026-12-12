@@ -74,7 +74,7 @@ const OrderConfirmPage = () => {
       : baseOrder;
 
   React.useEffect(() => {
-    if (!order || order.payment_status !== "paid") return;
+    if (order?.payment_status !== "paid") return;
     clearCart();
     void fetchCart();
   }, [order?.payment_status, order?.id, clearCart, fetchCart]);

@@ -17,6 +17,7 @@ import { useCartStore, selectCartItemCount } from "../stores/cartStore";
 import { useCurrencyStore } from "../stores/currencyStore";
 import { useUserStore } from "../stores/userStore";
 import { CART } from "@shared/storefrontLabels.js";
+import { canOrderMinimum, minimumOrderQuantity } from "@shared/productStock.js";
 import { useAppTheme } from "../hooks/useAppTheme";
 import { useFormatMoney } from "../hooks/useFormatMoney";
 import { useToastStore } from "../stores/toastStore";
@@ -55,6 +56,7 @@ export default function CartScreen({ navigation }) {
   const listBottomPad = useTabScreenPadding(28);
 
   const unitCount = selectCartItemCount({ items });
+  const belowMinimum = items.some((item) => Number(item.quantity) < minimumOrderQuantity(item));
 
   React.useEffect(() => {
     void refresh(selectedCurrencyId);
@@ -103,6 +105,7 @@ export default function CartScreen({ navigation }) {
   };
 
   const goCheckout = () => {
+    if (belowMinimum) return;
     void hapticLight();
     const payload = {
       subtotalTzs,
@@ -200,6 +203,16 @@ export default function CartScreen({ navigation }) {
                 {fmt(item.price_tzs)}
                 <Text style={{ color: colors.muted, fontWeight: "400" }}> each</Text>
               </Text>
+              {Number(item.quantity) < minimumOrderQuantity(item) ? (
+                <View style={{ marginTop: 8, gap: 4 }}>
+                  <Text style={{ color: colors.dangerText }}>Minimum order: {minimumOrderQuantity(item)} units</Text>
+                  {canOrderMinimum(item) ? (
+                    <TouchableOpacity onPress={() => void updateItem(item.id, minimumOrderQuantity(item))}>
+                      <Text style={{ color: colors.accent, fontWeight: "700" }}>Set to minimum</Text>
+                    </TouchableOpacity>
+                  ) : <Text style={{ color: colors.muted }}>Remove this item to continue.</Text>}
+                </View>
+              ) : null}
               <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 10 }}>
                 <View style={qtyControlStyle(colors)}>
                   <TouchableOpacity
@@ -218,7 +231,7 @@ export default function CartScreen({ navigation }) {
                   <TouchableOpacity
                     onPress={() => {
                       void hapticLight();
-                      void updateItem(item.id, item.quantity + 1);
+                      void updateItem(item.id, Number(item.quantity) + 1);
                     }}
                     style={qtyBtnStyle()}
                   >
@@ -306,7 +319,8 @@ export default function CartScreen({ navigation }) {
 
               <TouchableOpacity
                 onPress={goCheckout}
-                style={primaryButtonStyle(colors, { marginTop: 16 })}
+                disabled={belowMinimum}
+                style={primaryButtonStyle(colors, { marginTop: 16, opacity: belowMinimum ? 0.55 : 1 })}
               >
                 <Text style={primaryButtonTextStyle(colors)}>{CART.proceedToCheckout}</Text>
               </TouchableOpacity>

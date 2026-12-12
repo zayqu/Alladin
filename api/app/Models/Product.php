@@ -21,6 +21,7 @@ class Product extends Model
         'original_price',
         'original_price_currency',
         'stock_quantity',
+        'minimum_order_quantity',
         'status',
         'sort_order',
     ];
@@ -33,6 +34,7 @@ class Product extends Model
             'price' => 'decimal:2',
             'original_price' => 'decimal:2',
             'stock_quantity' => 'integer',
+            'minimum_order_quantity' => 'integer',
             'sort_order' => 'integer',
         ];
     }

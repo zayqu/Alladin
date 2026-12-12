@@ -11,6 +11,7 @@ use App\Models\Payment;
 use App\Models\Product;
 use App\Models\StoreSetting;
 use App\Services\PesapalGateway;
+use App\Support\MinimumOrderQuantity;
 use App\Support\MoneyConverter;
 use Exception;
 use Illuminate\Http\Request;
@@ -107,12 +108,16 @@ class CheckoutController extends Controller
                     'p.original_price',
                     'p.original_price_currency',
                     'p.stock_quantity',
+                    'p.minimum_order_quantity',
+                    'p.description',
                     'b.name as brand_name',
                     DB::raw('COALESCE(pi.image_url, pi.path) as primary_image'),
                     DB::raw('COALESCE(pi.image_url, pi.path) as product_image')
                 )
                 ->get()
                 ->map(function ($line) {
+                    $line->minimum_order_quantity = MinimumOrderQuantity::forProduct($line);
+                    unset($line->description);
                     $line->price_tzs = MoneyConverter::toTzs(
                         (float) $line->price,
                         $line->currency_code ?? 'TZS'
@@ -360,7 +365,7 @@ class CheckoutController extends Controller
                 ->whereNull('ci.deleted_at')
                 ->whereNull('p.deleted_at')
                 ->where('p.status', 'active')
-                ->select('ci.*', 'p.name as product_name', 'p.price', 'p.currency_code', 'p.stock_quantity')
+                ->select('ci.*', 'p.name as product_name', 'p.price', 'p.currency_code', 'p.stock_quantity', 'p.minimum_order_quantity', 'p.description')
                 ->get()
                 ->map(function ($line) {
                     $line->price_tzs = MoneyConverter::toTzs(
@@ -376,6 +381,15 @@ class CheckoutController extends Controller
             }
 
             foreach ($items as $line) {
+                $minimum = MinimumOrderQuantity::forProduct($line);
+                if ($line->quantity < $minimum) {
+                    return response()->json([
+                        'error' => 'Minimum order for '.$line->product_name.' is '.$minimum.' units.',
+                        'code' => 'minimum_order_quantity',
+                        'product_id' => $line->product_id,
+                        'minimum_order_quantity' => $minimum,
+                    ], 422);
+                }
                 if ($line->stock_quantity < $line->quantity) {
                     return response()->json([
                         'error' => 'Insufficient stock for '.$line->product_name,

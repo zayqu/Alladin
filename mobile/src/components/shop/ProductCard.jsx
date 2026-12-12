@@ -14,7 +14,7 @@ import { useWishlistStore } from "../../stores/wishlistStore";
 import { useToastStore } from "../../stores/toastStore";
 import { hapticSuccess } from "../../utils/haptics";
 import http from "../../api/http";
-import { isOutOfStock } from "@shared/productStock.js";
+import { isOutOfStock, minimumOrderQuantity } from "@shared/productStock.js";
 import { productGridCardWidth, imageOverlayStyle, RADIUS } from "../../theme/ui";
 
 /**
@@ -43,6 +43,8 @@ export default function ProductCard({
   const [wishlistBusy, setWishlistBusy] = React.useState(false);
   const [quickOpen, setQuickOpen] = React.useState(false);
   const outOfStock = isOutOfStock(product);
+  const minimum = minimumOrderQuantity(product);
+  const needsQuantity = minimum > 1;
   const isAdding = adding || busy;
   const wishlisted = wishlistItems.some((i) => (i.product_id ?? i.id) === product.id);
   const cardWidth = width ?? productGridCardWidth(screenWidth);
@@ -50,6 +52,10 @@ export default function ProductCard({
 
   const runAdd = async (goCart) => {
     if (outOfStock) return;
+    if (needsQuantity) {
+      onPress?.();
+      return;
+    }
     if (goCart && onBuy) {
       await onBuy();
       return;
@@ -150,7 +156,7 @@ export default function ProductCard({
             >
               <Ionicons name={wishlisted ? "heart" : "heart-outline"} size={18} color={wishlisted ? "#ef4444" : colors.text} />
             </TouchableOpacity> : null}
-            {enableQuickView && !browseOnly ? (
+            {enableQuickView && !browseOnly && !needsQuantity ? (
               <TouchableOpacity
                 onPress={(e) => {
                   e?.stopPropagation?.();
@@ -184,6 +190,7 @@ export default function ProductCard({
               {product.name}
             </Text>
             {!browseOnly ? <ProductPrice product={product} /> : null}
+            {!browseOnly && needsQuantity ? <Text style={{ color: colors.muted, fontSize: 11 }}>Minimum {minimum} units</Text> : null}
           </View>
         </TouchableOpacity>
         {!browseOnly ? <View
@@ -200,17 +207,17 @@ export default function ProductCard({
               flex: 1,
               paddingVertical: 10,
               alignItems: "center",
-              borderRightWidth: StyleSheet.hairlineWidth,
+              borderRightWidth: needsQuantity ? 0 : StyleSheet.hairlineWidth,
               borderRightColor: colors.border,
               backgroundColor: colors.bgElevated,
               opacity: outOfStock ? 0.45 : isAdding ? 0.6 : 1,
             }}
           >
             <Text style={{ color: colors.text, fontWeight: "700", fontSize: 11 }} numberOfLines={1}>
-              {outOfStock ? "Sold out" : isAdding ? "Adding…" : compactActions ? "Add" : "Add to cart"}
+              {outOfStock ? "Sold out" : needsQuantity ? "Choose quantity" : isAdding ? "Adding…" : compactActions ? "Add" : "Add to cart"}
             </Text>
           </TouchableOpacity>
-          <TouchableOpacity
+          {!needsQuantity ? <TouchableOpacity
             onPress={() => void runAdd(true)}
             disabled={isAdding || outOfStock}
             style={{
@@ -224,11 +231,11 @@ export default function ProductCard({
             <Text style={{ color: colors.btnOnPrimary, fontWeight: "800", fontSize: 11 }} numberOfLines={1}>
               {compactActions ? "Buy" : "Buy now"}
             </Text>
-          </TouchableOpacity>
+          </TouchableOpacity> : null}
         </View> : null}
       </View>
 
-      {enableQuickView && !browseOnly ? (
+      {enableQuickView && !browseOnly && !needsQuantity ? (
         <ProductQuickViewModal
           visible={quickOpen}
           product={product}

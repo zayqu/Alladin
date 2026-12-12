@@ -10,9 +10,12 @@ export function productSnapshot(product) {
     id: product.id,
     slug: product.slug ?? null,
     name: product.name,
+    price: product.price,
+    currency_code: product.currency_code,
     price_tzs: product.price_tzs,
     primary_image: product.primary_image ?? null,
     stock_quantity: product.stock_quantity,
+    minimum_order_quantity: product.minimum_order_quantity,
     category_name: product.category_name ?? null,
     brand_name: product.brand_name ?? null,
   };

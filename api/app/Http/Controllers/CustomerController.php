@@ -8,6 +8,7 @@ use App\Models\StoreSetting;
 use App\Models\User;
 use App\Models\Wishlist;
 use App\Services\OrderActivityService;
+use App\Support\MinimumOrderQuantity;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -244,7 +245,12 @@ class CustomerController extends Controller
                     'b.name as brand_name'
                 )
                 ->orderByDesc('w.created_at')
-                ->get();
+                ->get()
+                ->map(function ($product) {
+                    $product->minimum_order_quantity = MinimumOrderQuantity::forProduct($product);
+
+                    return $product;
+                });
 
             return response()->json([
                 'message' => 'Wishlist fetched successfully',

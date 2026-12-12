@@ -1,7 +1,7 @@
 import React from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { ChevronRightIcon } from "@heroicons/react/24/outline";
-import { HiOutlineCreditCard } from "react-icons/hi2";
+import { HiOutlineCreditCard, HiOutlineCube } from "react-icons/hi2";
 import { useCartStore } from "@/stores/cartStore.js";
 import { useCurrencyStore } from "@/stores/currencyStore.js";
 import { useUserStore } from "@/stores/userStore.js";
@@ -16,6 +16,7 @@ import {
 import PageSpinner from "@/components/shop/PageSpinner.jsx";
 import StorePanel from "@/components/shop/StorePanel.jsx";
 import { CHECKOUT, CHECKOUT_PAYMENT_METHODS, DEFAULT_CHECKOUT_PAYMENT_METHOD, PRIVACY, ORDER_CONFIRM } from "@shared/storefrontLabels.js";
+import { parseShippingQuote } from "@shared/shippingQuote.js";
 import { usePrivacyPolicyStore, userNeedsPolicyAcceptance } from "@/stores/privacyPolicyStore.js";
 
 const CHECKOUT_PAYMENT = CHECKOUT_PAYMENT_METHODS[0];
@@ -94,9 +95,9 @@ const CheckoutPage = () => {
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
   const subtotalTzs = cart?.subtotal_tzs ?? items.reduce((s, i) => s + (i.price_tzs ?? 0) * i.quantity, 0);
-  const shippingFee = Math.max(0, parseFloat(String(quotedShippingTzs).replace(",", ".")) || 0);
+  const shippingFee = parseShippingQuote(quotedShippingTzs);
   const discountTzs = couponDiscountTzs;
-  const totalTzs = Math.max(0, subtotalTzs + shippingFee - discountTzs);
+  const totalTzs = Math.max(0, subtotalTzs + (shippingFee ?? 0) - discountTzs);
 
   const applyCouponRequest = React.useCallback(
     async (code) => {
@@ -145,6 +146,10 @@ const CheckoutPage = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (shippingFee === null) {
+      toast.error("Enter a valid shipping fee in TZS.");
+      return;
+    }
     if (couponCode.trim() && couponError) {
       toast.error("Fix or remove the coupon before continuing");
       return;
@@ -183,7 +188,7 @@ const CheckoutPage = () => {
       const next = data.pesapal?.checkout_url || data.pesapal?.payment_url;
       const orderId = data.order?.id ?? data.order_id;
       if (next) {
-        window.location.href = next;
+        window.location.assign(next);
         return;
       }
       toast.error(ORDER_CONFIRM.pesapalCheckoutMissing);
@@ -349,10 +354,8 @@ const CheckoutPage = () => {
                     <input
                       value={quotedShippingTzs}
                       onChange={(e) => setQuotedShippingTzs(e.target.value)}
-                      min={0}
-                      step="0.01"
                       inputMode="decimal"
-                      type="number"
+                      type="text"
                       placeholder="0"
                       className="store-input sm:max-w-xs"
                     />

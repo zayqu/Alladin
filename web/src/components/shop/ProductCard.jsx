@@ -9,7 +9,7 @@ import { useUserStore } from "@/stores/userStore.js";
 import { useWishlistStore } from "@/stores/wishlistStore.js";
 import { ProductPrice } from "@/components/shop/ProductPrice.jsx";
 import { useToast } from "@/hooks/toast.js";
-import { isOutOfStock } from "@shared/productStock.js";
+import { isOutOfStock, minimumOrderQuantity } from "@shared/productStock.js";
 import ProductQuickViewModal from "@/components/shop/ProductQuickViewModal.jsx";
 import ProductCardGallery from "@/components/shop/ProductCardGallery.jsx";
 
@@ -26,6 +26,8 @@ export default function ProductCard({ product }) {
   const [quickViewOpen, setQuickViewOpen] = React.useState(false);
 
   const outOfStock = isOutOfStock(product);
+  const minimum = minimumOrderQuantity(product);
+  const needsQuantity = minimum > 1;
   const productPath = `/products/${product.slug ?? product.id}`;
   const wishlisted = wishlistItems.some((i) => (i.product_id ?? i.id) === product.id);
 
@@ -112,7 +114,7 @@ export default function ProductCard({ product }) {
               <HeartIcon className="w-4 h-4" style={{ color: "var(--text-primary)" }} />
             )}
           </button>
-          <button
+          {!needsQuantity && <button
             type="button"
             onClick={openQuickView}
             className="product-card__quick-view inline-flex items-center gap-1.5"
@@ -120,7 +122,7 @@ export default function ProductCard({ product }) {
           >
             <EyeIcon className="w-4 h-4" />
             <span className="product-card__quick-view-label">Quick view</span>
-          </button>
+          </button>}
         </Link>
         <div className="product-card__body">
           <div className="product-card__info">
@@ -133,8 +135,12 @@ export default function ProductCard({ product }) {
             <p className="product-card__price">
               <ProductPrice product={product} />
             </p>
+            {needsQuantity && <p className="text-xs">Minimum {minimum} units</p>}
           </div>
           <div className="product-card__footer">
+            {needsQuantity ? (
+              <Link to={productPath} className="product-card__footer-btn product-card__footer-btn--primary">Choose quantity</Link>
+            ) : <>
             <button
               type="button"
               onClick={handleAdd}
@@ -153,11 +159,12 @@ export default function ProductCard({ product }) {
               <span className="sm:hidden">Buy</span>
               <span className="hidden sm:inline">Buy now</span>
             </button>
+            </>}
           </div>
         </div>
       </article>
 
-      <ProductQuickViewModal product={product} open={quickViewOpen} onClose={() => setQuickViewOpen(false)} />
+      {!needsQuantity && <ProductQuickViewModal product={product} open={quickViewOpen} onClose={() => setQuickViewOpen(false)} />}
     </>
   );
 }

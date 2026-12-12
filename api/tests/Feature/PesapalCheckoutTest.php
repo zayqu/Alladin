@@ -75,6 +75,7 @@ class PesapalCheckoutTest extends TestCase
             'category_id' => $categoryId,
             'name' => 'Wedding Chair',
             'slug' => 'wedding-chair',
+            'description' => 'Catalogue ref: AL-001. Minimum order: 10 pcs. Price excludes shipping.',
             'price' => 60000,
             'currency_code' => 'TZS',
             'stock_quantity' => 10,
@@ -89,20 +90,34 @@ class PesapalCheckoutTest extends TestCase
 
         $this->postJson('/api/v1/getCart', [])->assertOk();
 
-        $this->postJson('/api/v1/addCartItem', ['product_id' => $productId, 'quantity' => 1])
-            ->assertOk();
+        $cartResponse = $this->postJson('/api/v1/addCartItem', ['product_id' => $productId, 'quantity' => 1]);
+        $cartResponse->assertOk()->assertJsonPath('items.0.minimum_order_quantity', 10);
 
-        $checkout = $this->postJson('/api/v1/checkout', [
-                'customer_name' => 'Asha M',
-                'customer_phone' => '0712345678',
-                'customer_email' => 'asha@example.com',
-                'shipping_address_line1' => 'Plot 1',
-                'shipping_city' => 'Dar es Salaam',
-                'shipping_country' => 'Tanzania',
-                'payment_method' => 'pesapal',
-                'shipping_fee_tzs' => 0,
-                'privacy_policy_accepted' => true,
-            ]);
+        $checkoutPayload = [
+            'customer_name' => 'Asha M',
+            'customer_phone' => '0712345678',
+            'customer_email' => 'asha@example.com',
+            'shipping_address_line1' => 'Plot 1',
+            'shipping_city' => 'Dar es Salaam',
+            'shipping_country' => 'Tanzania',
+            'payment_method' => 'pesapal',
+            'shipping_fee_tzs' => 0,
+            'privacy_policy_accepted' => true,
+        ];
+
+        $this->postJson('/api/v1/checkout', $checkoutPayload)
+            ->assertUnprocessable()
+            ->assertJsonPath('code', 'minimum_order_quantity')
+            ->assertJsonPath('minimum_order_quantity', 10);
+        $this->assertDatabaseCount('orders', 0);
+        Http::assertNothingSent();
+
+        $this->postJson('/api/v1/updateCartItem', [
+            'cart_item_id' => $cartResponse->json('items.0.id'),
+            'quantity' => 10,
+        ])->assertOk();
+
+        $checkout = $this->postJson('/api/v1/checkout', $checkoutPayload);
 
         $checkout->assertCreated()
             ->assertJsonPath('pesapal.checkout_url', 'https://pay.pesapal.com/iframe/abc');
@@ -114,6 +129,7 @@ class PesapalCheckoutTest extends TestCase
             'payment_status' => 'pending',
             'order_status' => 'pending_payment',
         ]);
+        $this->assertDatabaseHas('order_items', ['order_id' => $orderId, 'quantity' => 10]);
 
         $this->assertSame(10, (int) Product::find($productId)->stock_quantity);
 

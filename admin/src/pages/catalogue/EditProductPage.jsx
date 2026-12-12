@@ -67,6 +67,20 @@ const PricingFields = ({ form, setField, currencies }) => (
         className="w-full px-4 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand"
       />
     </div>
+    <div className="space-y-1">
+      <label htmlFor="minimum-order-quantity" className="text-sm text-zinc-600 dark:text-zinc-400">Minimum order quantity</label>
+      <input
+        id="minimum-order-quantity"
+        type="number"
+        min="1"
+        max="999999999"
+        step="1"
+        value={form.minimum_order_quantity}
+        onChange={(e) => setField("minimum_order_quantity", e.target.value)}
+        className="w-full px-4 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand"
+      />
+      <p className="text-xs text-zinc-500">Leave blank to use the minimum in the product description, or one unit if none is listed.</p>
+    </div>
   </div>
 );
 
@@ -94,6 +108,7 @@ const EditProductPage = () => {
     original_price: "",
     original_price_currency: "",
     stock_quantity: "0",
+    minimum_order_quantity: "",
     status: "draft",
     sort_order: "0",
   });
@@ -117,6 +132,7 @@ const EditProductPage = () => {
         original_price: String(p.original_price ?? ""),
         original_price_currency: p.original_price_currency ?? "",
         stock_quantity: String(p.stock_quantity ?? "0"),
+        minimum_order_quantity: String(p.minimum_order_quantity ?? ""),
         status: p.status ?? "draft",
         sort_order: String(p.sort_order ?? "0"),
       });
@@ -150,6 +166,7 @@ const EditProductPage = () => {
         original_price: form.original_price ? Number(form.original_price) : null,
         original_price_currency: form.original_price_currency || null,
         stock_quantity: Number(form.stock_quantity),
+        minimum_order_quantity: form.minimum_order_quantity === "" ? null : Number(form.minimum_order_quantity),
         sort_order: Number(form.sort_order),
       });
       toast.success("Product updated");
