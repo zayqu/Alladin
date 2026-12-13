@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Product;
 use App\Models\User;
 use App\Services\AdminPermissionService;
 use Database\Seeders\AdminPanelDemoSeeder;
@@ -104,6 +105,36 @@ class AdminPermissionTest extends TestCase
         $this->getJson("/api/v1/getProductPublic/{$id}")->assertOk()->assertJsonPath('product.minimum_order_quantity', 12);
         $this->putJson("/api/v1/admin/updateProduct/{$id}", ['minimum_order_quantity' => 0])
             ->assertUnprocessable()->assertJsonValidationErrors('minimum_order_quantity');
+    }
+
+    public function test_batch_delete_requires_delete_permission_and_only_removes_selected_products(): void
+    {
+        $category = DB::table('categories')->insertGetId(['name' => 'Batch catalog', 'slug' => 'batch-catalog']);
+        $products = collect(['batch-one', 'batch-two', 'batch-keep'])->map(fn ($slug) => Product::create([
+            'category_id' => $category,
+            'name' => $slug,
+            'slug' => $slug,
+            'price' => 100,
+            'currency_code' => 'USD',
+            'status' => 'active',
+        ]));
+        [$first, $second, $keep] = $products->all();
+        $route = '/api/v1/admin/deleteProductsBatch';
+        $selection = ['product_ids' => [$first->id, $second->id]];
+
+        Sanctum::actingAs(User::where('email', 'staff@alladin.store')->firstOrFail());
+        $this->postJson($route, $selection)->assertForbidden();
+        $this->assertDatabaseHas('products', ['id' => $first->id, 'deleted_at' => null]);
+
+        Sanctum::actingAs(User::where('email', 'admin@alladin.store')->firstOrFail());
+        $this->postJson($route, ['product_ids' => [$first->id, $first->id]])
+            ->assertUnprocessable()->assertJsonValidationErrors('product_ids.0');
+        $this->postJson($route, $selection)->assertOk()->assertExactJson(['deleted_count' => 2, 'unavailable_count' => 0]);
+        $this->assertSoftDeleted($first);
+        $this->assertSoftDeleted($second);
+        $this->assertDatabaseHas('products', ['id' => $keep->id, 'deleted_at' => null]);
+        $this->getJson('/api/v1/getProductPublic/'.$first->id)->assertNotFound();
+        $this->postJson($route, $selection)->assertOk()->assertExactJson(['deleted_count' => 0, 'unavailable_count' => 2]);
     }
 
     public function test_update_user_rights_persists_to_database(): void

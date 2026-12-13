@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\Order;
 use App\Models\User;
+use App\Services\AdminPermissionService;
+use Database\Seeders\AdminPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -22,12 +24,17 @@ class OrderStatusManagementTest extends TestCase
             'updated_at' => now(),
         ]);
 
-        return User::create([
+        $user = User::create([
             'name' => 'Staff',
             'email' => 'staff@alladin.test',
             'password' => Hash::make('secret123'),
             'role_id' => $roleId,
         ]);
+
+        $this->seed(AdminPermissionSeeder::class);
+        app(AdminPermissionService::class)->grantAllRights($user->id);
+
+        return $user;
     }
 
     private function seedOrder(): Order

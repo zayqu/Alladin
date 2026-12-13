@@ -14,14 +14,19 @@ import { paginatedPayload } from "@/utils/infiniteApi.js";
 import toast from "react-hot-toast";
 import ProductImportModal from "@/components/ProductImportModal.jsx";
 import { AddSubmenuButton, PermissionActionButton, RowSubmenuActions } from "@/components/SubmenuActions.jsx";
+import { usePermissionStore } from "@/stores/permissionStore.js";
 
 const SUBMENU = "cat-products";
+const MAX_DELETE_SELECTION = 500;
 
 const ProductsPage = () => {
   const { formatProductPrice } = useFormatMoney();
   const [search, setSearch] = React.useState("");
   const [status, setStatus] = React.useState("");
   const [importOpen, setImportOpen] = React.useState(false);
+  const [selected, setSelected] = React.useState([]);
+  const [deleting, setDeleting] = React.useState(false);
+  const canDelete = usePermissionStore((state) => state.can(SUBMENU, "delete"));
 
   const fetchPage = React.useCallback(
     async (page) => {
@@ -39,6 +44,32 @@ const ProductsPage = () => {
     debounceMs: search ? 400 : 0,
   });
 
+  const loadedIds = products.slice(0, MAX_DELETE_SELECTION).map((product) => product.id);
+  const allLoadedSelected = loadedIds.length > 0 && loadedIds.every((id) => selected.includes(id));
+
+  const handleBulkDelete = async () => {
+    setDeleting(true);
+    try {
+      const label = `${selected.length} ${selected.length === 1 ? "product" : "products"}`;
+      const confirmed = await confirm({
+        title: `Delete ${label}?`,
+        message: "These products will be removed from the catalog. Existing orders are kept.",
+        confirmLabel: `Delete ${label}`,
+      });
+      if (!confirmed) return;
+
+      const { data } = await api.post("/api/v1/admin/deleteProductsBatch", { product_ids: selected });
+      const unavailable = data.unavailable_count ? ` ${data.unavailable_count} already unavailable.` : "";
+      toast.success(`${data.deleted_count} deleted.${unavailable}`);
+      setSelected([]);
+      refresh();
+    } catch {
+      toast.error("Could not delete the selected products. Refresh the list before trying again.");
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   const handleDelete = async (id) => {
     const ok = await confirm({
       title: "Delete this product?",
@@ -50,6 +81,7 @@ const ProductsPage = () => {
     try {
       await api.delete(`/api/v1/admin/deleteProduct/${id}`);
       toast.success("Product deleted");
+      setSelected((ids) => ids.filter((selectedId) => selectedId !== id));
       refresh();
     } catch {
       toast.error("Failed to delete product");
@@ -82,20 +114,38 @@ const ProductsPage = () => {
       <div className="flex flex-wrap gap-3">
         <input
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setSelected([]);
+          }}
+          disabled={deleting}
           type="text"
           placeholder="Search by name..."
           className="px-4 py-2 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 text-sm focus:outline-none focus:border-brand w-64"
         />
         <select
           value={status}
-          onChange={(e) => setStatus(e.target.value)}
+          onChange={(e) => {
+            setStatus(e.target.value);
+            setSelected([]);
+          }}
+          disabled={deleting}
           className="px-4 py-2 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand"
         >
           <option value="">All Status</option>
           <option value="active">Active</option>
           <option value="draft">Draft</option>
         </select>
+        {canDelete && selected.length > 0 && (
+          <button
+            type="button"
+            onClick={handleBulkDelete}
+            disabled={deleting || loading}
+            className="rounded-lg border border-red-300 px-4 py-2 text-sm font-medium text-red-600 disabled:opacity-50 dark:border-red-800 dark:text-red-400"
+          >
+            Delete selected ({selected.length})
+          </button>
+        )}
       </div>
 
       <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden">
@@ -108,6 +158,17 @@ const ProductsPage = () => {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/50">
+                  {canDelete && (
+                    <th scope="col" className="px-4 py-3">
+                      <input
+                        type="checkbox"
+                        aria-label={`Select ${loadedIds.length} loaded products`}
+                        checked={allLoadedSelected}
+                        onChange={(event) => setSelected(event.target.checked ? loadedIds : [])}
+                        disabled={deleting || loadedIds.length === 0}
+                      />
+                    </th>
+                  )}
                   <ListSerialHeader />
                   <ListImageHeader />
                   <th className="text-left px-4 py-3 text-zinc-500 font-medium">Product</th>
@@ -124,6 +185,20 @@ const ProductsPage = () => {
                     key={p.id}
                     className="border-b border-zinc-100 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/40 transition-colors"
                   >
+                    {canDelete && (
+                      <td className="px-4 py-3">
+                        <input
+                          type="checkbox"
+                          aria-label={`Select ${p.name}`}
+                          checked={selected.includes(p.id)}
+                          disabled={deleting || (selected.length >= MAX_DELETE_SELECTION && !selected.includes(p.id))}
+                          onChange={(event) => {
+                            const checked = event.target.checked;
+                            setSelected((ids) => checked ? [...ids, p.id] : ids.filter((id) => id !== p.id));
+                          }}
+                        />
+                      </td>
+                    )}
                     <ListSerialCell index={i} />
                     <ListImageCell src={p.primary_image} alt={p.name} />
                     <td className="px-4 py-3">
@@ -156,7 +231,7 @@ const ProductsPage = () => {
                       <RowSubmenuActions
                         submenu={SUBMENU}
                         editTo={`/catalogue/products/edit/${p.id}`}
-                        onDelete={() => handleDelete(p.id)}
+                        onDelete={deleting ? undefined : () => handleDelete(p.id)}
                       />
                     </td>
                   </tr>

@@ -451,6 +451,21 @@ class ProductController extends Controller
         }
     }
 
+    public function deleteProductsBatch(Request $request)
+    {
+        $data = $request->validate([
+            'product_ids' => 'required|array|list|max:500',
+            'product_ids.*' => 'required|integer|min:1|distinct',
+        ]);
+
+        $deleted = Product::query()->whereKey($data['product_ids'])->delete();
+
+        return response()->json([
+            'deleted_count' => $deleted,
+            'unavailable_count' => count($data['product_ids']) - $deleted,
+        ]);
+    }
+
     private function mapProductImageRow(object $img): object
     {
         $img->url = PublicMediaUrl::resolve($img->image_url ?: $img->path);

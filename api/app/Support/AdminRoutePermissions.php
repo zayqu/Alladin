@@ -42,6 +42,7 @@ final class AdminRoutePermissions
         'addProduct' => ['cat-products', 'add'],
         'updateProduct' => ['cat-products', 'edit'],
         'deleteProduct' => ['cat-products', 'delete'],
+        'deleteProductsBatch' => ['cat-products', 'delete'],
         'importProductsBatch' => ['cat-products', 'add'],
         'uploadProductImage' => ['cat-products', 'edit'],
         'addProductImageUrls' => ['cat-products', 'edit'],

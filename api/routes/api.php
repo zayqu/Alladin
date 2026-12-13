@@ -165,6 +165,7 @@ Route::prefix('v1')->group(function () {
         Route::post('importProductsBatch', [AdminProductImportController::class, 'importBatch']);
         Route::put('updateProduct/{id}', [ProductController::class, 'updateProduct']);
         Route::delete('deleteProduct/{id}', [ProductController::class, 'deleteProduct']);
+        Route::post('deleteProductsBatch', [ProductController::class, 'deleteProductsBatch']);
 
         // Product images
         Route::post('uploadProductImage', [ProductImageController::class, 'uploadProductImage']);
