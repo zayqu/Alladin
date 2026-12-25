@@ -24,10 +24,11 @@ class AdminProfileTest extends TestCase
     public function test_admin_can_change_own_password(): void
     {
         $admin = User::where('email', 'admin@alladin.store')->firstOrFail();
+        $admin->forceFill(['password' => Hash::make('oldsecret1')])->save();
         Sanctum::actingAs($admin);
 
         $this->putJson('/api/v1/admin/changeMyPassword', [
-            'current_password' => 'password',
+            'current_password' => 'oldsecret1',
             'new_password' => 'newsecret1',
             'new_password_confirmation' => 'newsecret1',
         ])->assertOk();

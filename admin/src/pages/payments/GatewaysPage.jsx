@@ -1,5 +1,5 @@
 import React from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { TrashIcon } from "@heroicons/react/24/outline";
 import { HiOutlineExclamationTriangle } from "react-icons/hi2";
 import api from "@/api/http";
@@ -16,9 +16,16 @@ import PermissionGate from "@/components/PermissionGate.jsx";
 
 const SUBMENU = "pay-gateways";
 
+function gatewayStatus(gateway) {
+  if (!gateway.is_integrated) return { label: "Not connected", className: "text-zinc-500" };
+  if (!gateway.is_configured) return { label: gateway.needs_instructions ? "Add bank details" : "Add keys", className: "text-brand", warn: true };
+  if (!gateway.is_active) return { label: "Off", className: "text-zinc-500" };
+  if (gateway.mode === "test") return { label: "Test mode", className: "text-brand", warn: true };
+  return { label: "Live", className: "text-emerald-400" };
+}
+
 export default function GatewaysPage() {
   const { formatMoneyTzs } = useFormatMoney();
-  const navigate = useNavigate();
 
   const fetchPage = React.useCallback(async (_page) => {
     const { data } = await api.get("/api/v1/admin/getGateways");
@@ -45,7 +52,7 @@ export default function GatewaysPage() {
   const deleteGateway = async (id) => {
     const ok = await confirm({
       title: "Remove this payment gateway?",
-      message: "You can add it again later. Existing checkout routing still follows server configuration.",
+      message: "Customers will no longer see it at checkout. You can add it again later.",
       confirmLabel: "Remove",
     });
     if (!ok) return;
@@ -58,24 +65,13 @@ export default function GatewaysPage() {
     }
   };
 
-  const availableProviders = [
-    { name: "Flutterwave", fee: "1.4%" },
-    { name: "M-Pesa", fee: "1.0%" },
-    { name: "Square", fee: "2.6%" },
-    { name: "Apple Pay", fee: "0%" },
-    { name: "Google Pay", fee: "0%" },
-    { name: "Klarna", fee: "3.29%" },
-    { name: "Crypto", fee: "0.5%" },
-    { name: "Custom", fee: "Variable" },
-  ];
-
   return (
     <div className="p-6 space-y-6">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">Payment Gateways</h1>
           <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
-            Catalogue gateways for operations (volume reflects matching payment provider codes).
+            Gateways switched on here are offered to customers at checkout.
           </p>
         </div>
         <AddSubmenuButton submenu={SUBMENU} to="/payments/gateways/add" label="Add gateway" />
@@ -90,8 +86,7 @@ export default function GatewaysPage() {
             </div>
           ) : gateways.length === 0 ? (
             <p className="text-sm text-zinc-500 border border-dashed border-zinc-700 rounded-xl p-8 text-center m-4">
-              No gateways saved yet. Add Selcom (<span className="font-mono text-xs">selcom</span>) or Cash on delivery (
-              <span className="font-mono text-xs">cash_on_delivery</span>) to mirror checkout providers.
+              No gateways saved yet. Add one so customers can pay at checkout.
             </p>
           ) : (
             <>
@@ -122,7 +117,9 @@ export default function GatewaysPage() {
                           <button
                             type="button"
                             onClick={() => toggleGateway(gateway)}
-                            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-200 focus:outline-none ${
+                            disabled={!gateway.is_integrated && !gateway.is_active}
+                            title={gateway.is_integrated ? undefined : "Not connected to checkout yet"}
+                            className={`relative inline-flex shrink-0 h-6 w-11 items-center rounded-full transition-colors duration-200 focus:outline-none disabled:cursor-not-allowed ${
                               gateway.is_active ? "bg-brand" : "bg-zinc-200 dark:bg-zinc-700"
                             }`}
                             aria-label={gateway.is_active ? "Disable gateway" : "Enable gateway"}
@@ -147,15 +144,11 @@ export default function GatewaysPage() {
                       </div>
                       <div className="flex items-center justify-between text-xs">
                         <span className="text-zinc-600 dark:text-zinc-300">{gateway.fee_note || "—"}</span>
-                        <span className={gateway.mode === "test" ? "text-brand" : "text-emerald-400"}>
-                          {gateway.mode === "test" ? (
-                            <span className="inline-flex items-center gap-1">
-                              <HiOutlineExclamationTriangle className="w-3.5 h-3.5" aria-hidden />
-                              Test mode
-                            </span>
-                          ) : (
-                            <span>Live</span>
-                          )}
+                        <span className={gatewayStatus(gateway).className}>
+                          <span className="inline-flex items-center gap-1">
+                            {gatewayStatus(gateway).warn ? <HiOutlineExclamationTriangle className="w-3.5 h-3.5" aria-hidden /> : null}
+                            {gatewayStatus(gateway).label}
+                          </span>
                         </span>
                       </div>
                       <div className="flex items-center gap-2 pt-1 border-t border-zinc-200 dark:border-zinc-800">
@@ -193,31 +186,6 @@ export default function GatewaysPage() {
               />
             </>
           )}
-        </div>
-      </div>
-
-      <div className="space-y-4">
-        <h2 className="text-sm font-medium text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Available Integrations</h2>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          {availableProviders.map((provider) => {
-            const PIcon = gatewayIconByName(provider.name);
-            return (
-              <button
-                key={provider.name}
-                type="button"
-                onClick={() => navigate("/payments/gateways/add")}
-                className="bg-white dark:bg-zinc-900 border border-zinc-800/50 border-dashed rounded-xl p-4 text-center hover:border-zinc-600 transition-colors cursor-pointer group"
-              >
-                <p className="flex justify-center mb-2">
-                  <PIcon className="w-8 h-8 text-zinc-500 dark:text-zinc-400 group-hover:text-zinc-300" aria-hidden />
-                </p>
-                <p className="text-sm font-medium text-zinc-500 dark:text-zinc-400 group-hover:text-zinc-200 transition-colors">
-                  {provider.name}
-                </p>
-                <p className="text-xs text-zinc-600 mt-0.5">{provider.fee}</p>
-              </button>
-            );
-          })}
         </div>
       </div>
     </div>

@@ -191,7 +191,7 @@ class PhoneShopDemoSeeder extends Seeder
                 ['email' => $c['email']],
                 [
                     'name' => $c['name'],
-                    'password' => 'password',
+                    'password' => Str::random(40),
                     'role_id' => $customerRoleId,
                     'country_code' => '+255',
                     'phone' => $c['phone'],

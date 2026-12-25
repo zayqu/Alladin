@@ -11,6 +11,8 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { useHeaderHeight } from "@react-navigation/elements";
 import { useUserStore } from "../../stores/userStore";
+import { useCurrencyStore } from "../../stores/currencyStore";
+import { dialCodeFromCountryId } from "../../constants/countryCodes";
 import { useAppTheme } from "../../hooks/useAppTheme";
 import AuthShell from "../../components/shop/AuthShell";
 import CountryCodePicker from "../../components/shop/CountryCodePicker";
@@ -25,7 +27,9 @@ export default function RegisterScreen({ navigation, route }) {
   const headerHeight = useHeaderHeight();
   const [name, setName] = React.useState("");
   const [email, setEmail] = React.useState("");
-  const [country_code, setCc] = React.useState("+255");
+  const [chosenCode, setCc] = React.useState("");
+  const localCountry = useCurrencyStore((s) => s.country);
+  const country_code = chosenCode || dialCodeFromCountryId(localCountry ?? "TZ");
   const [phone, setPhone] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [confirmPassword, setConfirmPassword] = React.useState("");

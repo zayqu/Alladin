@@ -28,4 +28,14 @@ http.interceptors.request.use((config) => {
   return config;
 });
 
+// The server no longer accepts this sign-in: sign out here too, instead of showing empty pages.
+http.interceptors.response.use(undefined, (error) => {
+  const { useUserStore } = require("../stores/userStore");
+  const token = useUserStore.getState().token;
+  if (token && error.response?.status === 401 && error.config?.headers?.Authorization === `Bearer ${token}`) {
+    useUserStore.setState({ user: null, token: null });
+  }
+  return Promise.reject(error);
+});
+
 export default http;

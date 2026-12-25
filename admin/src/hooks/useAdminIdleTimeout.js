@@ -1,5 +1,4 @@
 import React from "react";
-import { ADMIN_IDLE_TIMEOUT_MS } from "@/constants/adminSession.js";
 import {
   clearLastActivityAt,
   isIdleExpired,
@@ -7,12 +6,12 @@ import {
   writeLastActivityAt,
 } from "@/utils/adminIdleSession.js";
 
-const ACTIVITY_EVENTS = ["mousedown", "keydown", "click", "scroll", "touchstart", "mousemove"];
+const ACTIVITY_EVENTS = ["mousedown", "keydown", "click", "scroll", "touchstart", "mousemove", "wheel", "input", "focusin"];
 const CHECK_INTERVAL_MS = 10_000;
 const ACTIVITY_WRITE_THROTTLE_MS = 15_000;
 
 /**
- * Signs the user out when the admin panel has been idle for ADMIN_IDLE_TIMEOUT_MS.
+ * Signs the user out when the admin panel has been idle for longer than the time set in Settings, General.
  * Activity is tracked in localStorage so returning to a tab or refreshing the page
  * still enforces the timeout.
  */
@@ -61,7 +60,8 @@ export function useAdminIdleTimeout({ enabled, onIdle }) {
     };
 
     ACTIVITY_EVENTS.forEach((event) => {
-      window.addEventListener(event, onActivity, { passive: true });
+      // capture: scrolling inside a panel does not reach the window otherwise
+      window.addEventListener(event, onActivity, { passive: true, capture: true });
     });
     document.addEventListener("visibilitychange", onVisibility);
 
@@ -71,7 +71,7 @@ export function useAdminIdleTimeout({ enabled, onIdle }) {
 
     return () => {
       ACTIVITY_EVENTS.forEach((event) => {
-        window.removeEventListener(event, onActivity);
+        window.removeEventListener(event, onActivity, { capture: true });
       });
       document.removeEventListener("visibilitychange", onVisibility);
       window.clearInterval(intervalId);
@@ -80,5 +80,3 @@ export function useAdminIdleTimeout({ enabled, onIdle }) {
 
   return { touchActivity, expireIfNeeded };
 }
-
-export { ADMIN_IDLE_TIMEOUT_MS };

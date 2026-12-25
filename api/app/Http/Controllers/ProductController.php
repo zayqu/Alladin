@@ -8,6 +8,7 @@ use App\Support\MoneyConverter;
 use App\Support\ProductImageSource;
 use App\Support\PublicMediaUrl;
 use Exception;
+use App\Support\UniqueSlug;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -337,7 +338,7 @@ class ProductController extends Controller
                 }
             }
 
-            $slug = $data['slug'] ?? Str::slug($data['name']);
+            $slug = UniqueSlug::make('products', $data['slug'] ?? $data['name']);
 
             $product = Product::create([
                 'category_id' => $data['category_id'],
@@ -414,7 +415,11 @@ class ProductController extends Controller
             }
 
             if (isset($data['name']) && empty($data['slug'])) {
-                $data['slug'] = Str::slug($data['name']);
+                $data['slug'] = $data['name'];
+            }
+
+            if (! empty($data['slug'])) {
+                $data['slug'] = UniqueSlug::make('products', $data['slug'], $id);
             }
 
             $product->fill($data);

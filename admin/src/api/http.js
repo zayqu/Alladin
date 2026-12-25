@@ -39,6 +39,7 @@ api.interceptors.response.use(
         useUserStore.setState({ user: null, token: null });
         delete axios.defaults.headers.common["Authorization"];
       }
+      sessionStorage.setItem("alladin-admin-return-to", window.location.pathname);
       toast.error("Your session expired. Please sign in again.");
       if (window.location.pathname !== "/") {
         window.location.href = "/";

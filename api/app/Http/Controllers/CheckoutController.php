@@ -10,14 +10,18 @@ use App\Models\OrderItem;
 use App\Models\Payment;
 use App\Models\Product;
 use App\Models\StoreSetting;
-use App\Services\PesapalGateway;
+use App\Services\OrderPaymentStarter;
+use App\Support\CartPrice;
+use App\Support\CheckoutGateways;
+use App\Support\DeliveryDetails;
 use App\Support\MinimumOrderQuantity;
-use App\Support\MoneyConverter;
+use App\Support\ProductPhotos;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class CheckoutController extends Controller
 {
@@ -84,18 +88,15 @@ class CheckoutController extends Controller
     {
         try {
             $cart = $this->resolveOrCreateCart($request);
+            $prices = CartPrice::forCurrency($cart->currency_id);
 
             $items = DB::table('cart_items as ci')
                 ->join('products as p', 'ci.product_id', '=', 'p.id')
                 ->leftJoin('brands as b', 'p.brand_id', '=', 'b.id')
-                ->leftJoin('product_images as pi', function ($join) {
-                    $join->on('p.id', '=', 'pi.product_id')
-                        ->where('pi.is_primary', '=', true)
-                        ->whereNull('pi.deleted_at');
-                })
                 ->where('ci.cart_id', $cart->id)
                 ->whereNull('ci.deleted_at')
                 ->whereNull('p.deleted_at')
+                ->where('p.status', 'active')
                 ->where(function ($q) {
                     $q->whereNull('p.brand_id')->orWhereNull('b.deleted_at');
                 })
@@ -110,21 +111,23 @@ class CheckoutController extends Controller
                     'p.stock_quantity',
                     'p.minimum_order_quantity',
                     'p.description',
-                    'b.name as brand_name',
-                    DB::raw('COALESCE(pi.image_url, pi.path) as primary_image'),
-                    DB::raw('COALESCE(pi.image_url, pi.path) as product_image')
+                    'b.name as brand_name'
                 )
                 ->get()
-                ->map(function ($line) {
+                ->map(function ($line) use ($prices) {
                     $line->minimum_order_quantity = MinimumOrderQuantity::forProduct($line);
                     unset($line->description);
-                    $line->price_tzs = MoneyConverter::toTzs(
-                        (float) $line->price,
-                        $line->currency_code ?? 'TZS'
-                    );
+                    // Lines saved before the minimum applied would only be refused at checkout.
+                    if ($line->quantity < $line->minimum_order_quantity && $line->stock_quantity >= $line->minimum_order_quantity) {
+                        $line->quantity = $line->minimum_order_quantity;
+                        CartItem::whereKey($line->id)->update(['quantity' => $line->quantity]);
+                    }
+                    $line->price_tzs = $prices->tzs($line);
 
                     return $line;
                 });
+            $photos = ProductPhotos::main($items->pluck('product_id'));
+            $items->each(fn ($line) => $line->primary_image = $line->product_image = $photos[$line->product_id] ?? null);
 
             return response()->json([
                 'message' => 'Cart loaded',
@@ -155,11 +158,12 @@ class CheckoutController extends Controller
                 return response()->json(['error' => 'Product not available'], 422);
             }
 
-            if ($product->stock_quantity < $data['quantity']) {
+            $minimum = MinimumOrderQuantity::forProduct($product);
+            if ($product->stock_quantity < max($minimum, $data['quantity'])) {
                 return response()->json(['error' => 'Insufficient stock'], 422);
             }
 
-            DB::transaction(function () use ($cart, $product, $data) {
+            DB::transaction(function () use ($cart, $product, $data, $minimum) {
                 $existing = CartItem::withTrashed()
                     ->where('cart_id', $cart->id)
                     ->where('product_id', $data['product_id'])
@@ -174,6 +178,9 @@ class CheckoutController extends Controller
                         $newQty = $existing->quantity + $data['quantity'];
                     }
 
+                    // The cart always holds at least the product's minimum order.
+                    $newQty = max($minimum, $newQty);
+
                     if ($product->stock_quantity < $newQty) {
                         throw new Exception('Insufficient stock');
                     }
@@ -184,7 +191,7 @@ class CheckoutController extends Controller
                     CartItem::create([
                         'cart_id' => $cart->id,
                         'product_id' => $data['product_id'],
-                        'quantity' => $data['quantity'],
+                        'quantity' => max($minimum, $data['quantity']),
                     ]);
                 }
             });
@@ -226,7 +233,8 @@ class CheckoutController extends Controller
             if ($quantity === 0) {
                 $item->delete();
             } else {
-                $item->quantity = $quantity;
+                $product = Product::find($item->product_id);
+                $item->quantity = max($quantity, $product ? MinimumOrderQuantity::forProduct($product) : 1);
                 $item->save();
             }
 
@@ -297,6 +305,35 @@ class CheckoutController extends Controller
         }
     }
 
+    /** Payment methods switched on in Admin → Payments → Gateways and able to take payments. */
+    public function getPaymentMethodsPublic()
+    {
+        return response()->json([
+            'payment_methods' => CheckoutGateways::available(),
+            'paypal_client_id' => CheckoutGateways::isAvailable('paypal') ? CheckoutGateways::service('paypal')->clientId() : null,
+        ], 200);
+    }
+
+    /** Country and region lists, and where the customer's last order went. */
+    public function getDeliveryOptions(Request $request)
+    {
+        $last = Order::query()->where('user_id', $request->user()->id)->latest('id')->first([
+            'customer_name', 'customer_phone', 'shipping_address_line1', 'shipping_city', 'shipping_region', 'shipping_country',
+        ])?->toArray();
+
+        // Older orders may hold details that would no longer be accepted.
+        if ($last && DeliveryDetails::check($last) !== []) {
+            $last = null;
+        }
+
+        return response()->json([
+            'countries' => array_values(config('delivery.countries')),
+            'country' => DeliveryDetails::countryFromTimezone((string) $request->query('timezone'), $request->user()->country_code),
+            'regions' => ['Tanzania' => config('delivery.tanzania_regions')],
+            'last' => $last,
+        ]);
+    }
+
     public function checkout(Request $request)
     {
         try {
@@ -319,13 +356,29 @@ class CheckoutController extends Controller
                 'shipping_region' => 'nullable|string|max:128',
                 'shipping_country' => 'nullable|string|max:128',
                 'shipping_notes' => 'nullable|string',
-                'payment_method' => 'required|string|in:pesapal',
+                'payment_method' => 'required|string|max:64',
                 'shipping_fee_tzs' => 'nullable|numeric|min:0',
                 'currency_id' => 'nullable|integer|exists:currencies,id',
                 'coupon_code' => 'nullable|string|max:64',
                 'notes' => 'nullable|string|max:500',
                 'privacy_policy_accepted' => 'sometimes|boolean',
             ]);
+
+            $problems = DeliveryDetails::check($data);
+            if ($problems !== []) {
+                return response()->json([
+                    'error' => reset($problems),
+                    'code' => 'invalid_delivery_details',
+                    'errors' => $problems,
+                ], 422);
+            }
+
+            if (! CheckoutGateways::isAvailable($data['payment_method'])) {
+                return response()->json([
+                    'error' => 'This payment method is not available right now. Please choose another or try again later.',
+                    'code' => 'payment_method_unavailable',
+                ], 422);
+            }
 
             // Privacy policy gate — nobody places an order without accepting the
             // current published policy version.
@@ -361,6 +414,7 @@ class CheckoutController extends Controller
                 return response()->json(['error' => 'Cart not found. Call getCart or addCartItem first.'], 404);
             }
 
+            $prices = CartPrice::forCurrency(isset($data['currency_id']) ? (int) $data['currency_id'] : $cart->currency_id);
             $items = DB::table('cart_items as ci')
                 ->join('products as p', 'ci.product_id', '=', 'p.id')
                 ->where('ci.cart_id', $cart->id)
@@ -369,11 +423,8 @@ class CheckoutController extends Controller
                 ->where('p.status', 'active')
                 ->select('ci.*', 'p.name as product_name', 'p.price', 'p.currency_code', 'p.stock_quantity', 'p.minimum_order_quantity', 'p.description')
                 ->get()
-                ->map(function ($line) {
-                    $line->price_tzs = MoneyConverter::toTzs(
-                        (float) $line->price,
-                        $line->currency_code ?? 'TZS'
-                    );
+                ->map(function ($line) use ($prices) {
+                    $line->price_tzs = $prices->tzs($line);
 
                     return $line;
                 });
@@ -436,9 +487,7 @@ class CheckoutController extends Controller
 
             $order = null;
 
-            $isOnlinePayment = $data['payment_method'] === 'pesapal';
-
-            DB::transaction(function () use ($request, $data, $items, $cart, $user, $subtotal, $shippingFee, $discountTzs, $total, $coupon, $isOnlinePayment, &$order) {
+            DB::transaction(function () use ($request, $data, $items, $cart, $user, $subtotal, $shippingFee, $discountTzs, $total, $coupon, &$order) {
                 $orderNumber = 'ALL-'.strtoupper(Str::random(10));
 
                 $currencyId = $data['currency_id'] ?? $cart->currency_id;
@@ -457,8 +506,8 @@ class CheckoutController extends Controller
                     'shipping_country' => $data['shipping_country'] ?? 'Tanzania',
                     'shipping_notes' => $data['shipping_notes'] ?? $data['notes'] ?? null,
                     'payment_method' => $data['payment_method'],
-                    'payment_status' => $isOnlinePayment ? 'pending' : 'paid',
-                    'order_status' => $isOnlinePayment ? 'pending_payment' : 'awaiting_fulfillment',
+                    'payment_status' => 'pending',
+                    'order_status' => 'pending_payment',
                     'currency_id' => $currencyId,
                     'current_shipping_location_id' => null,
                     'coupon_id' => $coupon?->id,
@@ -468,10 +517,6 @@ class CheckoutController extends Controller
                     'discount_tzs' => $discountTzs,
                     'total_tzs' => $total,
                 ]);
-
-                if ($coupon && ! $isOnlinePayment) {
-                    $coupon->increment('usage_count');
-                }
 
                 foreach ($items as $line) {
                     $unit = (float) $line->price_tzs;
@@ -485,91 +530,32 @@ class CheckoutController extends Controller
                         'unit_price_tzs' => $unit,
                         'line_total_tzs' => $unit * $qty,
                     ]);
-
-                    if (! $isOnlinePayment) {
-                        Product::where('id', $line->product_id)->decrement('stock_quantity', $qty);
-                    }
                 }
 
-                if ($data['payment_method'] === 'cash_on_delivery') {
-                    Payment::create([
-                        'order_id' => $order->id,
-                        'provider' => 'cash_on_delivery',
-                        'amount_tzs' => $total,
-                        'status' => 'completed',
-                    ]);
-                } elseif ($data['payment_method'] === 'manual_transfer') {
-                    Payment::create([
-                        'order_id' => $order->id,
-                        'provider' => 'manual_transfer',
-                        'amount_tzs' => $total,
-                        'status' => 'completed',
-                    ]);
-                } else {
-                    $guestCartToken = $request->header('X-Guest-Token') ?? $request->input('guest_token');
-                    Payment::create([
-                        'order_id' => $order->id,
-                        'provider' => 'pesapal',
-                        'amount_tzs' => $total,
-                        'status' => 'pending',
-                        'raw_payload' => $guestCartToken ? ['guest_cart_token' => $guestCartToken] : null,
-                    ]);
-                }
-
-                if (! $isOnlinePayment) {
-                    CartItem::where('cart_id', $cart->id)->delete();
-                    $cart->delete();
-                }
+                $guestCartToken = $request->header('X-Guest-Token') ?? $request->input('guest_token');
+                Payment::create([
+                    'order_id' => $order->id,
+                    'provider' => $data['payment_method'],
+                    'amount_tzs' => $total,
+                    'status' => 'pending',
+                    'raw_payload' => $guestCartToken ? ['guest_cart_token' => $guestCartToken] : null,
+                ]);
             });
 
-            $pesapalPayload = null;
-            if ($data['payment_method'] === 'pesapal') {
-                $gateway = app(PesapalGateway::class);
-                if (! $gateway->isConfigured()) {
-                    return response()->json([
-                        'error' => 'Pesapal is not configured. Set PESAPAL_* in the API environment.',
-                    ], 503);
-                }
-
-                try {
-                    $session = $gateway->submitOrder($order);
-                    $payment = Payment::query()->where('order_id', $order->id)->whereNull('deleted_at')->first();
-                    if ($payment && ! empty($session['order_tracking_id'])) {
-                        $payment->external_reference = $session['order_tracking_id'];
-                        $existing = is_array($payment->raw_payload) ? $payment->raw_payload : [];
-                        $guestCartToken = $existing['guest_cart_token'] ?? null;
-                        $payment->raw_payload = array_merge(
-                            $guestCartToken ? ['guest_cart_token' => $guestCartToken] : [],
-                            is_array($session['raw']) ? $session['raw'] : ['response' => $session['raw']]
-                        );
-                        $payment->save();
-                    }
-
-                    $pesapalPayload = [
-                        'message' => $session['redirect_url']
-                            ? 'Redirect to Pesapal to complete payment.'
-                            : 'Pesapal session not started — verify integration.',
-                        'order_id' => $order->id,
-                        'order_number' => $order->order_number,
-                        'amount_tzs' => $total,
-                        'checkout_url' => $session['redirect_url'],
-                        'order_tracking_id' => $session['order_tracking_id'],
-                    ];
-                } catch (\Throwable $e) {
-                    Log::error('Pesapal checkout start failed: '.$e->getMessage());
-
-                    return response()->json([
-                        'error' => $e->getMessage(),
-                        'order' => $order,
-                    ], 502);
-                }
+            // Stock, coupon use and the paid status are only applied once payment is confirmed.
+            try {
+                $payment = app(OrderPaymentStarter::class)->start($order, $data['payment_method'], $request->boolean('from_app'));
+            } catch (\Throwable $e) {
+                return response()->json(['error' => $e->getMessage(), 'order' => $order], 502);
             }
 
             return response()->json([
                 'message' => 'Order placed',
                 'order' => $order,
-                'pesapal' => $pesapalPayload,
+                'payment' => $payment,
             ], 201);
+        } catch (ValidationException $e) {
+            return response()->json(['error' => $e->validator->errors()->first(), 'errors' => array_map(fn (array $messages) => $messages[0], $e->errors())], 422);
         } catch (Exception $e) {
             Log::error('Checkout error: '.$e->getMessage());
 
@@ -579,21 +565,22 @@ class CheckoutController extends Controller
 
     private function mergeGuestCartIntoUserCart(string $guestToken, int $userId): void
     {
-        $guestCart = Cart::where('guest_token', $guestToken)->whereNull('user_id')->first();
-        if (! $guestCart) {
-            return;
-        }
+        DB::transaction(function () use ($guestToken, $userId) {
+            // Two requests arrive together right after sign-in: the second waits here, then finds nothing left to move.
+            $guestCart = Cart::where('guest_token', $guestToken)->whereNull('user_id')->lockForUpdate()->first();
+            if (! $guestCart) {
+                return;
+            }
 
-        $userCart = Cart::where('user_id', $userId)->first();
-        if (! $userCart) {
-            $guestCart->user_id = $userId;
-            $guestCart->guest_token = null;
-            $guestCart->save();
+            $userCart = Cart::where('user_id', $userId)->first();
+            if (! $userCart) {
+                $guestCart->user_id = $userId;
+                $guestCart->guest_token = null;
+                $guestCart->save();
 
-            return;
-        }
+                return;
+            }
 
-        DB::transaction(function () use ($guestCart, $userCart) {
             $guestItems = CartItem::where('cart_id', $guestCart->id)->whereNull('deleted_at')->get();
             foreach ($guestItems as $guestItem) {
                 $existing = CartItem::withTrashed()

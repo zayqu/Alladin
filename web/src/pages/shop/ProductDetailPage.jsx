@@ -130,6 +130,7 @@ const ProductDetailPage = () => {
   const navigate = useNavigate();
   const { showToast } = useToast();
   const addItem = useCartStore((s) => s.addItem);
+  const ensureItem = useCartStore((s) => s.ensureItem);
   const isAuthenticated = useUserStore((s) => !!s.token);
   const wishlistItems = useWishlistStore((s) => s.items);
   const notifyWishlistToggle = useWishlistStore((s) => s.notifyToggle);
@@ -208,9 +209,9 @@ const ProductDetailPage = () => {
   const handleBuyNow = async () => {
     if (!product || !canOrderMinimum(product) || qty > (stockQuantity(product) ?? qty)) return;
     setAdding(true);
-    await addItem(product.id, qty, selectedCurrencyId);
+    const ready = await ensureItem(product.id, qty, selectedCurrencyId);
     setAdding(false);
-    navigate("/cart");
+    if (ready) navigate("/checkout");
   };
 
   const handleWishlist = async () => {

@@ -17,7 +17,38 @@ const StoreSettingsPage = () => {
   const [editId, setEditId] = React.useState(null);
   const [saving, setSaving] = React.useState(false);
 
-  const defaultForm = { code: "", name: "", symbol: "", decimal_places: "2", rate_to_tzs: "1", is_active: true };
+  const [rules, setRules] = React.useState(null);
+  const [rulesBusy, setRulesBusy] = React.useState(false);
+
+  React.useEffect(() => {
+    api
+      .get("/api/v1/admin/getStoreSettings")
+      .then(({ data }) => setRules({ shilling_buffer_percent: String(data.settings.shilling_buffer_percent ?? 1), rate_jump_percent: String(data.settings.rate_jump_percent ?? 3) }))
+      .catch(() => {});
+  }, []);
+
+  const runRates = async (action, done) => {
+    setRulesBusy(true);
+    try {
+      await action();
+      toast.success(done);
+      fetchAll();
+      fetchCurrencies();
+    } catch (e) {
+      toast.error(formatApiErrorMessage(e, "Could not update the rates"));
+    } finally {
+      setRulesBusy(false);
+    }
+  };
+
+  const saveRules = (event) => {
+    event.preventDefault();
+    void runRates(() => api.put("/api/v1/admin/updateStoreSettings", { shilling_buffer_percent: Number(rules.shilling_buffer_percent), rate_jump_percent: Number(rules.rate_jump_percent) }), "Saved");
+  };
+
+  const held = currencies.filter((c) => c.held_rate != null);
+
+  const defaultForm = { code: "", name: "", symbol: "", decimal_places: "2", rate_to_tzs: "1", auto_rate: true, is_active: true };
   const [form, setForm] = React.useState(defaultForm);
 
   const fetchAll = React.useCallback(async () => {
@@ -113,11 +144,13 @@ const StoreSettingsPage = () => {
       symbol: c.symbol,
       decimal_places: String(c.decimal_places),
       rate_to_tzs: String(c.rate_to_tzs),
+      auto_rate: !!c.auto_rate,
       is_active: !!c.is_active,
     });
   };
 
-  const CurrencyForm = ({ onSave, onCancel, saving }) => (
+  // Called as a function, not a component: a component made here would lose focus on every key press.
+  const currencyForm = ({ onSave, onCancel, saving }) => (
     <div className="grid grid-cols-2 md:grid-cols-3 gap-3 p-4 bg-brand/5 rounded-xl border border-brand/20">
       <div className="space-y-1">
         <label className="text-xs text-zinc-500">Code (e.g. EUR)</label>
@@ -141,8 +174,18 @@ const StoreSettingsPage = () => {
         <label className="text-xs text-zinc-500">Rate to TZS (1 unit = X TZS)</label>
         <input type="number" value={form.rate_to_tzs} onChange={(e) => setField("rate_to_tzs", e.target.value)}
           className="w-full px-3 py-2 bg-white dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-sm focus:outline-none focus:border-brand text-zinc-900 dark:text-zinc-100"
-          placeholder="2600" />
+          placeholder="2600" disabled={editId !== null && form.auto_rate && form.code !== "TZS"} />
       </div>
+      {form.code !== "TZS" && (
+        <div className="space-y-1">
+          <label className="text-xs text-zinc-500" htmlFor="currency-auto-rate">Daily rate</label>
+          <select id="currency-auto-rate" value={form.auto_rate ? "1" : "0"} onChange={(e) => setField("auto_rate", e.target.value === "1")}
+            className="w-full px-3 py-2 bg-white dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-sm focus:outline-none focus:border-brand text-zinc-900 dark:text-zinc-100">
+            <option value="1">Automatic (international rate)</option>
+            <option value="0">Set by me</option>
+          </select>
+        </div>
+      )}
       <div className="space-y-1">
         <label className="text-xs text-zinc-500">Decimal Places</label>
         <input type="number" value={form.decimal_places} onChange={(e) => setField("decimal_places", e.target.value)}
@@ -173,7 +216,7 @@ const StoreSettingsPage = () => {
         <div>
           <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">Currencies</h1>
           <p className="text-sm text-zinc-500 mt-1">
-            Manage the store default currency and exchange rates for price display.
+            Automatic rates follow one international feed every day. Customers see the currency of their country, or dollars when it is not in this list.
           </p>
         </div>
         <button onClick={() => { setAddMode(true); setEditId(null); setForm(defaultForm); }}
@@ -182,8 +225,32 @@ const StoreSettingsPage = () => {
         </button>
       </div>
 
+      {rules && (
+        <form onSubmit={saveRules} className="flex flex-wrap items-end gap-4 p-4 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl">
+          {[
+            ["shilling_buffer_percent", "Shilling safety margin (%)", 0, 20, "0.1"],
+            ["rate_jump_percent", "Hold a rate that moves more than (%)", 0.5, 50, "0.5"],
+          ].map(([key, label, min, max, step]) => (
+            <div key={key} className="space-y-1">
+              <label htmlFor={key} className="block text-xs text-zinc-500">{label}</label>
+              <input id={key} type="number" min={min} max={max} step={step} required value={rules[key]} onChange={(e) => setRules((r) => ({ ...r, [key]: e.target.value }))}
+                className="w-40 px-3 py-2 bg-white dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-sm focus:outline-none focus:border-brand text-zinc-900 dark:text-zinc-100" />
+            </div>
+          ))}
+          <button type="submit" disabled={rulesBusy} className="admin-btn-primary px-4 py-2 text-sm disabled:opacity-50">Save</button>
+          <button type="button" disabled={rulesBusy} onClick={() => void runRates(() => api.post("/api/v1/admin/refreshRates"), "Rates updated")} className="px-4 py-2 text-sm font-medium border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-700 dark:text-zinc-200 disabled:opacity-50">
+            Update rates now
+          </button>
+          {held.length > 0 && (
+            <p role="status" className="basis-full text-sm text-amber-600 dark:text-amber-400">
+              Moved more than usual, so the previous rate is kept: {held.map((c) => c.code).join(", ")}. If it is still so tomorrow, the new rate is used by itself. “Update rates now” accepts it today.
+            </p>
+          )}
+        </form>
+      )}
+
       {addMode && (
-        <CurrencyForm onSave={handleAdd} onCancel={() => setAddMode(false)} saving={saving} />
+        currencyForm({ onSave: handleAdd, onCancel: () => setAddMode(false), saving })
       )}
 
       <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden">
@@ -211,7 +278,14 @@ const StoreSettingsPage = () => {
                     <td className="px-4 py-3 font-mono font-bold text-zinc-900 dark:text-zinc-100">{c.code}</td>
                     <td className="px-4 py-3 text-zinc-700 dark:text-zinc-300">{c.name}</td>
                     <td className="px-4 py-3 text-zinc-500 font-mono">{c.symbol}</td>
-                    <td className="px-4 py-3 text-zinc-500">{Number(c.rate_to_tzs).toLocaleString()}</td>
+                    <td className="px-4 py-3 text-zinc-500">
+                      {Number(c.rate_to_tzs).toLocaleString()}
+                      {c.code !== "TZS" && (
+                        <span className="block text-xs text-zinc-400">
+                          {!c.auto_rate ? "Set by you" : c.rate_date ? `Automatic, ${String(c.rate_date).slice(0, 10)}` : "Automatic"}
+                        </span>
+                      )}
+                    </td>
                     <td className="px-4 py-3">
                       <span className={`px-2 py-1 rounded-full text-xs font-medium ${c.is_active ? "bg-emerald-500/15 text-emerald-400" : "bg-zinc-500/15 text-zinc-400"}`}>
                         {c.is_active ? "Active" : "Inactive"}
@@ -245,11 +319,7 @@ const StoreSettingsPage = () => {
                   {editId === c.id && (
                     <tr>
                       <td colSpan={7} className="px-4 py-3">
-                        <CurrencyForm
-                          onSave={() => handleUpdate(c.id)}
-                          onCancel={() => setEditId(null)}
-                          saving={saving}
-                        />
+                        {currencyForm({ onSave: () => handleUpdate(c.id), onCancel: () => setEditId(null), saving })}
                       </td>
                     </tr>
                   )}

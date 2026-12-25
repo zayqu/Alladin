@@ -1,5 +1,5 @@
 import React from "react";
-import { ActivityIndicator, Text, TextInput, TouchableOpacity, View, StyleSheet } from "react-native";
+import { ActivityIndicator, Keyboard, Text, TextInput, TouchableOpacity, View, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { fetchCatalogPage } from "../../api/catalog";
 import { useCurrencyStore } from "../../stores/currencyStore";
@@ -114,9 +114,21 @@ export default function ShopSearchBar({
 
       {open && (items.length > 0 || loading || debounced.trim()) ? (
         <View style={[panelStyle(colors, { marginTop: 8, overflow: "hidden", maxHeight: 280 }), { elevation: 4 }]}>
-          <Text style={{ paddingHorizontal: 12, paddingVertical: 8, fontSize: 11, fontWeight: "700", color: colors.muted, textTransform: "uppercase" }}>
-            {panelLabel}
-          </Text>
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+            <Text style={{ paddingHorizontal: 12, paddingVertical: 8, fontSize: 11, fontWeight: "700", color: colors.muted, textTransform: "uppercase" }}>
+              {panelLabel}
+            </Text>
+            <TouchableOpacity
+              onPress={() => {
+                setOpen(false);
+                Keyboard.dismiss();
+              }}
+              style={{ padding: 10 }}
+              accessibilityLabel="Close suggestions"
+            >
+              <Ionicons name="close" size={18} color={colors.muted} />
+            </TouchableOpacity>
+          </View>
           {items.length === 0 && !loading && debounced.trim() ? (
             <Text style={{ paddingHorizontal: 12, paddingBottom: 12, color: colors.muted, fontSize: 13 }}>{SEARCH.noMatches("Tap search")}</Text>
           ) : (

@@ -13,10 +13,10 @@ use Illuminate\Support\Facades\DB;
 class OrderPaymentFulfillmentService
 {
     /** Mark order paid, complete payment row, reduce stock, count coupon — idempotent. */
-    public function fulfillPaidOrder(Order $order): bool
+    public function fulfillPaidOrder(Order $order, bool $clearCart = true): bool
     {
-        return DB::transaction(function () use ($order) {
-            $order->refresh();
+        return DB::transaction(function () use ($order, $clearCart) {
+            $order->setRawAttributes(Order::query()->lockForUpdate()->findOrFail($order->id)->getAttributes(), true);
 
             if ($order->payment_status === 'paid') {
                 return false;
@@ -40,7 +40,9 @@ class OrderPaymentFulfillmentService
                 Coupon::where('id', $order->coupon_id)->increment('usage_count');
             }
 
-            $this->clearCartForOrder($order);
+            if ($clearCart) {
+                $this->clearCartForOrder($order);
+            }
 
             return true;
         });

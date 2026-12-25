@@ -8,6 +8,8 @@ const GUEST_TOKEN_KEY = "alladin-mobile-guest";
 
 /** Serialize add-to-cart so rapid taps cannot race the API. */
 let addQueue = Promise.resolve();
+/** Goes up with every cart request, so a late answer cannot put an older cart back over a newer one. */
+let latest = 0;
 
 /** Total units in cart (sum of line quantities). Coerce strings — API returns numeric strings. */
 export function selectCartItemCount(state) {
@@ -44,6 +46,7 @@ function applyCartPayload(set, data, guestToken) {
     cart: data.cart ?? null,
     items: Array.isArray(data.items) ? data.items : [],
     guestToken: token,
+    failed: false,
   });
 }
 
@@ -77,6 +80,8 @@ export const useCartStore = create(
       loading: false,
       /** Pull-to-refresh on cart list only */
       refreshing: false,
+      /** The last load failed, so an empty list may not mean an empty cart. */
+      failed: false,
 
       getGuestToken: () => resolveGuestToken(get),
 
@@ -90,13 +95,15 @@ export const useCartStore = create(
           if (pullOnly) set({ refreshing: true });
           else set({ loading: true });
         }
+        const mine = ++latest;
         try {
           const guest = await resolveGuestToken(get);
           const headers = { "X-Guest-Token": guest };
           const { data } = await http.post("/v1/getCart", { currency_id: currencyId ?? undefined }, { headers });
-          applyCartPayload(set, data, guest);
+          if (mine === latest) applyCartPayload(set, data, guest);
         } catch {
           // Keep existing cart snapshot on failure.
+          set({ failed: true });
         } finally {
           if (!silent) {
             set({ loading: false, refreshing: false });
@@ -106,6 +113,7 @@ export const useCartStore = create(
 
       addItem: async (productId, quantity, currencyId) => {
         const run = async () => {
+          latest += 1;
           const guest = await resolveGuestToken(get);
           const headers = { "X-Guest-Token": guest };
           const snapshot = { items: get().items, cart: get().cart };
@@ -118,10 +126,13 @@ export const useCartStore = create(
               { product_id: productId, quantity, currency_id: currencyId ?? undefined },
               { headers }
             );
+            latest += 1;
             applyCartPayload(set, data, guest);
+            return true;
           } catch (e) {
             set({ items: snapshot.items, cart: snapshot.cart });
             useToastStore.getState().show(e?.response?.data?.error ?? "Couldn’t add to cart");
+            return false;
           }
         };
 
@@ -131,7 +142,14 @@ export const useCartStore = create(
 
       fetchCart: async (currencyId, options) => get().refresh(currencyId, options),
 
+      /** Buy now: make sure the cart holds this many, without adding again when it already does. */
+      ensureItem: async (productId, quantity, currencyId) => {
+        const inCart = Number(get().items.find((i) => String(i.product_id) === String(productId))?.quantity) || 0;
+        return inCart >= quantity || get().addItem(productId, quantity - inCart, currencyId);
+      },
+
       updateItem: async (cartItemId, quantity) => {
+        latest += 1;
         const guest = await resolveGuestToken(get);
         const headers = { "X-Guest-Token": guest };
         const snapshot = { items: get().items, cart: get().cart };
@@ -149,6 +167,7 @@ export const useCartStore = create(
             { cart_item_id: cartItemId, quantity },
             { headers }
           );
+          latest += 1;
           applyCartPayload(set, data, guest);
         } catch {
           set({ items: snapshot.items, cart: snapshot.cart });

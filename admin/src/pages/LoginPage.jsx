@@ -53,7 +53,10 @@ const LoginPage = () => {
     isLoading.value = true;
     try {
       await signIn({ email, password });
-      router.push("/dashboard");
+      // After being signed out in the middle of work, go back to the same page.
+      const returnTo = sessionStorage.getItem("alladin-admin-return-to");
+      sessionStorage.removeItem("alladin-admin-return-to");
+      router.push(returnTo && returnTo !== "/" ? returnTo : "/dashboard");
     } catch (err) {
       const msg =
         err?.response?.data?.error ?? err?.response?.data?.message ?? err.message ?? "Sign in failed";

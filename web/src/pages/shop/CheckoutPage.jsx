@@ -15,34 +15,58 @@ import {
 } from "@/utils/checkoutDraft.js";
 import PageSpinner from "@/components/shop/PageSpinner.jsx";
 import StorePanel from "@/components/shop/StorePanel.jsx";
-import { CHECKOUT, CHECKOUT_PAYMENT_METHODS, DEFAULT_CHECKOUT_PAYMENT_METHOD, PRIVACY, ORDER_CONFIRM } from "@shared/storefrontLabels.js";
+import PayPalButton from "@/components/shop/PayPalButton.jsx";
+import { CHECKOUT, PRIVACY, ORDER_CONFIRM } from "@shared/storefrontLabels.js";
 import { parseShippingQuote } from "@shared/shippingQuote.js";
+import { clearCheckoutForm, readCheckoutForm, saveCheckoutForm } from "@shared/checkoutForm.js";
 import { usePrivacyPolicyStore, userNeedsPolicyAcceptance } from "@/stores/privacyPolicyStore.js";
 
-const CHECKOUT_PAYMENT = CHECKOUT_PAYMENT_METHODS[0];
 const CheckoutPaymentIcon = HiOutlineCreditCard;
+
+const accountPhone = (user) => (user?.phone ? `${user.country_code ?? ""}${user.phone}` : "");
+
+const FieldError = ({ name, errors }) =>
+  errors[name] ? (
+    <p id={`${name}-error`} role="alert" className="text-xs mt-1.5 text-red-600 dark:text-red-400">
+      {errors[name]}
+    </p>
+  ) : null;
 
 const CheckoutPage = () => {
   const navigate = useNavigate();
   const user = useUserStore((s) => s.user);
+  const token = useUserStore((s) => s.token);
   const { items, cart, guestToken, getGuestToken, fetchCart } = useCartStore();
   const selectedCurrencyId = useCurrencyStore((s) => s.selectedCurrencyId);
 
-  const [form, setForm] = React.useState({
+  const [savedForm] = React.useState(() => readCheckoutForm(user?.id));
+  const [form, setForm] = React.useState(savedForm ?? {
     customer_name: user?.name ?? "",
-    customer_phone: user?.phone ?? "",
+    customer_phone: accountPhone(user),
     customer_email: user?.email ?? "",
     shipping_address_line1: "",
     shipping_city: "",
     shipping_region: "",
     shipping_country: "Tanzania",
     shipping_notes: "",
-    payment_method: DEFAULT_CHECKOUT_PAYMENT_METHOD,
+    payment_method: "",
   });
   const [quotedShippingTzs, setQuotedShippingTzs] = React.useState("");
+  const [paymentMethods, setPaymentMethods] = React.useState(null);
+  const [payPalClientId, setPayPalClientId] = React.useState(null);
+  const formRef = React.useRef(null);
+  const [paymentError, setPaymentError] = React.useState(false);
   const [milestones, setMilestones] = React.useState([]);
   const [loading, setLoading] = React.useState(false);
   const [cartLoading, setCartLoading] = React.useState(true);
+  // The cart empties once the order is placed; that must not send the customer back to it.
+  const orderPlaced = React.useRef(false);
+
+  // Going back to the cart must not lose what the customer typed.
+  const edited = React.useRef(Boolean(savedForm));
+  React.useEffect(() => {
+    if (edited.current && !orderPlaced.current) saveCheckoutForm(user?.id, form);
+  }, [form, user?.id]);
   const [couponCode, setCouponCode] = React.useState(() => readCheckoutDraft()?.couponCode ?? "");
   const [couponDiscountTzs, setCouponDiscountTzs] = React.useState(0);
   const [couponError, setCouponError] = React.useState("");
@@ -64,6 +88,28 @@ const CheckoutPage = () => {
     fetchCart(selectedCurrencyId, { silent: true }).finally(() => setCartLoading(false));
   }, [fetchCart, selectedCurrencyId]);
 
+  const loadPaymentMethods = React.useCallback(
+    () =>
+      api
+        .get("/api/v1/getPaymentMethodsPublic")
+        .then((r) => {
+          const methods = r.data.payment_methods ?? [];
+          setPaymentError(false);
+          setPaymentMethods(methods);
+          setPayPalClientId(r.data.paypal_client_id ?? null);
+          setForm((f) => ({
+            ...f,
+            payment_method: methods.some((m) => m.value === f.payment_method) ? f.payment_method : (methods[0]?.value ?? ""),
+          }));
+        })
+        .catch(() => setPaymentError(true)),
+    []
+  );
+
+  React.useEffect(() => {
+    void loadPaymentMethods();
+  }, [loadPaymentMethods]);
+
   React.useEffect(() => {
     api
       .get("/api/v1/getShippingLocationsPublic")
@@ -72,27 +118,53 @@ const CheckoutPage = () => {
   }, []);
 
   React.useEffect(() => {
+    if (savedForm) return;
     let cancelled = false;
     void Promise.resolve().then(() => {
       if (cancelled) return;
       setForm((f) => ({
         ...f,
         customer_name: user?.name ?? f.customer_name,
-        customer_phone: user?.phone ?? f.customer_phone,
+        customer_phone: accountPhone(user) || f.customer_phone,
         customer_email: user?.email ?? f.customer_email,
       }));
     });
     return () => {
       cancelled = true;
     };
-  }, [user?.name, user?.phone, user?.email]);
+  }, [user, savedForm]);
 
   React.useEffect(() => {
-    if (cartLoading || items.length > 0) return;
+    if (orderPlaced.current || cartLoading || items.length > 0) return;
     navigate("/cart", { replace: true });
   }, [cartLoading, items.length, navigate]);
 
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+  const [fieldErrors, setFieldErrors] = React.useState({});
+  const [delivery, setDelivery] = React.useState({ countries: ["Tanzania"], regions: {} });
+  const regions = delivery.regions[form.shipping_country];
+
+  // Lists come from the server. A returning customer starts with their last address, others with the country they are in.
+  const countryChosen = React.useRef(Boolean(savedForm));
+  React.useEffect(() => {
+    if (!token) return;
+    api
+      .get("/api/v1/getDeliveryOptions", { params: { timezone: Intl.DateTimeFormat().resolvedOptions().timeZone } })
+      .then(({ data }) => {
+        setDelivery({ countries: data.countries, regions: data.regions ?? {} });
+        const start = data.last ?? (data.country ? { shipping_country: data.country } : null);
+        if (!start || countryChosen.current) return;
+        setForm((f) => (f.shipping_address_line1 ? f : { ...f, ...Object.fromEntries(Object.entries(start).map(([k, v]) => [k, v ?? ""])) }));
+      })
+      .catch(() => {});
+  }, [token]);
+
+  const set = (k, v) => {
+    edited.current = true;
+    if (k === "shipping_country") countryChosen.current = true;
+    setForm((f) => ({ ...f, [k]: v, ...(k === "shipping_country" ? { shipping_region: "" } : {}) }));
+    setFieldErrors((e) => ({ ...e, [k]: undefined }));
+  };
+  const invalid = (k) => (fieldErrors[k] ? { "aria-invalid": true, "aria-describedby": `${k}-error`, style: { borderColor: "#dc2626" } } : {});
 
   const subtotalTzs = cart?.subtotal_tzs ?? items.reduce((s, i) => s + (i.price_tzs ?? 0) * i.quantity, 0);
   const shippingFee = parseShippingQuote(quotedShippingTzs);
@@ -144,20 +216,25 @@ const CheckoutPage = () => {
     return () => window.clearTimeout(timer);
   }, [cartLoading, items.length, couponCode, applyCouponRequest]);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const readyToOrder = () => {
+    if (!formRef.current?.reportValidity()) return false;
     if (shippingFee === null) {
       toast.error("Enter a valid shipping fee in TZS.");
-      return;
+      return false;
     }
     if (couponCode.trim() && couponError) {
       toast.error("Fix or remove the coupon before continuing");
-      return;
+      return false;
     }
     if (mustAcceptPolicy && !policyAccepted) {
       toast.error(PRIVACY.checkoutRequired);
-      return;
+      return false;
     }
+    return true;
+  };
+
+  /** Saves the order. With PayPal's window open, returns what it needs; otherwise takes the customer to the next page. */
+  const placeOrder = async (inWindow = false) => {
     setLoading(true);
     const hdrToken = guestToken ?? getGuestToken();
     try {
@@ -183,23 +260,57 @@ const CheckoutPage = () => {
         },
         { headers: { "X-Guest-Token": hdrToken } }
       );
+      orderPlaced.current = true;
+      clearCheckoutForm();
       saveOrderReceipt(data.order);
       clearCheckoutDraft();
-      const next = data.pesapal?.checkout_url || data.pesapal?.payment_url;
-      const orderId = data.order?.id ?? data.order_id;
-      if (next) {
-        window.location.assign(next);
-        return;
+      const payment = data.payment ?? {};
+      if (inWindow && payment.paypal_order_id) return { orderId: data.order.id, paypalOrderId: payment.paypal_order_id };
+      if (payment.checkout_url) {
+        if (payment.switched_from) {
+          toast(ORDER_CONFIRM.switchedMethod);
+          await new Promise((resolve) => window.setTimeout(resolve, 1500));
+        }
+        window.location.assign(payment.checkout_url);
+        return null;
       }
-      toast.error(ORDER_CONFIRM.pesapalCheckoutMissing);
-      navigate(`/order-confirm/${orderId}`, { replace: true });
+      if (payment.switched_from) toast(ORDER_CONFIRM.switchedToManual, { duration: 6000 });
+      navigate(`/order-confirm/${data.order.id}`, { replace: true });
+      void fetchCart(selectedCurrencyId, { silent: true });
     } catch (err) {
+      if (err?.response?.data?.code === "payment_method_unavailable") void loadPaymentMethods();
+      if (err?.response?.data?.errors) {
+        setFieldErrors(err.response.data.errors);
+        window.setTimeout(() => document.querySelector('[aria-invalid="true"]')?.focus(), 0);
+      }
       const msg = err?.response?.data?.error ?? err?.response?.data?.message ?? "Checkout failed";
       toast.error(typeof msg === "string" ? msg : "Checkout failed");
+      // The order was saved: continue from there instead of creating a second one.
+      const savedOrder = err?.response?.data?.order;
+      if (savedOrder?.id) {
+        saveOrderReceipt(savedOrder);
+        navigate(`/order-confirm/${savedOrder.id}`, { replace: true });
+      }
     } finally {
       setLoading(false);
     }
+    return null;
   };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (readyToOrder()) void placeOrder();
+  };
+
+  const placeOrderButton = (
+    <button
+      type="submit"
+      disabled={loading || !form.payment_method}
+      className="btn-primary w-full py-3.5 disabled:opacity-50"
+    >
+      {loading ? "Placing order…" : "Place order"}
+    </button>
+  );
 
   if (cartLoading) return <PageSpinner />;
   if (items.length === 0) return null;
@@ -221,7 +332,7 @@ const CheckoutPage = () => {
         </div>
       </div>
 
-      <form onSubmit={handleSubmit}>
+      <form ref={formRef} onSubmit={handleSubmit}>
         <div className="grid lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2 space-y-6">
             <StorePanel title="Contact details">
@@ -236,7 +347,9 @@ const CheckoutPage = () => {
                     required
                     autoComplete="name"
                     className="store-input"
+                    {...invalid("customer_name")}
                   />
+                  <FieldError name="customer_name" errors={fieldErrors} />
                 </div>
                 <div>
                   <label className="text-sm font-medium mb-1.5 block" style={{ color: "var(--text-secondary)" }}>
@@ -249,7 +362,9 @@ const CheckoutPage = () => {
                     type="tel"
                     autoComplete="tel"
                     className="store-input"
+                    {...invalid("customer_phone")}
                   />
+                  <FieldError name="customer_phone" errors={fieldErrors} />
                 </div>
               </div>
               <div>
@@ -268,6 +383,25 @@ const CheckoutPage = () => {
 
             <StorePanel title="Delivery address">
               <div>
+                <label htmlFor="shipping_country" className="text-sm font-medium mb-1.5 block" style={{ color: "var(--text-secondary)" }}>
+                  Country *
+                </label>
+                <select
+                  id="shipping_country"
+                  value={form.shipping_country}
+                  onChange={(e) => set("shipping_country", e.target.value)}
+                  required
+                  autoComplete="country-name"
+                  className="store-input"
+                  {...invalid("shipping_country")}
+                >
+                  {delivery.countries.map((c) => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                </select>
+                <FieldError name="shipping_country" errors={fieldErrors} />
+              </div>
+              <div>
                 <label className="text-sm font-medium mb-1.5 block" style={{ color: "var(--text-secondary)" }}>
                   Street, area, or landmark *
                 </label>
@@ -276,9 +410,11 @@ const CheckoutPage = () => {
                   onChange={(e) => set("shipping_address_line1", e.target.value)}
                   required
                   autoComplete="address-line1"
-                  placeholder="Street, building, landmark…"
+                  placeholder="e.g. Plot 12, Sinza, near the post office"
                   className="store-input"
+                  {...invalid("shipping_address_line1")}
                 />
+                <FieldError name="shipping_address_line1" errors={fieldErrors} />
               </div>
               <div className="grid sm:grid-cols-2 gap-4">
                 <div>
@@ -292,31 +428,40 @@ const CheckoutPage = () => {
                     autoComplete="address-level2"
                     placeholder="e.g. Dar es Salaam"
                     className="store-input"
+                    {...invalid("shipping_city")}
                   />
+                  <FieldError name="shipping_city" errors={fieldErrors} />
                 </div>
                 <div>
                   <label className="text-sm font-medium mb-1.5 block" style={{ color: "var(--text-secondary)" }}>
-                    Region / district
+                    {regions ? "Region *" : "State / region"}
                   </label>
-                  <input
-                    value={form.shipping_region}
-                    onChange={(e) => set("shipping_region", e.target.value)}
-                    autoComplete="address-level1"
-                    placeholder="Optional"
-                    className="store-input"
-                  />
+                  {regions ? (
+                    <select
+                      value={form.shipping_region}
+                      onChange={(e) => set("shipping_region", e.target.value)}
+                      required
+                      aria-label="Region"
+                      className="store-input"
+                      {...invalid("shipping_region")}
+                    >
+                      <option value="">Choose region</option>
+                      {regions.map((r) => (
+                        <option key={r} value={r}>{r}</option>
+                      ))}
+                    </select>
+                  ) : (
+                    <input
+                      value={form.shipping_region}
+                      onChange={(e) => set("shipping_region", e.target.value)}
+                      autoComplete="address-level1"
+                      placeholder="Optional"
+                      aria-label="Region"
+                      className="store-input"
+                    />
+                  )}
+                  <FieldError name="shipping_region" errors={fieldErrors} />
                 </div>
-              </div>
-              <div>
-                <label className="text-sm font-medium mb-1.5 block" style={{ color: "var(--text-secondary)" }}>
-                  Country
-                </label>
-                <input
-                  value={form.shipping_country}
-                  onChange={(e) => set("shipping_country", e.target.value)}
-                  autoComplete="country-name"
-                  className="store-input"
-                />
               </div>
               <div>
                 <label className="text-sm font-medium mb-1.5 block" style={{ color: "var(--text-secondary)" }}>
@@ -375,26 +520,57 @@ const CheckoutPage = () => {
             ) : null}
 
             <StorePanel title="Payment">
-              <div
-                className="flex items-start gap-4 p-4 border"
-                style={{
-                  borderRadius: "var(--radius-sm)",
-                  borderColor: "var(--brand-primary)",
-                  background: "color-mix(in srgb, var(--brand-primary) 8%, var(--bg-elevated))",
-                }}
-              >
-                <span className="inline-flex shrink-0 mt-0.5" style={{ color: "var(--brand-primary)" }}>
-                  <CheckoutPaymentIcon className="w-6 h-6" aria-hidden />
-                </span>
-                <div className="flex-1 min-w-0">
-                  <p className="font-semibold text-sm" style={{ color: "var(--text-primary)" }}>
-                    {CHECKOUT_PAYMENT.label}
-                  </p>
-                  <p className="text-xs mt-1 leading-relaxed" style={{ color: "var(--text-muted)" }}>
-                    {CHECKOUT_PAYMENT.hint}
-                  </p>
+              {paymentError ? (
+                <div className="text-sm space-y-2" style={{ color: "var(--text-muted)" }}>
+                  <p>{CHECKOUT.paymentMethodsFailed}</p>
+                  <button type="button" onClick={() => void loadPaymentMethods()} className="btn-primary !px-4 text-sm">
+                    Try again
+                  </button>
                 </div>
-              </div>
+              ) : paymentMethods?.length === 0 ? (
+                <p className="text-sm" style={{ color: "var(--text-muted)" }}>{CHECKOUT.paymentMethodsUnavailable}</p>
+              ) : (
+                <div className="space-y-3" role="radiogroup" aria-label="Payment method">
+                  {(paymentMethods ?? []).map((method) => {
+                    const selected = form.payment_method === method.value;
+                    return (
+                      <label
+                        key={method.value}
+                        className="flex items-start gap-4 p-4 border cursor-pointer"
+                        style={{
+                          borderRadius: "var(--radius-sm)",
+                          borderColor: selected ? "var(--brand-primary)" : undefined,
+                          background: selected
+                            ? "color-mix(in srgb, var(--brand-primary) 8%, var(--bg-elevated))"
+                            : undefined,
+                        }}
+                      >
+                        <input
+                          type="radio"
+                          name="payment_method"
+                          value={method.value}
+                          checked={selected}
+                          onChange={() => set("payment_method", method.value)}
+                          className={paymentMethods.length > 1 ? "mt-1.5" : "sr-only"}
+                        />
+                        <span className="inline-flex shrink-0 mt-0.5" style={{ color: "var(--brand-primary)" }}>
+                          <CheckoutPaymentIcon className="w-6 h-6" aria-hidden />
+                        </span>
+                        <span className="flex-1 min-w-0">
+                          <span className="block font-semibold text-sm" style={{ color: "var(--text-primary)" }}>
+                            {method.label}
+                          </span>
+                          {method.hint ? (
+                            <span className="block text-xs mt-1 leading-relaxed" style={{ color: "var(--text-muted)" }}>
+                              {method.hint}
+                            </span>
+                          ) : null}
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              )}
             </StorePanel>
           </div>
 
@@ -508,13 +684,18 @@ const CheckoutPage = () => {
                 </label>
               )}
 
-              <button
-                type="submit"
-                disabled={loading || (couponCode.trim() !== "" && couponError !== "") || (mustAcceptPolicy && !policyAccepted)}
-                className="btn-primary w-full py-3.5 disabled:opacity-50"
-              >
-                {loading ? "Placing order…" : "Place order"}
-              </button>
+              {form.payment_method === "paypal" && payPalClientId ? (
+                <PayPalButton
+                  clientId={payPalClientId}
+                  canStart={readyToOrder}
+                  start={() => placeOrder(true)}
+                  onDone={(id) => navigate(`/order-confirm/${id}`, { replace: true })}
+                >
+                  {placeOrderButton}
+                </PayPalButton>
+              ) : (
+                placeOrderButton
+              )}
 
               <Link to="/cart" className="block text-center text-sm hover:underline" style={{ color: "var(--text-muted)" }}>
                 Back to cart

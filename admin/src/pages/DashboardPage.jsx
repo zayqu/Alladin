@@ -247,7 +247,7 @@ const DashboardPage = () => {
           {revenueByDay.length > 0 ? (
             <div className="flex items-end gap-1 h-36">
               {revenueByDay.map((bar, i) => (
-                <div key={i} className="flex-1 flex flex-col items-center gap-1 group cursor-pointer">
+                <div key={i} className="flex-1 min-w-0 flex flex-col items-center gap-1 group cursor-pointer">
                   <div
                     title={`${bar.date}: ${formatMoneyTzs(bar.revenue)}`}
                     className="w-full rounded-t-sm bg-brand group-hover:bg-brand-hover transition-all"

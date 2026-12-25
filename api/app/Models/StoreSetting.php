@@ -29,6 +29,10 @@ class StoreSetting extends Model
         'privacy_policy',
         'privacy_policy_version',
         'privacy_policy_updated_at',
+        'price_lock_days',
+        'admin_idle_minutes',
+        'shilling_buffer_percent',
+        'rate_jump_percent',
     ];
 
     protected function casts(): array
@@ -38,6 +42,10 @@ class StoreSetting extends Model
             'guest_checkout' => 'boolean',
             'show_out_of_stock' => 'boolean',
             'privacy_policy_version' => 'integer',
+            'price_lock_days' => 'integer',
+            'admin_idle_minutes' => 'integer',
+            'shilling_buffer_percent' => 'float',
+            'rate_jump_percent' => 'float',
             'privacy_policy_updated_at' => 'datetime',
         ];
     }
@@ -73,8 +81,8 @@ class StoreSetting extends Model
             'show_out_of_stock' => true,
             'primary_color' => '#eaae36',
             'secondary_color' => '#0a0a0a',
-            'welcome_message' => 'Free shipping from China to Tanzania',
-        ]);
+            'welcome_message' => 'Products from China, delivered worldwide',
+        ])->refresh();
     }
 
     /** Branding + theme fields exposed to storefront clients. */

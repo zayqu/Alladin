@@ -13,7 +13,7 @@ class ClaimGuestOrdersTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_get_my_orders_claims_previous_guest_orders_by_phone(): void
+    public function test_typing_someone_elses_contact_details_does_not_reveal_their_orders(): void
     {
         $customerRoleId = DB::table('roles')->insertGetId([
             'name' => 'customer',
@@ -54,11 +54,11 @@ class ClaimGuestOrdersTest extends TestCase
 
         $response = $this->getJson('/api/v1/customer/getMyOrders');
         $response->assertOk();
-        $response->assertJsonPath('orders.data.0.id', $orderId);
+        $response->assertJsonCount(0, 'orders.data');
 
         $this->assertDatabaseHas('orders', [
             'id' => $orderId,
-            'user_id' => $user->id,
+            'user_id' => null,
         ]);
     }
 }

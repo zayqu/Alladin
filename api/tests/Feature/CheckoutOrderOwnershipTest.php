@@ -4,10 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class CheckoutOrderOwnershipTest extends TestCase
@@ -16,19 +14,7 @@ class CheckoutOrderOwnershipTest extends TestCase
 
     public function test_checkout_with_bearer_token_links_order_to_customer(): void
     {
-        Config::set('services.pesapal.consumer_key', 'test-key');
-        Config::set('services.pesapal.consumer_secret', 'test-secret');
-        Config::set('services.pesapal.base_url', 'https://pay.pesapal.com/v3');
-        Config::set('services.pesapal.ipn_id', '11111111-2222-3333-4444-555555555555');
-        Http::fake([
-            'https://pay.pesapal.com/v3/api/Auth/RequestToken' => Http::response(['token' => 'fake-token']),
-            'https://pay.pesapal.com/v3/api/Transactions/SubmitOrderRequest' => Http::response([
-                'order_tracking_id' => 'track-owner',
-                'merchant_reference' => 'ALL-OWNER',
-                'redirect_url' => 'https://pay.pesapal.com/iframe/owner',
-                'status' => '200',
-            ]),
-        ]);
+        DB::table('payment_gateways')->where('provider_code', 'manual_transfer')->update(['is_active' => true, 'instructions' => 'Bank details']);
 
         $customerRoleId = DB::table('roles')->insertGetId([
             'name' => 'customer',
@@ -89,7 +75,7 @@ class CheckoutOrderOwnershipTest extends TestCase
                 'shipping_address_line1' => 'Plot 12',
                 'shipping_city' => 'Dar es Salaam',
                 'shipping_country' => 'Tanzania',
-                'payment_method' => 'pesapal',
+                'payment_method' => 'manual_transfer',
                 'shipping_fee_tzs' => 0,
             ]);
 

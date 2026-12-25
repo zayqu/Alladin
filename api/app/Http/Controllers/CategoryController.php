@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Category;
 use App\Support\PublicMediaUrl;
 use Exception;
+use App\Support\UniqueSlug;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -82,13 +83,13 @@ class CategoryController extends Controller
 
             $slug = $data['slug'] ?? null;
             if (empty($slug)) {
-                $slug = Str::slug($data['name']);
+                $slug = $data['name'];
             }
 
             Category::create([
                 'parent_id' => $data['parent_id'] ?? null,
                 'name' => $data['name'],
-                'slug' => $slug,
+                'slug' => UniqueSlug::make('categories', $slug),
                 'description' => $data['description'] ?? null,
                 'image_path' => $data['image_path'] ?? null,
                 'sort_order' => $data['sort_order'] ?? 0,
@@ -127,7 +128,11 @@ class CategoryController extends Controller
             ]);
 
             if (isset($data['name']) && empty($data['slug'])) {
-                $data['slug'] = Str::slug($data['name']);
+                $data['slug'] = $data['name'];
+            }
+
+            if (! empty($data['slug'])) {
+                $data['slug'] = UniqueSlug::make('categories', $data['slug'], $id);
             }
 
             $category->fill($data);

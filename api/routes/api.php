@@ -39,7 +39,7 @@ use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\CurrencyController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\OrderAdminController;
-use App\Http\Controllers\PesapalController;
+use App\Http\Controllers\OrderPaymentController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProductImageController;
 use App\Http\Controllers\ShippingLocationController;
@@ -65,9 +65,11 @@ Route::post('/logout', function (Request $request) {
 Route::prefix('v1')->group(function () {
 
     // ── Auth ──────────────────────────────────────────────────────────────────
-    Route::post('admin/adminSignin', [AuthController::class, 'adminSignin']);
-    Route::post('signinCustomer', [AuthController::class, 'signinCustomer']);
-    Route::post('signupCustomer', [AuthController::class, 'signupCustomer']);
+    Route::middleware('throttle:sign-in')->group(function () {
+        Route::post('admin/adminSignin', [AuthController::class, 'adminSignin']);
+        Route::post('signinCustomer', [AuthController::class, 'signinCustomer']);
+        Route::post('signupCustomer', [AuthController::class, 'signupCustomer']);
+    });
 
     Route::middleware('auth:sanctum')->get('me', [AuthController::class, 'me']);
 
@@ -88,9 +90,10 @@ Route::prefix('v1')->group(function () {
 
     Route::get('getProductReviews/{identifier}', [ProductController::class, 'getProductReviewsPublic']);
 
-    Route::match(['get', 'post'], 'pesapal/ipn', [PesapalController::class, 'ipn']);
-    Route::get('pesapal/callback', [PesapalController::class, 'callback']);
-    Route::middleware(MaybeAuthenticateSanctum::class)->post('pesapal/resume/{orderId}', [PesapalController::class, 'resumePayment']);
+    Route::get('getPaymentMethodsPublic', [CheckoutController::class, 'getPaymentMethodsPublic']);
+    Route::get('paypal/return', [OrderPaymentController::class, 'payPalReturn']);
+    Route::get('app/payment-done', [OrderPaymentController::class, 'appPaymentDone']);
+    Route::post('azampay/callback', [OrderPaymentController::class, 'azamPayCallback']);
 
     // ── Cart & Checkout — optional Bearer for logged-in customers ────────────
     Route::middleware(MaybeAuthenticateSanctum::class)->group(function () {
@@ -101,7 +104,10 @@ Route::prefix('v1')->group(function () {
     });
 
     Route::middleware('auth:sanctum')->group(function () {
+        Route::get('getDeliveryOptions', [CheckoutController::class, 'getDeliveryOptions']);
         Route::post('checkout', [CheckoutController::class, 'checkout']);
+        Route::post('orders/{orderId}/pay', [OrderPaymentController::class, 'pay']);
+        Route::post('orders/{orderId}/paypal/capture', [OrderPaymentController::class, 'capturePayPal']);
     });
 
     // ── Customer — authenticated ──────────────────────────────────────────────
@@ -142,6 +148,7 @@ Route::prefix('v1')->group(function () {
         Route::post('addCurrency', [CurrencyController::class, 'addCurrency']);
         Route::put('updateCurrency/{id}', [CurrencyController::class, 'updateCurrency']);
         Route::delete('deleteCurrency/{id}', [CurrencyController::class, 'deleteCurrency']);
+        Route::post('refreshRates', [CurrencyController::class, 'refreshRates']);
         Route::post('setDefaultCurrency', [CurrencyController::class, 'setDefaultCurrency']);
 
         // Categories
@@ -297,7 +304,7 @@ Route::prefix('v1')->group(function () {
         Route::get('getCustomersReport', [AdminReportController::class, 'getCustomersReport']);
         Route::get('getTrafficReport', [AdminReportController::class, 'getTrafficReport']);
 
-        // Payment gateways (admin catalogue — checkout still uses env-driven Selcom/COD today)
+        // Payment gateways (control which methods checkout offers; provider keys stay in env)
         Route::get('getGateways', [AdminGatewayController::class, 'getGateways']);
         Route::get('getGateway/{id}', [AdminGatewayController::class, 'getGateway']);
         Route::post('addGateway', [AdminGatewayController::class, 'addGateway']);

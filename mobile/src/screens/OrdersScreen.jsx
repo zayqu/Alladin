@@ -26,6 +26,7 @@ export default function OrdersScreen({ navigation }) {
   const [page, setPage] = React.useState(1);
   const [busy, setBusy] = React.useState(true);
   const [refreshing, setRefreshing] = React.useState(false);
+  const [failed, setFailed] = React.useState(false);
   const { colors, isDark } = useAppTheme();
   const fmt = useFormatMoney();
 
@@ -34,6 +35,7 @@ export default function OrdersScreen({ navigation }) {
       if (pull) setRefreshing(true);
       else setBusy(true);
       try {
+        setFailed(false);
         const r = await http.get("/v1/customer/getMyOrders", { params: { page, per_page: 10 } });
         const paginator = r.data.orders;
         if (paginator?.data && Array.isArray(paginator.data)) {
@@ -50,8 +52,7 @@ export default function OrdersScreen({ navigation }) {
           setMeta(null);
         }
       } catch {
-        setOrders([]);
-        setMeta(null);
+        setFailed(true);
       } finally {
         setBusy(false);
         setRefreshing(false);
@@ -106,12 +107,14 @@ export default function OrdersScreen({ navigation }) {
         ListEmptyComponent={
           <View style={{ alignItems: "center", marginTop: 40, paddingHorizontal: 24 }}>
             <Ionicons name="cube-outline" size={56} color={colors.muted} />
-            <Text style={{ color: colors.text, fontWeight: "700", fontSize: 16, marginTop: 16 }}>No orders yet</Text>
+            <Text style={{ color: colors.text, fontWeight: "700", fontSize: 16, marginTop: 16 }}>
+              {failed ? "Couldn’t load your orders. Check your connection." : "No orders yet"}
+            </Text>
             <TouchableOpacity
-              onPress={() => navigateToHomeTab(navigation)}
+              onPress={() => (failed ? void load({}) : navigateToHomeTab(navigation))}
               style={primaryButtonStyle(colors, { marginTop: 20, paddingHorizontal: 24 })}
             >
-              <Text style={primaryButtonTextStyle(colors)}>Start shopping</Text>
+              <Text style={primaryButtonTextStyle(colors)}>{failed ? "Try again" : "Start shopping"}</Text>
             </TouchableOpacity>
           </View>
         }

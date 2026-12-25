@@ -26,6 +26,7 @@ export default function WishlistScreen() {
   const navigation = useNavigation();
   const authed = useRequireAuth(navigation, { nextScreen: "Wishlist" });
   const items = useWishlistStore((s) => s.items);
+  const failed = useWishlistStore((s) => s.failed);
   const busy = useWishlistStore((s) => s.loading);
   const fetchWishlist = useWishlistStore((s) => s.fetchWishlist);
   const [refreshing, setRefreshing] = React.useState(false);
@@ -80,12 +81,12 @@ export default function WishlistScreen() {
         ListEmptyComponent={
           <View style={{ alignItems: "center", marginTop: 40, paddingHorizontal: 24 }}>
             <Ionicons name="heart-outline" size={56} color={colors.muted} />
-            <Text style={{ color: colors.text, fontWeight: "700", fontSize: 16, marginTop: 16 }}>{WISHLIST.emptyTitle}</Text>
+            <Text style={{ color: colors.text, fontWeight: "700", fontSize: 16, marginTop: 16 }}>{failed ? "Couldn’t load your wishlist. Check your connection." : WISHLIST.emptyTitle}</Text>
             <TouchableOpacity
-              onPress={() => navigateToHomeTab(navigation)}
+              onPress={() => (failed ? void fetchWishlist() : navigateToHomeTab(navigation))}
               style={primaryButtonStyle(colors, { marginTop: 20, paddingHorizontal: 24 })}
             >
-              <Text style={primaryButtonTextStyle(colors)}>{WISHLIST.browseProducts}</Text>
+              <Text style={primaryButtonTextStyle(colors)}>{failed ? "Try again" : WISHLIST.browseProducts}</Text>
             </TouchableOpacity>
           </View>
         }

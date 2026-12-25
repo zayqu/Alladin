@@ -1,5 +1,6 @@
 import React from "react";
 import { Outlet, Link } from "react-router-dom";
+import { usePagePosition } from "@/hooks/usePagePosition.js";
 import {
   ShoppingCartIcon,
   UserIcon,
@@ -45,11 +46,13 @@ const ShopLayout = () => {
   const { banners: footerBanners } = useBanners(BANNER_PLACEMENTS.FOOTER);
 
   const storeName = brand.store_name || "Alladin";
-  const welcomeMsg = brand.welcome_message || "Free shipping from China to Tanzania";
+  const welcomeMsg = brand.welcome_message;
   const currencyPreference = currencies.find((currency) => String(currency.id) === String(preferredCurrencyId))?.id ?? "";
   const currencyCode = currencies.find((currency) => currency.id === selectedCurrencyId)?.code;
   const automaticLabel = `Automatic${currencyCode && currencyPreference === "" ? ` (${currencyCode})` : ""}`;
   const changeCurrency = (event) => setSelectedCurrencyId(event.target.value || null);
+
+  usePagePosition();
 
   React.useEffect(() => {
     fetchCurrencies();
@@ -230,7 +233,7 @@ const ShopLayout = () => {
           <div>
             <p className="font-bold text-lg mb-3">{storeName}</p>
             <p className="leading-relaxed" style={{ color: "var(--text-on-brand-muted)" }}>
-              {brand.tagline || "Quality products shipped from China to Tanzania."}
+              {brand.tagline}
             </p>
           </div>
           <div>

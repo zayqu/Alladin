@@ -126,6 +126,10 @@ class AdminUserController extends Controller
                 'phone' => 'nullable|string|max:32',
             ]);
 
+            if ($data['role'] === 'admin' && ! PanelRoles::isAdministrator($request->user()->id)) {
+                return response()->json(['error' => 'Only an administrator can do this.'], 403);
+            }
+
             $roleId = DB::table('roles')
                 ->where('name', $data['role'])
                 ->whereNull('deleted_at')
@@ -184,6 +188,10 @@ class AdminUserController extends Controller
                 'phone' => 'nullable|string|max:32',
             ]);
 
+            if ((PanelRoles::isAdministrator($id) || ($data['role'] ?? null) === 'admin') && ! PanelRoles::isAdministrator($request->user()->id)) {
+                return response()->json(['error' => 'Only an administrator can do this.'], 403);
+            }
+
             if (isset($data['role'])) {
                 $roleId = DB::table('roles')
                     ->where('name', $data['role'])
@@ -212,6 +220,9 @@ class AdminUserController extends Controller
             }
 
             $user->save();
+            if (! empty($data['password'])) {
+                $id === (int) $request->user()->id ? $request->user()->signOutOtherDevices() : $user->tokens()->delete();
+            }
 
             return response()->json(['message' => 'Team member updated'], 200);
         } catch (ValidationException $e) {
@@ -246,6 +257,10 @@ class AdminUserController extends Controller
 
             if (! $isPanel) {
                 return response()->json(['error' => 'Not found'], 404);
+            }
+
+            if (PanelRoles::isAdministrator($id) && ! PanelRoles::isAdministrator($request->user()->id)) {
+                return response()->json(['error' => 'Only an administrator can do this.'], 403);
             }
 
             $remaining = DB::table('users as u')

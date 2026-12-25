@@ -1,6 +1,7 @@
 import React from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useUserStore } from "@/stores/userStore.js";
+import { useCurrencyStore } from "@/stores/currencyStore.js";
 import AuthShell from "@/components/shop/AuthShell.jsx";
 import StorePanel from "@/components/shop/StorePanel.jsx";
 import AuthFormAlert, { AuthFormAlertRegisterLink } from "@/components/shop/AuthFormAlert.jsx";
@@ -15,7 +16,9 @@ const LoginPage = () => {
   const redirectTo = location.state?.from ?? "/account/orders";
   const signIn = useUserStore((s) => s.signIn);
 
-  const [form, setForm] = React.useState({ country_id: "TZ", phone: "", password: "" });
+  const [form, setForm] = React.useState({ country_id: "", phone: "", password: "" });
+  const localCountry = useCurrencyStore((s) => s.country);
+  const countryId = form.country_id || localCountry || "TZ";
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState("");
   const [errorHint, setErrorHint] = React.useState(null);
@@ -33,7 +36,7 @@ const LoginPage = () => {
     setLoading(true);
     try {
       const result = await signIn({
-        country_code: dialCodeFromCountryId(form.country_id),
+        country_code: dialCodeFromCountryId(countryId),
         phone: form.phone,
         password: form.password,
         navigate,
@@ -87,7 +90,7 @@ const LoginPage = () => {
               Phone number
             </label>
             <PhoneNumberField
-              countryId={form.country_id}
+              countryId={countryId}
               onCountryIdChange={(v) => set("country_id", v)}
               phone={form.phone}
               onPhoneChange={(v) => set("phone", v)}

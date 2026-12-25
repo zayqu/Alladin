@@ -64,30 +64,9 @@ export const WISHLIST = {
   browseProducts: "Browse products",
 };
 
-/** Payment options — icons are added per platform in checkout UI */
-export const PAYMENT_METHODS = [
-  {
-    value: "manual_transfer",
-    label: "M-Pesa or bank transfer",
-    hint: "You'll receive payment instructions after placing the order. We confirm manually when funds arrive.",
-  },
-  {
-    value: "cash_on_delivery",
-    label: "Cash on delivery",
-    hint: "Pay the courier when your parcel arrives.",
-  },
-  {
-    value: "pesapal",
-    label: "Card or mobile money (Pesapal)",
-    hint: "Pay securely with card, M-Pesa, or other methods via Pesapal.",
-  },
-];
-
-/** Storefront checkout — Pesapal only */
-export const CHECKOUT_PAYMENT_METHODS = PAYMENT_METHODS.filter((m) => m.value === "pesapal");
-export const DEFAULT_CHECKOUT_PAYMENT_METHOD = "pesapal";
-
 export const CHECKOUT = {
+  paymentMethodsUnavailable: "Online payment is not available right now. Please try again later.",
+  paymentMethodsFailed: "We could not load the payment options. Check your connection and try again.",
   shipmentMilestonesTitle: "Shipment milestones",
   shippingInfoLead:
     "International delivery is finalized after your order is packed. Product totals are charged first; any shipping balance is coordinated before shipment.",
@@ -99,21 +78,15 @@ export const CHECKOUT = {
 
 export const ORDER_CONFIRM = {
   thankYou: "Thank you for your order",
-  pendingManualBody:
-    "Your order is recorded. Complete payment using the instructions we'll share by SMS or email — we ship after confirmation.",
+  pendingBody: "Your order is saved. Complete payment to confirm it.",
   receivedBody: "We've received your order and will keep you updated as it moves through fulfillment.",
-  pendingPaymentNote:
-    "Status: Pending payment until we verify your transfer. Need help? Contact us with your order number.",
-  pendingPesapalBody:
-    "Complete payment on Pesapal if you have not already. We will update this page once payment is confirmed.",
-  pendingPesapalNote:
-    "Status: Waiting for Pesapal to confirm your payment. This usually takes a few seconds after you pay.",
-  completePesapalPayment: "Pay with Pesapal",
-  completePesapalPaymentHint:
-    "Your order was saved but payment is not complete yet. Pay now on Pesapal to confirm your order.",
-  resumePesapalError: "Could not open Pesapal. Try again or contact us with your order number.",
-  pesapalCheckoutMissing:
-    "Order saved, but Pesapal did not open. Open your order and tap Pay with Pesapal to continue.",
+  bankDetailsTitle: "Send your payment to",
+  bankDetailsNote: "Use your order number as the payment reference. We confirm your order once the money arrives.",
+  switchedToManual: "Online payment didn't go through, so you can pay by bank transfer instead.",
+  switchedMethod: "That payment option isn't working right now. Taking you to another one.",
+  chooseMethod: "Choose how to pay",
+  chooseAnother: "Or pay another way",
+  payError: "We couldn't open this payment option. Try another one or contact us with your order number.",
   loadFailedTitle: "We couldn't load this order",
   loadFailedGuest:
     "If you checked out as a guest, open this page right after placing your order. Signed-in customers can view all orders under their account.",

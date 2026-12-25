@@ -1,5 +1,5 @@
 import React from "react";
-import { ActivityIndicator, Alert, Linking, ScrollView, Text, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, AppState, ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import http from "../api/http";
@@ -10,7 +10,7 @@ import { useFormatMoney } from "../hooks/useFormatMoney";
 import { readOrderReceipt } from "../utils/checkoutDraft";
 import { panelStyle, primaryButtonStyle, primaryButtonTextStyle, outlineButtonStyle, outlineButtonTextStyle, screenTitleStyle } from "../theme/ui";
 import { ORDER_CONFIRM } from "@shared/storefrontLabels.js";
-import { resumePesapalPayment } from "../utils/resumePesapalPayment";
+import PendingPayment from "../components/shop/PendingPayment";
 
 function displayName(order) {
   return order?.customer_name ?? order?.full_name ?? "";
@@ -43,7 +43,7 @@ export default function OrderConfirmScreen({ navigation, route }) {
   const fetchCart = useCartStore((s) => s.fetchCart);
   const [order, setOrder] = React.useState(null);
   const [loading, setLoading] = React.useState(true);
-  const [paying, setPaying] = React.useState(false);
+  const [version, setVersion] = React.useState(0);
   const { colors } = useAppTheme();
   const fmt = useFormatMoney();
 
@@ -81,7 +81,13 @@ export default function OrderConfirmScreen({ navigation, route }) {
     return () => {
       cancelled = true;
     };
-  }, [orderId, token]);
+  }, [orderId, token, version]);
+
+  // Coming back from the payment page: check the order again.
+  React.useEffect(() => {
+    const sub = AppState.addEventListener("change", (state) => state === "active" && setVersion((n) => n + 1));
+    return () => sub.remove();
+  }, []);
 
   React.useEffect(() => {
     if (order?.payment_status !== "paid") return;
@@ -125,29 +131,7 @@ export default function OrderConfirmScreen({ navigation, route }) {
     );
   }
 
-  const pendingManual = order.payment_method === "manual_transfer" && order.payment_status !== "paid";
-  const pendingPesapal = order.payment_method === "pesapal" && order.payment_status !== "paid";
-
-  const handlePesapalPay = async () => {
-    if (!order?.id || paying) return;
-    setPaying(true);
-    try {
-      const url = await resumePesapalPayment(order.id, {
-        guestEmail: order.guest_email ?? order.customer_email,
-        guestPhone: order.customer_phone ?? order.guest_phone,
-      });
-      if (!url) {
-        Alert.alert("Payment", ORDER_CONFIRM.resumePesapalError);
-        return;
-      }
-      await Linking.openURL(url);
-    } catch (e) {
-      const msg = e?.response?.data?.error ?? ORDER_CONFIRM.resumePesapalError;
-      Alert.alert("Payment", typeof msg === "string" ? msg : ORDER_CONFIRM.resumePesapalError);
-    } finally {
-      setPaying(false);
-    }
-  };
+  const pending = order.payment_status !== "paid" && order.order_status === "pending_payment";
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={["bottom", "left", "right"]}>
@@ -159,31 +143,9 @@ export default function OrderConfirmScreen({ navigation, route }) {
         <Ionicons name="checkmark-circle" size={72} color="#34d399" style={{ alignSelf: "center", marginBottom: 16 }} />
         <Text style={[screenTitleStyle(colors), { fontSize: 24, textAlign: "center" }]}>{ORDER_CONFIRM.thankYou}</Text>
         <Text style={{ color: colors.muted, textAlign: "center", marginTop: 12, lineHeight: 20 }}>
-          {pendingPesapal
-            ? ORDER_CONFIRM.pendingPesapalBody
-            : pendingManual
-              ? ORDER_CONFIRM.pendingManualBody
-              : ORDER_CONFIRM.receivedBody}
+          {pending ? ORDER_CONFIRM.pendingBody : ORDER_CONFIRM.receivedBody}
         </Text>
-        {pendingManual ? (
-          <Text style={{ marginTop: 16, color: colors.text, textAlign: "center", lineHeight: 20, paddingHorizontal: 8, fontSize: 13 }}>
-            {ORDER_CONFIRM.pendingPaymentNote}
-          </Text>
-        ) : null}
-        {pendingPesapal ? (
-          <>
-            <Text style={{ marginTop: 16, color: colors.text, textAlign: "center", lineHeight: 20, paddingHorizontal: 8, fontSize: 13 }}>
-              {ORDER_CONFIRM.completePesapalPaymentHint}
-            </Text>
-            <TouchableOpacity
-              onPress={() => void handlePesapalPay()}
-              disabled={paying}
-              style={primaryButtonStyle(colors, { marginTop: 20, opacity: paying ? 0.6 : 1 })}
-            >
-              <Text style={primaryButtonTextStyle(colors)}>{paying ? "Opening Pesapal…" : ORDER_CONFIRM.completePesapalPayment}</Text>
-            </TouchableOpacity>
-          </>
-        ) : null}
+        {pending && token ? <PendingPayment key={version} order={order} colors={colors} onChanged={() => setVersion((n) => n + 1)} /> : null}
 
         <View style={panelStyle(colors, { marginTop: 28, padding: 18, gap: 10 })}>
           {order.order_number ? (

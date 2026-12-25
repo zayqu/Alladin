@@ -12,6 +12,8 @@ const OrdersPage = () => {
   const [meta, setMeta] = React.useState(null);
   const [page, setPage] = React.useState(1);
   const [loading, setLoading] = React.useState(true);
+  const [failed, setFailed] = React.useState(false);
+  const [attempt, setAttempt] = React.useState(0);
 
   React.useEffect(() => {
     let cancelled = false;
@@ -19,6 +21,7 @@ const OrdersPage = () => {
       await Promise.resolve();
       if (cancelled) return;
       setLoading(true);
+      setFailed(false);
       try {
         const r = await api.get("/api/v1/customer/getMyOrders", { params: { page, per_page: 10 } });
         if (cancelled) return;
@@ -39,7 +42,7 @@ const OrdersPage = () => {
           setMeta(null);
         }
       } catch {
-        /* ignore */
+        if (!cancelled) setFailed(true);
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -47,12 +50,17 @@ const OrdersPage = () => {
     return () => {
       cancelled = true;
     };
-  }, [page]);
+  }, [page, attempt]);
 
   return (
     <AccountShell>
       {loading ? (
         <PageSpinner />
+      ) : failed ? (
+        <div className="text-center py-20 space-y-4" style={{ color: "var(--text-primary)" }}>
+          <p className="font-semibold">Couldn’t load your orders. Check your connection.</p>
+          <button type="button" className="btn-primary text-sm" onClick={() => setAttempt((n) => n + 1)}>Try again</button>
+        </div>
       ) : orders.length === 0 ? (
         <div className="text-center py-20 space-y-4">
           <div className="flex justify-center">

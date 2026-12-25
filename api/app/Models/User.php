@@ -63,4 +63,10 @@ class User extends Authenticatable
     {
         return $this->belongsTo(CustomerGroup::class, 'customer_group_id');
     }
+
+    /** After a password change, anyone else who was signed in has to sign in again. */
+    public function signOutOtherDevices(): void
+    {
+        $this->tokens()->where('id', '!=', $this->currentAccessToken()?->id ?? 0)->delete();
+    }
 }

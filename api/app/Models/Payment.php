@@ -27,6 +27,15 @@ class Payment extends Model
         ];
     }
 
+    /** Keep the provider's failure reason so admins can see it on the transaction page. */
+    public function recordError(string $provider, string $message): void
+    {
+        $this->raw_payload = array_merge($this->raw_payload ?? [], [
+            'last_error' => ['provider' => $provider, 'message' => $message, 'at' => now()->toIso8601String()],
+        ]);
+        $this->save();
+    }
+
     public function order()
     {
         return $this->belongsTo(Order::class);

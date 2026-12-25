@@ -9,7 +9,7 @@ import { PaymentMethodGlyph } from "@/ui/iconHelpers.jsx";
 import { confirm } from "@/hooks/confirm.js";
 
 const uiMethodFromOrder = (paymentMethod, provider) => {
-  if (paymentMethod === "pesapal" || provider === "pesapal") return "credit_card";
+  if (["azampay", "paypal"].includes(paymentMethod) || ["azampay", "paypal"].includes(provider)) return "credit_card";
   if (paymentMethod === "selcom" || provider === "selcom") return "credit_card";
   if (
     paymentMethod === "cash_on_delivery" ||
@@ -25,7 +25,8 @@ const uiMethodFromOrder = (paymentMethod, provider) => {
 const methodLabel = (paymentMethod, provider) => {
   if (paymentMethod === "cash_on_delivery" || provider === "cash_on_delivery") return "Cash on delivery";
   if (paymentMethod === "manual_transfer" || provider === "manual_transfer") return "Manual transfer (M-Pesa / bank)";
-  if (paymentMethod === "pesapal" || provider === "pesapal") return "Pesapal (card / mobile money)";
+  if (paymentMethod === "azampay" || provider === "azampay") return "AzamPay";
+  if (paymentMethod === "paypal" || provider === "paypal") return "PayPal";
   if (paymentMethod === "selcom" || provider === "selcom") return "Selcom (card)";
   return paymentMethod || provider || "Payment";
 };
@@ -81,6 +82,15 @@ const TransactionDetailPage = () => {
   const glyphMethod = uiMethodFromOrder(payment.payment_method, payment.provider);
   const canRefund = payment.status !== "refunded";
 
+  const gatewayError = (() => {
+    try {
+      const raw = typeof payment.raw_payload === "string" ? JSON.parse(payment.raw_payload) : payment.raw_payload;
+      return payment.status === "pending" && !payment.external_reference ? (raw?.last_error?.message ?? "") : "";
+    } catch {
+      return "";
+    }
+  })();
+
   const payloadSnippet = (() => {
     try {
       const raw = payment.raw_payload;
@@ -126,6 +136,13 @@ const TransactionDetailPage = () => {
           {payment.created_at ? new Date(payment.created_at).toLocaleString() : ""}
         </p>
       </div>
+
+      {gatewayError ? (
+        <div className="bg-red-500/10 border border-red-500/30 rounded-xl p-4">
+          <p className="text-sm font-semibold text-red-400">The customer could not reach the payment page</p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-300 mt-1">{gatewayError}</p>
+        </div>
+      ) : null}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-5 space-y-4">

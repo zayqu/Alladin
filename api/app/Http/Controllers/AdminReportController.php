@@ -60,7 +60,8 @@ class AdminReportController extends Controller
         }
 
         return ['method' => 'credit_card', 'label' => match (true) {
-            $paymentMethod === 'pesapal' => 'Pesapal',
+            $paymentMethod === 'azampay' => 'AzamPay',
+            $paymentMethod === 'paypal' => 'PayPal',
             $paymentMethod === 'selcom' => 'Selcom',
             default => ucfirst(str_replace('_', ' ', $paymentMethod)),
         }];

@@ -1,0 +1,102 @@
+import React from "react";
+import api from "@/api/http.js";
+import { useToast } from "@/hooks/toast.js";
+import PayPalButton from "@/components/shop/PayPalButton.jsx";
+import { CHECKOUT, ORDER_CONFIRM } from "@shared/storefrontLabels.js";
+
+/** Unpaid order: shows bank details when paying by transfer, and every payment method that works now. */
+export default function PendingPayment({ order, onChanged }) {
+  const { showToast } = useToast();
+  const [methods, setMethods] = React.useState(null);
+  const [payPalClientId, setPayPalClientId] = React.useState(null);
+  const [busy, setBusy] = React.useState("");
+  const instructions = order.payment_instructions;
+
+  React.useEffect(() => {
+    let active = true;
+    api
+      .get("/api/v1/getPaymentMethodsPublic")
+      .then(({ data }) => {
+        if (!active) return;
+        setMethods(data.payment_methods ?? []);
+        setPayPalClientId(data.paypal_client_id ?? null);
+      })
+      .catch(() => active && setMethods([]));
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const pay = async (method, inWindow = false) => {
+    setBusy(method);
+    try {
+      const { data } = await api.post(`/api/v1/orders/${order.id}/pay`, { payment_method: method });
+      if (inWindow && data.payment.paypal_order_id) {
+        setBusy("");
+        return { orderId: order.id, paypalOrderId: data.payment.paypal_order_id };
+      }
+      if (data.payment.checkout_url) {
+        window.location.assign(data.payment.checkout_url);
+        return null;
+      }
+      if (data.payment.switched_from) showToast(ORDER_CONFIRM.switchedToManual);
+      onChanged?.();
+    } catch (err) {
+      const msg = err?.response?.data?.error;
+      showToast(typeof msg === "string" ? msg : ORDER_CONFIRM.payError, "error");
+    }
+    setBusy("");
+    return null;
+  };
+
+  const methodButton = (m) => (
+    <button
+      key={m.value}
+      type="button"
+      onClick={() => void pay(m.value)}
+      disabled={busy !== ""}
+      className={`${instructions ? "btn-outline" : "btn-primary"} w-full py-3 text-sm disabled:opacity-50`}
+    >
+      {busy === m.value ? "Opening…" : m.label}
+    </button>
+  );
+
+  const options = (methods ?? []).filter((m) => !(instructions && m.value === order.payment_method));
+
+  return (
+    <div className="space-y-4 text-left">
+      {instructions ? (
+        <div
+          className="border p-4 space-y-3"
+          style={{ background: "var(--bg-surface)", borderColor: "var(--brand-primary)", borderRadius: "var(--radius-sm)" }}
+        >
+          <p className="font-semibold text-sm" style={{ color: "var(--text-primary)" }}>{ORDER_CONFIRM.bankDetailsTitle}</p>
+          <p className="text-sm whitespace-pre-line break-words select-all" style={{ color: "var(--text-primary)" }}>{instructions}</p>
+          <p className="text-sm" style={{ color: "var(--text-primary)" }}>
+            Reference: <strong className="font-mono">{order.order_number}</strong>
+          </p>
+          <p className="text-xs" style={{ color: "var(--text-muted)" }}>{ORDER_CONFIRM.bankDetailsNote}</p>
+        </div>
+      ) : null}
+
+      {options.length > 0 ? (
+        <div className="space-y-2">
+          <p className="text-sm font-semibold" style={{ color: "var(--text-secondary)" }}>
+            {instructions ? ORDER_CONFIRM.chooseAnother : ORDER_CONFIRM.chooseMethod}
+          </p>
+          {options.map((m) =>
+            m.value === "paypal" && payPalClientId ? (
+              <PayPalButton key={m.value} clientId={payPalClientId} start={() => pay("paypal", true)} onDone={() => onChanged?.()}>
+                {methodButton(m)}
+              </PayPalButton>
+            ) : (
+              methodButton(m)
+            )
+          )}
+        </div>
+      ) : methods && !instructions ? (
+        <p className="text-sm" style={{ color: "var(--text-muted)" }}>{CHECKOUT.paymentMethodsUnavailable}</p>
+      ) : null}
+    </div>
+  );
+}

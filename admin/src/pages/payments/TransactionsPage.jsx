@@ -11,7 +11,7 @@ import InfiniteScrollFooter, { ListSerialCell, ListSerialHeader } from "@/compon
 import { paginatedPayload } from "@/utils/infiniteApi.js";
 
 const uiMethodFromOrder = (paymentMethod, provider) => {
-  if (paymentMethod === "pesapal" || provider === "pesapal") return "credit_card";
+  if (["azampay", "paypal"].includes(paymentMethod) || ["azampay", "paypal"].includes(provider)) return "credit_card";
   if (paymentMethod === "selcom" || provider === "selcom") return "credit_card";
   if (
     paymentMethod === "cash_on_delivery" ||
@@ -27,7 +27,8 @@ const uiMethodFromOrder = (paymentMethod, provider) => {
 const methodLabel = (paymentMethod, provider) => {
   if (paymentMethod === "cash_on_delivery" || provider === "cash_on_delivery") return "Cash on delivery";
   if (paymentMethod === "manual_transfer" || provider === "manual_transfer") return "Manual transfer (M-Pesa / bank)";
-  if (paymentMethod === "pesapal" || provider === "pesapal") return "Pesapal";
+  if (paymentMethod === "azampay" || provider === "azampay") return "AzamPay";
+  if (paymentMethod === "paypal" || provider === "paypal") return "PayPal";
   if (paymentMethod === "selcom" || provider === "selcom") return "Selcom";
   return paymentMethod || provider || "Payment";
 };
@@ -96,7 +97,7 @@ const TransactionsPage = () => {
         <div>
           <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">Transactions</h1>
           <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
-            Payments recorded on orders (Selcom &amp; cash on delivery).
+            Payments recorded on orders (online payments, bank transfers &amp; cash).
           </p>
         </div>
         <button
@@ -157,8 +158,8 @@ const TransactionsPage = () => {
           className="px-4 py-2 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand"
         >
           <option value="">All methods</option>
-          <option value="credit_card">Selcom / card</option>
-          <option value="cash">Cash on delivery</option>
+          <option value="credit_card">Online (card / mobile money)</option>
+          <option value="cash">Bank transfer / cash</option>
         </select>
         <input
           value={dateFrom}

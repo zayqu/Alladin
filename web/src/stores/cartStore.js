@@ -8,6 +8,8 @@ const GUEST_TOKEN_KEY = "alladin-guest-token";
 let _guestTokenCache = null;
 /** Serialize add-to-cart so rapid clicks cannot race the API. */
 let addQueue = Promise.resolve();
+/** Goes up with every cart request, so a late answer cannot put an older cart back over a newer one. */
+let latest = 0;
 
 /** Use with `useCartStore(selectCartItemCount)` so UI re-renders when line items change. */
 export function selectCartItemCount(state) {
@@ -95,6 +97,7 @@ export const useCartStore = create(
       fetchCart: async (currencyId, options = {}) => {
         const { silent = false } = options;
         if (!silent) set({ loading: true });
+        const mine = ++latest;
         try {
           const guestToken = resolveGuestToken(get);
           const { data } = await api.post(
@@ -102,7 +105,7 @@ export const useCartStore = create(
             { currency_id: currencyId ?? undefined },
             { headers: { "X-Guest-Token": guestToken } }
           );
-          applyCartPayload(set, data, guestToken);
+          if (mine === latest) applyCartPayload(set, data, guestToken);
         } catch {
           /* keep snapshot */
         } finally {
@@ -112,6 +115,7 @@ export const useCartStore = create(
 
       addItem: async (productId, quantity = 1, currencyId) => {
         const run = async () => {
+          latest += 1;
           const guestToken = resolveGuestToken(get);
           const snapshot = { items: get().items, cart: get().cart };
 
@@ -127,11 +131,14 @@ export const useCartStore = create(
               },
               { headers: { "X-Guest-Token": guestToken } }
             );
+            latest += 1;
             applyCartPayload(set, data, guestToken);
             toast.success("Added to cart", { id: "cart-add" });
+            return true;
           } catch (e) {
             set({ items: snapshot.items, cart: snapshot.cart });
             toast.error(e?.response?.data?.error ?? "Failed to add to cart", { id: "cart-add" });
+            return false;
           }
         };
 
@@ -139,7 +146,14 @@ export const useCartStore = create(
         return addQueue;
       },
 
+      /** Buy now: make sure the cart holds this many, without adding again when it already does. */
+      ensureItem: async (productId, quantity, currencyId) => {
+        const inCart = Number(get().items.find((i) => String(i.product_id) === String(productId))?.quantity) || 0;
+        return inCart >= quantity || get().addItem(productId, quantity - inCart, currencyId);
+      },
+
       updateItem: async (cartItemId, quantity) => {
+        latest += 1;
         const guestToken = resolveGuestToken(get);
         const snapshot = { items: get().items, cart: get().cart };
 
@@ -156,6 +170,7 @@ export const useCartStore = create(
             { cart_item_id: cartItemId, quantity },
             { headers: { "X-Guest-Token": guestToken } }
           );
+          latest += 1;
           applyCartPayload(set, data, guestToken);
         } catch {
           set({ items: snapshot.items, cart: snapshot.cart });

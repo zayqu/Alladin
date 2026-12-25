@@ -45,6 +45,7 @@ export default function CartScreen({ navigation }) {
   const { items, cart, guestToken, refresh, updateItem, removeItem } = useCartStore();
   const token = useUserStore((s) => s.token);
   const loading = useCartStore((s) => s.loading);
+  const failed = useCartStore((s) => s.failed);
   const cartRefreshing = useCartStore((s) => s.refreshing);
 
   const [couponCode, setCouponCode] = React.useState("");
@@ -150,15 +151,15 @@ export default function CartScreen({ navigation }) {
           ) : (
             <View style={{ alignItems: "center", marginTop: 40, paddingHorizontal: 24 }}>
               <Ionicons name="cart-outline" size={56} color={colors.muted} />
-              <Text style={{ color: colors.text, fontWeight: "700", fontSize: 16, marginTop: 16 }}>{CART.emptyTitle}</Text>
+              <Text style={{ color: colors.text, fontWeight: "700", fontSize: 16, marginTop: 16 }}>{failed ? "Couldn’t load your cart" : CART.emptyTitle}</Text>
               <Text style={{ color: colors.muted, textAlign: "center", marginTop: 8, fontSize: 13 }}>
-                {CART.emptyBody}
+                {failed ? "Check your connection and try again." : CART.emptyBody}
               </Text>
               <TouchableOpacity
-                onPress={() => navigateToHomeTab(navigation)}
+                onPress={() => (failed ? void refresh(selectedCurrencyId) : navigateToHomeTab(navigation))}
                 style={primaryButtonStyle(colors, { marginTop: 20, paddingHorizontal: 24 })}
               >
-                <Text style={primaryButtonTextStyle(colors)}>{CART.continueShopping}</Text>
+                <Text style={primaryButtonTextStyle(colors)}>{failed ? "Try again" : CART.continueShopping}</Text>
               </TouchableOpacity>
             </View>
           )
@@ -218,10 +219,11 @@ export default function CartScreen({ navigation }) {
                   <TouchableOpacity
                     onPress={() => {
                       void hapticLight();
-                      if (item.quantity > 1) void updateItem(item.id, item.quantity - 1);
-                      else void removeItem(item.id);
+                      void updateItem(item.id, Number(item.quantity) - 1);
                     }}
-                    style={qtyBtnStyle()}
+                    disabled={Number(item.quantity) <= minimumOrderQuantity(item)}
+                    accessibilityLabel="Fewer"
+                    style={[qtyBtnStyle(), Number(item.quantity) <= minimumOrderQuantity(item) ? { opacity: 0.3 } : null]}
                   >
                     <Text style={{ fontWeight: "700", color: colors.text }}>−</Text>
                   </TouchableOpacity>

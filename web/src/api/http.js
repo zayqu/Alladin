@@ -18,4 +18,13 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+// The server no longer accepts this sign-in: sign out here too, instead of showing empty pages.
+api.interceptors.response.use(undefined, (error) => {
+  const token = useUserStore.getState().token;
+  if (token && error.response?.status === 401 && error.config?.headers?.Authorization === `Bearer ${token}`) {
+    useUserStore.setState({ user: null, token: null });
+  }
+  return Promise.reject(error);
+});
+
 export default api;

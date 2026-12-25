@@ -1,5 +1,5 @@
 import React from "react";
-import { ActivityIndicator, Alert, Linking, ScrollView, Text, TouchableOpacity, View, StyleSheet } from "react-native";
+import { ActivityIndicator, ScrollView, Text, TouchableOpacity, View, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import http from "../api/http";
@@ -8,9 +8,8 @@ import { useAppTheme } from "../hooks/useAppTheme";
 import { useFormatMoney } from "../hooks/useFormatMoney";
 import AccountNav from "../components/shop/AccountNav";
 import { OrderStatusBadge, PaymentStatusBadge } from "../components/shop/StatusBadge";
-import { panelStyle, screenTitleStyle, screenSubtitleStyle, primaryButtonStyle, primaryButtonTextStyle } from "../theme/ui";
-import { ORDER_CONFIRM } from "@shared/storefrontLabels.js";
-import { resumePesapalPayment } from "../utils/resumePesapalPayment";
+import { panelStyle, screenTitleStyle, screenSubtitleStyle } from "../theme/ui";
+import PendingPayment from "../components/shop/PendingPayment";
 
 function formatPaymentMethod(method) {
   if (!method) return "—";
@@ -23,7 +22,8 @@ export default function AccountOrderDetailScreen({ navigation, route }) {
   const [items, setItems] = React.useState([]);
   const [activities, setActivities] = React.useState([]);
   const [loading, setLoading] = React.useState(true);
-  const [paying, setPaying] = React.useState(false);
+  const [version, setVersion] = React.useState(0);
+  const [failed, setFailed] = React.useState(false);
   const { colors, isDark } = useAppTheme();
   const fmt = useFormatMoney();
 
@@ -35,17 +35,14 @@ export default function AccountOrderDetailScreen({ navigation, route }) {
     http
       .get(`/v1/customer/getMyOrder/${orderId}`)
       .then((r) => {
+        setFailed(false);
         setOrder(r.data.order ?? null);
         setItems(Array.isArray(r.data.items) ? r.data.items : []);
         setActivities(Array.isArray(r.data.activities) ? r.data.activities : []);
       })
-      .catch(() => {
-        setOrder(null);
-        setItems([]);
-        setActivities([]);
-      })
+      .catch((e) => setFailed(e?.response?.status !== 404))
       .finally(() => setLoading(false));
-  }, [orderId]);
+  }, [orderId, version]);
 
   if (loading) {
     return (
@@ -58,7 +55,12 @@ export default function AccountOrderDetailScreen({ navigation, route }) {
   if (!order) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg, padding: 20 }}>
-        <Text style={{ color: colors.text }}>Order not found.</Text>
+        <Text style={{ color: colors.text }}>{failed ? "Couldn’t load this order. Check your connection." : "Order not found."}</Text>
+        {failed ? (
+          <TouchableOpacity onPress={() => setVersion((n) => n + 1)} style={{ marginTop: 20 }}>
+            <Text style={{ color: colors.accent, fontWeight: "700" }}>Try again</Text>
+          </TouchableOpacity>
+        ) : null}
         <TouchableOpacity onPress={() => navigation.navigate("Orders")} style={{ marginTop: 20 }}>
           <Text style={{ color: colors.accent, fontWeight: "700" }}>Back to orders</Text>
         </TouchableOpacity>
@@ -69,28 +71,7 @@ export default function AccountOrderDetailScreen({ navigation, route }) {
   const lineItems = items.length ? items : order.items ?? [];
   const timeline = activities.length ? activities : [];
   const shippingFee = Number(order.shipping_fee_tzs ?? order.shipping_cost_tzs ?? 0);
-  const pendingPesapal = order.payment_method === "pesapal" && order.payment_status !== "paid";
-
-  const handlePesapalPay = async () => {
-    if (!order?.id || paying) return;
-    setPaying(true);
-    try {
-      const url = await resumePesapalPayment(order.id, {
-        guestEmail: order.guest_email ?? order.customer_email,
-        guestPhone: order.customer_phone ?? order.guest_phone,
-      });
-      if (!url) {
-        Alert.alert("Payment", ORDER_CONFIRM.resumePesapalError);
-        return;
-      }
-      await Linking.openURL(url);
-    } catch (e) {
-      const msg = e?.response?.data?.error ?? ORDER_CONFIRM.resumePesapalError;
-      Alert.alert("Payment", typeof msg === "string" ? msg : ORDER_CONFIRM.resumePesapalError);
-    } finally {
-      setPaying(false);
-    }
-  };
+  const pending = order.payment_status !== "paid" && order.order_status === "pending_payment";
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={["bottom", "left", "right"]}>
@@ -240,22 +221,7 @@ export default function AccountOrderDetailScreen({ navigation, route }) {
           <View style={{ marginTop: 8, alignSelf: "flex-start" }}>
             <PaymentStatusBadge status={order.payment_status} colors={colors} isDark={isDark} />
           </View>
-          {pendingPesapal ? (
-            <>
-              <Text style={{ color: colors.muted, marginTop: 12, fontSize: 13, lineHeight: 18 }}>
-                {ORDER_CONFIRM.completePesapalPaymentHint}
-              </Text>
-              <TouchableOpacity
-                onPress={() => void handlePesapalPay()}
-                disabled={paying}
-                style={primaryButtonStyle(colors, { marginTop: 12, opacity: paying ? 0.6 : 1 })}
-              >
-                <Text style={primaryButtonTextStyle(colors)}>
-                  {paying ? "Opening Pesapal…" : ORDER_CONFIRM.completePesapalPayment}
-                </Text>
-              </TouchableOpacity>
-            </>
-          ) : null}
+          {pending ? <PendingPayment key={version} order={order} colors={colors} onChanged={() => setVersion((n) => n + 1)} /> : null}
         </View>
       </ScrollView>
     </SafeAreaView>

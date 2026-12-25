@@ -71,7 +71,8 @@ const MainLayout = () => {
 
   const handleIdleLogout = React.useCallback(async () => {
     await signOut();
-    toast.error("You were signed out after 10 minutes of inactivity.");
+    sessionStorage.setItem("alladin-admin-return-to", window.location.pathname);
+    toast.error("You were signed out because the admin was not used for a while.");
     navigate("/", { replace: true });
   }, [navigate, signOut]);
 

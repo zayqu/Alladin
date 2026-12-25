@@ -8,7 +8,7 @@ import { useCartStore } from "@/stores/cartStore.js";
 import { readOrderReceipt } from "@/utils/checkoutDraft.js";
 import PageSpinner from "@/components/shop/PageSpinner.jsx";
 import StorePanel from "@/components/shop/StorePanel.jsx";
-import PesapalPayButton from "@/components/shop/PesapalPayButton.jsx";
+import PendingPayment from "@/components/shop/PendingPayment.jsx";
 import { ORDER_CONFIRM } from "@shared/storefrontLabels.js";
 
 function displayName(order) {
@@ -98,10 +98,7 @@ const OrderConfirmPage = () => {
     );
   }
 
-  const pendingManual =
-    order.payment_method === "manual_transfer" && !paymentConfirmed;
-  const pendingPesapal =
-    order.payment_method === "pesapal" && !paymentConfirmed;
+  const pending = !paymentConfirmed && order.order_status === "pending_payment";
 
   return (
     <div className="max-w-xl mx-auto space-y-8 py-10">
@@ -111,45 +108,18 @@ const OrderConfirmPage = () => {
           {ORDER_CONFIRM.thankYou}
         </h1>
         <p style={{ color: "var(--text-muted)" }}>
-          {pendingPesapal
-            ? "Your order was recorded. Check payment status after completing payment."
-            : pendingManual
-              ? ORDER_CONFIRM.pendingManualBody
-              : ORDER_CONFIRM.receivedBody}
+          {pending ? ORDER_CONFIRM.pendingBody : ORDER_CONFIRM.receivedBody}
         </p>
       </div>
 
-      {pendingManual ? (
-        <p
-          className="text-sm rounded-2xl border px-4 py-3"
-          style={{ background: "var(--bg-surface)", borderColor: "var(--border)", color: "var(--text-secondary)" }}
-        >
-          {ORDER_CONFIRM.pendingPaymentNote}
-        </p>
-      ) : null}
-
-      {pendingPesapal ? (
+      {pending ? (
         <div className="space-y-4">
-          <p
-            className="text-sm rounded-2xl border px-4 py-3"
-            style={{ background: "var(--bg-surface)", borderColor: "var(--border)", color: "var(--text-secondary)" }}
-          >
-            {apiOrder?.payment_status === "failed"
-              ? "Payment didn’t go through. You can try again."
-              : apiOrder
-                ? "Pesapal hasn’t confirmed payment yet."
-                : "Payment status is unavailable. Check your order again."}
-          </p>
+          {token && apiOrder ? <PendingPayment key={attempt} order={apiOrder} onChanged={() => setAttempt((n) => n + 1)} /> : null}
           {token ? (
             <button type="button" className="btn-outline text-sm" onClick={() => setAttempt((n) => n + 1)} disabled={checkingPayment}>
               {checkingPayment ? "Checking…" : "Check payment status"}
             </button>
           ) : null}
-          {(apiOrder || (!token && order.payment_status === "pending")) ? <PesapalPayButton
-            orderId={order.id}
-            guestEmail={order.guest_email ?? order.customer_email}
-            guestPhone={order.customer_phone ?? order.guest_phone}
-          /> : null}
         </div>
       ) : null}
 

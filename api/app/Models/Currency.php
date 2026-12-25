@@ -15,6 +15,11 @@ class Currency extends Model
         'symbol',
         'decimal_places',
         'rate_to_tzs',
+        'auto_rate',
+        'rate_date',
+        'feed_rate',
+        'held_rate',
+        'held_at',
         'is_active',
         'is_default',
         'sort_order',
@@ -24,7 +29,9 @@ class Currency extends Model
     {
         return [
             'decimal_places' => 'integer',
-            'rate_to_tzs' => 'decimal:6',
+            'rate_to_tzs' => 'decimal:8',
+            'auto_rate' => 'boolean',
+            'held_at' => 'datetime',
             'is_active' => 'boolean',
             'is_default' => 'boolean',
             'sort_order' => 'integer',

@@ -1,5 +1,5 @@
 import React from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useUserStore } from "../stores/userStore";
 import { useAppTheme } from "../hooks/useAppTheme";
@@ -54,7 +54,7 @@ export default function AccountScreen({ navigation }) {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={["top", "left", "right"]}>
-      <View style={{ padding: 16, paddingBottom: bottomPad }}>
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: bottomPad }}>
         <ScreenHeader title="Account" />
 
         {!token ? (
@@ -143,7 +143,7 @@ export default function AccountScreen({ navigation }) {
         <TouchableOpacity onPress={() => navigateToPrivacyPolicy(navigation)} style={{ marginTop: 24, paddingVertical: 8 }}>
           <Text style={{ color: colors.muted, fontSize: 13, textDecorationLine: "underline" }}>Privacy Policy</Text>
         </TouchableOpacity>
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }

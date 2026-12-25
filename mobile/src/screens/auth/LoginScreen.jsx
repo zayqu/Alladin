@@ -8,6 +8,8 @@ import {
 } from "react-native";
 import { useHeaderHeight } from "@react-navigation/elements";
 import { useUserStore } from "../../stores/userStore";
+import { useCurrencyStore } from "../../stores/currencyStore";
+import { dialCodeFromCountryId } from "../../constants/countryCodes";
 import { useAppTheme } from "../../hooks/useAppTheme";
 import AuthShell from "../../components/shop/AuthShell";
 import CountryCodePicker from "../../components/shop/CountryCodePicker";
@@ -19,7 +21,9 @@ import { AUTH } from "@shared/storefrontLabels.js";
 export default function LoginScreen({ navigation, route }) {
   const signInSync = useUserStore((s) => s.signIn);
   const headerHeight = useHeaderHeight();
-  const [country_code, setCc] = React.useState("+255");
+  const [chosenCode, setCc] = React.useState("");
+  const localCountry = useCurrencyStore((s) => s.country);
+  const country_code = chosenCode || dialCodeFromCountryId(localCountry ?? "TZ");
   const [phone, setPhone] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [busy, setBusy] = React.useState(false);

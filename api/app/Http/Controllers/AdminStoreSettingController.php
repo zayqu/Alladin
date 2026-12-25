@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\StoreSetting;
+use App\Services\ExchangeRates;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -47,6 +48,10 @@ class AdminStoreSettingController extends Controller
             'secondary_color' => 'nullable|string|max:16',
             'welcome_message' => 'nullable|string|max:500',
             'privacy_policy' => 'nullable|string|max:65000',
+            'price_lock_days' => 'sometimes|integer|min:0|max:90',
+            'shilling_buffer_percent' => 'sometimes|numeric|min:0|max:20',
+            'rate_jump_percent' => 'sometimes|numeric|min:0.5|max:50',
+            'admin_idle_minutes' => 'sometimes|integer|min:10|max:1440',
         ]);
 
         try {
@@ -67,7 +72,11 @@ class AdminStoreSettingController extends Controller
             }
 
             $settings->fill($data);
+            $bufferChanged = $settings->isDirty('shilling_buffer_percent');
             $settings->save();
+            if ($bufferChanged) {
+                app(ExchangeRates::class)->refresh();
+            }
 
             return response()->json([
                 'message' => 'Store settings updated',

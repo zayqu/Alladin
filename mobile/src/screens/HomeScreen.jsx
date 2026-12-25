@@ -107,7 +107,7 @@ export default function HomeScreen({ navigation }) {
         setLoading(true);
       }
       setLoadError(false);
-      const options = { timeout: 6_000 };
+      const options = { timeout: 20_000 };
       const productParams = { page: 1, per_page: CATALOG_PAGE_SIZE, currency_id: selectedCurrencyId ?? undefined };
       const latestParams = { ...productParams, sort: "new" };
       const isCurrent = () => request === homeRequest.current;
@@ -196,7 +196,7 @@ export default function HomeScreen({ navigation }) {
               {(brand?.store_name || "ALLADIN").toUpperCase()}
             </Text>
             <Text style={{ color: colors.muted, marginTop: 2, fontSize: 12 }} numberOfLines={1}>
-              {brand?.tagline || "Shipments from China · delivered in Tanzania"}
+              {brand?.tagline ?? ""}
             </Text>
           </View>
         </View>

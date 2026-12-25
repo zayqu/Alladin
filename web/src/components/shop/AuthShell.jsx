@@ -1,10 +1,17 @@
 import React from "react";
+import { useCurrencyStore } from "@/stores/currencyStore.js";
 import { Link } from "react-router-dom";
 import { useStoreThemeStore } from "@/stores/storeThemeStore.js";
 import ThemeToggleButton from "@/components/shop/ThemeToggleButton.jsx";
 import StoreLogo from "@/components/shop/StoreLogo.jsx";
 
 export default function AuthShell({ title, subtitle, children, footer }) {
+  // These pages can be the first one opened, so ask here for the visitor's country (phone code).
+  const fetchCurrencies = useCurrencyStore((s) => s.fetchCurrencies);
+  React.useEffect(() => {
+    if (!useCurrencyStore.getState().country) void fetchCurrencies();
+  }, [fetchCurrencies]);
+
   const brand = useStoreThemeStore((s) => s.brand);
 
   const storeName = brand.store_name || "Alladin";
@@ -21,7 +28,7 @@ export default function AuthShell({ title, subtitle, children, footer }) {
             Your account for orders, wishlist, and checkout across web and mobile.
           </p>
           <p className="mt-4 text-sm max-w-sm leading-relaxed" style={{ color: "var(--text-on-brand-muted)" }}>
-            {brand.tagline || "Quality imports from China, delivered in Tanzania."}
+            {brand.tagline}
           </p>
         </div>
         <p className="text-xs" style={{ color: "var(--text-on-brand-muted)" }}>

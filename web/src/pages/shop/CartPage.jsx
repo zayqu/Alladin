@@ -160,8 +160,10 @@ const CartPage = () => {
                       >
                         <button
                           type="button"
-                          onClick={() => (item.quantity > 1 ? updateItem(item.id, item.quantity - 1) : removeItem(item.id))}
-                          className="w-9 h-9 font-medium hover:bg-black/5 dark:hover:bg-white/5"
+                          onClick={() => updateItem(item.id, Number(item.quantity) - 1)}
+                          disabled={Number(item.quantity) <= minimumOrderQuantity(item)}
+                          aria-label="Fewer"
+                          className="w-9 h-9 font-medium hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-30"
                         >
                           −
                         </button>
@@ -169,6 +171,7 @@ const CartPage = () => {
                         <button
                           type="button"
                           onClick={() => updateItem(item.id, Number(item.quantity) + 1)}
+                          aria-label="More"
                           className="w-9 h-9 font-medium hover:bg-black/5 dark:hover:bg-white/5"
                         >
                           +

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\CheckoutGateways;
 use App\Models\Cart;
 use App\Models\ProductReview;
 use App\Models\StoreSetting;
@@ -9,6 +10,9 @@ use App\Models\User;
 use App\Models\Wishlist;
 use App\Services\OrderActivityService;
 use App\Support\MinimumOrderQuantity;
+use App\Support\MoneyConverter;
+use App\Support\PhoneNumber;
+use App\Support\ProductPhotos;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -63,8 +67,6 @@ class CustomerController extends Controller
                 return response()->json(['error' => 'You are not authenticated'], 401);
             }
 
-            $this->claimGuestOrdersForUser($user);
-
             $query = DB::table('orders as o')
                 ->leftJoin('currencies as cur', 'o.currency_id', '=', 'cur.id')
                 ->leftJoin('shipping_locations as sl', 'o.current_shipping_location_id', '=', 'sl.id')
@@ -103,8 +105,6 @@ class CustomerController extends Controller
                 return response()->json(['error' => 'You are not authenticated'], 401);
             }
 
-            $this->claimGuestOrdersForUser($user);
-
             $order = DB::table('orders as o')
                 ->leftJoin('currencies as cur', 'o.currency_id', '=', 'cur.id')
                 ->leftJoin('shipping_locations as sl', 'o.current_shipping_location_id', '=', 'sl.id')
@@ -124,8 +124,17 @@ class CustomerController extends Controller
             }
 
             $items = DB::table('order_items')->where('order_id', $id)->get();
+            $photos = ProductPhotos::main($items->pluck('product_id'));
+            $items->each(fn ($item) => $item->product_image = $photos[$item->product_id] ?? null);
 
-            $payments = DB::table('payments')->where('order_id', $id)->get();
+            $payments = DB::table('payments')
+                ->where('order_id', $id)
+                ->get(['id', 'order_id', 'provider', 'amount_tzs', 'status', 'external_reference', 'created_at', 'updated_at']);
+
+            $order->payment_instructions = $order->order_status === 'pending_payment'
+                && CheckoutGateways::needsInstructions($order->payment_method)
+                    ? CheckoutGateways::instructions($order->payment_method)
+                    : null;
 
             $shipmentEvents = DB::table('order_shipment_events as ose')
                 ->leftJoin('shipping_locations as sl', 'ose.shipping_location_id', '=', 'sl.id')
@@ -173,6 +182,16 @@ class CustomerController extends Controller
                 'phone' => 'sometimes|string|max:32',
             ]);
 
+            // Sign-in looks the number up in this same form, so it must be saved that way.
+            if (isset($data['phone']) || isset($data['country_code'])) {
+                $data = array_merge($data, PhoneNumber::pair($data['country_code'] ?? $user->country_code, $data['phone'] ?? $user->phone));
+                $taken = DB::table('users')->whereNull('deleted_at')->where('id', '!=', $user->id)
+                    ->where('country_code', $data['country_code'])->where('phone', $data['phone'])->exists();
+                if ($data['phone'] === '' || $taken) {
+                    return response()->json(['error' => $taken ? 'Another account already uses this phone number.' : 'Enter a valid phone number.'], 422);
+                }
+            }
+
             $user->fill($data);
             $user->save();
 
@@ -180,6 +199,8 @@ class CustomerController extends Controller
                 'message' => 'Profile updated successfully',
                 'user' => $user,
             ], 200);
+        } catch (ValidationException $e) {
+            return response()->json(['error' => $e->validator->errors()->first()], 422);
         } catch (Exception $e) {
             Log::error('updateProfile: '.$e->getMessage());
 
@@ -209,8 +230,11 @@ class CustomerController extends Controller
 
             $user->password = $data['new_password'];
             $user->save();
+            $user->signOutOtherDevices();
 
             return response()->json(['message' => 'Password changed successfully'], 200);
+        } catch (ValidationException $e) {
+            return response()->json(['error' => $e->validator->errors()->first()], 422);
         } catch (Exception $e) {
             Log::error('changePassword: '.$e->getMessage());
 
@@ -245,12 +269,13 @@ class CustomerController extends Controller
                     'b.name as brand_name'
                 )
                 ->orderByDesc('w.created_at')
-                ->get()
-                ->map(function ($product) {
-                    $product->minimum_order_quantity = MinimumOrderQuantity::forProduct($product);
-
-                    return $product;
-                });
+                ->get();
+            $photos = ProductPhotos::main($items->pluck('id'));
+            $items->each(function ($product) use ($photos) {
+                $product->minimum_order_quantity = MinimumOrderQuantity::forProduct($product);
+                $product->price_tzs = MoneyConverter::toTzs((float) $product->price, $product->currency_code ?? 'TZS');
+                $product->primary_image = $photos[$product->id] ?? null;
+            });
 
             return response()->json([
                 'message' => 'Wishlist fetched successfully',
@@ -373,6 +398,8 @@ class CustomerController extends Controller
             ]);
 
             return response()->json(['message' => 'Review submitted, pending approval'], 201);
+        } catch (ValidationException $e) {
+            return response()->json(['error' => $e->validator->errors()->first()], 422);
         } catch (Exception $e) {
             Log::error('addReview: '.$e->getMessage());
 
@@ -455,33 +482,5 @@ class CustomerController extends Controller
 
             return response()->json(['error' => 'Could not delete account'], 500);
         }
-    }
-
-    /**
-     * Attach guest orders to the signed-in customer when contact details match.
-     */
-    private function claimGuestOrdersForUser(User $user): void
-    {
-        $query = DB::table('orders')
-            ->whereNull('user_id')
-            ->whereNull('deleted_at');
-
-        $query->where(function ($q) use ($user) {
-            $hasClause = false;
-            if (! empty($user->email)) {
-                $q->where('customer_email', $user->email);
-                $hasClause = true;
-            }
-            if (! empty($user->phone)) {
-                $method = $hasClause ? 'orWhere' : 'where';
-                $q->{$method}('customer_phone', $user->phone);
-            }
-        });
-
-        if (empty($user->email) && empty($user->phone)) {
-            return;
-        }
-
-        $query->update(['user_id' => $user->id, 'updated_at' => now()]);
     }
 }

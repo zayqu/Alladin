@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\CheckoutGateways;
+use App\Support\GatewayCredentials;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -34,9 +36,14 @@ class AdminGatewayController extends Controller
                     'display_name' => $g->display_name,
                     'description' => $g->description,
                     'fee_note' => $g->fee_note,
+                    'instructions' => $g->instructions,
+                    'needs_instructions' => CheckoutGateways::needsInstructions($g->provider_code),
+                    'credential_fields' => GatewayCredentials::describe($g->provider_code),
                     'mode' => $g->mode,
                     'currency_code' => $g->currency_code,
                     'is_active' => (bool) $g->is_active,
+                    'is_integrated' => CheckoutGateways::isIntegrated($g->provider_code),
+                    'is_configured' => CheckoutGateways::isConfigured($g->provider_code, $g->instructions),
                     'capture_immediately' => (bool) $g->capture_immediately,
                     'sort_order' => (int) $g->sort_order,
                     'txn_count' => (int) ($stats->cnt ?? 0),
@@ -48,6 +55,7 @@ class AdminGatewayController extends Controller
             return response()->json([
                 'message' => 'Gateways fetched',
                 'gateways' => $out,
+                'integrations' => CheckoutGateways::integrations(),
             ], 200);
         } catch (Exception $e) {
             Log::error('getGateways: '.$e->getMessage());
@@ -83,9 +91,14 @@ class AdminGatewayController extends Controller
                     'display_name' => $g->display_name,
                     'description' => $g->description,
                     'fee_note' => $g->fee_note,
+                    'instructions' => $g->instructions,
+                    'needs_instructions' => CheckoutGateways::needsInstructions($g->provider_code),
+                    'credential_fields' => GatewayCredentials::describe($g->provider_code),
                     'mode' => $g->mode,
                     'currency_code' => $g->currency_code,
                     'is_active' => (bool) $g->is_active,
+                    'is_integrated' => CheckoutGateways::isIntegrated($g->provider_code),
+                    'is_configured' => CheckoutGateways::isConfigured($g->provider_code, $g->instructions),
                     'capture_immediately' => (bool) $g->capture_immediately,
                     'sort_order' => (int) $g->sort_order,
                     'txn_count' => (int) ($stats->cnt ?? 0),
@@ -102,10 +115,13 @@ class AdminGatewayController extends Controller
     public function addGateway(Request $request)
     {
         $data = $request->validate([
-            'provider_code' => 'required|string|max:64|unique:payment_gateways,provider_code',
+            'provider_code' => ['required', 'string', 'max:64', Rule::unique('payment_gateways', 'provider_code')->whereNull('deleted_at')],
             'display_name' => 'required|string|max:191',
             'description' => 'nullable|string|max:500',
             'fee_note' => 'nullable|string|max:191',
+            'instructions' => 'nullable|string|max:2000',
+            'credentials' => 'nullable|array',
+            'credentials.*' => 'nullable|string|max:500',
             'mode' => ['nullable', Rule::in(['test', 'live'])],
             'currency_code' => 'nullable|string|max:8',
             'is_active' => 'nullable|boolean',
@@ -114,14 +130,18 @@ class AdminGatewayController extends Controller
         ]);
 
         try {
-            DB::table('payment_gateways')->insert([
-                'provider_code' => $data['provider_code'],
+            // Re-adding a removed gateway revives its row (provider_code is unique in the table).
+            DB::table('payment_gateways')->updateOrInsert(['provider_code' => $data['provider_code']], [
+                'deleted_at' => null,
                 'display_name' => $data['display_name'],
                 'description' => $data['description'] ?? null,
                 'fee_note' => $data['fee_note'] ?? null,
+                'instructions' => $data['instructions'] ?? null,
+                'credentials' => GatewayCredentials::merge($data['provider_code'], null, $data['credentials'] ?? []),
                 'mode' => $data['mode'] ?? 'live',
                 'currency_code' => strtoupper($data['currency_code'] ?? 'TZS'),
-                'is_active' => array_key_exists('is_active', $data) ? (bool) $data['is_active'] : true,
+                // Gateways without a working integration are saved switched off.
+                'is_active' => CheckoutGateways::isIntegrated($data['provider_code']) && ($data['is_active'] ?? true),
                 'capture_immediately' => array_key_exists('capture_immediately', $data) ? (bool) $data['capture_immediately'] : true,
                 'sort_order' => $data['sort_order'] ?? 0,
                 'created_at' => now(),
@@ -138,8 +158,8 @@ class AdminGatewayController extends Controller
 
     public function updateGateway(Request $request, int $id)
     {
-        $exists = DB::table('payment_gateways')->whereNull('deleted_at')->where('id', $id)->exists();
-        if (! $exists) {
+        $current = DB::table('payment_gateways')->whereNull('deleted_at')->where('id', $id)->first();
+        if (! $current) {
             return response()->json(['error' => 'Not found'], 404);
         }
 
@@ -148,6 +168,9 @@ class AdminGatewayController extends Controller
             'display_name' => 'sometimes|string|max:191',
             'description' => 'nullable|string|max:500',
             'fee_note' => 'nullable|string|max:191',
+            'instructions' => 'nullable|string|max:2000',
+            'credentials' => 'nullable|array',
+            'credentials.*' => 'nullable|string|max:500',
             'mode' => ['sometimes', Rule::in(['test', 'live'])],
             'currency_code' => 'sometimes|string|max:8',
             'is_active' => 'sometimes|boolean',
@@ -155,9 +178,15 @@ class AdminGatewayController extends Controller
             'sort_order' => 'sometimes|integer|min:0|max:65000',
         ]);
 
+        $code = $data['provider_code'] ?? $current->provider_code;
+        $active = (bool) ($data['is_active'] ?? $current->is_active);
+        if ($active && ! CheckoutGateways::isIntegrated($code)) {
+            return response()->json(['error' => 'This gateway is not connected to checkout yet, so it cannot be switched on.'], 422);
+        }
+
         $patch = [];
         foreach ([
-            'provider_code', 'display_name', 'description', 'fee_note',
+            'provider_code', 'display_name', 'description', 'fee_note', 'instructions',
             'mode', 'currency_code', 'is_active', 'capture_immediately', 'sort_order',
         ] as $field) {
             if (array_key_exists($field, $data)) {
@@ -167,10 +196,15 @@ class AdminGatewayController extends Controller
             }
         }
 
+        if (! empty($data['credentials'])) {
+            $patch['credentials'] = GatewayCredentials::merge($code, $code === $current->provider_code ? $current->credentials : null, $data['credentials']);
+        }
+
         if ($patch !== []) {
             try {
                 $patch['updated_at'] = now();
                 DB::table('payment_gateways')->where('id', $id)->update($patch);
+                Log::info('Payment gateway updated', ['gateway_id' => $id, 'by_user_id' => $request->user()?->id, 'fields' => array_keys($patch)]);
             } catch (Exception $e) {
                 Log::error('updateGateway: '.$e->getMessage());
 

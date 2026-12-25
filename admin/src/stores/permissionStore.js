@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import api from "@/api/http";
+import { saveIdleMinutes } from "@/utils/adminIdleSession.js";
 
 export const usePermissionStore = create((set, get) => ({
   menus: [],
@@ -10,6 +11,7 @@ export const usePermissionStore = create((set, get) => ({
 
   /** Apply menus + rights payload without a network round-trip. */
   setFromPayload: (data) => {
+    saveIdleMinutes(data?.idle_minutes);
     set({
       menus: Array.isArray(data?.menus) ? data.menus : [],
       rights: Array.isArray(data?.rights) ? data.rights : [],
@@ -29,7 +31,8 @@ export const usePermissionStore = create((set, get) => ({
       const { data } = await api.get("/api/v1/admin/getMyPermissions", { timeout: 10_000 });
       get().setFromPayload(data);
     } catch {
-      set({ menus: [], rights: [], loaded: false, loading: false, loadError: true });
+      // A moment without connection must not close the page someone is working on.
+      set(get().loaded ? { loading: false } : { menus: [], rights: [], loading: false, loadError: true });
     }
     return get();
   },

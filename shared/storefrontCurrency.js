@@ -1,21 +1,19 @@
-const currenciesByTimeZone = {
-  "Africa/Dar_es_Salaam": "TZS",
-  "Asia/Shanghai": "CNY",
-  "Asia/Chongqing": "CNY",
-  "Asia/Chungking": "CNY",
-  "Asia/Harbin": "CNY",
-  "Asia/Kashgar": "CNY",
-  "Asia/Urumqi": "CNY",
-  "PRC": "CNY",
-};
+// Windows reports Nairobi for all of East Africa, Tanzania included, usually with an English (US) language setting.
+// So there the country comes from the language setting, and is Tanzania when that names no country of the region.
+const nairobiCountries = { KE: "KES", UG: "UGX", ET: "ETB", SO: "SOS", DJ: "DJF", ER: "ERN", KM: "KMF", MG: "MGA", YT: "EUR", TZ: "TZS" };
 
-export function automaticStorefrontCurrency(currencies, configuredDefault, device = Intl.DateTimeFormat().resolvedOptions()) {
-  // Some devices use a regional time zone shared with other countries.
-  const region = device.locale?.match(/^[a-z]{2,3}(?:-[a-z]{4})?-([a-z]{2})(?:-|$)/i)?.[1].toUpperCase();
-  const unknownTimeZone = !device.timeZone || device.timeZone === "UTC";
-  const localCode = currenciesByTimeZone[device.timeZone]
-    ?? ((device.timeZone === "Africa/Nairobi" || unknownTimeZone) && region === "TZ" ? "TZS" : null)
-    ?? (unknownTimeZone && region === "CN" ? "CNY" : null);
+const deviceRegion = (device) => device.locale?.match(/^[a-z]{2,3}(?:-[a-z]{4})?-([a-z]{2})(?:-|$)/i)?.[1].toUpperCase();
+
+/** The visitor's country, from what the server knows about the device time zone. */
+export function storefrontCountry(local, device = Intl.DateTimeFormat().resolvedOptions()) {
+  const region = deviceRegion(device);
+  if (device.timeZone === "Africa/Nairobi") return nairobiCountries[region] ? region : "TZ";
+  return local?.country ?? region ?? null;
+}
+
+/** The currency of the visitor's country when the store offers it, or else dollars. */
+export function automaticStorefrontCurrency(currencies, configuredDefault, local, device = Intl.DateTimeFormat().resolvedOptions()) {
+  const localCode = device.timeZone === "Africa/Nairobi" ? nairobiCountries[storefrontCountry(local, device)] : local?.currency;
 
   return currencies.find((currency) => currency.code === localCode)
     ?? currencies.find((currency) => currency.code === "USD")

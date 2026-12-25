@@ -61,7 +61,7 @@ class AdminPaymentController extends Controller
             if ($request->filled('payment_method')) {
                 $method = $request->payment_method;
                 if ($method === 'credit_card') {
-                    $query->whereIn('o.payment_method', ['pesapal', 'selcom']);
+                    $query->whereIn('o.payment_method', ['azampay', 'paypal', 'selcom']);
                 } elseif ($method === 'cash') {
                     $query->whereIn('o.payment_method', ['cash_on_delivery', 'manual_transfer']);
                 } else {

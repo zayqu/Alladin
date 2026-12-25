@@ -9,7 +9,7 @@ import { useUserStore } from "@/stores/userStore.js";
 import { useWishlistStore } from "@/stores/wishlistStore.js";
 import { ProductPrice } from "@/components/shop/ProductPrice.jsx";
 import { useToast } from "@/hooks/toast.js";
-import { isOutOfStock, minimumOrderQuantity } from "@shared/productStock.js";
+import { canOrderMinimum, isOutOfStock, minimumOrderQuantity } from "@shared/productStock.js";
 import ProductQuickViewModal from "@/components/shop/ProductQuickViewModal.jsx";
 import ProductCardGallery from "@/components/shop/ProductCardGallery.jsx";
 
@@ -17,6 +17,7 @@ export default function ProductCard({ product }) {
   const navigate = useNavigate();
   const { showToast } = useToast();
   const addItem = useCartStore((s) => s.addItem);
+  const ensureItem = useCartStore((s) => s.ensureItem);
   const isAuthenticated = useUserStore((s) => !!s.token);
   const wishlistItems = useWishlistStore((s) => s.items);
   const notifyWishlistToggle = useWishlistStore((s) => s.notifyToggle);
@@ -25,7 +26,7 @@ export default function ProductCard({ product }) {
   const [wishlistBusy, setWishlistBusy] = React.useState(false);
   const [quickViewOpen, setQuickViewOpen] = React.useState(false);
 
-  const outOfStock = isOutOfStock(product);
+  const outOfStock = !canOrderMinimum(product) || isOutOfStock(product);
   const minimum = minimumOrderQuantity(product);
   const needsQuantity = minimum > 1;
   const productPath = `/products/${product.slug ?? product.id}`;
@@ -36,7 +37,7 @@ export default function ProductCard({ product }) {
     e?.stopPropagation?.();
     if (outOfStock) return;
     setAdding(true);
-    await addItem(product.id, 1, selectedCurrencyId);
+    await addItem(product.id, minimum, selectedCurrencyId);
     setAdding(false);
   };
 
@@ -45,9 +46,9 @@ export default function ProductCard({ product }) {
     e.stopPropagation();
     if (outOfStock) return;
     setAdding(true);
-    await addItem(product.id, 1, selectedCurrencyId);
+    const ready = await ensureItem(product.id, minimum, selectedCurrencyId);
     setAdding(false);
-    navigate("/cart");
+    if (ready) navigate("/checkout");
   };
 
   const openQuickView = (e) => {
@@ -138,9 +139,6 @@ export default function ProductCard({ product }) {
             {needsQuantity && <p className="text-xs">Minimum {minimum} units</p>}
           </div>
           <div className="product-card__footer">
-            {needsQuantity ? (
-              <Link to={productPath} className="product-card__footer-btn product-card__footer-btn--primary">Choose quantity</Link>
-            ) : <>
             <button
               type="button"
               onClick={handleAdd}
@@ -159,7 +157,6 @@ export default function ProductCard({ product }) {
               <span className="sm:hidden">Buy</span>
               <span className="hidden sm:inline">Buy now</span>
             </button>
-            </>}
           </div>
         </div>
       </article>

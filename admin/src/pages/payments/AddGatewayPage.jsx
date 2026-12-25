@@ -1,74 +1,66 @@
 import React from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowLeftIcon, EyeIcon, EyeSlashIcon, GlobeAltIcon } from "@heroicons/react/24/outline";
-import {
-  HiOutlineBolt,
-  HiOutlineGlobeAlt,
-  HiOutlineDevicePhoneMobile,
-  HiOutlineSquares2X2,
-  HiOutlineBuildingLibrary,
-  HiOutlineBanknotes,
-  HiOutlineCog6Tooth,
-  HiOutlineLockClosed,
-} from "react-icons/hi2";
-import { FaPaypal } from "react-icons/fa6";
+import { ArrowLeftIcon, GlobeAltIcon } from "@heroicons/react/24/outline";
+import { HiOutlineCog6Tooth } from "react-icons/hi2";
+import { gatewayIconByName } from "@/ui/iconHelpers.jsx";
 import api from "@/api/http";
+import GatewayCredentialFields from "@/components/GatewayCredentialFields.jsx";
 import toast from "react-hot-toast";
 import { formatApiErrorMessage } from "@/utils/apiError.js";
 
-const PROVIDER_MAP = {
-  stripe: { code: "stripe", fee: "Refer to Stripe pricing" },
-  paypal: { code: "paypal", fee: "Refer to PayPal pricing" },
-  flutterwave: { code: "flutterwave", fee: "Typ. 1.4% + FX" },
-  mpesa: { code: "mpesa", fee: "Typ. ~1%" },
-  square: { code: "square", fee: "Refer to Square pricing" },
-  bank: { code: "bank_transfer", fee: "Manual / reconciliation" },
-  cod: { code: "cash_on_delivery", fee: "Free" },
-  custom: { code: "custom", fee: "Variable" },
-};
+const CUSTOM = "custom";
 
 export default function AddGatewayPage() {
   const navigate = useNavigate();
-  const [showSecret, setShowSecret] = React.useState(false);
   const [submitting, setSubmitting] = React.useState(false);
 
+  const [integrations, setIntegrations] = React.useState([]);
+
+  React.useEffect(() => {
+    api
+      .get("/api/v1/admin/getGateways")
+      .then(({ data }) => {
+        const added = new Set((data.gateways ?? []).map((g) => g.provider_code));
+        setIntegrations((data.integrations ?? []).filter((p) => !added.has(p.provider_code)));
+      })
+      .catch((e) => toast.error(formatApiErrorMessage(e, "Could not load providers")));
+  }, []);
+
   const providers = [
-    { value: "stripe", label: "Stripe", Icon: HiOutlineBolt },
-    { value: "paypal", label: "PayPal", Icon: FaPaypal },
-    { value: "flutterwave", label: "Flutterwave", Icon: HiOutlineGlobeAlt },
-    { value: "mpesa", label: "M-Pesa", Icon: HiOutlineDevicePhoneMobile },
-    { value: "square", label: "Square", Icon: HiOutlineSquares2X2 },
-    { value: "bank", label: "Bank Transfer", Icon: HiOutlineBuildingLibrary },
-    { value: "cod", label: "Cash/COD", Icon: HiOutlineBanknotes },
-    { value: "custom", label: "Custom", Icon: HiOutlineCog6Tooth },
+    ...integrations.map((p) => ({ value: p.provider_code, label: p.name, Icon: gatewayIconByName(p.name) })),
+    { value: CUSTOM, label: "Custom", Icon: HiOutlineCog6Tooth },
   ];
 
   const [form, setForm] = React.useState({
     provider: "",
+    customCode: "",
+    instructions: "",
     name: "",
     description: "",
-    publicKey: "",
-    secretKey: "",
-    webhookSecret: "",
+    credentials: {},
     mode: "test",
     currency: "TZS",
     enabled: true,
     capture: true,
   });
 
+  const selected = integrations.find((p) => p.provider_code === form.provider);
+  const needsInstructions = !!selected?.needs_instructions;
+  const credentialFields = selected?.credential_fields;
   const providerLabel = providers.find((p) => p.value === form.provider)?.label || "";
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const map = PROVIDER_MAP[form.provider];
-    if (!map) return;
+    const code = form.provider === CUSTOM ? form.customCode.trim().toLowerCase() : form.provider;
+    if (!code) return;
     setSubmitting(true);
     try {
       await api.post("/api/v1/admin/addGateway", {
-        provider_code: map.code,
+        provider_code: code,
         display_name: form.name.trim() || providerLabel,
         description: form.description || null,
-        fee_note: map.fee,
+        instructions: form.instructions.trim() || null,
+        credentials: form.credentials,
         mode: form.mode,
         currency_code: form.currency,
         is_active: form.enabled,
@@ -94,7 +86,7 @@ export default function AddGatewayPage() {
         </Link>
         <div>
           <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">Add Payment Gateway</h1>
-          <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">Register a processor entry for reporting & operations</p>
+          <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">Only connected providers can be switched on at checkout</p>
         </div>
       </div>
 
@@ -107,7 +99,7 @@ export default function AddGatewayPage() {
             <button
               key={p.value}
               type="button"
-              onClick={() => setForm((f) => ({ ...f, provider: p.value }))}
+              onClick={() => setForm((f) => ({ ...f, provider: p.value, credentials: {} }))}
               className={`flex flex-col items-center p-4 rounded-xl border-2 transition-all duration-150 ${
                 form.provider === p.value
                   ? "border-brand bg-brand/10 text-brand"
@@ -130,6 +122,22 @@ export default function AddGatewayPage() {
               Gateway Settings
             </h2>
             <div className="space-y-4">
+              {form.provider === CUSTOM ? (
+                <div>
+                  <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">
+                    Provider code <span className="text-red-400">*</span>
+                  </label>
+                  <input
+                    value={form.customCode}
+                    onChange={(e) => setForm((f) => ({ ...f, customCode: e.target.value }))}
+                    type="text"
+                    placeholder="e.g. azampay"
+                    className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 text-sm focus:outline-none focus:border-brand"
+                    required
+                  />
+                  <p className="text-xs text-zinc-500 mt-1">Saved switched off until this provider is connected to checkout.</p>
+                </div>
+              ) : null}
               <div>
                 <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">
                   Display name <span className="text-red-400">*</span>
@@ -143,72 +151,38 @@ export default function AddGatewayPage() {
                   required
                 />
               </div>
+              {needsInstructions ? (
+                <div>
+                  <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">
+                    Bank details for customers
+                  </label>
+                  <textarea
+                    value={form.instructions}
+                    onChange={(e) => setForm((f) => ({ ...f, instructions: e.target.value }))}
+                    rows={5}
+                    maxLength={2000}
+                    placeholder={"Bank name\nAccount name\nAccount number\nUse your order number as the reference"}
+                    className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand"
+                  />
+                  <p className="text-xs text-zinc-500 mt-1">
+                    Shown only after a customer places an order. Check every digit before saving.
+                  </p>
+                </div>
+              ) : null}
               <div>
                 <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">Description</label>
                 <input
                   value={form.description}
                   onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
                   type="text"
-                  placeholder="Shown internally in admin"
+                  placeholder="Shown to customers at checkout"
                   className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 text-sm focus:outline-none focus:border-brand transition-colors"
                 />
               </div>
             </div>
           </div>
 
-          <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 space-y-4">
-            <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100 pb-2 border-b border-zinc-200 dark:border-zinc-800">
-              Credentials (reference only)
-            </h2>
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">Public / publishable key</label>
-                <input
-                  value={form.publicKey}
-                  onChange={(e) => setForm((f) => ({ ...f, publicKey: e.target.value }))}
-                  type="text"
-                  placeholder="Not persisted — configure in server environment for live checkout"
-                  className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 text-sm focus:outline-none focus:border-brand transition-colors font-mono"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">Secret key</label>
-                <div className="relative">
-                  <input
-                    value={form.secretKey}
-                    onChange={(e) => setForm((f) => ({ ...f, secretKey: e.target.value }))}
-                    type={showSecret ? "text" : "password"}
-                    placeholder="Never stored in database"
-                    className="w-full px-4 py-2.5 pr-12 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 text-sm focus:outline-none focus:border-brand transition-colors font-mono"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowSecret((s) => !s)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300 transition-colors"
-                    aria-label={showSecret ? "Hide secret" : "Show secret"}
-                  >
-                    {showSecret ? <EyeSlashIcon className="w-4 h-4" /> : <EyeIcon className="w-4 h-4" />}
-                  </button>
-                </div>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">Webhook secret</label>
-                <input
-                  value={form.webhookSecret}
-                  onChange={(e) => setForm((f) => ({ ...f, webhookSecret: e.target.value }))}
-                  type="password"
-                  placeholder="Not persisted"
-                  className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 text-sm focus:outline-none focus:border-brand transition-colors font-mono"
-                />
-              </div>
-            </div>
-            <div className="mt-2 p-3 bg-brand/10 border border-brand/20 rounded-lg flex gap-2 items-start">
-              <HiOutlineLockClosed className="w-4 h-4 text-brand/80 shrink-0 mt-0.5" aria-hidden />
-              <p className="text-xs text-brand/80">
-                Secrets are intentionally not saved here; Selcom and COD still read from Laravel configuration today.
-              </p>
-            </div>
-          </div>
+          <GatewayCredentialFields fields={credentialFields} values={form.credentials} onChange={(credentials) => setForm((f) => ({ ...f, credentials }))} />
 
           <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 space-y-4">
             <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100 pb-2 border-b border-zinc-200 dark:border-zinc-800">

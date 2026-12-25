@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Currency;
+use App\Services\ExchangeRates;
+use App\Support\DeliveryDetails;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -11,15 +13,28 @@ use Illuminate\Support\Facades\Log;
 class CurrencyController extends Controller
 {
     /** Public storefront + admin locale picker */
-    public function getActiveCurrencies()
+    /** The administrator accepts today's rates, including any that were held back. */
+    public function refreshRates(ExchangeRates $rates)
     {
+        $result = $rates->refresh(force: true);
+
+        return $result['saved'] > 0
+            ? response()->json(['message' => 'Rates updated'])
+            : response()->json(['error' => 'The rate service could not be reached. Try again later.'], 502);
+    }
+
+    public function getActiveCurrencies(Request $request)
+    {
+        // After the reply is sent, so no customer waits for the rates.
+        defer(fn () => app(ExchangeRates::class)->refreshIfDue());
+
         try {
             $rows = DB::table('currencies')
                 ->whereNull('deleted_at')
                 ->where('is_active', true)
                 ->orderBy('sort_order')
                 ->orderBy('code')
-                ->get();
+                ->get(['id', 'code', 'name', 'symbol', 'decimal_places', 'rate_to_tzs', 'is_active', 'is_default', 'sort_order']);
 
             $default = DB::table('currencies')
                 ->whereNull('deleted_at')
@@ -30,6 +45,7 @@ class CurrencyController extends Controller
                 'message' => 'Currencies fetched successfully',
                 'currencies' => $rows,
                 'default_currency' => $default,
+                'local' => self::local((string) $request->query('timezone')),
             ], 200);
         } catch (Exception $e) {
             Log::error('Error fetching currencies: '.$e->getMessage());
@@ -54,7 +70,7 @@ class CurrencyController extends Controller
                 });
             }
 
-            $currencies = $query->orderBy('sort_order')->orderBy('code')->paginate(30);
+            $currencies = $query->orderBy('sort_order')->orderBy('code')->paginate(min(max((int) $request->input('per_page', 30), 1), 300));
 
             return response()->json([
                 'message' => 'Currencies fetched successfully',
@@ -78,6 +94,7 @@ class CurrencyController extends Controller
                 'symbol' => 'required|string|max:8',
                 'decimal_places' => 'nullable|integer|min:0|max:6',
                 'rate_to_tzs' => 'required|numeric|min:0.000001',
+                'auto_rate' => 'sometimes|boolean',
                 'is_active' => 'nullable|boolean',
                 'is_default' => 'nullable|boolean',
                 'sort_order' => 'nullable|integer|min:0',
@@ -94,6 +111,7 @@ class CurrencyController extends Controller
                     'symbol' => $data['symbol'],
                     'decimal_places' => $data['decimal_places'] ?? 2,
                     'rate_to_tzs' => $data['rate_to_tzs'],
+                    'auto_rate' => $data['auto_rate'] ?? true,
                     'is_active' => $data['is_active'] ?? true,
                     'is_default' => $data['is_default'] ?? false,
                     'sort_order' => $data['sort_order'] ?? 0,
@@ -126,6 +144,7 @@ class CurrencyController extends Controller
                 'symbol' => 'sometimes|string|max:8',
                 'decimal_places' => 'nullable|integer|min:0|max:6',
                 'rate_to_tzs' => 'sometimes|numeric|min:0.000001',
+                'auto_rate' => 'sometimes|boolean',
                 'is_active' => 'nullable|boolean',
                 'is_default' => 'nullable|boolean',
                 'sort_order' => 'nullable|integer|min:0',
@@ -138,6 +157,10 @@ class CurrencyController extends Controller
 
                 if (isset($data['code'])) {
                     $data['code'] = strtoupper($data['code']);
+                }
+
+                if (isset($data['rate_to_tzs']) && (float) $data['rate_to_tzs'] !== (float) $currency->rate_to_tzs) {
+                    $data['rate_date'] = null;
                 }
 
                 $currency->fill($data);
@@ -209,5 +232,13 @@ class CurrencyController extends Controller
                 'error' => 'Error updating default currency',
             ], 500);
         }
+    }
+
+    /** @return array{country: string, currency: ?string}|null */
+    private static function local(string $timezone): ?array
+    {
+        $country = DeliveryDetails::countryCodeFromTimezone($timezone);
+
+        return $country ? ['country' => $country, 'currency' => config('country_currencies')[$country] ?? null] : null;
     }
 }

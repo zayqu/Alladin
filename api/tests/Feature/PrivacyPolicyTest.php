@@ -5,10 +5,8 @@ namespace Tests\Feature;
 use App\Models\StoreSetting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class PrivacyPolicyTest extends TestCase
@@ -38,22 +36,9 @@ class PrivacyPolicyTest extends TestCase
         ])->save();
     }
 
-    private function fakePesapalCheckout(): void
+    private function enableBankTransfer(): void
     {
-        Config::set('services.pesapal.consumer_key', 'test-key');
-        Config::set('services.pesapal.consumer_secret', 'test-secret');
-        Config::set('services.pesapal.base_url', 'https://pay.pesapal.com/v3');
-        Config::set('services.pesapal.ipn_id', '11111111-2222-3333-4444-555555555555');
-
-        Http::fake([
-            'https://pay.pesapal.com/v3/api/Auth/RequestToken' => Http::response(['token' => 'fake-token']),
-            'https://pay.pesapal.com/v3/api/Transactions/SubmitOrderRequest' => Http::response([
-                'order_tracking_id' => 'track-policy',
-                'merchant_reference' => 'ALL-POLICY',
-                'redirect_url' => 'https://pay.pesapal.com/iframe/policy',
-                'status' => '200',
-            ]),
-        ]);
+        DB::table('payment_gateways')->where('provider_code', 'manual_transfer')->update(['is_active' => true, 'instructions' => 'Bank details']);
     }
 
     private function makeCustomer(array $overrides = []): User
@@ -142,7 +127,7 @@ class PrivacyPolicyTest extends TestCase
 
     public function test_checkout_blocked_until_policy_accepted(): void
     {
-        $this->fakePesapalCheckout();
+        $this->enableBankTransfer();
         $this->publishPolicy();
         $productId = $this->seedProduct();
         $user = $this->makeCustomer();
@@ -157,7 +142,7 @@ class PrivacyPolicyTest extends TestCase
             'customer_phone' => '712345678',
             'shipping_address_line1' => 'Plot 12',
             'shipping_city' => 'Dar es Salaam',
-            'payment_method' => 'pesapal',
+            'payment_method' => 'manual_transfer',
         ];
 
         // Not accepted → blocked.
@@ -196,7 +181,7 @@ class PrivacyPolicyTest extends TestCase
             'customer_phone' => '713000222',
             'shipping_address_line1' => 'Plot 5',
             'shipping_city' => 'Dar es Salaam',
-            'payment_method' => 'pesapal',
+            'payment_method' => 'manual_transfer',
             'privacy_policy_accepted' => true,
         ];
 
@@ -207,7 +192,7 @@ class PrivacyPolicyTest extends TestCase
 
     public function test_updated_policy_requires_reacceptance_and_accept_endpoint_records_it(): void
     {
-        $this->fakePesapalCheckout();
+        $this->enableBankTransfer();
         $this->publishPolicy('v1 text', 1);
         $user = $this->makeCustomer(['privacy_policy_accepted_version' => 1, 'privacy_policy_accepted_at' => now()]);
         $token = $user->createToken('test')->plainTextToken;
@@ -226,7 +211,7 @@ class PrivacyPolicyTest extends TestCase
                 'customer_phone' => '712345678',
                 'shipping_address_line1' => 'Plot 12',
                 'shipping_city' => 'Dar es Salaam',
-                'payment_method' => 'pesapal',
+                'payment_method' => 'manual_transfer',
             ])
             ->assertStatus(422)
             ->assertJsonPath('code', 'privacy_policy_required');
@@ -243,7 +228,7 @@ class PrivacyPolicyTest extends TestCase
                 'customer_phone' => '712345678',
                 'shipping_address_line1' => 'Plot 12',
                 'shipping_city' => 'Dar es Salaam',
-                'payment_method' => 'pesapal',
+                'payment_method' => 'manual_transfer',
             ])
             ->assertStatus(201);
     }

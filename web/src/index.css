@@ -57,10 +57,6 @@
   box-sizing: border-box;
 }
 
-html {
-  scroll-behavior: smooth;
-}
-
 body {
   font-family: "DM Sans", system-ui, -apple-system, sans-serif;
   background: var(--bg-base);

@@ -42,6 +42,8 @@ function getStateFromPath(path, options = config) {
   } catch {
     return undefined;
   }
+  // Only closes the payment window; the screen behind it carries on.
+  if (normalized === "payment-done") return undefined;
   const query = queryStart < 0 ? "" : path.slice(queryStart + 1);
   const params = Object.fromEntries(new URLSearchParams(query));
 

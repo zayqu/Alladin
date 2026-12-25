@@ -27,11 +27,11 @@ export async function readCatalogSnapshot(params) {
 export async function fetchCatalogPage(params) {
   let response;
   try {
-    response = await publicHttp.get("/v1/getProductsPublic", { params, timeout: 6_000 });
+    response = await publicHttp.get("/v1/getProductsPublic", { params, timeout: 20_000 });
   } catch (error) {
     const status = error.response?.status;
     if (status && status !== 408 && status < 500) throw error;
-    response = await publicHttp.get("/v1/getProductsPublic", { params, timeout: 6_000 });
+    response = await publicHttp.get("/v1/getProductsPublic", { params, timeout: 20_000 });
   }
 
   const products = response.data?.products;

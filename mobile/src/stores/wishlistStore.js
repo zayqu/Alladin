@@ -8,20 +8,22 @@ export function selectWishlistCount(state) {
 export const useWishlistStore = create((set, get) => ({
   items: [],
   loading: false,
+  failed: false,
 
   fetchWishlist: async ({ silent } = {}) => {
     if (!silent) set({ loading: true });
     try {
       const { data } = await http.get("/v1/customer/getWishlist");
-      set({ items: data.items ?? data.wishlist ?? [] });
+      set({ items: data.items ?? data.wishlist ?? [], failed: false });
     } catch {
-      set({ items: [] });
+      // A failed connection is not an empty wishlist: keep what is showing.
+      set({ failed: true });
     } finally {
       if (!silent) set({ loading: false });
     }
   },
 
-  clearWishlist: () => set({ items: [] }),
+  clearWishlist: () => set({ items: [], failed: false }),
 
   notifyToggle: (productId, added) => {
     if (added) {

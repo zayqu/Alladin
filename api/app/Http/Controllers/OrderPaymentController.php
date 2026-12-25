@@ -1,0 +1,163 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Order;
+use App\Models\Payment;
+use App\Services\AzamPayGateway;
+use App\Services\OrderPaymentFulfillmentService;
+use App\Services\OrderPaymentStarter;
+use App\Services\PayPalGateway;
+use App\Support\CheckoutGateways;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+
+class OrderPaymentController extends Controller
+{
+    /** Customer pays (or picks another way to pay) for their own unpaid order. */
+    public function pay(Request $request, int $orderId, OrderPaymentStarter $starter): JsonResponse
+    {
+        $data = $request->validate(['payment_method' => 'required|string|max:64']);
+
+        $order = Order::query()->whereNull('deleted_at')->where('user_id', $request->user()->id)->find($orderId);
+        if (! $order) {
+            return response()->json(['error' => 'Order not found'], 404);
+        }
+
+        if (! in_array($order->payment_status, ['pending', 'unpaid', 'failed'], true) || $order->order_status !== 'pending_payment') {
+            return response()->json(['error' => 'This order is not waiting for payment'], 422);
+        }
+
+        if (! CheckoutGateways::isAvailable($data['payment_method'])) {
+            return response()->json([
+                'error' => 'This payment method is not available right now. Please choose another.',
+                'code' => 'payment_method_unavailable',
+            ], 422);
+        }
+
+        try {
+            return response()->json(['payment' => $starter->start($order, $data['payment_method'], $request->boolean('from_app'))]);
+        } catch (\Throwable $e) {
+            return response()->json(['error' => $e->getMessage()], 502);
+        }
+    }
+
+    /** PayPal sends the customer back here after they approve; only then is the money taken. */
+    public function payPalReturn(Request $request, PayPalGateway $payPal, OrderPaymentFulfillmentService $fulfillment)
+    {
+        $storefront = rtrim((string) config('app.storefront_url'), '/');
+        $token = (string) $request->query('token');
+
+        // The customer may have switched methods since: only the order's current PayPal session can be charged.
+        $payment = $token === '' ? null : Payment::query()->where('provider', 'paypal')->where('external_reference', $token)->first();
+        $order = $payment?->order;
+        if (! $order) {
+            return redirect()->away($storefront.'/account/orders');
+        }
+
+        $this->takePayPalPayment($order, $payment, $payPal, $fulfillment);
+
+        return redirect()->away($request->boolean('app') ? rtrim((string) config('app.url'), '/').'/api/v1/app/payment-done' : $storefront.'/order-confirm/'.$order->id);
+    }
+
+    /** The customer approved in the PayPal window on the website, without leaving the page. */
+    public function capturePayPal(Request $request, int $orderId, PayPalGateway $payPal, OrderPaymentFulfillmentService $fulfillment): JsonResponse
+    {
+        $order = Order::query()->whereNull('deleted_at')->where('user_id', $request->user()->id)->find($orderId);
+        $payment = $order ? Payment::query()->where('order_id', $order->id)->where('provider', 'paypal')->first() : null;
+        if (! $payment || blank($payment->external_reference)) {
+            return response()->json(['error' => 'Order not found'], 404);
+        }
+
+        $this->takePayPalPayment($order, $payment, $payPal, $fulfillment);
+
+        return response()->json(['payment_status' => $order->fresh()->payment_status]);
+    }
+
+    /** Last page shown inside the phone app's payment window: hands the customer back to the app. */
+    public function appPaymentDone()
+    {
+        return response(<<<'HTML'
+            <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Alladin</title></head>
+            <body style="font-family:system-ui,sans-serif;text-align:center;padding:4rem 1.5rem">
+            <p style="font-size:1.1rem">Returning to Alladin…</p>
+            <a href="alladin://payment-done" style="display:inline-block;padding:.9rem 1.6rem;border-radius:.6rem;background:#1C1917;color:#fff;text-decoration:none">Back to Alladin</a>
+            <script>location.replace('alladin://payment-done')</script></body></html>
+            HTML);
+    }
+
+    private function takePayPalPayment(Order $order, Payment $payment, PayPalGateway $payPal, OrderPaymentFulfillmentService $fulfillment): void
+    {
+        if ($order->payment_status === 'pending') {
+            try {
+                $result = $payPal->capture((string) $payment->external_reference);
+                $expected = (string) ($payment->raw_payload['session']['usd'] ?? '');
+
+                if ($result['status'] === 'COMPLETED' && $result['order_number'] === $order->order_number && $result['usd'] !== null && $result['usd'] === $expected) {
+                    $payment->update(['raw_payload' => array_merge($payment->raw_payload ?? [], ['paypal_capture_id' => $result['capture_id']])]);
+                    $fulfillment->fulfillPaidOrder($order);
+                } else {
+                    $payment->recordError('paypal', 'PayPal has not completed this payment (status: '.($result['status'] ?? 'unknown').', capture: '.($result['capture_id'] ?? 'none').'). Check it in PayPal before shipping.');
+                }
+            } catch (\Throwable $e) {
+                Log::error('PayPal capture failed: '.$e->getMessage(), ['order_id' => $order->id]);
+                $payment->recordError('paypal', $e->getMessage());
+            }
+        }
+    }
+
+    /** AzamPay reports the result of a payment. Unsigned or wrongly signed calls are refused. */
+    public function azamPayCallback(Request $request, AzamPayGateway $azamPay, OrderPaymentFulfillmentService $fulfillment): JsonResponse
+    {
+        try {
+            $genuine = $azamPay->isConfigured() && $azamPay->isGenuineCallback($request->all());
+        } catch (\Throwable $e) {
+            Log::error('AzamPay callback check failed: '.$e->getMessage());
+
+            return response()->json(['error' => 'Try again later'], 503);
+        }
+
+        if (! $genuine) {
+            Log::warning('AzamPay callback refused: invalid signature');
+
+            return response()->json(['error' => 'Invalid signature'], 403);
+        }
+
+        $order = Order::query()->where('order_number', (string) $request->input('utilityref'))->first();
+        if (! $order) {
+            return response()->json(['error' => 'Order not found'], 404);
+        }
+
+        $payment = Payment::query()->where('order_id', $order->id)->firstOrFail();
+        $succeeded = strtolower((string) $request->input('transactionstatus')) === 'success';
+
+        // The amount is not signed, so it can only ever stop a payment being accepted.
+        $amount = $request->input('amount');
+        if ($succeeded && is_numeric($amount) && (float) $amount < (float) $order->total_tzs) {
+            Log::error('AzamPay amount is lower than the order total', ['order_id' => $order->id, 'amount' => $amount]);
+            $payment->recordError('azampay', "Paid amount {$amount} TZS is lower than the order total. Check before shipping.");
+
+            return response()->json(['message' => 'Received']);
+        }
+
+        if ($order->payment_status === 'refunded') {
+            return response()->json(['message' => 'Received']);
+        }
+
+        if ($succeeded) {
+            if ($order->payment_status !== 'paid') {
+                $order->update(['payment_method' => 'azampay']);
+                $payment->update(['provider' => 'azampay', 'external_reference' => (string) $request->input('externalreference')]);
+                $fulfillment->fulfillPaidOrder($order);
+            } elseif ($payment->external_reference !== (string) $request->input('externalreference')) {
+                Log::error('Second payment received for a paid order', ['order_id' => $order->id]);
+                $payment->recordError('azampay', 'A second payment arrived for this order. The customer may need a refund.');
+            }
+        } elseif ($order->payment_status !== 'paid' && $payment->provider === 'azampay') {
+            $payment->update(['status' => 'failed']);
+        }
+
+        return response()->json(['message' => 'Received']);
+    }
+}

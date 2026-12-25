@@ -39,13 +39,21 @@ return [
         'base_url' => env('SELCOM_BASE_URL', 'disabled'),
     ],
 
-    'pesapal' => [
-        'consumer_key' => env('PESAPAL_CONSUMER_KEY'),
-        'consumer_secret' => env('PESAPAL_CONSUMER_SECRET'),
-        'base_url' => env('PESAPAL_BASE_URL', 'https://pay.pesapal.com/v3'),
-        'ipn_id' => env('PESAPAL_IPN_ID'),
-        'currency' => env('PESAPAL_CURRENCY', 'TZS'),
-        'country_code' => env('PESAPAL_COUNTRY_CODE', 'TZ'),
+    'azampay' => [
+        'environment' => env('AZAMPAY_ENVIRONMENT', 'sandbox'),
+        'app_name' => env('AZAMPAY_APP_NAME'),
+        'client_id' => env('AZAMPAY_CLIENT_ID'),
+        'client_secret' => env('AZAMPAY_CLIENT_SECRET'),
+        'vendor_id' => env('AZAMPAY_VENDOR_ID'),
+        'vendor_name' => env('AZAMPAY_VENDOR_NAME', 'Alladin Events'),
+        // Optional: leave empty to fetch it from AzamPay.
+        'callback_public_key' => env('AZAMPAY_CALLBACK_PUBLIC_KEY'),
+    ],
+
+    'paypal' => [
+        'environment' => env('PAYPAL_ENVIRONMENT', 'sandbox'),
+        'client_id' => env('PAYPAL_CLIENT_ID'),
+        'client_secret' => env('PAYPAL_CLIENT_SECRET'),
     ],
 
 ];

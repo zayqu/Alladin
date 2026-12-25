@@ -2,7 +2,7 @@ import React from "react";
 import { Text, TouchableOpacity, View, StyleSheet, useWindowDimensions } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
-import { navigateToCart, navigateToLogin } from "../../navigation/getRootNavigation";
+import { navigateToCheckout, navigateToLogin } from "../../navigation/getRootNavigation";
 import ProductCardGallery from "./ProductCardGallery";
 import ProductQuickViewModal from "./ProductQuickViewModal";
 import { useAppTheme } from "../../hooks/useAppTheme";
@@ -14,7 +14,7 @@ import { useWishlistStore } from "../../stores/wishlistStore";
 import { useToastStore } from "../../stores/toastStore";
 import { hapticSuccess } from "../../utils/haptics";
 import http from "../../api/http";
-import { isOutOfStock, minimumOrderQuantity } from "@shared/productStock.js";
+import { canOrderMinimum, isOutOfStock, minimumOrderQuantity } from "@shared/productStock.js";
 import { productGridCardWidth, imageOverlayStyle, RADIUS } from "../../theme/ui";
 
 /**
@@ -38,11 +38,12 @@ export default function ProductCard({
   const wishlistItems = useWishlistStore((s) => s.items);
   const notifyWishlistToggle = useWishlistStore((s) => s.notifyToggle);
   const addItem = useCartStore((s) => s.addItem);
+  const ensureItem = useCartStore((s) => s.ensureItem);
   const selectedCurrencyId = useCurrencyStore((s) => s.selectedCurrencyId);
   const [busy, setBusy] = React.useState(false);
   const [wishlistBusy, setWishlistBusy] = React.useState(false);
   const [quickOpen, setQuickOpen] = React.useState(false);
-  const outOfStock = isOutOfStock(product);
+  const outOfStock = !canOrderMinimum(product) || isOutOfStock(product);
   const minimum = minimumOrderQuantity(product);
   const needsQuantity = minimum > 1;
   const isAdding = adding || busy;
@@ -52,10 +53,6 @@ export default function ProductCard({
 
   const runAdd = async (goCart) => {
     if (outOfStock) return;
-    if (needsQuantity) {
-      onPress?.();
-      return;
-    }
     if (goCart && onBuy) {
       await onBuy();
       return;
@@ -66,10 +63,13 @@ export default function ProductCard({
     }
     setBusy(true);
     try {
-      await addItem(product.id, 1, selectedCurrencyId);
+      if (!(await (goCart ? ensureItem : addItem)(product.id, minimum, selectedCurrencyId))) return;
+      if (goCart) {
+        navigateToCheckout(navigation);
+        return;
+      }
       useToastStore.getState().show("Added to cart");
       void hapticSuccess();
-      if (goCart) navigateToCart(navigation);
     } finally {
       setBusy(false);
     }
@@ -207,17 +207,17 @@ export default function ProductCard({
               flex: 1,
               paddingVertical: 10,
               alignItems: "center",
-              borderRightWidth: needsQuantity ? 0 : StyleSheet.hairlineWidth,
+              borderRightWidth: StyleSheet.hairlineWidth,
               borderRightColor: colors.border,
               backgroundColor: colors.bgElevated,
               opacity: outOfStock ? 0.45 : isAdding ? 0.6 : 1,
             }}
           >
             <Text style={{ color: colors.text, fontWeight: "700", fontSize: 11 }} numberOfLines={1}>
-              {outOfStock ? "Sold out" : needsQuantity ? "Choose quantity" : isAdding ? "Adding…" : compactActions ? "Add" : "Add to cart"}
+              {outOfStock ? "Sold out" : isAdding ? "Adding…" : compactActions ? "Add" : "Add to cart"}
             </Text>
           </TouchableOpacity>
-          {!needsQuantity ? <TouchableOpacity
+          <TouchableOpacity
             onPress={() => void runAdd(true)}
             disabled={isAdding || outOfStock}
             style={{
@@ -231,7 +231,7 @@ export default function ProductCard({
             <Text style={{ color: colors.btnOnPrimary, fontWeight: "800", fontSize: 11 }} numberOfLines={1}>
               {compactActions ? "Buy" : "Buy now"}
             </Text>
-          </TouchableOpacity> : null}
+          </TouchableOpacity>
         </View> : null}
       </View>
 

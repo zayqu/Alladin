@@ -56,11 +56,11 @@ class AdminPanelDemoSeeder extends Seeder
 
         // ── Team users (Settings → Users & Roles) ──────────────────────────
         if ($managerRoleId) {
-            User::query()->updateOrCreate(
+            User::query()->firstOrCreate(
                 ['email' => 'manager@alladin.store'],
                 [
                     'name' => 'Store Manager',
-                    'password' => Hash::make('password'),
+                    'password' => Hash::make(Str::random(40)),
                     'role_id' => $managerRoleId,
                     'country_code' => '+255',
                     'phone' => '712000001',
@@ -68,11 +68,11 @@ class AdminPanelDemoSeeder extends Seeder
             );
         }
         if ($staffRoleId) {
-            User::query()->updateOrCreate(
+            User::query()->firstOrCreate(
                 ['email' => 'staff@alladin.store'],
                 [
                     'name' => 'Shop Staff',
-                    'password' => Hash::make('password'),
+                    'password' => Hash::make(Str::random(40)),
                     'role_id' => $staffRoleId,
                     'country_code' => '+255',
                     'phone' => '712000002',
@@ -277,7 +277,7 @@ class AdminPanelDemoSeeder extends Seeder
                 'fee_note' => '2.5% processing fee',
                 'mode' => 'live',
                 'currency_code' => 'TZS',
-                'is_active' => true,
+                'is_active' => false,
                 'capture_immediately' => true,
                 'sort_order' => 10,
                 'created_at' => $now,
@@ -292,7 +292,7 @@ class AdminPanelDemoSeeder extends Seeder
                 'fee_note' => null,
                 'mode' => 'live',
                 'currency_code' => 'TZS',
-                'is_active' => true,
+                'is_active' => false,
                 'capture_immediately' => false,
                 'sort_order' => 20,
                 'created_at' => $now,
@@ -552,6 +552,6 @@ class AdminPanelDemoSeeder extends Seeder
         }
 
         $this->command?->info('AdminPanelDemoSeeder: settings, team, groups, tax, inventory, payments, marketing, orders, returns ready.');
-        $this->command?->line('Extra logins: manager@alladin.store / staff@alladin.store — password: password');
+        $this->command?->line('Demo team users created without a usable password; set one in Settings → Users & Roles.');
     }
 }

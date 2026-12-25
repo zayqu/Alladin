@@ -34,6 +34,8 @@ const GeneralSettingsPage = () => {
     dimensionUnit: "cm",
     maintenanceMode: false,
     guestCheckout: true,
+    priceLockDays: 7,
+    adminIdleMinutes: 120,
     showOutOfStock: true,
     logoUrl: "",
     primaryColor: "#eaae36",
@@ -64,6 +66,8 @@ const GeneralSettingsPage = () => {
     form.value.dimensionUnit = s.dimension_unit ?? "cm";
     form.value.maintenanceMode = Boolean(s.maintenance_mode);
     form.value.guestCheckout = s.guest_checkout !== false;
+    form.value.priceLockDays = s.price_lock_days ?? 7;
+    form.value.adminIdleMinutes = s.admin_idle_minutes ?? 120;
     form.value.showOutOfStock = s.show_out_of_stock !== false;
     form.value.logoUrl = s.logo_url ?? "";
     form.value.primaryColor = s.primary_color ?? "#eaae36";
@@ -88,6 +92,8 @@ const GeneralSettingsPage = () => {
     dimension_unit: form.value.dimensionUnit || "cm",
     maintenance_mode: Boolean(form.value.maintenanceMode),
     guest_checkout: Boolean(form.value.guestCheckout),
+    price_lock_days: Number(form.value.priceLockDays),
+    admin_idle_minutes: Number(form.value.adminIdleMinutes),
     show_out_of_stock: Boolean(form.value.showOutOfStock),
     logo_url: emptyToNull(form.value.logoUrl),
     primary_color: emptyToNull(form.value.primaryColor) ?? "#eaae36",
@@ -338,7 +344,7 @@ const GeneralSettingsPage = () => {
                 value={form.value.welcomeMessage ?? ""}
                 onChange={(e) => { form.value.welcomeMessage = e.target.value; }}
                 type="text"
-                placeholder="Free shipping from China to Tanzania"
+                placeholder="Products from China, delivered worldwide"
                 className={classList("admin-input")}
               />
             </div>
@@ -699,6 +705,46 @@ const GeneralSettingsPage = () => {
                 />
               </button>
             </label>
+            <div className={classList("flex items-center justify-between gap-4 p-3")}>
+              <div>
+                <label htmlFor="price-lock-days" className={classList("text-sm font-medium text-zinc-800 dark:text-zinc-200")}>Keep cart prices for (days)</label>
+                <p className={classList("text-xs text-zinc-500")}>Shilling prices in a cart do not move with the daily exchange rate for this long. 0 switches it off.</p>
+              </div>
+              <input
+                id="price-lock-days"
+                type="number"
+                min={0}
+                max={90}
+                required
+                value={form.value.priceLockDays}
+                onChange={(event) => {
+                  form.value.priceLockDays = event.target.value;
+                }}
+                className={classList(
+                  "w-24 shrink-0 px-3 py-2 bg-white dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-brand"
+                )}
+              />
+            </div>
+            <div className={classList("flex items-center justify-between gap-4 p-3")}>
+              <div>
+                <label htmlFor="admin-idle-minutes" className={classList("text-sm font-medium text-zinc-800 dark:text-zinc-200")}>Sign out of the admin after (minutes)</label>
+                <p className={classList("text-xs text-zinc-500")}>Only counts time when nobody is using the admin.</p>
+              </div>
+              <input
+                id="admin-idle-minutes"
+                type="number"
+                min={10}
+                max={1440}
+                required
+                value={form.value.adminIdleMinutes}
+                onChange={(event) => {
+                  form.value.adminIdleMinutes = event.target.value;
+                }}
+                className={classList(
+                  "w-24 shrink-0 px-3 py-2 bg-white dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-brand"
+                )}
+              />
+            </div>
           </div>
         </div>
 

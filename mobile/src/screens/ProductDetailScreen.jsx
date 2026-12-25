@@ -30,7 +30,7 @@ import { useToastStore } from "../stores/toastStore";
 import { hapticSuccess } from "../utils/haptics";
 import ProductCard from "../components/shop/ProductCard";
 import { navigateToProductDetail } from "../navigation/navigateProductDetail";
-import { navigateToCart, navigateToLogin } from "../navigation/getRootNavigation";
+import { navigateToCheckout, navigateToLogin } from "../navigation/getRootNavigation";
 import { canOrderMinimum, minimumOrderQuantity, stockQuantity } from "@shared/productStock.js";
 import {
   panelStyle,
@@ -113,6 +113,7 @@ export default function ProductDetailScreen({ route, navigation }) {
 
   const galleryScrollRef = React.useRef(null);
   const addItem = useCartStore((s) => s.addItem);
+  const ensureItem = useCartStore((s) => s.ensureItem);
   const selectedCurrencyId = useCurrencyStore((s) => s.selectedCurrencyId);
   const token = useUserStore((s) => s.token);
   const wishlistItems = useWishlistStore((s) => s.items);
@@ -152,7 +153,7 @@ export default function ProductDetailScreen({ route, navigation }) {
     setReviews([]);
     setRelatedProducts([]);
     const params = { currency_id: selectedCurrencyId ?? undefined };
-    void publicHttp.get(`/v1/getProductPublic/${idOrSlug}`, { params, timeout: 6_000 })
+    void publicHttp.get(`/v1/getProductPublic/${idOrSlug}`, { params, timeout: 20_000 })
       .then(({ data }) => {
         if (!active) return;
         const loadedProduct = data?.product;
@@ -177,7 +178,7 @@ export default function ProductDetailScreen({ route, navigation }) {
       })
       .finally(() => { if (active) setLoading(false); });
 
-    void publicHttp.get(`/v1/getProductReviews/${idOrSlug}`, { timeout: 6_000 })
+    void publicHttp.get(`/v1/getProductReviews/${idOrSlug}`, { timeout: 20_000 })
       .then(({ data }) => { if (active) setReviews(data.reviews ?? []); })
       .catch(() => {});
 
@@ -236,7 +237,7 @@ export default function ProductDetailScreen({ route, navigation }) {
       setReviewForm({ rating: 5, title: "", body: "" });
       const r = await http.get(`/v1/getProductReviews/${idOrSlug}`);
       setReviews(r.data.reviews ?? []);
-      useToastStore.getState().show("Review submitted");
+      useToastStore.getState().show("Thank you. Your review will show once it is approved.");
     } catch (e) {
       Alert.alert("Review", e?.response?.data?.error ?? "Could not submit review");
     } finally {
@@ -248,10 +249,10 @@ export default function ProductDetailScreen({ route, navigation }) {
     if (!product || !inStock || qty > (stockQuantity(product) ?? qty)) return;
     setAddBusy(true);
     try {
-      await addItem(product.id, qty, selectedCurrencyId);
-      useToastStore.getState().show("Added to cart");
+      if (!(await (goCart ? ensureItem : addItem)(product.id, qty, selectedCurrencyId))) return;
+      if (!goCart) useToastStore.getState().show("Added to cart");
       void hapticSuccess();
-      if (goCart) navigateToCart(navigation);
+      if (goCart) navigateToCheckout(navigation);
     } catch {
       Alert.alert("Cart", "Could not add to cart.");
     } finally {
@@ -534,9 +535,9 @@ export default function ProductDetailScreen({ route, navigation }) {
           <TouchableOpacity
             onPress={() => void handleAdd(false)}
             disabled={addBusy}
-            style={primaryButtonStyle(colors, { flex: 1, paddingVertical: 12, opacity: addBusy ? 0.5 : 1 })}
+            style={primaryButtonStyle(colors, { flex: 1, paddingVertical: 12, paddingHorizontal: 6, opacity: addBusy ? 0.5 : 1 })}
           >
-            <Text style={[primaryButtonTextStyle(colors), { fontSize: 13 }]}>{addBusy ? "Adding…" : "Add to cart"}</Text>
+            <Text numberOfLines={1} style={[primaryButtonTextStyle(colors), { fontSize: 13 }]}>{addBusy ? "Adding…" : "Add to cart"}</Text>
           </TouchableOpacity>
           <TouchableOpacity
             onPress={() => void handleAdd(true)}

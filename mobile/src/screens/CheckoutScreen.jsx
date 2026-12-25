@@ -3,7 +3,6 @@ import {
   ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
-  Linking,
   Platform,
   ScrollView,
   Text,
@@ -16,12 +15,14 @@ import { useHeaderHeight } from "@react-navigation/elements";
 import { SafeAreaView } from "react-native-safe-area-context";
 import http from "../api/http";
 import RemoteImage from "../components/RemoteImage";
+import ListPicker from "../components/shop/ListPicker";
 import { useCartStore } from "../stores/cartStore";
 import { useCurrencyStore } from "../stores/currencyStore";
 import { useUserStore } from "../stores/userStore";
 import { useAppTheme } from "../hooks/useAppTheme";
 import { formatMoney } from "../utils/formatMoney";
 import { useToastStore } from "../stores/toastStore";
+import { openPayment } from "../utils/openPayment";
 import { clearCheckoutDraft, readCheckoutDraft, saveOrderReceipt } from "../utils/checkoutDraft";
 import {
   navigateToCart,
@@ -36,12 +37,14 @@ import {
   screenSubtitleStyle,
   screenTitleStyle,
 } from "../theme/ui";
-import { CHECKOUT, CHECKOUT_PAYMENT_METHODS, DEFAULT_CHECKOUT_PAYMENT_METHOD, PRIVACY, ORDER_CONFIRM } from "@shared/storefrontLabels.js";
+import { CHECKOUT, PRIVACY, ORDER_CONFIRM } from "@shared/storefrontLabels.js";
 import { parseShippingQuote } from "@shared/shippingQuote.js";
+import { clearCheckoutForm, readCheckoutForm, saveCheckoutForm } from "@shared/checkoutForm.js";
 import { usePrivacyPolicyStore, userNeedsPolicyAcceptance } from "../stores/privacyPolicyStore";
 
-const CHECKOUT_PAYMENT = CHECKOUT_PAYMENT_METHODS[0];
 const fmt = (amount) => formatMoney(amount, { code: "TZS" });
+
+const accountPhone = (user) => (user?.phone ? `${user.country_code ?? ""}${user.phone}` : "");
 
 function Section({ title, children, colors }) {
   return (
@@ -62,20 +65,31 @@ export default function CheckoutScreen({ navigation, route }) {
 
   const state = route.params ?? {};
 
-  const [form, setForm] = React.useState({
+  const [savedForm] = React.useState(() => readCheckoutForm(user?.id));
+  const [form, setForm] = React.useState(savedForm ?? {
     customer_name: user?.name ?? "",
-    customer_phone: user?.phone ?? "",
+    customer_phone: accountPhone(user),
     customer_email: user?.email ?? "",
     shipping_address_line1: "",
     shipping_city: "",
     shipping_region: "",
     shipping_country: "Tanzania",
     shipping_notes: "",
-    payment_method: DEFAULT_CHECKOUT_PAYMENT_METHOD,
+    payment_method: "",
     shipping_fee_tzs: "0",
   });
   const [loading, setLoading] = React.useState(false);
   const [cartLoading, setCartLoading] = React.useState(true);
+  // The cart empties once the order is placed; that must not send the customer back to it.
+  const orderPlaced = React.useRef(false);
+
+  // Going back to the cart must not lose what the customer typed.
+  const edited = React.useRef(Boolean(savedForm));
+  React.useEffect(() => {
+    if (edited.current && !orderPlaced.current) saveCheckoutForm(user?.id, form);
+  }, [form, user?.id]);
+  const [paymentMethods, setPaymentMethods] = React.useState(null);
+  const [paymentError, setPaymentError] = React.useState(false);
   const [milestones, setMilestones] = React.useState([]);
   const [couponCode, setCouponCode] = React.useState(state.couponCode ?? "");
   const [couponDiscountTzs, setCouponDiscountTzs] = React.useState(state.discountTzs ?? 0);
@@ -108,6 +122,27 @@ export default function CheckoutScreen({ navigation, route }) {
     void fetchCart(selectedCurrencyId, { silent: true }).finally(() => setCartLoading(false));
   }, [fetchCart, selectedCurrencyId]);
 
+  const loadPaymentMethods = React.useCallback(
+    () =>
+      http
+        .get("/v1/getPaymentMethodsPublic")
+        .then((r) => {
+          const methods = r.data.payment_methods ?? [];
+          setPaymentError(false);
+          setPaymentMethods(methods);
+          setForm((f) => ({
+            ...f,
+            payment_method: methods.some((m) => m.value === f.payment_method) ? f.payment_method : (methods[0]?.value ?? ""),
+          }));
+        })
+        .catch(() => setPaymentError(true)),
+    []
+  );
+
+  React.useEffect(() => {
+    void loadPaymentMethods();
+  }, [loadPaymentMethods]);
+
   React.useEffect(() => {
     http
       .get("/v1/getShippingLocationsPublic")
@@ -116,15 +151,41 @@ export default function CheckoutScreen({ navigation, route }) {
   }, []);
 
   React.useEffect(() => {
+    if (savedForm) return;
     setForm((f) => ({
       ...f,
       customer_name: user?.name ?? f.customer_name,
-      customer_phone: user?.phone ?? f.customer_phone,
+      customer_phone: accountPhone(user) || f.customer_phone,
       customer_email: user?.email ?? f.customer_email,
     }));
-  }, [user?.name, user?.phone, user?.email]);
+  }, [user, savedForm]);
 
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+  const [fieldErrors, setFieldErrors] = React.useState({});
+  const [delivery, setDelivery] = React.useState({ countries: ["Tanzania"], regions: {} });
+  const regions = delivery.regions[form.shipping_country];
+  const scrollRef = React.useRef(null);
+
+  // Lists come from the server. A returning customer starts with their last address, others with the country they are in.
+  const countryChosen = React.useRef(Boolean(savedForm));
+  React.useEffect(() => {
+    if (!user) return;
+    http
+      .get("/v1/getDeliveryOptions", { params: { timezone: Intl.DateTimeFormat().resolvedOptions().timeZone } })
+      .then(({ data }) => {
+        setDelivery({ countries: data.countries, regions: data.regions ?? {} });
+        const start = data.last ?? (data.country ? { shipping_country: data.country } : null);
+        if (!start || countryChosen.current) return;
+        setForm((f) => (f.shipping_address_line1 ? f : { ...f, ...Object.fromEntries(Object.entries(start).map(([k, v]) => [k, v ?? ""])) }));
+      })
+      .catch(() => {});
+  }, [user]);
+
+  const set = (k, v) => {
+    edited.current = true;
+    if (k === "shipping_country") countryChosen.current = true;
+    setForm((f) => ({ ...f, [k]: v, ...(k === "shipping_country" ? { shipping_region: "" } : {}) }));
+    setFieldErrors((e) => ({ ...e, [k]: undefined }));
+  };
 
   const subtotalTzs =
     cart?.subtotal_tzs ?? items.reduce((s, i) => s + (i.price_tzs ?? 0) * i.quantity, 0);
@@ -188,6 +249,11 @@ export default function CheckoutScreen({ navigation, route }) {
       Alert.alert("Checkout", "Please fill in name, phone, address, and city.");
       return;
     }
+    if (regions && !form.shipping_region) {
+      setFieldErrors((e) => ({ ...e, shipping_region: "Choose your region." }));
+      scrollRef.current?.scrollTo({ y: 0, animated: true });
+      return;
+    }
     if (couponCode.trim() && couponError) {
       Alert.alert("Checkout", "Fix or remove the coupon before continuing.");
       return;
@@ -212,33 +278,46 @@ export default function CheckoutScreen({ navigation, route }) {
           shipping_notes: form.shipping_notes || undefined,
           notes: form.shipping_notes || undefined,
           payment_method: form.payment_method,
+          from_app: true,
           shipping_fee_tzs: shippingFee,
           currency_id: selectedCurrencyId,
           coupon_code: couponCode.trim() ? couponCode.trim().toUpperCase() : undefined,
           privacy_policy_accepted: mustAcceptPolicy ? policyAccepted : undefined,
         }
       );
+      orderPlaced.current = true;
+      clearCheckoutForm();
       await saveOrderReceipt(data.order);
       await clearCheckoutDraft();
-      const next = data.pesapal?.checkout_url || data.pesapal?.payment_url;
-      const orderId = data.order?.id ?? data.order_id;
-      if (next) {
-        useToastStore.getState().show("Opening secure payment…");
-        await Linking.openURL(next);
-        return;
+      const payment = data.payment ?? {};
+      if (payment.switched_from) {
+        useToastStore.getState().show(payment.checkout_url ? ORDER_CONFIRM.switchedMethod : ORDER_CONFIRM.switchedToManual);
       }
-      useToastStore.getState().show(ORDER_CONFIRM.pesapalCheckoutMissing);
-      navigation.replace("OrderConfirm", { orderId });
+      if (payment.checkout_url) await openPayment(payment.checkout_url);
+      navigation.replace("OrderConfirm", { orderId: data.order.id });
+      if (payment.checkout_url) return;
+      void fetchCart(selectedCurrencyId, { silent: true });
     } catch (e) {
+      if (e?.response?.data?.code === "payment_method_unavailable") void loadPaymentMethods();
+      if (e?.response?.data?.errors) {
+        setFieldErrors(e.response.data.errors);
+        scrollRef.current?.scrollTo({ y: 0, animated: true });
+      }
       const msg = e?.response?.data?.error ?? e?.response?.data?.message ?? "Checkout failed";
       Alert.alert("Checkout", typeof msg === "string" ? msg : "Checkout failed");
+      // The order was saved: continue from there instead of creating a second one.
+      const savedOrder = e?.response?.data?.order;
+      if (savedOrder?.id) {
+        await saveOrderReceipt(savedOrder);
+        navigation.replace("OrderConfirm", { orderId: savedOrder.id });
+      }
     } finally {
       setLoading(false);
     }
   };
 
   React.useEffect(() => {
-    if (cartLoading) return;
+    if (orderPlaced.current || cartLoading) return;
     if (items.length === 0) {
       navigation.replace("Tabs", { screen: "CartTab" });
     }
@@ -252,15 +331,24 @@ export default function CheckoutScreen({ navigation, route }) {
     );
   }
 
-  const field = (key, placeholder, extra = {}) => (
-    <TextInput
-      style={[inputStyle(colors, { marginTop: 10 }), extra.style]}
-      placeholder={placeholder}
-      placeholderTextColor={colors.muted}
-      value={form[key]}
-      onChangeText={(t) => set(key, t)}
-      {...extra}
-    />
+  const errorText = (key) =>
+    fieldErrors[key] ? (
+      <Text accessibilityRole="alert" style={{ color: "#dc2626", fontSize: 12, lineHeight: 17, marginTop: 5 }}>{fieldErrors[key]}</Text>
+    ) : null;
+
+  const field = (key, placeholder, { style, ...extra } = {}) => (
+    <>
+      <TextInput
+        style={[inputStyle(colors, { marginTop: 10 }), style, fieldErrors[key] ? { borderColor: "#dc2626" } : null]}
+        placeholder={placeholder}
+        accessibilityLabel={placeholder}
+        placeholderTextColor={colors.muted}
+        value={form[key]}
+        onChangeText={(t) => set(key, t)}
+        {...extra}
+      />
+      {errorText(key)}
+    </>
   );
 
   return (
@@ -271,6 +359,7 @@ export default function CheckoutScreen({ navigation, route }) {
         keyboardVerticalOffset={Platform.OS === "ios" ? headerHeight : 0}
       >
         <ScrollView
+          ref={scrollRef}
           contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
@@ -292,10 +381,32 @@ export default function CheckoutScreen({ navigation, route }) {
             </Section>
 
             <Section title="Delivery address" colors={colors}>
-              {field("shipping_address_line1", "Street / area / landmark *")}
-              {field("shipping_city", "City *")}
-              {field("shipping_region", "Region / district")}
-              {field("shipping_country", "Country")}
+              <ListPicker
+                title="Country *"
+                value={form.shipping_country}
+                options={delivery.countries}
+                onChange={(v) => set("shipping_country", v)}
+                invalid={!!fieldErrors.shipping_country}
+                colors={colors}
+              />
+              {errorText("shipping_country")}
+              {regions ? (
+                <>
+                  <ListPicker
+                    title="Region *"
+                    value={form.shipping_region}
+                    options={regions}
+                    onChange={(v) => set("shipping_region", v)}
+                    invalid={!!fieldErrors.shipping_region}
+                    colors={colors}
+                  />
+                  {errorText("shipping_region")}
+                </>
+              ) : (
+                field("shipping_region", "State / region")
+              )}
+              {field("shipping_city", "City or town *")}
+              {field("shipping_address_line1", "Street, area, house number or landmark *")}
               {field("shipping_notes", "Delivery notes (optional)", { multiline: true, style: { minHeight: 72, textAlignVertical: "top" } })}
               <View
                 style={{
@@ -323,21 +434,39 @@ export default function CheckoutScreen({ navigation, route }) {
             ) : null}
 
             <Section title="Payment" colors={colors}>
-              <View
-                style={{
-                  marginTop: 8,
-                  padding: 14,
-                  borderRadius: 4,
-                  borderWidth: StyleSheet.hairlineWidth,
-                  borderColor: colors.accent,
-                  backgroundColor: `${colors.accent}14`,
-                }}
-              >
-                <Text style={{ fontWeight: "600", color: colors.text }}>{CHECKOUT_PAYMENT.label}</Text>
-                {CHECKOUT_PAYMENT.hint ? (
-                  <Text style={{ color: colors.muted, fontSize: 12, marginTop: 4, lineHeight: 16 }}>{CHECKOUT_PAYMENT.hint}</Text>
-                ) : null}
-              </View>
+              {paymentError ? (
+                <TouchableOpacity accessibilityRole="button" onPress={() => void loadPaymentMethods()}>
+                  <Text style={{ color: colors.muted, lineHeight: 20 }}>{CHECKOUT.paymentMethodsFailed}</Text>
+                  <Text style={{ color: colors.accent, fontWeight: "600", marginTop: 8 }}>Try again</Text>
+                </TouchableOpacity>
+              ) : paymentMethods?.length === 0 ? (
+                <Text style={{ color: colors.muted, lineHeight: 20 }}>{CHECKOUT.paymentMethodsUnavailable}</Text>
+              ) : (
+                (paymentMethods ?? []).map((method) => {
+                  const selected = form.payment_method === method.value;
+                  return (
+                    <TouchableOpacity
+                      key={method.value}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: selected }}
+                      onPress={() => set("payment_method", method.value)}
+                      style={{
+                        marginTop: 8,
+                        padding: 14,
+                        borderRadius: 4,
+                        borderWidth: StyleSheet.hairlineWidth,
+                        borderColor: selected ? colors.accent : colors.muted,
+                        backgroundColor: selected ? `${colors.accent}14` : "transparent",
+                      }}
+                    >
+                      <Text style={{ fontWeight: "600", color: colors.text }}>{method.label}</Text>
+                      {method.hint ? (
+                        <Text style={{ color: colors.muted, fontSize: 12, marginTop: 4, lineHeight: 16 }}>{method.hint}</Text>
+                      ) : null}
+                    </TouchableOpacity>
+                  );
+                })
+              )}
             </Section>
 
             <View style={panelStyle(colors, { padding: 16 })}>
@@ -458,10 +587,10 @@ export default function CheckoutScreen({ navigation, route }) {
 
             <TouchableOpacity
               onPress={() => void submit()}
-              disabled={loading || (mustAcceptPolicy && !policyAccepted)}
+              disabled={loading || !form.payment_method}
               style={primaryButtonStyle(colors, {
                 marginTop: 16,
-                opacity: loading || (mustAcceptPolicy && !policyAccepted) ? 0.65 : 1,
+                opacity: loading || !form.payment_method ? 0.65 : 1,
               })}
             >
               <Text style={primaryButtonTextStyle(colors)}>{loading ? "Placing order…" : "Place order"}</Text>

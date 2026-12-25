@@ -33,15 +33,9 @@ class AuthController extends Controller
                 ->select('users.*')
                 ->first();
 
-            if (! $row) {
+            if (! $row || ! Hash::check($request->password, $row->password)) {
                 return response()->json([
-                    'error' => 'User not found or not authorized',
-                ], 404);
-            }
-
-            if (! Hash::check($request->password, $row->password)) {
-                return response()->json([
-                    'error' => 'Invalid credentials',
+                    'error' => 'Wrong email or password',
                 ], 401);
             }
 
@@ -250,6 +244,7 @@ class AuthController extends Controller
                 ->whereNull('roles.deleted_at')
                 ->select('users.*', 'roles.name as role_name', 'roles.label as role_label')
                 ->first();
+            unset($row->password, $row->remember_token);
 
             return response()->json([
                 'user' => $row,
@@ -303,6 +298,7 @@ class AuthController extends Controller
 
             $user->password = $data['new_password'];
             $user->save();
+            $user->signOutOtherDevices();
 
             return response()->json(['message' => 'Password changed successfully'], 200);
         } catch (ValidationException $e) {

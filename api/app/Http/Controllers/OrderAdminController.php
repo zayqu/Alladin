@@ -6,6 +6,7 @@ use App\Models\Order;
 use App\Models\OrderShipmentEvent;
 use App\Models\Payment;
 use App\Services\OrderActivityService;
+use App\Services\OrderPaymentFulfillmentService;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -211,6 +212,11 @@ class OrderAdminController extends Controller
             $oldOrderStatus = $order->order_status;
 
             DB::transaction(function () use ($order, $data, $staffId, $oldPaymentStatus, $oldOrderStatus) {
+                // First payment of an unpaid order: also reduce stock and count the coupon.
+                if ($data['payment_status'] === 'paid' && $oldOrderStatus === 'pending_payment') {
+                    app(OrderPaymentFulfillmentService::class)->fulfillPaidOrder($order, clearCart: false);
+                }
+
                 $order->payment_status = $data['payment_status'];
 
                 if ($data['payment_status'] === 'paid' && $order->order_status === 'pending_payment') {

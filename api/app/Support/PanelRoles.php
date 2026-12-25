@@ -2,10 +2,20 @@
 
 namespace App\Support;
 
+use Illuminate\Support\Facades\DB;
+
 /**
  * Roles that may sign into the admin SPA and hit /api/v1/admin/* routes (not storefront customers).
  */
 final class PanelRoles
 {
+    public const ADMINISTRATOR = 'admin';
+
     public const NAMES = ['admin', 'manager', 'staff'];
+
+    public static function isAdministrator(?int $userId): bool
+    {
+        return DB::table('users as u')->join('roles as r', 'r.id', '=', 'u.role_id')
+            ->where('u.id', $userId)->whereNull('u.deleted_at')->where('r.name', self::ADMINISTRATOR)->exists();
+    }
 }

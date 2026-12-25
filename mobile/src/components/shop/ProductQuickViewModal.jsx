@@ -11,7 +11,7 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
-import { navigateToCart } from "../../navigation/getRootNavigation";
+import { navigateToCheckout } from "../../navigation/getRootNavigation";
 import ProductCardGallery from "./ProductCardGallery";
 import { useAppTheme } from "../../hooks/useAppTheme";
 import ProductPrice from "./ProductPrice";
@@ -28,6 +28,7 @@ export default function ProductQuickViewModal({ visible, product, onClose, onOpe
   const imageWidth = Math.min(windowWidth - 32, 400);
   const { colors } = useAppTheme();
   const addItem = useCartStore((s) => s.addItem);
+  const ensureItem = useCartStore((s) => s.ensureItem);
   const selectedCurrencyId = useCurrencyStore((s) => s.selectedCurrencyId);
   const [adding, setAdding] = React.useState(false);
 
@@ -39,12 +40,13 @@ export default function ProductQuickViewModal({ visible, product, onClose, onOpe
     if (outOfStock) return;
     setAdding(true);
     try {
-      await addItem(product.id, 1, selectedCurrencyId);
-      useToastStore.getState().show("Added to cart");
+      if (!(await (goCart ? ensureItem : addItem)(product.id, 1, selectedCurrencyId))) return;
       void hapticSuccess();
       if (goCart) {
         onClose();
-        navigateToCart(navigation);
+        navigateToCheckout(navigation);
+      } else {
+        useToastStore.getState().show("Added to cart");
       }
     } finally {
       setAdding(false);

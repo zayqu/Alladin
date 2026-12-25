@@ -83,13 +83,13 @@ ON DUPLICATE KEY UPDATE
   deleted_at = NULL,
   updated_at = VALUES(updated_at);
 
-/* ---- demo customers (email unique); password bcrypt = "password" ---- */
+/* ---- demo customers (email unique); no password: these accounts cannot sign in ---- */
 INSERT INTO users (role_id, name, email, email_verified_at, password, country_code, phone, remember_token, created_at, updated_at, deleted_at) VALUES
-((SELECT r.id FROM roles r WHERE r.name = 'customer' LIMIT 1), 'Neema Mwalimu', 'neema.demo@example.com', NULL, '$2y$12$8YY0uYOldE41pNWC2oVJaeAwi.8r1EdaVSSfahCV86dBYVb2OOAt.', '+255', '712100001', NULL, NOW(), NOW(), NULL),
-((SELECT r.id FROM roles r WHERE r.name = 'customer' LIMIT 1), 'Juma Omar', 'juma.demo@example.com', NULL, '$2y$12$iDhzl62AzEwJ3xas1hTkZu5avwUgNfziONce/RDJ10mydGRVZ6ZfO', '+255', '712100002', NULL, NOW(), NOW(), NULL),
-((SELECT r.id FROM roles r WHERE r.name = 'customer' LIMIT 1), 'Salma Kijichi', 'salma.demo@example.com', NULL, '$2y$12$V9L9DhBf.I8CsHaZo9fL.uhZB0GI7JYhJZPl80VlgDiI73N73O3Dm', '+255', '712100003', NULL, NOW(), NOW(), NULL),
-((SELECT r.id FROM roles r WHERE r.name = 'customer' LIMIT 1), 'David Mushi', 'david.demo@example.com', NULL, '$2y$12$BmWFPUND3GK/BCmsXdM9aeGDgA0TyJsyiAqZx3yermP7QLHJwIBwu', '+255', '712100004', NULL, NOW(), NOW(), NULL),
-((SELECT r.id FROM roles r WHERE r.name = 'customer' LIMIT 1), 'Grace Mrema', 'grace.demo@example.com', NULL, '$2y$12$n4dys8WXyokaIch/EasAROSMiVE5Rk1rUEC9LFD0zftL3F0W1P9Cm', '+255', '712100005', NULL, NOW(), NOW(), NULL)
+((SELECT r.id FROM roles r WHERE r.name = 'customer' LIMIT 1), 'Neema Mwalimu', 'neema.demo@example.com', NULL, '', '+255', '712100001', NULL, NOW(), NOW(), NULL),
+((SELECT r.id FROM roles r WHERE r.name = 'customer' LIMIT 1), 'Juma Omar', 'juma.demo@example.com', NULL, '', '+255', '712100002', NULL, NOW(), NOW(), NULL),
+((SELECT r.id FROM roles r WHERE r.name = 'customer' LIMIT 1), 'Salma Kijichi', 'salma.demo@example.com', NULL, '', '+255', '712100003', NULL, NOW(), NOW(), NULL),
+((SELECT r.id FROM roles r WHERE r.name = 'customer' LIMIT 1), 'David Mushi', 'david.demo@example.com', NULL, '', '+255', '712100004', NULL, NOW(), NOW(), NULL),
+((SELECT r.id FROM roles r WHERE r.name = 'customer' LIMIT 1), 'Grace Mrema', 'grace.demo@example.com', NULL, '', '+255', '712100005', NULL, NOW(), NOW(), NULL)
 ON DUPLICATE KEY UPDATE
   role_id = VALUES(role_id),
   name = VALUES(name),
@@ -304,5 +304,4 @@ SELECT u.id, p.id, NULL, NOW(), NOW() FROM users u, products p WHERE u.email = '
 
 COMMIT;
 
--- Admin login (from seed): admin@alladin.store / password
--- Demo customers: neema.demo@example.com … grace.demo@example.com / password
+-- No login passwords are shipped with this data.

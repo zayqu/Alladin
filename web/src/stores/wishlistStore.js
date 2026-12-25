@@ -15,7 +15,7 @@ export const useWishlistStore = create((set, get) => ({
       const { data } = await api.get("/api/v1/customer/getWishlist");
       set({ items: data.items ?? data.wishlist ?? [] });
     } catch {
-      set({ items: [] });
+      // A failed connection is not an empty wishlist: keep what is showing.
     } finally {
       if (!silent) set({ loading: false });
     }

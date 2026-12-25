@@ -9,8 +9,7 @@ import PageSpinner from "@/components/shop/PageSpinner.jsx";
 import StorePanel from "@/components/shop/StorePanel.jsx";
 import { OrderStatusBadge, PaymentStatusBadge } from "@/components/shop/StatusBadge.jsx";
 import AccountNav from "@/pages/account/AccountNav.jsx";
-import PesapalPayButton from "@/components/shop/PesapalPayButton.jsx";
-import { ORDER_CONFIRM } from "@shared/storefrontLabels.js";
+import PendingPayment from "@/components/shop/PendingPayment.jsx";
 
 const OrderDetailPage = () => {
   const { id } = useParams();
@@ -18,6 +17,7 @@ const OrderDetailPage = () => {
   const [lineItems, setLineItems] = React.useState([]);
   const [activities, setActivities] = React.useState([]);
   const [loading, setLoading] = React.useState(true);
+  const [version, setVersion] = React.useState(0);
 
   React.useEffect(() => {
     api
@@ -33,7 +33,7 @@ const OrderDetailPage = () => {
         setActivities([]);
       })
       .finally(() => setLoading(false));
-  }, [id]);
+  }, [id, version]);
 
   if (loading) {
     return <PageSpinner />;
@@ -54,7 +54,7 @@ const OrderDetailPage = () => {
 
   const items = lineItems.length ? lineItems : order.items ?? [];
   const timeline = activities.length ? activities : [];
-  const pendingPesapal = order.payment_method === "pesapal" && order.payment_status !== "paid";
+  const pending = order.payment_status !== "paid" && order.order_status === "pending_payment";
 
   return (
     <div className="max-w-5xl mx-auto space-y-6">
@@ -214,12 +214,9 @@ const OrderDetailPage = () => {
             <div className="mt-2">
               <PaymentStatusBadge status={order.payment_status} />
             </div>
-            {pendingPesapal ? (
-              <div className="mt-4 space-y-3">
-                <p className="text-xs leading-relaxed" style={{ color: "var(--text-muted)" }}>
-                  {ORDER_CONFIRM.completePesapalPaymentHint}
-                </p>
-                <PesapalPayButton orderId={order.id} />
+            {pending ? (
+              <div className="mt-4">
+                <PendingPayment key={version} order={order} onChanged={() => setVersion((n) => n + 1)} />
               </div>
             ) : null}
           </StorePanel>

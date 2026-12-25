@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\StoreSetting;
 use App\Services\AdminPermissionService;
 use App\Support\PanelRoles;
 use Exception;
@@ -20,6 +21,7 @@ class AdminPermissionController extends Controller
 
             return response()->json([
                 'message' => 'Permissions loaded',
+                'idle_minutes' => (int) (StoreSetting::query()->value('admin_idle_minutes') ?? 120),
                 ...$payload,
             ], 200);
         } catch (Exception $e) {
@@ -68,6 +70,10 @@ class AdminPermissionController extends Controller
         try {
             if (! $this->isPanelUser($userId)) {
                 return response()->json(['error' => 'User not found'], 404);
+            }
+
+            if (! PanelRoles::isAdministrator($request->user()->id)) {
+                return response()->json(['error' => 'Only an administrator can do this.'], 403);
             }
 
             $data = $request->validate([

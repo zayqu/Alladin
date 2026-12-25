@@ -1,0 +1,81 @@
+import React from "react";
+import { FlatList, Modal, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { inputStyle } from "../../theme/ui";
+
+/** Field that opens a searchable list, for long choices such as countries. */
+export default function ListPicker({ title, value, options, onChange, colors, invalid }) {
+  const [open, setOpen] = React.useState(false);
+  const [query, setQuery] = React.useState("");
+  const q = query.trim().toLowerCase();
+  const shown = q ? options.filter((o) => o.toLowerCase().includes(q)) : options;
+
+  const close = () => {
+    setQuery("");
+    setOpen(false);
+  };
+
+  return (
+    <>
+      <TouchableOpacity
+        onPress={() => setOpen(true)}
+        accessibilityRole="button"
+        accessibilityLabel={`${title}: ${value || "not chosen"}`}
+        style={inputStyle(colors, { marginTop: 10, justifyContent: "center", ...(invalid ? { borderColor: "#dc2626" } : {}) })}
+      >
+        <Text style={{ color: value ? colors.text : colors.muted }} numberOfLines={1}>{value || title}</Text>
+      </TouchableOpacity>
+      <Modal visible={open} animationType="slide" presentationStyle="pageSheet" onRequestClose={close}>
+        <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={["top", "left", "right", "bottom"]}>
+          <View style={[styles.header, { borderBottomColor: colors.border }]}>
+            <Text style={{ fontWeight: "700", fontSize: 16, color: colors.text }}>{title}</Text>
+            <TouchableOpacity accessibilityRole="button" onPress={close} hitSlop={12}>
+              <Text style={{ color: colors.accent, fontWeight: "700" }}>Close</Text>
+            </TouchableOpacity>
+          </View>
+          <View style={{ padding: 16 }}>
+            <TextInput
+              value={query}
+              onChangeText={setQuery}
+              placeholder="Search"
+              placeholderTextColor={colors.muted}
+              autoCorrect={false}
+              style={inputStyle(colors)}
+            />
+          </View>
+          <FlatList
+            data={shown}
+            keyExtractor={(item) => item}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 }}
+            ListEmptyComponent={<Text style={{ color: colors.muted, textAlign: "center", marginTop: 24 }}>No matches</Text>}
+            renderItem={({ item }) => (
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityState={{ selected: item === value }}
+                onPress={() => {
+                  onChange(item);
+                  close();
+                }}
+                style={[styles.row, { borderBottomColor: colors.border }]}
+              >
+                <Text style={{ color: item === value ? colors.accent : colors.text, fontWeight: item === value ? "700" : "400" }}>{item}</Text>
+              </TouchableOpacity>
+            )}
+          />
+        </SafeAreaView>
+      </Modal>
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  header: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    padding: 16,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  row: { paddingVertical: 15, borderBottomWidth: StyleSheet.hairlineWidth },
+});

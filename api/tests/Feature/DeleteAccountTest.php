@@ -45,7 +45,7 @@ class DeleteAccountTest extends TestCase
             'customer_email' => 'buyer@example.com',
             'shipping_address_line1' => 'Plot 12',
             'shipping_city' => 'Dar es Salaam',
-            'payment_method' => 'pesapal',
+            'payment_method' => 'paypal',
             'subtotal_tzs' => 1000,
             'total_tzs' => 1000,
             'created_at' => now(),

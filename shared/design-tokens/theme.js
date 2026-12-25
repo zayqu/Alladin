@@ -15,7 +15,7 @@ export const ON_BRAND_TEXT_MUTED = "rgba(245, 245, 245, 0.72)";
 export const DEFAULT_BRAND = {
   primary_color: LOGO_PRIMARY,
   secondary_color: LOGO_SECONDARY,
-  welcome_message: "Free shipping from China to Tanzania",
+  welcome_message: "",
 };
 
 /** Semantic palette (light / dark surfaces) — not overridden by admin */

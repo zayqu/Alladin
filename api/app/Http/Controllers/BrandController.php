@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Brand;
 use App\Support\PublicMediaUrl;
 use Exception;
+use App\Support\UniqueSlug;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -67,7 +68,7 @@ class BrandController extends Controller
                 'is_active' => 'nullable|boolean',
             ]);
 
-            $slug = $data['slug'] ?? Str::slug($data['name']);
+            $slug = UniqueSlug::make('brands', $data['slug'] ?? $data['name']);
 
             Brand::create([
                 'name' => $data['name'],
@@ -107,7 +108,11 @@ class BrandController extends Controller
             ]);
 
             if (isset($data['name']) && ! isset($data['slug'])) {
-                $data['slug'] = Str::slug($data['name']);
+                $data['slug'] = $data['name'];
+            }
+
+            if (! empty($data['slug'])) {
+                $data['slug'] = UniqueSlug::make('brands', $data['slug'], $id);
             }
 
             $brand->fill($data);

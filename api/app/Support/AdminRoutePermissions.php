@@ -20,6 +20,7 @@ final class AdminRoutePermissions
         'addCurrency' => ['set-general', 'add'],
         'updateCurrency' => ['set-general', 'edit'],
         'deleteCurrency' => ['set-general', 'delete'],
+        'refreshRates' => ['set-general', 'edit'],
         'setDefaultCurrency' => ['set-general', 'edit'],
 
         // Categories

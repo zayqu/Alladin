@@ -10,6 +10,7 @@ import { isOutOfStock } from "@shared/productStock.js";
 export default function ProductQuickViewModal({ product, open, onClose }) {
   const navigate = useNavigate();
   const addItem = useCartStore((s) => s.addItem);
+  const ensureItem = useCartStore((s) => s.ensureItem);
   const selectedCurrencyId = useCurrencyStore((s) => s.selectedCurrencyId);
   const [adding, setAdding] = React.useState(false);
 
@@ -31,14 +32,14 @@ export default function ProductQuickViewModal({ product, open, onClose }) {
   const outOfStock = isOutOfStock(product);
   const productPath = `/products/${product.slug ?? product.id}`;
 
-  const handleAdd = async (goCart) => {
+  const handleAdd = async (buyNow) => {
     if (outOfStock) return;
     setAdding(true);
-    await addItem(product.id, 1, selectedCurrencyId);
+    const ready = await (buyNow ? ensureItem : addItem)(product.id, 1, selectedCurrencyId);
     setAdding(false);
-    if (goCart) {
+    if (buyNow && ready) {
       onClose();
-      navigate("/cart");
+      navigate("/checkout");
     }
   };
 
