@@ -24,7 +24,7 @@ export default function ListPicker({ title, value, options, onChange, colors, in
         onPress={() => setOpen(true)}
         accessibilityRole="button"
         accessibilityLabel={`${title}: ${value || "not chosen"}`}
-        style={inputStyle(colors, { marginTop: 6, justifyContent: "center", ...(invalid ? { borderColor: "#dc2626" } : {}) })}
+        style={inputStyle(colors, { marginTop: 6, justifyContent: "center", ...(invalid ? { borderColor: colors.dangerText } : {}) })}
       >
         <Text style={{ color: value ? colors.text : colors.muted, fontSize: 16, paddingRight: 24 }} numberOfLines={1}>{value || "Choose"}</Text>
         <Ionicons name="chevron-down" size={18} color={colors.muted} style={{ position: "absolute", right: 14 }} />

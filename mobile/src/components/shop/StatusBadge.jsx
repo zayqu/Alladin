@@ -3,11 +3,11 @@ import { Text } from "../Text";
 
 /** Status colours carry meaning only; [text on light, text on dark, tint]. */
 const TONES = {
-  warning: ["#92400e", "#fbbf24", "245, 158, 11"],
-  info: ["#1d4ed8", "#93c5fd", "59, 130, 246"],
-  success: ["#15803d", "#4ade80", "34, 197, 94"],
-  danger: ["#b91c1c", "#f87171", "239, 68, 68"],
-  neutral: ["#525252", "#a3a3a3", "115, 115, 115"],
+  warning: ["#8a5f0c", "#eaae36", "234, 174, 54"],
+  info: ["#456890", "#9db7d5", "111, 143, 181"],
+  success: ["#3c7355", "#8fc2a4", "92, 154, 119"],
+  danger: ["#a8443e", "#e58e87", "201, 96, 90"],
+  neutral: ["#5f5f64", "#a1a1a6", "142, 142, 147"],
 };
 
 const ORDER = {

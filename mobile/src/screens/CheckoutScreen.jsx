@@ -327,14 +327,14 @@ export default function CheckoutScreen({ navigation, route }) {
 
   const errorText = (key) =>
     fieldErrors[key] ? (
-      <Text accessibilityRole="alert" style={{ color: "#dc2626", fontSize: 12, lineHeight: 17, marginTop: 5 }}>{fieldErrors[key]}</Text>
+      <Text accessibilityRole="alert" style={{ color: colors.dangerText, fontSize: 12, lineHeight: 17, marginTop: 5 }}>{fieldErrors[key]}</Text>
     ) : null;
 
   const field = (key, placeholder, { style, ...extra } = {}) => (
     <>
       <Text style={{ color: colors.muted, fontSize: 14, marginTop: 14 }}>{placeholder}</Text>
       <TextInput
-        style={[inputStyle(colors, { marginTop: 6 }), style, fieldErrors[key] ? { borderColor: "#dc2626" } : null]}
+        style={[inputStyle(colors, { marginTop: 6 }), style, fieldErrors[key] ? { borderColor: colors.dangerText } : null]}
         accessibilityLabel={placeholder}
         placeholderTextColor={colors.muted}
         value={form[key]}

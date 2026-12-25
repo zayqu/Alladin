@@ -78,7 +78,7 @@ export default function DeleteAccountScreen({ navigation }) {
         </View>
         <Text style={{ color: colors.muted, marginTop: 12, fontSize: 14, lineHeight: 20 }}>Orders you already placed stay with us so we can finish them.</Text>
         <Field label="Enter your password to confirm" colors={colors} secureTextEntry autoCapitalize="none" value={password} onChangeText={setPassword} />
-        <TouchableOpacity onPress={submit} disabled={busy} accessibilityRole="button" style={primaryButtonStyle(colors, { marginTop: 20, backgroundColor: "#dc2626", opacity: busy ? 0.7 : 1 })}>
+        <TouchableOpacity onPress={submit} disabled={busy} accessibilityRole="button" style={primaryButtonStyle(colors, { marginTop: 20, backgroundColor: "#b5504a", opacity: busy ? 0.7 : 1 })}>
           <Text style={[primaryButtonTextStyle(colors), { color: "#ffffff" }]}>{busy ? "Deleting…" : "Delete account"}</Text>
         </TouchableOpacity>
         <TouchableOpacity onPress={() => navigation.goBack()} style={{ paddingVertical: 16, alignItems: "center" }}>

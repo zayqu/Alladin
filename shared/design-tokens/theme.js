@@ -152,16 +152,16 @@ export function buildMobileColors(isDark, brand = DEFAULT_BRAND) {
   const primary = brand.primary_color || DEFAULT_BRAND.primary_color;
   return {
     btnOnPrimary: contrastOnPrimary(primary),
-    // App screens: white cards on light grey; in the dark, the iOS system greys on true black.
-    bg: isDark ? "#000000" : "#f5f5f5",
-    bgMuted: isDark ? "#2c2c2e" : "#ededed",
+    // App screens: white cards on the iOS light grey; in the dark, the iOS system greys on true black.
+    bg: isDark ? "#000000" : "#f2f2f7",
+    bgMuted: isDark ? "#2c2c2e" : "#e9e9ee",
     bgElevated: isDark ? "#1c1c1e" : "#ffffff",
     bgInverse: surfaces.bgInverse,
     surface: surfaces.bgMuted,
-    border: isDark ? "#38383a" : surfaces.border,
-    borderStrong: isDark ? "#48484a" : surfaces.borderStrong,
-    text: isDark ? "#ffffff" : surfaces.textPrimary,
-    muted: isDark ? "#a1a1a6" : surfaces.textSecondary,
+    border: isDark ? "#38383a" : "#e5e5ea",
+    borderStrong: isDark ? "#48484a" : "#d1d1d6",
+    text: isDark ? "#ffffff" : "#1d1d1f",
+    muted: isDark ? "#a1a1a6" : "#5f5f64",
     caption: isDark ? "#b8b8b8" : surfaces.textSecondary,
     textInverse: surfaces.textInverse,
     onBrand: surfaces.onBrandText ?? ON_BRAND_TEXT,
@@ -176,11 +176,11 @@ export function buildMobileColors(isDark, brand = DEFAULT_BRAND) {
     /** Floating chips on product images — matches web `.dark .product-card__wishlist`. */
     overlayOnImage: isDark ? "rgba(44, 44, 46, 0.95)" : "rgba(255, 255, 255, 0.95)",
     overlayOnImageBorder: surfaces.border,
-    dangerBg: isDark ? "#3f1721" : "#fef2f2",
-    dangerText: isDark ? "#f87171" : "#dc2626",
-    success: isDark ? "#4ade80" : "#15803d",
-    successBg: isDark ? "#0f2a18" : "#ecf7ef",
-    sale: "#dc2626",
+    dangerBg: isDark ? "#3a2322" : "#f8eeed",
+    dangerText: isDark ? "#e58e87" : "#a8443e",
+    success: isDark ? "#8fc2a4" : "#3c7355",
+    successBg: isDark ? "#1d2b23" : "#edf4f0",
+    sale: "#a8443e",
     shadow: surfaces.shadow,
   };
 }
