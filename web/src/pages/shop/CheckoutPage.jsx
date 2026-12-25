@@ -15,11 +15,10 @@ import {
 } from "@/utils/checkoutDraft.js";
 import PageSpinner from "@/components/shop/PageSpinner.jsx";
 import StorePanel from "@/components/shop/StorePanel.jsx";
-import { CHECKOUT, CHECKOUT_PAYMENT_METHODS, DEFAULT_CHECKOUT_PAYMENT_METHOD, PRIVACY, ORDER_CONFIRM } from "@shared/storefrontLabels.js";
+import { CHECKOUT, PRIVACY } from "@shared/storefrontLabels.js";
 import { parseShippingQuote } from "@shared/shippingQuote.js";
 import { usePrivacyPolicyStore, userNeedsPolicyAcceptance } from "@/stores/privacyPolicyStore.js";
 
-const CHECKOUT_PAYMENT = CHECKOUT_PAYMENT_METHODS[0];
 const CheckoutPaymentIcon = HiOutlineCreditCard;
 
 const CheckoutPage = () => {
@@ -37,11 +36,15 @@ const CheckoutPage = () => {
     shipping_region: "",
     shipping_country: "Tanzania",
     shipping_notes: "",
-    payment_method: DEFAULT_CHECKOUT_PAYMENT_METHOD,
+    payment_method: "",
   });
   const [quotedShippingTzs, setQuotedShippingTzs] = React.useState("");
   const [milestones, setMilestones] = React.useState([]);
   const [loading, setLoading] = React.useState(false);
+  const [paymentMethods, setPaymentMethods] = React.useState([]);
+  const [paymentMethodsLoading, setPaymentMethodsLoading] = React.useState(true);
+  const selectedPayment = paymentMethods.find((m) => m.value === form.payment_method) ?? paymentMethods[0];
+
   const [cartLoading, setCartLoading] = React.useState(true);
   const [couponCode, setCouponCode] = React.useState(() => readCheckoutDraft()?.couponCode ?? "");
   const [couponDiscountTzs, setCouponDiscountTzs] = React.useState(0);
@@ -50,6 +53,17 @@ const CheckoutPage = () => {
   const [policyAccepted, setPolicyAccepted] = React.useState(false);
   const policy = usePrivacyPolicyStore((s) => s.policy);
   const fetchPolicy = usePrivacyPolicyStore((s) => s.fetchPolicy);
+
+  React.useEffect(() => {
+    let cancelled = false;
+    api.get("/api/v1/getPaymentMethodsPublic")
+      .then(({ data }) => {
+        if (!cancelled) setPaymentMethods(Array.isArray(data.methods) ? data.methods : []);
+      })
+      .catch(() => { if (!cancelled) setPaymentMethods([]); })
+      .finally(() => { if (!cancelled) setPaymentMethodsLoading(false); });
+    return () => { cancelled = true; };
+  }, []);
 
   React.useEffect(() => {
     void fetchPolicy();
@@ -158,6 +172,10 @@ const CheckoutPage = () => {
       toast.error(PRIVACY.checkoutRequired);
       return;
     }
+    if (!selectedPayment) {
+      toast.error("No payment method is currently available.");
+      return;
+    }
     setLoading(true);
     const hdrToken = guestToken ?? getGuestToken();
     try {
@@ -175,7 +193,7 @@ const CheckoutPage = () => {
           shipping_country: form.shipping_country || "Tanzania",
           shipping_notes: form.shipping_notes || undefined,
           notes: form.shipping_notes || undefined,
-          payment_method: form.payment_method,
+          payment_method: selectedPayment.value,
           shipping_fee_tzs: shippingFee,
           currency_id: selectedCurrencyId,
           coupon_code: couponCode.trim() ? couponCode.trim().toUpperCase() : undefined,
@@ -185,15 +203,21 @@ const CheckoutPage = () => {
       );
       saveOrderReceipt(data.order);
       clearCheckoutDraft();
-      const next = data.pesapal?.checkout_url || data.pesapal?.payment_url;
+      const next = data.payment?.checkout_url || data.pesapal?.checkout_url || data.pesapal?.payment_url;
       const orderId = data.order?.id ?? data.order_id;
       if (next) {
         window.location.assign(next);
         return;
       }
-      toast.error(ORDER_CONFIRM.pesapalCheckoutMissing);
+      toast.error("Order saved, but the payment page did not open. Check your order to continue.");
       navigate(`/order-confirm/${orderId}`, { replace: true });
     } catch (err) {
+      if (err?.response?.data?.order?.id) {
+        saveOrderReceipt(err.response.data.order);
+        clearCheckoutDraft();
+        navigate(`/order-confirm/${err.response.data.order.id}`, { replace: true });
+        return;
+      }
       const msg = err?.response?.data?.error ?? err?.response?.data?.message ?? "Checkout failed";
       toast.error(typeof msg === "string" ? msg : "Checkout failed");
     } finally {
@@ -375,26 +399,22 @@ const CheckoutPage = () => {
             ) : null}
 
             <StorePanel title="Payment">
-              <div
-                className="flex items-start gap-4 p-4 border"
-                style={{
-                  borderRadius: "var(--radius-sm)",
-                  borderColor: "var(--brand-primary)",
-                  background: "color-mix(in srgb, var(--brand-primary) 8%, var(--bg-elevated))",
-                }}
-              >
-                <span className="inline-flex shrink-0 mt-0.5" style={{ color: "var(--brand-primary)" }}>
-                  <CheckoutPaymentIcon className="w-6 h-6" aria-hidden />
-                </span>
-                <div className="flex-1 min-w-0">
-                  <p className="font-semibold text-sm" style={{ color: "var(--text-primary)" }}>
-                    {CHECKOUT_PAYMENT.label}
-                  </p>
-                  <p className="text-xs mt-1 leading-relaxed" style={{ color: "var(--text-muted)" }}>
-                    {CHECKOUT_PAYMENT.hint}
-                  </p>
-                </div>
-              </div>
+              {paymentMethodsLoading ? (
+                <p className="text-sm" role="status">Loading payment methods…</p>
+              ) : paymentMethods.length === 0 ? (
+                <p className="text-sm" role="status">No payment method is currently available. Try again later.</p>
+              ) : paymentMethods.map((method) => (
+                <label key={method.value} className="flex items-start gap-3 p-4 border rounded mb-2 cursor-pointer">
+                  <input type="radio" name="payment_method" value={method.value}
+                    checked={method.value === selectedPayment?.value}
+                    onChange={() => setForm((f) => ({ ...f, payment_method: method.value }))} />
+                  <CheckoutPaymentIcon className="w-6 h-6 shrink-0" aria-hidden />
+                  <span>
+                    <span className="block font-semibold text-sm">{method.label}</span>
+                    <span className="block text-xs mt-1" style={{ color: "var(--text-muted)" }}>{method.hint}</span>
+                  </span>
+                </label>
+              ))}
             </StorePanel>
           </div>
 
@@ -510,7 +530,7 @@ const CheckoutPage = () => {
 
               <button
                 type="submit"
-                disabled={loading || (couponCode.trim() !== "" && couponError !== "") || (mustAcceptPolicy && !policyAccepted)}
+                disabled={loading || !selectedPayment || (couponCode.trim() !== "" && couponError !== "") || (mustAcceptPolicy && !policyAccepted)}
                 className="btn-primary w-full py-3.5 disabled:opacity-50"
               >
                 {loading ? "Placing order…" : "Place order"}

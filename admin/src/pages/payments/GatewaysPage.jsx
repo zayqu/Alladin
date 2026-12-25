@@ -45,7 +45,7 @@ export default function GatewaysPage() {
   const deleteGateway = async (id) => {
     const ok = await confirm({
       title: "Remove this payment gateway?",
-      message: "You can add it again later. Existing checkout routing still follows server configuration.",
+      message: "Removing a gateway stops new checkout in managed staging. Existing payment records are retained.",
       confirmLabel: "Remove",
     });
     if (!ok) return;
@@ -75,8 +75,11 @@ export default function GatewaysPage() {
         <div>
           <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">Payment Gateways</h1>
           <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
-            Catalogue gateways for operations (volume reflects matching payment provider codes).
+            Configure payment providers. Only integrated and available providers can accept checkout payments.
           </p>
+          {gateways.length > 0 && !gateways[0].checkout_managed && (
+            <p className="text-xs text-zinc-500 mt-1">Checkout still follows the existing server configuration.</p>
+          )}
         </div>
         <AddSubmenuButton submenu={SUBMENU} to="/payments/gateways/add" label="Add gateway" />
       </div>
@@ -90,8 +93,7 @@ export default function GatewaysPage() {
             </div>
           ) : gateways.length === 0 ? (
             <p className="text-sm text-zinc-500 border border-dashed border-zinc-700 rounded-xl p-8 text-center m-4">
-              No gateways saved yet. Add Selcom (<span className="font-mono text-xs">selcom</span>) or Cash on delivery (
-              <span className="font-mono text-xs">cash_on_delivery</span>) to mirror checkout providers.
+              No gateways saved yet. Add Pesapal or register AzamPay as an inactive provider.
             </p>
           ) : (
             <>
@@ -116,12 +118,14 @@ export default function GatewaysPage() {
                           <div>
                             <h3 className="font-semibold text-zinc-900 dark:text-zinc-100">{gateway.display_name}</h3>
                             <p className="text-xs text-zinc-500 font-mono">{gateway.provider_code}</p>
+                            <p className="text-xs text-zinc-500">{gateway.integration_status === "integration_required" ? "Integration required" : gateway.integration_status === "available" ? "Checkout available" : "Checkout unavailable"}</p>
                           </div>
                         </div>
                         <PermissionGate submenu={SUBMENU} action="edit">
                           <button
                             type="button"
                             onClick={() => toggleGateway(gateway)}
+                            disabled={gateway.integration_status === "integration_required" && !gateway.is_active}
                             className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-200 focus:outline-none ${
                               gateway.is_active ? "bg-brand" : "bg-zinc-200 dark:bg-zinc-700"
                             }`}

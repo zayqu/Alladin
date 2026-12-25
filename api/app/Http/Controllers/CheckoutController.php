@@ -10,7 +10,7 @@ use App\Models\OrderItem;
 use App\Models\Payment;
 use App\Models\Product;
 use App\Models\StoreSetting;
-use App\Services\PesapalGateway;
+use App\Services\CheckoutGateways;
 use App\Support\MinimumOrderQuantity;
 use App\Support\MoneyConverter;
 use Exception;
@@ -297,7 +297,12 @@ class CheckoutController extends Controller
         }
     }
 
-    public function checkout(Request $request)
+    public function paymentMethods(CheckoutGateways $gateways)
+    {
+        return response()->json(['methods' => $gateways->methods()]);
+    }
+
+    public function checkout(Request $request, CheckoutGateways $gateways)
     {
         try {
             $user = $request->user();
@@ -319,13 +324,22 @@ class CheckoutController extends Controller
                 'shipping_region' => 'nullable|string|max:128',
                 'shipping_country' => 'nullable|string|max:128',
                 'shipping_notes' => 'nullable|string',
-                'payment_method' => 'required|string|in:pesapal',
+                'payment_method' => 'required|string|max:32',
                 'shipping_fee_tzs' => 'nullable|numeric|min:0',
                 'currency_id' => 'nullable|integer|exists:currencies,id',
                 'coupon_code' => 'nullable|string|max:64',
                 'notes' => 'nullable|string|max:500',
                 'privacy_policy_accepted' => 'sometimes|boolean',
             ]);
+
+            $provider = $data['payment_method'];
+            $gateway = $gateways->resolve($provider);
+            if (! $gateway) {
+                return response()->json([
+                    'error' => 'This payment method is not available. Choose an available method.',
+                    'code' => 'payment_method_unavailable',
+                ], 422);
+            }
 
             // Privacy policy gate — nobody places an order without accepting the
             // current published policy version.
@@ -436,9 +450,7 @@ class CheckoutController extends Controller
 
             $order = null;
 
-            $isOnlinePayment = $data['payment_method'] === 'pesapal';
-
-            DB::transaction(function () use ($request, $data, $items, $cart, $user, $subtotal, $shippingFee, $discountTzs, $total, $coupon, $isOnlinePayment, &$order) {
+            DB::transaction(function () use ($request, $data, $items, $cart, $user, $subtotal, $shippingFee, $discountTzs, $total, $coupon, &$order) {
                 $orderNumber = 'ALL-'.strtoupper(Str::random(10));
 
                 $currencyId = $data['currency_id'] ?? $cart->currency_id;
@@ -457,8 +469,8 @@ class CheckoutController extends Controller
                     'shipping_country' => $data['shipping_country'] ?? 'Tanzania',
                     'shipping_notes' => $data['shipping_notes'] ?? $data['notes'] ?? null,
                     'payment_method' => $data['payment_method'],
-                    'payment_status' => $isOnlinePayment ? 'pending' : 'paid',
-                    'order_status' => $isOnlinePayment ? 'pending_payment' : 'awaiting_fulfillment',
+                    'payment_status' => 'pending',
+                    'order_status' => 'pending_payment',
                     'currency_id' => $currencyId,
                     'current_shipping_location_id' => null,
                     'coupon_id' => $coupon?->id,
@@ -468,10 +480,6 @@ class CheckoutController extends Controller
                     'discount_tzs' => $discountTzs,
                     'total_tzs' => $total,
                 ]);
-
-                if ($coupon && ! $isOnlinePayment) {
-                    $coupon->increment('usage_count');
-                }
 
                 foreach ($items as $line) {
                     $unit = (float) $line->price_tzs;
@@ -485,91 +493,61 @@ class CheckoutController extends Controller
                         'unit_price_tzs' => $unit,
                         'line_total_tzs' => $unit * $qty,
                     ]);
-
-                    if (! $isOnlinePayment) {
-                        Product::where('id', $line->product_id)->decrement('stock_quantity', $qty);
-                    }
                 }
 
-                if ($data['payment_method'] === 'cash_on_delivery') {
-                    Payment::create([
-                        'order_id' => $order->id,
-                        'provider' => 'cash_on_delivery',
-                        'amount_tzs' => $total,
-                        'status' => 'completed',
-                    ]);
-                } elseif ($data['payment_method'] === 'manual_transfer') {
-                    Payment::create([
-                        'order_id' => $order->id,
-                        'provider' => 'manual_transfer',
-                        'amount_tzs' => $total,
-                        'status' => 'completed',
-                    ]);
-                } else {
-                    $guestCartToken = $request->header('X-Guest-Token') ?? $request->input('guest_token');
-                    Payment::create([
-                        'order_id' => $order->id,
-                        'provider' => 'pesapal',
-                        'amount_tzs' => $total,
-                        'status' => 'pending',
-                        'raw_payload' => $guestCartToken ? ['guest_cart_token' => $guestCartToken] : null,
-                    ]);
-                }
-
-                if (! $isOnlinePayment) {
-                    CartItem::where('cart_id', $cart->id)->delete();
-                    $cart->delete();
-                }
+                $guestCartToken = $request->header('X-Guest-Token') ?? $request->input('guest_token');
+                Payment::create([
+                    'order_id' => $order->id,
+                    'provider' => $data['payment_method'],
+                    'amount_tzs' => $total,
+                    'status' => 'pending',
+                    'raw_payload' => array_filter(['guest_cart_token' => $guestCartToken, 'start_attempted' => true]),
+                ]);
             });
 
-            $pesapalPayload = null;
-            if ($data['payment_method'] === 'pesapal') {
-                $gateway = app(PesapalGateway::class);
-                if (! $gateway->isConfigured()) {
-                    return response()->json([
-                        'error' => 'Pesapal is not configured. Set PESAPAL_* in the API environment.',
-                    ], 503);
+            try {
+                $session = $gateway->submitOrder($order);
+                if (empty($session['redirect_url']) || empty($session['order_tracking_id'])) {
+                    throw new \RuntimeException('Payment session requires reconciliation.');
+                }
+                $payment = Payment::query()->where('order_id', $order->id)->where('provider', $provider)->first();
+                if ($payment && ! empty($session['order_tracking_id'])) {
+                    $payment->external_reference = $session['order_tracking_id'];
+                    $existing = is_array($payment->raw_payload) ? $payment->raw_payload : [];
+                    $payment->raw_payload = array_merge(
+                        $existing,
+                        is_array($session['raw']) ? $session['raw'] : ['response' => $session['raw']]
+                    );
+                    $payment->save();
                 }
 
-                try {
-                    $session = $gateway->submitOrder($order);
-                    $payment = Payment::query()->where('order_id', $order->id)->whereNull('deleted_at')->first();
-                    if ($payment && ! empty($session['order_tracking_id'])) {
-                        $payment->external_reference = $session['order_tracking_id'];
-                        $existing = is_array($payment->raw_payload) ? $payment->raw_payload : [];
-                        $guestCartToken = $existing['guest_cart_token'] ?? null;
-                        $payment->raw_payload = array_merge(
-                            $guestCartToken ? ['guest_cart_token' => $guestCartToken] : [],
-                            is_array($session['raw']) ? $session['raw'] : ['response' => $session['raw']]
-                        );
-                        $payment->save();
-                    }
+                $paymentPayload = [
+                    'provider' => $provider,
+                    'message' => 'Complete payment on the payment page.',
+                    'order_id' => $order->id,
+                    'order_number' => $order->order_number,
+                    'amount_tzs' => $total,
+                    'checkout_url' => $session['redirect_url'],
+                    'order_tracking_id' => $session['order_tracking_id'],
+                ];
+            } catch (\Throwable $e) {
+                Log::error('Payment checkout start failed', ['provider' => $provider, 'order_id' => $order->id]);
 
-                    $pesapalPayload = [
-                        'message' => $session['redirect_url']
-                            ? 'Redirect to Pesapal to complete payment.'
-                            : 'Pesapal session not started — verify integration.',
-                        'order_id' => $order->id,
-                        'order_number' => $order->order_number,
-                        'amount_tzs' => $total,
-                        'checkout_url' => $session['redirect_url'],
-                        'order_tracking_id' => $session['order_tracking_id'],
-                    ];
-                } catch (\Throwable $e) {
-                    Log::error('Pesapal checkout start failed: '.$e->getMessage());
-
-                    return response()->json([
-                        'error' => $e->getMessage(),
-                        'order' => $order,
-                    ], 502);
-                }
+                return response()->json([
+                    'error' => 'Order saved, but the payment page could not open. Check your order before retrying.',
+                    'order' => $order,
+                ], 502);
             }
 
             return response()->json([
                 'message' => 'Order placed',
                 'order' => $order,
-                'pesapal' => $pesapalPayload,
+                'payment' => $paymentPayload,
+                // Keep the old response key for existing installed clients.
+                'pesapal' => $provider === 'pesapal' ? $paymentPayload : null,
             ], 201);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            throw $e;
         } catch (Exception $e) {
             Log::error('Checkout error: '.$e->getMessage());
 

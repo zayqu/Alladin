@@ -72,6 +72,7 @@ Route::prefix('v1')->group(function () {
     Route::middleware('auth:sanctum')->get('me', [AuthController::class, 'me']);
 
     // ── Storefront — public ───────────────────────────────────────────────────
+    Route::get('getPaymentMethodsPublic', [CheckoutController::class, 'paymentMethods']);
     Route::get('getActiveCurrencies', [CurrencyController::class, 'getActiveCurrencies']);
 
     Route::get('getProductsPublic', [ProductController::class, 'getProductsPublic']);
@@ -297,7 +298,7 @@ Route::prefix('v1')->group(function () {
         Route::get('getCustomersReport', [AdminReportController::class, 'getCustomersReport']);
         Route::get('getTrafficReport', [AdminReportController::class, 'getTrafficReport']);
 
-        // Payment gateways (admin catalogue — checkout still uses env-driven Selcom/COD today)
+        // Payment gateway catalogue; staging checkout respects enabled, implemented providers
         Route::get('getGateways', [AdminGatewayController::class, 'getGateways']);
         Route::get('getGateway/{id}', [AdminGatewayController::class, 'getGateway']);
         Route::post('addGateway', [AdminGatewayController::class, 'addGateway']);

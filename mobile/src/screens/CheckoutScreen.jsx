@@ -36,11 +36,10 @@ import {
   screenSubtitleStyle,
   screenTitleStyle,
 } from "../theme/ui";
-import { CHECKOUT, CHECKOUT_PAYMENT_METHODS, DEFAULT_CHECKOUT_PAYMENT_METHOD, PRIVACY, ORDER_CONFIRM } from "@shared/storefrontLabels.js";
+import { CHECKOUT, PRIVACY } from "@shared/storefrontLabels.js";
 import { parseShippingQuote } from "@shared/shippingQuote.js";
 import { usePrivacyPolicyStore, userNeedsPolicyAcceptance } from "../stores/privacyPolicyStore";
 
-const CHECKOUT_PAYMENT = CHECKOUT_PAYMENT_METHODS[0];
 const fmt = (amount) => formatMoney(amount, { code: "TZS" });
 
 function Section({ title, children, colors }) {
@@ -71,10 +70,14 @@ export default function CheckoutScreen({ navigation, route }) {
     shipping_region: "",
     shipping_country: "Tanzania",
     shipping_notes: "",
-    payment_method: DEFAULT_CHECKOUT_PAYMENT_METHOD,
+    payment_method: "",
     shipping_fee_tzs: "0",
   });
   const [loading, setLoading] = React.useState(false);
+  const [paymentMethods, setPaymentMethods] = React.useState([]);
+  const [paymentMethodsLoading, setPaymentMethodsLoading] = React.useState(true);
+  const selectedPayment = paymentMethods.find((m) => m.value === form.payment_method) ?? paymentMethods[0];
+
   const [cartLoading, setCartLoading] = React.useState(true);
   const [milestones, setMilestones] = React.useState([]);
   const [couponCode, setCouponCode] = React.useState(state.couponCode ?? "");
@@ -85,6 +88,17 @@ export default function CheckoutScreen({ navigation, route }) {
   const [policyAccepted, setPolicyAccepted] = React.useState(false);
   const policy = usePrivacyPolicyStore((s) => s.policy);
   const fetchPolicy = usePrivacyPolicyStore((s) => s.fetchPolicy);
+
+  React.useEffect(() => {
+    let cancelled = false;
+    http.get("/v1/getPaymentMethodsPublic")
+      .then(({ data }) => {
+        if (!cancelled) setPaymentMethods(Array.isArray(data.methods) ? data.methods : []);
+      })
+      .catch(() => { if (!cancelled) setPaymentMethods([]); })
+      .finally(() => { if (!cancelled) setPaymentMethodsLoading(false); });
+    return () => { cancelled = true; };
+  }, []);
 
   React.useEffect(() => {
     void fetchPolicy();
@@ -196,6 +210,10 @@ export default function CheckoutScreen({ navigation, route }) {
       Alert.alert("Checkout", PRIVACY.checkoutRequired);
       return;
     }
+    if (!selectedPayment) {
+      Alert.alert("Checkout", "No payment method is currently available.");
+      return;
+    }
     setLoading(true);
     try {
       await fetchCart(selectedCurrencyId, { silent: true });
@@ -211,7 +229,7 @@ export default function CheckoutScreen({ navigation, route }) {
           shipping_country: form.shipping_country || "Tanzania",
           shipping_notes: form.shipping_notes || undefined,
           notes: form.shipping_notes || undefined,
-          payment_method: form.payment_method,
+          payment_method: selectedPayment.value,
           shipping_fee_tzs: shippingFee,
           currency_id: selectedCurrencyId,
           coupon_code: couponCode.trim() ? couponCode.trim().toUpperCase() : undefined,
@@ -220,16 +238,22 @@ export default function CheckoutScreen({ navigation, route }) {
       );
       await saveOrderReceipt(data.order);
       await clearCheckoutDraft();
-      const next = data.pesapal?.checkout_url || data.pesapal?.payment_url;
+      const next = data.payment?.checkout_url || data.pesapal?.checkout_url || data.pesapal?.payment_url;
       const orderId = data.order?.id ?? data.order_id;
       if (next) {
         useToastStore.getState().show("Opening secure payment…");
         await Linking.openURL(next);
         return;
       }
-      useToastStore.getState().show(ORDER_CONFIRM.pesapalCheckoutMissing);
+      useToastStore.getState().show("Order saved, but the payment page did not open. Check your order to continue.");
       navigation.replace("OrderConfirm", { orderId });
     } catch (e) {
+      if (e?.response?.data?.order?.id) {
+        await saveOrderReceipt(e.response.data.order);
+        await clearCheckoutDraft();
+        navigation.replace("OrderConfirm", { orderId: e.response.data.order.id });
+        return;
+      }
       const msg = e?.response?.data?.error ?? e?.response?.data?.message ?? "Checkout failed";
       Alert.alert("Checkout", typeof msg === "string" ? msg : "Checkout failed");
     } finally {
@@ -323,21 +347,22 @@ export default function CheckoutScreen({ navigation, route }) {
             ) : null}
 
             <Section title="Payment" colors={colors}>
-              <View
-                style={{
-                  marginTop: 8,
-                  padding: 14,
-                  borderRadius: 4,
-                  borderWidth: StyleSheet.hairlineWidth,
-                  borderColor: colors.accent,
-                  backgroundColor: `${colors.accent}14`,
-                }}
-              >
-                <Text style={{ fontWeight: "600", color: colors.text }}>{CHECKOUT_PAYMENT.label}</Text>
-                {CHECKOUT_PAYMENT.hint ? (
-                  <Text style={{ color: colors.muted, fontSize: 12, marginTop: 4, lineHeight: 16 }}>{CHECKOUT_PAYMENT.hint}</Text>
-                ) : null}
-              </View>
+              {paymentMethodsLoading ? (
+                <ActivityIndicator color={colors.accent} />
+              ) : paymentMethods.length === 0 ? (
+                <Text style={{ color: colors.muted }}>No payment method is currently available. Try again later.</Text>
+              ) : paymentMethods.map((method) => (
+                <TouchableOpacity
+                  key={method.value}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: method.value === selectedPayment?.value }}
+                  onPress={() => setForm((f) => ({ ...f, payment_method: method.value }))}
+                  style={{ marginTop: 8, padding: 14, borderRadius: 4, borderWidth: StyleSheet.hairlineWidth, borderColor: method.value === selectedPayment?.value ? colors.accent : colors.muted }}
+                >
+                  <Text style={{ fontWeight: "600", color: colors.text }}>{method.label}</Text>
+                  <Text style={{ color: colors.muted, fontSize: 12, marginTop: 4 }}>{method.hint}</Text>
+                </TouchableOpacity>
+              ))}
             </Section>
 
             <View style={panelStyle(colors, { padding: 16 })}>
@@ -458,10 +483,10 @@ export default function CheckoutScreen({ navigation, route }) {
 
             <TouchableOpacity
               onPress={() => void submit()}
-              disabled={loading || (mustAcceptPolicy && !policyAccepted)}
+              disabled={loading || !selectedPayment || (mustAcceptPolicy && !policyAccepted)}
               style={primaryButtonStyle(colors, {
                 marginTop: 16,
-                opacity: loading || (mustAcceptPolicy && !policyAccepted) ? 0.65 : 1,
+                opacity: loading || !selectedPayment || (mustAcceptPolicy && !policyAccepted) ? 0.65 : 1,
               })}
             >
               <Text style={primaryButtonTextStyle(colors)}>{loading ? "Placing order…" : "Place order"}</Text>

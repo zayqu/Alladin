@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\CheckoutGateways;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -10,6 +11,8 @@ use Illuminate\Validation\Rule;
 
 class AdminGatewayController extends Controller
 {
+    public function __construct(private readonly CheckoutGateways $checkout) {}
+
     public function getGateways()
     {
         try {
@@ -37,6 +40,8 @@ class AdminGatewayController extends Controller
                     'mode' => $g->mode,
                     'currency_code' => $g->currency_code,
                     'is_active' => (bool) $g->is_active,
+                    'integration_status' => $this->checkout->status($g->provider_code),
+                    'checkout_managed' => $this->checkout->managed(),
                     'capture_immediately' => (bool) $g->capture_immediately,
                     'sort_order' => (int) $g->sort_order,
                     'txn_count' => (int) ($stats->cnt ?? 0),
@@ -86,6 +91,8 @@ class AdminGatewayController extends Controller
                     'mode' => $g->mode,
                     'currency_code' => $g->currency_code,
                     'is_active' => (bool) $g->is_active,
+                    'integration_status' => $this->checkout->status($g->provider_code),
+                    'checkout_managed' => $this->checkout->managed(),
                     'capture_immediately' => (bool) $g->capture_immediately,
                     'sort_order' => (int) $g->sort_order,
                     'txn_count' => (int) ($stats->cnt ?? 0),
@@ -113,6 +120,10 @@ class AdminGatewayController extends Controller
             'sort_order' => 'nullable|integer|min:0|max:65000',
         ]);
 
+        if (($data['is_active'] ?? false) && ! $this->checkout->implemented($data['provider_code'])) {
+            return response()->json(['error' => 'This provider requires a payment integration before activation.'], 422);
+        }
+
         try {
             DB::table('payment_gateways')->insert([
                 'provider_code' => $data['provider_code'],
@@ -121,7 +132,7 @@ class AdminGatewayController extends Controller
                 'fee_note' => $data['fee_note'] ?? null,
                 'mode' => $data['mode'] ?? 'live',
                 'currency_code' => strtoupper($data['currency_code'] ?? 'TZS'),
-                'is_active' => array_key_exists('is_active', $data) ? (bool) $data['is_active'] : true,
+                'is_active' => array_key_exists('is_active', $data) ? (bool) $data['is_active'] : false,
                 'capture_immediately' => array_key_exists('capture_immediately', $data) ? (bool) $data['capture_immediately'] : true,
                 'sort_order' => $data['sort_order'] ?? 0,
                 'created_at' => now(),
@@ -138,8 +149,8 @@ class AdminGatewayController extends Controller
 
     public function updateGateway(Request $request, int $id)
     {
-        $exists = DB::table('payment_gateways')->whereNull('deleted_at')->where('id', $id)->exists();
-        if (! $exists) {
+        $gateway = DB::table('payment_gateways')->whereNull('deleted_at')->where('id', $id)->first();
+        if (! $gateway) {
             return response()->json(['error' => 'Not found'], 404);
         }
 
@@ -154,6 +165,14 @@ class AdminGatewayController extends Controller
             'capture_immediately' => 'sometimes|boolean',
             'sort_order' => 'sometimes|integer|min:0|max:65000',
         ]);
+
+        if (isset($data['provider_code']) && $data['provider_code'] !== $gateway->provider_code) {
+            return response()->json(['error' => 'Provider code cannot be changed because payment history uses it.'], 422);
+        }
+
+        if (($data['is_active'] ?? false) && ! $this->checkout->implemented($gateway->provider_code)) {
+            return response()->json(['error' => 'This provider requires a payment integration before activation.'], 422);
+        }
 
         $patch = [];
         foreach ([

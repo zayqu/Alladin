@@ -230,13 +230,6 @@ class PesapalCheckoutTest extends TestCase
 
         Http::fake([
             'https://pay.pesapal.com/v3/api/Auth/RequestToken' => Http::response(['token' => 'fake-token']),
-            'https://pay.pesapal.com/v3/api/Transactions/GetTransactionStatus*' => Http::response([
-                'payment_status_description' => 'COMPLETED',
-                'amount' => 1000,
-                'currency' => 'TZS',
-                'merchant_reference' => 'ALL-CARTCLR1',
-                'status' => '200',
-            ]),
         ]);
 
         $categoryId = DB::table('categories')->insertGetId([
@@ -274,13 +267,6 @@ class PesapalCheckoutTest extends TestCase
                 'redirect_url' => 'https://pay.pesapal.com/iframe/cart',
                 'status' => '200',
             ]),
-            'https://pay.pesapal.com/v3/api/Transactions/GetTransactionStatus*' => Http::response([
-                'payment_status_description' => 'COMPLETED',
-                'amount' => 1000,
-                'currency' => 'TZS',
-                'merchant_reference' => 'ALL-CARTCLR1',
-                'status' => '200',
-            ]),
         ]);
 
         $checkout = $this->postJson('/api/v1/checkout', [
@@ -303,8 +289,19 @@ class PesapalCheckoutTest extends TestCase
             ->assertOk();
         $this->assertNotEmpty($cartBeforePay->json('items') ?? $cartBeforePay->json('cart.items'));
 
+        Http::fake([
+            'https://pay.pesapal.com/v3/api/Auth/RequestToken' => Http::response(['token' => 'fake-token']),
+            'https://pay.pesapal.com/v3/api/Transactions/GetTransactionStatus*' => Http::response([
+                'payment_status_description' => 'COMPLETED',
+                'amount' => 1000,
+                'currency' => 'TZS',
+                'merchant_reference' => $order->order_number,
+                'status' => '200',
+            ]),
+        ]);
+
         $this->getJson('/api/v1/pesapal/ipn?OrderTrackingId=track-cart-clear&OrderMerchantReference='.$order->order_number)
-            ->assertOk();
+            ->assertOk()->assertJsonPath('status', 200);
 
         $cartAfterPay = $this->postJson('/api/v1/getCart', [])
             ->assertOk();

@@ -4,11 +4,12 @@ namespace App\Services;
 
 use App\Models\Order;
 use App\Models\Payment;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
-class PesapalGateway
+class PesapalGateway implements HostedCheckoutGateway
 {
     private static ?string $resolvedIpnId = null;
 
@@ -205,43 +206,52 @@ class PesapalGateway
         $raw = $this->getTransactionStatus($orderTrackingId);
         $status = strtoupper((string) ($raw['payment_status_description'] ?? ''));
 
-        $payment = Payment::query()
+        // Match the server-recorded attempt, not a customer-supplied order ID.
+        $candidate = Payment::query()
+            ->where('provider', 'pesapal')
             ->where('external_reference', $orderTrackingId)
-            ->whereNull('deleted_at')
-            ->first();
-
-        if (! $payment && $merchantReference) {
-            $order = Order::query()->where('order_number', $merchantReference)->first();
-            $payment = $order
-                ? Payment::query()->where('order_id', $order->id)->whereNull('deleted_at')->first()
-                : null;
+            ->get();
+        if ($candidate->count() !== 1) {
+            throw new \RuntimeException('Payment reconciliation required.');
         }
 
-        if ($payment) {
-            $payment->raw_payload = array_merge($payment->raw_payload ?? [], ['last_status' => $raw]);
-            if (! $payment->external_reference) {
-                $payment->external_reference = $orderTrackingId;
+        return DB::transaction(function () use ($candidate, $raw, $status, $merchantReference, $orderTrackingId) {
+            $payment = $candidate->first();
+            $order = Order::query()->lockForUpdate()->findOrFail($payment->order_id);
+            $payment = Payment::query()->lockForUpdate()->findOrFail($payment->id);
+
+            $verifiedReference = (string) ($raw['merchant_reference'] ?? '');
+            $verifiedCurrency = strtoupper((string) ($raw['currency'] ?? ''));
+            $amount = $raw['amount'] ?? null;
+            if ($payment->provider !== 'pesapal' || $order->payment_method !== 'pesapal'
+                || $payment->external_reference !== $orderTrackingId
+                || $verifiedReference !== $this->merchantReference($order)
+                || ($merchantReference && $merchantReference !== $verifiedReference)
+                || $verifiedCurrency !== 'TZS'
+                || ! is_numeric($amount)
+                || number_format((float) $amount, 2, '.', '') !== $payment->amount_tzs
+                || $payment->amount_tzs !== $order->total_tzs) {
+                throw new \RuntimeException('Payment reconciliation required.');
             }
+
+            $payment->raw_payload = array_merge($payment->raw_payload ?? [], ['last_status' => $raw]);
             $payment->save();
-        }
 
-        $order = $payment?->order;
-        $fulfilled = false;
+            $fulfilled = false;
+            if ($status === 'COMPLETED') {
+                $fulfilled = app(OrderPaymentFulfillmentService::class)->fulfillPaidOrder($order, $payment);
+            } elseif ($status === 'FAILED' && $payment->status !== 'completed') {
+                $payment->update(['status' => 'failed']);
+            }
 
-        if ($order && $status === 'COMPLETED') {
-            $fulfilled = app(OrderPaymentFulfillmentService::class)->fulfillPaidOrder($order);
-        } elseif ($payment && in_array($status, ['FAILED', 'INVALID', 'REVERSED'], true)) {
-            $payment->status = 'failed';
-            $payment->save();
-        }
-
-        return [
-            'payment' => $payment,
-            'order' => $order,
-            'status' => $status ?: null,
-            'fulfilled' => $fulfilled,
-            'raw' => $raw,
-        ];
+            return [
+                'payment' => $payment->refresh(),
+                'order' => $order->refresh(),
+                'status' => $status ?: null,
+                'fulfilled' => $fulfilled,
+                'raw' => $raw,
+            ];
+        });
     }
 
     public function merchantReference(Order $order): string
@@ -255,6 +265,9 @@ class PesapalGateway
      */
     private function authenticatedJson(string $method, string $path, array $body = [], array $query = []): array
     {
+        if (! app(CheckoutGateways::class)->sandboxSafe()) {
+            throw new \RuntimeException('Isolated checkout requires sandbox configuration.');
+        }
         $token = $this->accessToken();
         $url = rtrim((string) config('services.pesapal.base_url'), '/').$path;
 

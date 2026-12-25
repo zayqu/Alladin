@@ -1,6 +1,6 @@
 import React from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowLeftIcon, EyeIcon, EyeSlashIcon, GlobeAltIcon } from "@heroicons/react/24/outline";
+import { ArrowLeftIcon, GlobeAltIcon } from "@heroicons/react/24/outline";
 import {
   HiOutlineBolt,
   HiOutlineGlobeAlt,
@@ -17,6 +17,8 @@ import toast from "react-hot-toast";
 import { formatApiErrorMessage } from "@/utils/apiError.js";
 
 const PROVIDER_MAP = {
+  pesapal: { code: "pesapal", fee: "Refer to merchant agreement" },
+  azampay: { code: "azampay", fee: "Refer to merchant agreement" },
   stripe: { code: "stripe", fee: "Refer to Stripe pricing" },
   paypal: { code: "paypal", fee: "Refer to PayPal pricing" },
   flutterwave: { code: "flutterwave", fee: "Typ. 1.4% + FX" },
@@ -29,10 +31,11 @@ const PROVIDER_MAP = {
 
 export default function AddGatewayPage() {
   const navigate = useNavigate();
-  const [showSecret, setShowSecret] = React.useState(false);
   const [submitting, setSubmitting] = React.useState(false);
 
   const providers = [
+    { value: "pesapal", label: "Pesapal", Icon: HiOutlineGlobeAlt },
+    { value: "azampay", label: "AzamPay", Icon: HiOutlineDevicePhoneMobile },
     { value: "stripe", label: "Stripe", Icon: HiOutlineBolt },
     { value: "paypal", label: "PayPal", Icon: FaPaypal },
     { value: "flutterwave", label: "Flutterwave", Icon: HiOutlineGlobeAlt },
@@ -47,12 +50,9 @@ export default function AddGatewayPage() {
     provider: "",
     name: "",
     description: "",
-    publicKey: "",
-    secretKey: "",
-    webhookSecret: "",
     mode: "test",
     currency: "TZS",
-    enabled: true,
+    enabled: false,
     capture: true,
   });
 
@@ -107,7 +107,7 @@ export default function AddGatewayPage() {
             <button
               key={p.value}
               type="button"
-              onClick={() => setForm((f) => ({ ...f, provider: p.value }))}
+              onClick={() => setForm((f) => ({ ...f, provider: p.value, enabled: false }))}
               className={`flex flex-col items-center p-4 rounded-xl border-2 transition-all duration-150 ${
                 form.provider === p.value
                   ? "border-brand bg-brand/10 text-brand"
@@ -158,54 +158,14 @@ export default function AddGatewayPage() {
 
           <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 space-y-4">
             <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100 pb-2 border-b border-zinc-200 dark:border-zinc-800">
-              Credentials (reference only)
+              Integration
             </h2>
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">Public / publishable key</label>
-                <input
-                  value={form.publicKey}
-                  onChange={(e) => setForm((f) => ({ ...f, publicKey: e.target.value }))}
-                  type="text"
-                  placeholder="Not persisted — configure in server environment for live checkout"
-                  className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 text-sm focus:outline-none focus:border-brand transition-colors font-mono"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">Secret key</label>
-                <div className="relative">
-                  <input
-                    value={form.secretKey}
-                    onChange={(e) => setForm((f) => ({ ...f, secretKey: e.target.value }))}
-                    type={showSecret ? "text" : "password"}
-                    placeholder="Never stored in database"
-                    className="w-full px-4 py-2.5 pr-12 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 text-sm focus:outline-none focus:border-brand transition-colors font-mono"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowSecret((s) => !s)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300 transition-colors"
-                    aria-label={showSecret ? "Hide secret" : "Show secret"}
-                  >
-                    {showSecret ? <EyeSlashIcon className="w-4 h-4" /> : <EyeIcon className="w-4 h-4" />}
-                  </button>
-                </div>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">Webhook secret</label>
-                <input
-                  value={form.webhookSecret}
-                  onChange={(e) => setForm((f) => ({ ...f, webhookSecret: e.target.value }))}
-                  type="password"
-                  placeholder="Not persisted"
-                  className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 text-sm focus:outline-none focus:border-brand transition-colors font-mono"
-                />
-              </div>
-            </div>
-            <div className="mt-2 p-3 bg-brand/10 border border-brand/20 rounded-lg flex gap-2 items-start">
+            <div className="p-3 bg-brand/10 border border-brand/20 rounded-lg flex gap-2 items-start">
               <HiOutlineLockClosed className="w-4 h-4 text-brand/80 shrink-0 mt-0.5" aria-hidden />
-              <p className="text-xs text-brand/80">
-                Secrets are intentionally not saved here; Selcom and COD still read from Laravel configuration today.
+              <p className="text-sm text-zinc-600 dark:text-zinc-300">
+                {form.provider === "pesapal"
+                  ? "Pesapal uses server-side credentials. Staging checkout requires the sandbox configuration."
+                  : "Save this provider as an inactive entry until its integration has been configured and tested."}
               </p>
             </div>
           </div>
@@ -244,11 +204,12 @@ export default function AddGatewayPage() {
               <label className="flex items-center gap-3 cursor-pointer">
                 <input
                   checked={form.enabled}
+                    disabled={form.provider !== "pesapal"}
                   onChange={(e) => setForm((f) => ({ ...f, enabled: e.target.checked }))}
                   type="checkbox"
                   className="w-4 h-4 accent-brand"
                 />
-                <span className="text-sm text-zinc-600 dark:text-zinc-300">Enable gateway immediately after saving</span>
+                <span className="text-sm text-zinc-600 dark:text-zinc-300">Enable configured gateway after saving</span>
               </label>
               <label className="flex items-center gap-3 cursor-pointer">
                 <input

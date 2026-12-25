@@ -4,9 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\Order;
 use App\Models\Payment;
+use App\Services\CheckoutGateways;
 use App\Services\PesapalGateway;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -36,44 +38,65 @@ class PesapalController extends Controller
             return response()->json(['error' => 'You are not allowed to pay for this order'], 403);
         }
 
-        if (! $this->pesapal->isConfigured()) {
+        if (! $this->pesapal->isConfigured() || ! app(CheckoutGateways::class)->sandboxSafe()) {
             return response()->json([
                 'error' => 'Pesapal is not configured. Contact the store to complete payment.',
             ], 503);
         }
 
+        // Preserve the original attempt even if new Pesapal checkout is disabled.
+        // An ambiguous start must be reconciled before creating another charge.
+        $reservation = DB::transaction(function () use ($order) {
+            $locked = Order::query()->lockForUpdate()->findOrFail($order->id);
+            $rows = Payment::query()->where('order_id', $locked->id)
+                ->where('provider', 'pesapal')->lockForUpdate()->get();
+            if ($locked->payment_status === 'paid' || $rows->count() !== 1) {
+                return ['error' => true];
+            }
+            $payment = $rows->first();
+            $payload = $payment->raw_payload ?? [];
+            if ($payment->status !== 'pending') {
+                return ['error' => true];
+            }
+            if ($payment->external_reference) {
+                $url = $payload['resume']['redirect_url'] ?? $payload['redirect_url'] ?? null;
+                return $url ? ['url' => $url, 'reference' => $payment->external_reference] : ['error' => true];
+            }
+            if ($payload['start_attempted'] ?? false) {
+                return ['error' => true];
+            }
+            $payment->raw_payload = array_merge($payload, ['start_attempted' => true]);
+            $payment->save();
+            return ['payment_id' => $payment->id];
+        });
+
+        if (isset($reservation['url'])) {
+            return response()->json([
+                'checkout_url' => $reservation['url'],
+                'order_tracking_id' => $reservation['reference'],
+            ]);
+        }
+        if (! isset($reservation['payment_id'])) {
+            return response()->json(['error' => 'Payment needs reconciliation. Contact the store with your order number.'], 409);
+        }
+
         try {
             $session = $this->pesapal->submitOrder($order);
         } catch (\Throwable $e) {
-            Log::error('Pesapal resume failed: '.$e->getMessage());
+            Log::error('Pesapal resume start failed', ['order_id' => $order->id]);
 
-            return response()->json([
-                'error' => $e->getMessage(),
-            ], 502);
+            return response()->json(['error' => 'Payment page could not open. Contact the store to reconcile the attempt.'], 502);
         }
 
         $checkoutUrl = $session['redirect_url'] ?? null;
-        if (! $checkoutUrl) {
-            return response()->json([
-                'error' => 'Pesapal did not return a payment link.',
-            ], 502);
+        if (! $checkoutUrl || empty($session['order_tracking_id'])) {
+            return response()->json(['error' => 'Payment page could not open. Contact the store to reconcile the attempt.'], 502);
         }
 
-        $payment = Payment::query()
-            ->where('order_id', $order->id)
-            ->whereNull('deleted_at')
-            ->first();
-
-        if ($payment) {
-            if (! empty($session['order_tracking_id'])) {
-                $payment->external_reference = $session['order_tracking_id'];
-            }
-            $existing = is_array($payment->raw_payload) ? $payment->raw_payload : [];
-            $payment->raw_payload = array_merge($existing, [
-                'resume' => $session['raw'] ?? [],
-            ]);
-            $payment->save();
-        }
+        $payment = Payment::query()->findOrFail($reservation['payment_id']);
+        $payment->external_reference = $session['order_tracking_id'];
+        $payment->raw_payload = array_merge($payment->raw_payload ?? [], ['resume' => $session['raw'] ?? []]);
+        $payment->save();
 
         return response()->json([
             'message' => 'Redirect to Pesapal to complete payment.',
