@@ -76,9 +76,6 @@ const Navbar = ({
           ) : null}
 
           <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: "var(--admin-accent)" }}>
-              Alladin Admin
-            </p>
             <h1 className="truncate text-lg font-semibold text-gray-900 dark:text-white sm:text-xl">
               {getRouteName(location.pathname)}
             </h1>

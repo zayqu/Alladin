@@ -8,10 +8,10 @@ import { useConfirmDialogStore } from "@/stores/confirmDialogStore.js";
 
 const variantStyles = {
   danger: {
-    iconWrap: "bg-red-100 dark:bg-red-950/50",
+    iconWrap: "bg-zinc-100 dark:bg-zinc-800",
     icon: "text-red-600 dark:text-red-400",
     confirm:
-      "bg-red-600 text-white hover:bg-red-500 focus-visible:ring-red-500/40 shadow-sm shadow-red-900/20",
+      "bg-red-600 text-white hover:bg-red-500 focus-visible:ring-red-500/40 shadow-sm",
   },
   warning: {
     iconWrap: "bg-brand/10 dark:bg-brand/20",

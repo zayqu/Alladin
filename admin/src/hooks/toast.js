@@ -6,6 +6,8 @@ export const toastContainerProps = {
   position: "top-right",
   toastOptions: {
     duration: 4000,
+    success: { iconTheme: { primary: "#4a8263", secondary: "#ffffff" } },
+    error: { iconTheme: { primary: "#b5504a", secondary: "#ffffff" } },
   },
   containerStyle: {
     top: 20,

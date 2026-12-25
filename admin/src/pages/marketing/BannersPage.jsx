@@ -129,7 +129,7 @@ export default function BannersPage() {
                     <div className="absolute top-3 right-3">
                       <span
                         className={`px-2 py-1 rounded-full text-xs font-medium backdrop-blur-sm ${
-                          b.is_active ? "bg-emerald-500/30 text-emerald-100" : "bg-zinc-900/70 text-zinc-300"
+                          b.is_active ? "bg-emerald-500/30 text-white" : "bg-zinc-900/70 text-zinc-300"
                         }`}
                       >
                         {b.is_active ? "active" : "inactive"}

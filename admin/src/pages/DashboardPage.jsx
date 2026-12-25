@@ -151,7 +151,7 @@ const DashboardPage = () => {
       </div>
 
       {loadError ? (
-        <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+        <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-600 dark:text-red-400">
           {loadError} — check API URL and that you are signed in.
         </div>
       ) : null}

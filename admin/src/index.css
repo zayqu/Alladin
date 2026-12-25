@@ -66,6 +66,14 @@
   --color-neutral-300: #d1d1d6;
   --color-neutral-500: #6e6e73;
   --color-neutral-900: #1d1d1f;
+  accent-color: #eaae36;
+  --color-red-50: #f9f3f2;
+  --color-red-100: #f3eae9;
+  --color-red-200: #e3cbc9;
+  --color-red-800: #7a302b;
+  --color-amber-500: #c9973a;
+  --color-amber-600: #8a5f0c;
+  --color-amber-800: #6f4c0a;
   --color-red-300: #b5504a;
   --color-red-400: #a8443e;
   --color-red-500: #b5504a;
@@ -126,6 +134,11 @@ html:not(.dark) :is(header, main) :is(.text-brand, .admin-link) {
   --color-gray-700: #3a3a3c;
   --color-gray-800: #2c2c2e;
   --color-gray-900: #1c1c1e;
+  --color-red-800: #5a3230;
+  --color-red-900: #3a2322;
+  --color-red-950: #2e1f1e;
+  --color-amber-300: #e6c47c;
+  --color-amber-400: #eaae36;
   --color-red-300: #ebaaa5;
   --color-red-400: #e58e87;
   --color-red-500: #c9605a;
