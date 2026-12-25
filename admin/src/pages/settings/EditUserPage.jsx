@@ -9,7 +9,7 @@ import { formatApiErrorMessage } from "@/utils/apiError.js";
 import { useUserStore } from "@/stores/userStore.js";
 import { usePermissionStore } from "@/stores/permissionStore.js";
 
-const AVATAR_HUE_POOL = ["#f59e0b", "#3b82f6", "#10b981", "#8b5cf6", "#6b7280"];
+const AVATAR_HUE_POOL = ["#c9973a", "#6f8fb5", "#5c9a77", "#9179a8", "#6b7280"];
 
 const EditUserPage = () => {
   const { id } = useParams();

@@ -19,7 +19,7 @@ import {
 
 const SUBMENU = "cus-groups";
 
-const ACCENT = ["#71717a", "#f59e0b", "#3b82f6", "#10b981", "#a855f7", "#ec4899"];
+const ACCENT = ["#71717a", "#c9973a", "#6f8fb5", "#5c9a77", "#9179a8", "#a9758c"];
 
 export default function GroupsPage() {
   const [importOpen, setImportOpen] = React.useState(false);

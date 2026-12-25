@@ -152,16 +152,16 @@ export function buildMobileColors(isDark, brand = DEFAULT_BRAND) {
   const primary = brand.primary_color || DEFAULT_BRAND.primary_color;
   return {
     btnOnPrimary: contrastOnPrimary(primary),
-    // App screens: white cards on light grey, dark grey cards on black.
-    bg: isDark ? "#0a0a0a" : "#f5f5f5",
-    bgMuted: isDark ? "#262626" : "#ededed",
-    bgElevated: isDark ? "#1a1a1a" : "#ffffff",
+    // App screens: white cards on light grey; in the dark, the iOS system greys on true black.
+    bg: isDark ? "#000000" : "#f5f5f5",
+    bgMuted: isDark ? "#2c2c2e" : "#ededed",
+    bgElevated: isDark ? "#1c1c1e" : "#ffffff",
     bgInverse: surfaces.bgInverse,
     surface: surfaces.bgMuted,
-    border: surfaces.border,
-    borderStrong: surfaces.borderStrong,
-    text: surfaces.textPrimary,
-    muted: surfaces.textSecondary,
+    border: isDark ? "#38383a" : surfaces.border,
+    borderStrong: isDark ? "#48484a" : surfaces.borderStrong,
+    text: isDark ? "#ffffff" : surfaces.textPrimary,
+    muted: isDark ? "#a1a1a6" : surfaces.textSecondary,
     caption: isDark ? "#b8b8b8" : surfaces.textSecondary,
     textInverse: surfaces.textInverse,
     onBrand: surfaces.onBrandText ?? ON_BRAND_TEXT,
@@ -171,10 +171,10 @@ export function buildMobileColors(isDark, brand = DEFAULT_BRAND) {
     accentSoft: rgbaFromHex(primary, isDark ? 0.28 : 0.14),
     primary: primary,
     secondary: brand.secondary_color || DEFAULT_BRAND.secondary_color,
-    tabBarBg: isDark ? "#0a0a0a" : "#ffffff",
+    tabBarBg: isDark ? "#000000" : "#ffffff",
     headerBg: brand.secondary_color || DEFAULT_BRAND.secondary_color,
     /** Floating chips on product images — matches web `.dark .product-card__wishlist`. */
-    overlayOnImage: isDark ? "rgba(31, 31, 31, 0.95)" : "rgba(255, 255, 255, 0.95)",
+    overlayOnImage: isDark ? "rgba(44, 44, 46, 0.95)" : "rgba(255, 255, 255, 0.95)",
     overlayOnImageBorder: surfaces.border,
     dangerBg: isDark ? "#3f1721" : "#fef2f2",
     dangerText: isDark ? "#f87171" : "#dc2626",

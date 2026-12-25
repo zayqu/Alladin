@@ -1,0 +1,19 @@
+# Sends every new version on maziku to the test app already on the phone.
+# Open the app, close it and open it again: no new download is needed.
+# The Play Store app listens to the "production" channel and is not touched.
+name: Update the test app
+
+on:
+  push:
+    branches: ["maziku"]
+    paths: ["mobile/**", "shared/**"]
+  workflow_dispatch: {}
+
+jobs:
+  update:
+    name: Send to the test app
+    type: update
+    environment: preview
+    params:
+      channel: preview
+      platform: android

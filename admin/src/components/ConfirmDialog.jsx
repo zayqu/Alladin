@@ -17,13 +17,13 @@ const variantStyles = {
     iconWrap: "bg-brand/10 dark:bg-brand/20",
     icon: "text-brand",
     confirm:
-      "bg-brand text-white hover:bg-brand-hover focus-visible:ring-brand/40 shadow-sm",
+      "bg-brand text-neutral-950 hover:bg-brand-hover focus-visible:ring-brand/40 shadow-sm",
   },
   neutral: {
     iconWrap: "bg-zinc-100 dark:bg-zinc-800",
     icon: "text-zinc-600 dark:text-zinc-300",
     confirm:
-      "bg-brand text-white hover:bg-brand-hover focus-visible:ring-brand/40 shadow-sm",
+      "bg-brand text-neutral-950 hover:bg-brand-hover focus-visible:ring-brand/40 shadow-sm",
   },
 };
 

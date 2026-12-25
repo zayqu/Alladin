@@ -334,7 +334,7 @@ const Sidebar = ({
             <button
               onClick={() => void onLogout()}
               title={iconOnly ? "Sign out" : undefined}
-              className={`flex w-full cursor-pointer items-center rounded-md bg-red-600 text-sm font-semibold text-white transition-colors hover:bg-red-700 ${
+              className={`flex w-full cursor-pointer items-center rounded-md border border-white/10 bg-white/5 text-sm font-semibold text-zinc-200 transition-colors hover:bg-white/10 hover:text-white ${
                 iconOnly ? "md:justify-center md:p-2.5 gap-2 px-4 py-2.5" : "justify-center gap-2 px-4 py-2.5"
               }`}
               type="button"

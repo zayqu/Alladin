@@ -22,7 +22,7 @@ export default function AccessDeniedPage({ submenu, action = "view" }) {
       </p>
       <Link
         to="/dashboard"
-        className="mt-6 inline-flex rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:opacity-90"
+        className="mt-6 inline-flex rounded-lg bg-brand px-4 py-2 text-sm font-medium text-neutral-950 hover:opacity-90"
       >
         Back to dashboard
       </Link>

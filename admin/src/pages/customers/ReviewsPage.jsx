@@ -79,7 +79,7 @@ const ReviewsPage = () => {
         <div className="flex gap-2">
           {["all", "pending", "approved"].map((f) => (
             <button key={f} onClick={() => setFilter(f)}
-              className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${filter === f ? "bg-brand text-white" : "bg-zinc-100 dark:bg-zinc-800 text-zinc-500 hover:bg-zinc-200"}`}>
+              className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${filter === f ? "bg-brand text-neutral-950" : "bg-zinc-100 dark:bg-zinc-800 text-zinc-500 hover:bg-zinc-200"}`}>
               {f.charAt(0).toUpperCase() + f.slice(1)}
             </button>
           ))}

@@ -16,7 +16,7 @@ import InfiniteScrollFooter, { ListSerialCell, ListSerialHeader } from "@/compon
 import { paginatedPayload } from "@/utils/infiniteApi.js";
 import PermissionGate from "@/components/PermissionGate.jsx";
 
-const AVATAR_COLORS = ["#f59e0b", "#3b82f6", "#10b981", "#8b5cf6", "#6b7280"];
+const AVATAR_COLORS = ["#c9973a", "#6f8fb5", "#5c9a77", "#9179a8", "#6b7280"];
 
 const pickColor = (key) =>
   AVATAR_COLORS[Math.abs(Array.from(key).reduce((a, c) => a + c.charCodeAt(0), 0)) % AVATAR_COLORS.length];
@@ -133,21 +133,21 @@ const UsersRolesPage = () => {
         key: "admin",
         label: panelRoles.find((r) => r.name === "admin")?.label ?? "Administrator",
         Icon: HiOutlineKey,
-        color: "#f59e0b",
+        color: "#c9973a",
         permissions: PERMISSION_HINTS.admin,
       },
       {
         key: "manager",
         label: panelRoles.find((r) => r.name === "manager")?.label ?? "Manager",
         Icon: HiOutlineShieldCheck,
-        color: "#3b82f6",
+        color: "#6f8fb5",
         permissions: PERMISSION_HINTS.manager,
       },
       {
         key: "staff",
         label: panelRoles.find((r) => r.name === "staff")?.label ?? "Staff",
         Icon: HiOutlineClipboardDocumentList,
-        color: "#10b981",
+        color: "#5c9a77",
         permissions: PERMISSION_HINTS.staff,
       },
     ],

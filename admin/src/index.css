@@ -40,9 +40,64 @@
   }
 
   .dark body {
-    background: #121212;
-    color: #f5f5f5;
+    background: #000000;
+    color: #ffffff;
   }
+}
+
+/*
+ * Dark mode: calm greys on true black (as on iPhone), with only gold and white
+ * standing out. Every page reads these variables, so colours change here only.
+ * Status colours are softened: they inform, they must not shine.
+ */
+.dark {
+  color-scheme: dark;
+  --color-zinc-50: #ffffff;
+  --color-zinc-100: #f5f5f7;
+  --color-zinc-200: #e5e5ea;
+  --color-zinc-300: #d1d1d6;
+  --color-zinc-400: #a1a1a6;
+  --color-zinc-500: #98989d;
+  --color-zinc-600: #636366;
+  --color-zinc-700: #3a3a3c;
+  --color-zinc-800: #2c2c2e;
+  --color-zinc-900: #1c1c1e;
+  --color-zinc-950: #000000;
+  --color-neutral-100: #f5f5f7;
+  --color-neutral-300: #d1d1d6;
+  --color-neutral-400: #a1a1a6;
+  --color-neutral-500: #98989d;
+  --color-neutral-600: #48484a;
+  --color-neutral-700: #3a3a3c;
+  --color-neutral-800: #2c2c2e;
+  --color-neutral-900: #1c1c1e;
+  --color-neutral-950: #000000;
+  --color-gray-300: #d1d1d6;
+  --color-gray-400: #a1a1a6;
+  --color-gray-500: #98989d;
+  --color-gray-600: #48484a;
+  --color-gray-700: #3a3a3c;
+  --color-gray-800: #2c2c2e;
+  --color-gray-900: #1c1c1e;
+  --color-red-300: #ebaaa5;
+  --color-red-400: #e58e87;
+  --color-red-500: #c9605a;
+  --color-red-600: #b5504a;
+  --color-red-700: #9c423d;
+  --color-emerald-400: #8fc2a4;
+  --color-emerald-500: #5c9a77;
+  --color-emerald-600: #4a8263;
+  --color-blue-400: #9db7d5;
+  --color-blue-500: #6f8fb5;
+  --color-sky-600: #56789c;
+  --color-indigo-400: #b0b3d6;
+  --color-indigo-500: #7f83b3;
+  --color-purple-400: #c0aed2;
+  --color-purple-500: #9179a8;
+  --color-pink-400: #d5aabd;
+  --color-pink-500: #a9758c;
+  --color-orange-400: #dbb18a;
+  --color-orange-500: #b98556;
 }
 
 .admin-card {
@@ -53,8 +108,8 @@
 }
 
 .dark .admin-card {
-  background: #1f1f1f;
-  border-color: #2e2e2e;
+  background: #1c1c1e;
+  border-color: #38383a;
 }
 
 .admin-input {
@@ -74,8 +129,8 @@
 }
 
 .dark .admin-input {
-  background: #262626;
-  border-color: #404040;
+  background: #2c2c2e;
+  border-color: #48484a;
   color: #f5f5f5;
 }
 
@@ -83,7 +138,7 @@
   padding: 0.625rem 1.25rem;
   font-size: 0.875rem;
   font-weight: 600;
-  color: #fff;
+  color: #0a0a0a;
   background: var(--admin-accent);
   border-radius: 6px;
   transition: background 0.15s ease;
@@ -116,8 +171,8 @@
 
 .dark .admin-btn-outline {
   color: #e5e5e5;
-  background: #262626;
-  border-color: #404040;
+  background: #2c2c2e;
+  border-color: #48484a;
 }
 
 .admin-select {
@@ -135,8 +190,8 @@
 }
 
 .dark .admin-select {
-  background: #262626;
-  border-color: #404040;
+  background: #2c2c2e;
+  border-color: #48484a;
   color: #f5f5f5;
 }
 
@@ -158,7 +213,7 @@
 }
 
 .dark .admin-page-subtitle {
-  color: #a3a3a3;
+  color: #a1a1a6;
 }
 
 .admin-table-wrap {
@@ -169,8 +224,8 @@
 }
 
 .dark .admin-table-wrap {
-  border-color: #2e2e2e;
-  background: #1f1f1f;
+  border-color: #38383a;
+  background: #1c1c1e;
 }
 
 .admin-table {
@@ -185,8 +240,8 @@
 }
 
 .dark .admin-table thead {
-  background: #262626;
-  border-bottom-color: #2e2e2e;
+  background: #2c2c2e;
+  border-bottom-color: #38383a;
 }
 
 .admin-table th {
@@ -206,8 +261,8 @@
 }
 
 .dark .admin-table td {
-  border-top-color: #2e2e2e;
-  color: #d4d4d4;
+  border-top-color: #38383a;
+  color: #e5e5ea;
 }
 
 .admin-table tbody tr:hover {
@@ -215,7 +270,7 @@
 }
 
 .dark .admin-table tbody tr:hover {
-  background: #262626;
+  background: #2c2c2e;
 }
 
 .admin-spinner {
@@ -261,7 +316,7 @@
 }
 
 .dark .loading-overlay {
-  background: rgba(18, 18, 18, 0.65);
+  background: rgba(0, 0, 0, 0.6);
 }
 
 .spinner-container {
@@ -278,8 +333,8 @@
 }
 
 .dark .spinner-container {
-  background: rgba(31, 31, 31, 0.95);
-  border-color: #2e2e2e;
+  background: rgba(28, 28, 30, 0.95);
+  border-color: #38383a;
 }
 
 .spinner {
@@ -316,7 +371,7 @@
 }
 
 .dark .loading-text {
-  color: #a3a3a3;
+  color: #a1a1a6;
 }
 
 @keyframes spin {

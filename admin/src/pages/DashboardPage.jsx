@@ -170,26 +170,26 @@ const DashboardPage = () => {
           {
             label: "Total Orders",
             value: (stats?.total_orders ?? 0).toLocaleString(),
-            color: "text-blue-400",
-            bg: "#3b82f622",
+            color: "text-zinc-900 dark:text-zinc-100",
+            bg: "color-mix(in srgb, var(--color-zinc-500) 16%, transparent)",
             Icon: HiOutlineShoppingCart,
-            iconClass: "text-blue-500 dark:text-blue-400",
+            iconClass: "text-zinc-600 dark:text-zinc-300",
           },
           {
             label: "Customers",
             value: (stats?.total_customers ?? 0).toLocaleString(),
-            color: "text-emerald-400",
-            bg: "#10b98122",
+            color: "text-zinc-900 dark:text-zinc-100",
+            bg: "color-mix(in srgb, var(--color-zinc-500) 16%, transparent)",
             Icon: HiOutlineUsers,
-            iconClass: "text-emerald-600 dark:text-emerald-400",
+            iconClass: "text-zinc-600 dark:text-zinc-300",
           },
           {
             label: "Low Stock",
             value: (stats?.low_stock_products ?? 0).toLocaleString(),
-            color: "text-red-400",
-            bg: "#ef444422",
+            color: "text-zinc-900 dark:text-zinc-100",
+            bg: "color-mix(in srgb, var(--color-zinc-500) 16%, transparent)",
             Icon: HiOutlineExclamationTriangle,
-            iconClass: "text-red-500 dark:text-red-400",
+            iconClass: "text-zinc-600 dark:text-zinc-300",
           },
         ].map((kpi) => (
           <div
@@ -218,10 +218,10 @@ const DashboardPage = () => {
       {/* Order status row */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {[
-          { label: "Pending", value: stats?.pending_orders ?? 0, color: "text-brand" },
-          { label: "In transit", value: stats?.shipping_orders ?? 0, color: "text-blue-400" },
+          { label: "Pending", value: stats?.pending_orders ?? 0, color: "text-zinc-900 dark:text-zinc-100" },
+          { label: "In transit", value: stats?.shipping_orders ?? 0, color: "text-zinc-900 dark:text-zinc-100" },
           { label: "Products", value: stats?.total_products ?? 0, color: "text-zinc-900 dark:text-zinc-100" },
-          { label: "Low Stock", value: stats?.low_stock_products ?? 0, color: "text-red-400" },
+          { label: "Low Stock", value: stats?.low_stock_products ?? 0, color: "text-zinc-900 dark:text-zinc-100" },
         ].map((s) => (
           <div
             key={s.label}
@@ -293,10 +293,10 @@ const DashboardPage = () => {
                   </div>
                 </div>
                 <div className="text-right">
-                  <p className="text-sm font-semibold text-brand">
+                  <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
                     {formatMoneyTzs(order.total_tzs)}
                   </p>
-                  <span className={`text-xs px-1.5 py-0.5 rounded-full ${statusColor(order.order_status)}`}>
+                  <span className={`inline-block whitespace-nowrap text-xs px-1.5 py-0.5 rounded-full ${statusColor(order.order_status)}`}>
                     {formatOrderStatus(order.order_status)}
                   </span>
                 </div>

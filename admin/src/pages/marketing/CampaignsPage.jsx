@@ -97,7 +97,7 @@ export default function CampaignsPage() {
             onClick={() => setTab(t.value)}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
               tab === t.value
-                ? "bg-brand text-white"
+                ? "bg-brand text-neutral-950"
                 : "bg-zinc-100 dark:bg-zinc-800 text-zinc-500 hover:bg-zinc-200 dark:hover:bg-zinc-700"
             }`}
           >
