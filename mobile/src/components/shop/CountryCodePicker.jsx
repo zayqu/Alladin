@@ -31,7 +31,7 @@ export default function CountryCodePicker({ value, onChange, colors, style }) {
     <>
       <TouchableOpacity
         onPress={() => setOpen(true)}
-        style={[inputStyle(colors), { marginBottom: 12, justifyContent: "center" }, style]}
+        style={[inputStyle(colors), { marginBottom: 0, justifyContent: "center" }, style]}
         accessibilityRole="button"
         accessibilityLabel="Country code"
       >

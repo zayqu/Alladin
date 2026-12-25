@@ -103,8 +103,8 @@ export default function ProductCard({ product, onPress, style, width, browseOnly
           <Text style={{ color: colors.text, fontSize: 14, lineHeight: 19 }} numberOfLines={2}>
             {product.name}
           </Text>
-          {!browseOnly ? <ProductPrice product={product} /> : null}
-          {!browseOnly && minimum > 1 ? <Text style={{ color: colors.muted, fontSize: 12 }}>Min. order {minimum}</Text> : null}
+          <ProductPrice product={product} />
+          {minimum > 1 ? <Text style={{ color: colors.muted, fontSize: 12 }}>Min. order {minimum}</Text> : null}
         </View>
       </TouchableOpacity>
     </View>

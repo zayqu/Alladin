@@ -19,13 +19,11 @@ export default function CategoryTile({ category, colors, onPress, width = TILE_W
       onPress={onPress}
       style={{
         width,
-        height: 116,
+        height: 122,
         paddingVertical: 12,
         paddingHorizontal: 8,
-        borderRadius: 8,
+        borderRadius: 12,
         backgroundColor: colors.bgElevated,
-        borderWidth: 1,
-        borderColor: colors.border,
         alignItems: "center",
         justifyContent: "flex-start",
       }}
@@ -34,7 +32,7 @@ export default function CategoryTile({ category, colors, onPress, width = TILE_W
         style={{
           width: MEDIA_SIZE,
           height: MEDIA_SIZE,
-          borderRadius: 6,
+          borderRadius: 28,
           marginBottom: 8,
           backgroundColor: colors.bgMuted ?? colors.surface,
           alignItems: "center",
@@ -66,7 +64,7 @@ export default function CategoryTile({ category, colors, onPress, width = TILE_W
           </View>
         )}
       </View>
-      <Text style={{ color: colors.text, fontWeight: "600", fontSize: 12, textAlign: "center", minHeight: 30 }} numberOfLines={2}>
+      <Text style={{ color: colors.text, fontWeight: "600", fontSize: 13, textAlign: "center", minHeight: 34 }} numberOfLines={2}>
         {category.name}
       </Text>
     </TouchableOpacity>

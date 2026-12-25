@@ -1,16 +1,17 @@
 import React from "react";
 import { KeyboardAvoidingView, Platform, StyleSheet, TouchableOpacity, View } from "react-native";
-import { Text, TextInput } from "../../components/Text";
+import { Text } from "../../components/Text";
 import { Ionicons } from "@expo/vector-icons";
 import { useHeaderHeight } from "@react-navigation/elements";
 import { useUserStore } from "../../stores/userStore";
 import { useCurrencyStore } from "../../stores/currencyStore";
 import { dialCodeFromCountryId } from "../../constants/countryCodes";
 import { useAppTheme } from "../../hooks/useAppTheme";
+import Field from "../../components/shop/Field";
 import AuthShell from "../../components/shop/AuthShell";
 import CountryCodePicker from "../../components/shop/CountryCodePicker";
 import AuthFormAlert from "../../components/shop/AuthFormAlert";
-import { inputStyle, primaryButtonStyle, primaryButtonTextStyle } from "../../theme/ui";
+import { primaryButtonStyle, primaryButtonTextStyle } from "../../theme/ui";
 import { getAuthErrorMessage, isPhoneAlreadyRegistered } from "../../utils/authError";
 import { AUTH, PRIVACY } from "@shared/storefrontLabels.js";
 import { usePrivacyPolicyStore } from "../../stores/privacyPolicyStore";
@@ -121,30 +122,29 @@ export default function RegisterScreen({ navigation, route }) {
           </AuthFormAlert>
         ) : null}
 
-        <TextInput
+        <Field
+          label="Full name"
+          colors={colors}
           value={name}
           onChangeText={(v) => {
             clearError();
             setName(v);
           }}
-          placeholder="Full name"
-          placeholderTextColor={colors.muted}
-          style={[inputStyle(colors), { marginBottom: 12 }]}
         />
-        <TextInput
+        <Field
+          label="Email"
+          colors={colors}
           value={email}
           onChangeText={(v) => {
             clearError();
             setEmail(v);
           }}
-          placeholder="Email"
-          placeholderTextColor={colors.muted}
           keyboardType="email-address"
           autoCapitalize="none"
           autoCorrect={false}
           autoComplete="email"
-          style={[inputStyle(colors), { marginBottom: 12 }]}
         />
+        <Text style={{ color: colors.muted, fontSize: 14, marginTop: 14, marginBottom: 6 }}>Country</Text>
         <CountryCodePicker
           value={country_code}
           onChange={(v) => {
@@ -153,38 +153,35 @@ export default function RegisterScreen({ navigation, route }) {
           }}
           colors={colors}
         />
-        <TextInput
+        <Field
+          label="Phone number"
+          colors={colors}
           value={phone}
           onChangeText={(v) => {
             clearError();
             setPhone(v.replace(/[^\d\s\-()+]/g, ""));
           }}
-          placeholder="Phone number"
-          placeholderTextColor={colors.muted}
           keyboardType="phone-pad"
-          style={[inputStyle(colors), { marginBottom: 12 }]}
         />
-        <TextInput
+        <Field
+          label="Password, at least 6 characters"
+          colors={colors}
           value={password}
           onChangeText={(v) => {
             clearError();
             setPassword(v);
           }}
-          placeholder="Password (min 6)"
-          placeholderTextColor={colors.muted}
           secureTextEntry
-          style={[inputStyle(colors), { marginBottom: 12 }]}
         />
-        <TextInput
+        <Field
+          label="Password again"
+          colors={colors}
           value={confirmPassword}
           onChangeText={(v) => {
             clearError();
             setConfirmPassword(v);
           }}
-          placeholder="Confirm password"
-          placeholderTextColor={colors.muted}
           secureTextEntry
-          style={[inputStyle(colors), { marginBottom: 16 }]}
         />
 
         {policyPublished ? (
@@ -193,7 +190,7 @@ export default function RegisterScreen({ navigation, route }) {
               clearError();
               setPolicyAccepted((v) => !v);
             }}
-            style={{ flexDirection: "row", alignItems: "flex-start", gap: 10, marginBottom: 16 }}
+            style={{ flexDirection: "row", alignItems: "flex-start", gap: 10, marginTop: 18 }}
           >
             <View
               style={{
@@ -226,13 +223,13 @@ export default function RegisterScreen({ navigation, route }) {
         <TouchableOpacity
           onPress={submit}
           disabled={busy}
-          style={[primaryButtonStyle(colors), { opacity: busy ? 0.7 : 1 }]}
+          style={primaryButtonStyle(colors, { marginTop: 22, opacity: busy ? 0.7 : 1 })}
         >
-          <Text style={primaryButtonTextStyle(colors)}>{busy ? "Creating…" : "Sign up"}</Text>
+          <Text style={primaryButtonTextStyle(colors)}>{busy ? "Creating…" : "Create account"}</Text>
         </TouchableOpacity>
 
         <TouchableOpacity onPress={() => navigation.navigate("Login", route.params)} style={{ marginTop: 16 }}>
-          <Text style={{ color: colors.text, textAlign: "center", fontWeight: "600" }}>Already have an account?</Text>
+          <Text style={{ color: colors.text, textAlign: "center", fontWeight: "600" }}>I already have an account</Text>
         </TouchableOpacity>
       </AuthShell>
     </KeyboardAvoidingView>

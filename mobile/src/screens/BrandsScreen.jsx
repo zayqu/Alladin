@@ -1,5 +1,6 @@
 import React from "react";
 import { ActivityIndicator, FlatList, RefreshControl, TouchableOpacity, useWindowDimensions, View } from "react-native";
+import ConnectionNotice from "../components/shop/ConnectionNotice";
 import { Text } from "../components/Text";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -28,9 +29,9 @@ export default function BrandsScreen({ navigation }) {
     try {
       const r = await http.get("/v1/getBrandsPublic", { params: { per_page: 100 } });
       setRows(asList(r.data.brands));
-    } catch {
+    } catch (error) {
       setRows([]);
-      setLoadError(true);
+      setLoadError(error.response ? "server" : "offline");
     } finally {
       if (!silent) setLoading(false);
     }
@@ -52,15 +53,9 @@ export default function BrandsScreen({ navigation }) {
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={["top", "left", "right"]}>
       <ScreenHeader title="Brands" subtitle="Shop by manufacturer" />
       {loadError && rows.length === 0 ? (
-        <View style={{ paddingHorizontal: 16, marginBottom: 12 }}>
-          <View style={{ padding: 14, borderRadius: 12, backgroundColor: colors.dangerBg }}>
-            <Text style={{ color: colors.text, fontWeight: "700" }}>Could not load brands</Text>
-            <TouchableOpacity onPress={() => void load()} style={{ marginTop: 10, alignSelf: "flex-start" }}>
-              <Text style={{ color: colors.text, fontWeight: "600" }}>Retry</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
+        <ConnectionNotice reason={loadError} onRetry={() => void load()} style={{ marginHorizontal: 16, marginBottom: 12 }} />
       ) : null}
+
       <FlatList
         data={rows}
         keyExtractor={(b) => String(b.id)}
@@ -100,11 +95,11 @@ export default function BrandsScreen({ navigation }) {
           />
         }
         ListEmptyComponent={
-          !loading ? (
+          !loading && !loadError ? (
             <View style={{ alignItems: "center", marginTop: 40, paddingHorizontal: 24 }}>
               <Ionicons name="pricetag-outline" size={48} color={colors.muted} />
               <Text style={{ color: colors.muted, textAlign: "center", marginTop: 12 }}>
-                {loadError ? "Something went wrong while loading." : "No brands yet."}
+                No brands yet.
               </Text>
             </View>
           ) : null

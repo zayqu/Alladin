@@ -1,5 +1,7 @@
 import React from "react";
 import { ActivityIndicator, FlatList, RefreshControl, TouchableOpacity, View } from "react-native";
+import ConnectionNotice from "../components/shop/ConnectionNotice";
+import EmptyState from "../components/shop/EmptyState";
 import { Text } from "../components/Text";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -7,11 +9,9 @@ import http from "../api/http";
 import { useAppTheme } from "../hooks/useAppTheme";
 import { useFormatMoney } from "../hooks/useFormatMoney";
 import { useRequireAuth } from "../navigation/useRequireAuth";
-import ScreenHeader from "../components/shop/ScreenHeader";
-import AccountNav from "../components/shop/AccountNav";
 import { OrderStatusBadge } from "../components/shop/StatusBadge";
 import { navigateToAccountOrderDetail, navigateToHomeTab } from "../navigation/getRootNavigation";
-import { panelStyle, primaryButtonStyle, primaryButtonTextStyle } from "../theme/ui";
+import { panelStyle } from "../theme/ui";
 
 export default function OrdersScreen({ navigation }) {
   const authed = useRequireAuth(navigation, { nextScreen: "Orders" });
@@ -79,10 +79,6 @@ export default function OrdersScreen({ navigation }) {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={["bottom", "left", "right"]}>
-      <View style={{ paddingHorizontal: 16 }}>
-        <ScreenHeader title="My orders" />
-        <AccountNav navigation={navigation} />
-      </View>
       <FlatList
         data={orders}
         keyExtractor={(o) => String(o.id)}
@@ -96,48 +92,39 @@ export default function OrdersScreen({ navigation }) {
             </View>
           ) : null
         }
-        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32 }}
+        contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
         ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
         ListEmptyComponent={
-          <View style={{ alignItems: "center", marginTop: 40, paddingHorizontal: 24 }}>
-            <Ionicons name="cube-outline" size={56} color={colors.muted} />
-            <Text style={{ color: colors.text, fontWeight: "700", fontSize: 16, marginTop: 16 }}>
-              {failed ? "Couldn’t load your orders. Check your connection." : "No orders yet"}
-            </Text>
-            <TouchableOpacity
-              onPress={() => (failed ? void load({}) : navigateToHomeTab(navigation))}
-              style={primaryButtonStyle(colors, { marginTop: 20, paddingHorizontal: 24 })}
-            >
-              <Text style={primaryButtonTextStyle(colors)}>{failed ? "Try again" : "Start shopping"}</Text>
-            </TouchableOpacity>
-          </View>
+          failed ? (
+            <ConnectionNotice onRetry={() => void load({})} />
+          ) : (
+            <EmptyState
+              icon="cube-outline"
+              title="No orders yet"
+              body="Your orders and their delivery updates will show here."
+              action="Start shopping"
+              onAction={() => navigateToHomeTab(navigation)}
+            />
+          )
         }
         renderItem={({ item }) => (
           <TouchableOpacity
+            accessibilityRole="button"
             onPress={() => navigateToAccountOrderDetail(navigation, item.id)}
-            style={[panelStyle(colors), { padding: 16, flexDirection: "row", alignItems: "center", gap: 12 }]}
+            style={panelStyle(colors, { padding: 16 })}
           >
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                <Text style={{ fontWeight: "800", color: colors.text, fontSize: 14 }}>Order #{item.id}</Text>
-                <OrderStatusBadge status={item.order_status} colors={colors} isDark={isDark} />
-              </View>
-              <Text style={{ color: colors.muted, marginTop: 6, fontSize: 12 }}>
-                {new Date(item.created_at).toLocaleDateString(undefined, {
-                  year: "numeric",
-                  month: "short",
-                  day: "numeric",
-                })}
-                {item.current_location_name ? ` · ${item.current_location_name}` : ""}
-              </Text>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+              <Text style={{ flex: 1, fontWeight: "600", color: colors.text, fontSize: 16 }} numberOfLines={1}>{item.order_number ?? `Order ${item.id}`}</Text>
+              <Ionicons name="chevron-forward" size={18} color={colors.muted} />
             </View>
-            <View style={{ alignItems: "flex-end" }}>
-              <Text style={{ fontWeight: "700", color: colors.text }}>{fmt(item.total_tzs)}</Text>
-              {item.item_count != null ? (
-                <Text style={{ color: colors.muted, fontSize: 11, marginTop: 4 }}>
-                  {item.item_count} item{item.item_count !== 1 ? "s" : ""}
-                </Text>
-              ) : null}
+            <Text style={{ color: colors.muted, marginTop: 3, fontSize: 13 }}>
+              {new Date(item.created_at).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })}
+              {item.item_count != null ? ` · ${item.item_count} item${item.item_count !== 1 ? "s" : ""}` : ""}
+              {item.current_location_name ? ` · ${item.current_location_name}` : ""}
+            </Text>
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 14 }}>
+              <OrderStatusBadge status={item.order_status} isDark={isDark} />
+              <Text style={{ fontWeight: "700", fontSize: 16, color: colors.text }}>{fmt(item.total_tzs)}</Text>
             </View>
           </TouchableOpacity>
         )}

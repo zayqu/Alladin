@@ -1,16 +1,14 @@
 import React from "react";
-import { ActivityIndicator, FlatList, RefreshControl, TouchableOpacity, useWindowDimensions, View } from "react-native";
-import { Text } from "../components/Text";
+import { ActivityIndicator, FlatList, RefreshControl, useWindowDimensions } from "react-native";
+import ConnectionNotice from "../components/shop/ConnectionNotice";
+import EmptyState from "../components/shop/EmptyState";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { useRequireAuth } from "../navigation/useRequireAuth";
 import { navigateToHomeTab } from "../navigation/getRootNavigation";
 import { navigateToProductDetail } from "../navigation/navigateProductDetail";
-import ScreenHeader from "../components/shop/ScreenHeader";
-import AccountNav from "../components/shop/AccountNav";
 import ProductCard from "../components/shop/ProductCard";
-import { primaryButtonStyle, primaryButtonTextStyle, productGridCardWidth } from "../theme/ui";
+import { productGridCardWidth } from "../theme/ui";
 import { useAppTheme } from "../hooks/useAppTheme";
 import { useWishlistStore } from "../stores/wishlistStore";
 import { WISHLIST } from "@shared/storefrontLabels.js";
@@ -66,30 +64,21 @@ export default function WishlistScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={["bottom", "left", "right"]}>
-      <View style={{ paddingHorizontal: 16 }}>
-        <ScreenHeader title="Wishlist" />
-        <AccountNav navigation={navigation} />
-      </View>
       <FlatList
         data={items}
         keyExtractor={(p) => String(p.id)}
         numColumns={2}
         columnWrapperStyle={{ gap: 12, paddingHorizontal: 16 }}
-        contentContainerStyle={{ paddingBottom: 32, gap: 12 }}
+        contentContainerStyle={{ paddingTop: 16, paddingBottom: 32, gap: 14 }}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} colors={[colors.accent]} />
         }
         ListEmptyComponent={
-          <View style={{ alignItems: "center", marginTop: 40, paddingHorizontal: 24 }}>
-            <Ionicons name="heart-outline" size={56} color={colors.muted} />
-            <Text style={{ color: colors.text, fontWeight: "700", fontSize: 16, marginTop: 16 }}>{failed ? "Couldn’t load your wishlist. Check your connection." : WISHLIST.emptyTitle}</Text>
-            <TouchableOpacity
-              onPress={() => (failed ? void fetchWishlist() : navigateToHomeTab(navigation))}
-              style={primaryButtonStyle(colors, { marginTop: 20, paddingHorizontal: 24 })}
-            >
-              <Text style={primaryButtonTextStyle(colors)}>{failed ? "Try again" : WISHLIST.browseProducts}</Text>
-            </TouchableOpacity>
-          </View>
+          failed ? (
+            <ConnectionNotice onRetry={() => void fetchWishlist()} style={{ marginHorizontal: 16 }} />
+          ) : (
+            <EmptyState icon="heart-outline" title={WISHLIST.emptyTitle} body="Tap the heart on a product to keep it here." action={WISHLIST.browseProducts} onAction={() => navigateToHomeTab(navigation)} />
+          )
         }
         initialNumToRender={8}
         windowSize={7}

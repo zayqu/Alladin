@@ -39,10 +39,10 @@ export const CATALOG_LIST = {
   emptyBody: "Try adjusting filters or search.",
   loadErrorTitle: "Couldn’t load products",
   loadErrorBody: "Check your connection and try again.",
-  offlineTitle: "You’re offline",
-  offlineSaved: "These are the products from your last visit. Prices update when you’re back online.",
-  offlineEmpty: "Products will show here as soon as you’re back online.",
-  retry: "Retry",
+  offlineTitle: "No internet connection",
+  offlineSaved: "Showing your last visit. Prices may have changed.",
+  offlineEmpty: "Turn on Wi-Fi or mobile data, then refresh.",
+  retry: "Refresh",
 };
 
 export const CATALOG_CROSS_LINKS = {
@@ -107,8 +107,8 @@ export const ACCOUNT_GUEST = {
 
 export const AUTH = {
   loginSubtitle:
-    "Sign in with the same account on web and mobile — orders, wishlist, and checkout.",
-  registerSubtitle: "One account for web and mobile — track orders and save your wishlist.",
+    "See your orders and wishlist, and check out.",
+  registerSubtitle: "One account for the app and the website.",
 };
 
 export const APPEARANCE = {

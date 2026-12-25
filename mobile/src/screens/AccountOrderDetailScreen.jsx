@@ -1,5 +1,8 @@
 import React from "react";
-import { ActivityIndicator, ScrollView, TouchableOpacity, View, StyleSheet } from "react-native";
+import { ActivityIndicator, ScrollView, View, StyleSheet } from "react-native";
+import ConnectionNotice from "../components/shop/ConnectionNotice";
+import EmptyState from "../components/shop/EmptyState";
+import { SummaryRow } from "../components/shop/Rows";
 import { Text } from "../components/Text";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -7,15 +10,17 @@ import http from "../api/http";
 import RemoteImage from "../components/RemoteImage";
 import { useAppTheme } from "../hooks/useAppTheme";
 import { useFormatMoney } from "../hooks/useFormatMoney";
-import AccountNav from "../components/shop/AccountNav";
 import { OrderStatusBadge, PaymentStatusBadge } from "../components/shop/StatusBadge";
-import { panelStyle, screenTitleStyle, screenSubtitleStyle } from "../theme/ui";
+import { panelStyle, screenSubtitleStyle, screenTitleStyle, sectionTitleStyle, RADIUS } from "../theme/ui";
 import PendingPayment from "../components/shop/PendingPayment";
 
 function formatPaymentMethod(method) {
   if (!method) return "—";
+  if (method === "manual_transfer") return "Bank transfer";
   return method.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase());
 }
+
+const sentence = (text) => { const t = String(text ?? "").replace(/_/g, " "); return t.charAt(0).toUpperCase() + t.slice(1); };
 
 export default function AccountOrderDetailScreen({ navigation, route }) {
   const orderId = route.params?.orderId;
@@ -55,20 +60,17 @@ export default function AccountOrderDetailScreen({ navigation, route }) {
 
   if (!order) {
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg, padding: 20 }}>
-        <Text style={{ color: colors.text }}>{failed ? "Couldn’t load this order. Check your connection." : "Order not found."}</Text>
+      <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg, padding: 16 }} edges={["bottom", "left", "right"]}>
         {failed ? (
-          <TouchableOpacity onPress={() => setVersion((n) => n + 1)} style={{ marginTop: 20 }}>
-            <Text style={{ color: colors.text, fontWeight: "600" }}>Try again</Text>
-          </TouchableOpacity>
-        ) : null}
-        <TouchableOpacity onPress={() => navigation.navigate("Orders")} style={{ marginTop: 20 }}>
-          <Text style={{ color: colors.text, fontWeight: "600" }}>Back to orders</Text>
-        </TouchableOpacity>
+          <ConnectionNotice onRetry={() => setVersion((n) => n + 1)} />
+        ) : (
+          <EmptyState icon="cube-outline" title="Order not found" action="My orders" onAction={() => navigation.navigate("Orders")} />
+        )}
       </SafeAreaView>
     );
   }
 
+  const heading = sectionTitleStyle(colors, { marginTop: 28, marginBottom: 10 });
   const lineItems = items.length ? items : order.items ?? [];
   const timeline = activities.length ? activities : [];
   const shippingFee = Number(order.shipping_fee_tzs ?? order.shipping_cost_tzs ?? 0);
@@ -76,153 +78,99 @@ export default function AccountOrderDetailScreen({ navigation, route }) {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={["bottom", "left", "right"]}>
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={{ flexDirection: "row", alignItems: "center", marginBottom: 8 }}>
-          <Ionicons name="chevron-back" size={22} color={colors.accent} />
-          <Text style={{ color: colors.text, fontWeight: "600" }}>Orders</Text>
-        </TouchableOpacity>
-        <AccountNav navigation={navigation} />
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }} showsVerticalScrollIndicator={false}>
+        <Text style={screenTitleStyle(colors)}>{order.order_number ?? `Order ${order.id}`}</Text>
+        <Text style={screenSubtitleStyle(colors)}>
+          Placed {new Date(order.created_at).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" })}
+        </Text>
 
-        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "flex-start", justifyContent: "space-between", gap: 10 }}>
-          <View style={{ flex: 1, minWidth: 180 }}>
-            <Text style={screenTitleStyle(colors)}>Order #{order.id}</Text>
-            <Text style={screenSubtitleStyle(colors)}>
-              Placed{" "}
-              {new Date(order.created_at).toLocaleDateString(undefined, {
-                year: "numeric",
-                month: "long",
-                day: "numeric",
-              })}
-            </Text>
-          </View>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-            <OrderStatusBadge status={order.order_status} colors={colors} isDark={isDark} />
-            <PaymentStatusBadge status={order.payment_status} colors={colors} isDark={isDark} />
-          </View>
-        </View>
+        {pending ? <PendingPayment key={version} order={order} colors={colors} onChanged={() => setVersion((n) => n + 1)} /> : null}
 
-        <View style={[panelStyle(colors), { marginTop: 20, padding: 14 }]}>
-          <Text style={{ fontWeight: "800", color: colors.text, marginBottom: 4 }}>Items ordered</Text>
-          {lineItems.map((line) => (
-            <View key={line.id} style={{ flexDirection: "row", marginTop: 12, gap: 12, alignItems: "center" }}>
-              <View
-                style={{
-                  width: 64,
-                  height: 64,
-                  borderRadius: 6,
-                  overflow: "hidden",
-                  backgroundColor: colors.bgMuted ?? colors.surface,
-                }}
-              >
-                {line.product_image ? (
-                  <RemoteImage uri={line.product_image} containerStyle={{ flex: 1 }} accessibilityLabel={line.product_name} />
-                ) : (
-                  <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
-                    <Ionicons name="cube-outline" size={28} color={colors.muted} />
-                  </View>
-                )}
+        <Text style={heading}>Status</Text>
+        <View style={panelStyle(colors, { paddingHorizontal: 16 })}>
+          {[
+            ["Payment", `${fmt(order.total_tzs)} · ${formatPaymentMethod(order.payment_method)}`, <PaymentStatusBadge key="p" status={order.payment_status} isDark={isDark} />],
+            ["Order", order.current_location_name, <OrderStatusBadge key="o" status={order.order_status} isDark={isDark} />],
+          ].map(([label, hint, badge], i) => (
+            <View
+              key={label}
+              style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 14, borderTopWidth: i ? StyleSheet.hairlineWidth : 0, borderTopColor: colors.border }}
+            >
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 16, color: colors.text }}>{label}</Text>
+                {hint ? <Text style={{ fontSize: 13, color: colors.muted, marginTop: 2 }}>{hint}</Text> : null}
               </View>
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={{ fontWeight: "700", color: colors.text, fontSize: 14 }} numberOfLines={2}>
-                  {line.product_name}
-                </Text>
-                <Text style={{ color: colors.muted, marginTop: 4, fontSize: 12 }}>
-                  {fmt(line.unit_price_tzs)} × {line.quantity}
-                </Text>
-              </View>
-              <Text style={{ fontWeight: "800", color: colors.text, fontSize: 14 }}>
-                {fmt(line.line_total_tzs ?? line.total_price_tzs)}
-              </Text>
+              {badge}
             </View>
           ))}
-
-          <View style={{ marginTop: 14, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, gap: 8 }}>
-            <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-              <Text style={{ color: colors.muted, fontSize: 14 }}>Subtotal</Text>
-              <Text style={{ color: colors.text }}>{fmt(order.subtotal_tzs)}</Text>
-            </View>
-            {Number(order.discount_tzs) > 0 ? (
-              <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-                <Text style={{ color: colors.success, fontSize: 14 }}>Discount ({order.coupon_code})</Text>
-                <Text style={{ color: colors.success }}>− {fmt(order.discount_tzs)}</Text>
-              </View>
-            ) : null}
-            {shippingFee > 0 ? (
-              <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-                <Text style={{ color: colors.muted, fontSize: 14 }}>Shipping</Text>
-                <Text style={{ color: colors.text }}>{fmt(shippingFee)}</Text>
-              </View>
-            ) : null}
-            <View
-              style={{
-                flexDirection: "row",
-                justifyContent: "space-between",
-                paddingTop: 10,
-                marginTop: 4,
-                borderTopWidth: StyleSheet.hairlineWidth,
-                borderTopColor: colors.border,
-              }}
-            >
-              <Text style={{ fontWeight: "900", color: colors.text, fontSize: 16 }}>Total</Text>
-              <Text style={{ fontWeight: "700", color: colors.text, fontSize: 16 }}>{fmt(order.total_tzs)}</Text>
-            </View>
-          </View>
         </View>
 
         {timeline.length > 0 ? (
-          <View style={[panelStyle(colors), { marginTop: 16, padding: 14 }]}>
-            <Text style={{ fontWeight: "800", color: colors.text, marginBottom: 12 }}>Order updates</Text>
-            {timeline.map((event, idx) => (
-              <View key={event.id ?? idx} style={{ flexDirection: "row", gap: 12, marginBottom: idx < timeline.length - 1 ? 16 : 0 }}>
-                <Ionicons
-                  name="checkmark-circle"
-                  size={24}
-                  color={idx === 0 ? colors.accent : colors.muted}
-                  style={{ marginTop: 2 }}
-                />
-                <View style={{ flex: 1 }}>
-                  <Text style={{ fontWeight: "700", color: colors.text, fontSize: 14, textTransform: "capitalize" }}>
-                    {event.title}
-                  </Text>
-                  {event.detail ? (
-                    <Text style={{ color: colors.muted, marginTop: 4, fontSize: 13, lineHeight: 18, textTransform: "capitalize" }}>
-                      {event.detail}
-                    </Text>
-                  ) : null}
-                  <Text style={{ color: colors.muted, marginTop: 4, fontSize: 11 }}>
-                    {new Date(event.created_at).toLocaleString()}
-                  </Text>
-                </View>
-              </View>
-            ))}
-          </View>
+          <>
+            <Text style={heading}>Updates</Text>
+            <View style={panelStyle(colors, { padding: 16 })}>
+              {timeline.map((event, idx) => {
+                const last = idx === timeline.length - 1;
+                return (
+                  <View key={event.id ?? idx} style={{ flexDirection: "row", gap: 14 }}>
+                    <View style={{ alignItems: "center", width: 12 }}>
+                      <View style={{ width: 12, height: 12, borderRadius: 6, marginTop: 4, backgroundColor: idx === 0 ? colors.accent : colors.borderStrong }} />
+                      {!last ? <View style={{ flex: 1, width: 2, marginVertical: 4, backgroundColor: colors.border }} /> : null}
+                    </View>
+                    <View style={{ flex: 1, paddingBottom: last ? 0 : 18 }}>
+                      <Text style={{ fontWeight: "600", color: colors.text, fontSize: 15 }}>{sentence(event.title)}</Text>
+                      {event.detail ? <Text style={{ color: colors.muted, marginTop: 2, fontSize: 14, lineHeight: 19 }}>{sentence(event.detail)}</Text> : null}
+                      <Text style={{ color: colors.muted, marginTop: 3, fontSize: 12 }}>
+                        {new Date(event.created_at).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+                      </Text>
+                    </View>
+                  </View>
+                );
+              })}
+            </View>
+          </>
         ) : null}
 
-        <View style={[panelStyle(colors), { marginTop: 16, padding: 14 }]}>
-          <Text style={{ fontWeight: "800", color: colors.text, marginBottom: 8 }}>Delivery address</Text>
-          <Text style={{ fontWeight: "700", color: colors.text, fontSize: 14 }}>
-            {order.customer_name ?? order.full_name ?? "—"}
-          </Text>
-          <Text style={{ color: colors.muted, marginTop: 4, fontSize: 13 }}>{order.customer_phone ?? order.phone ?? ""}</Text>
-          <Text style={{ color: colors.muted, marginTop: 8, fontSize: 13, lineHeight: 20 }}>
-            {order.shipping_address_line1 ?? order.address ?? ""}
-            {"\n"}
-            {[order.shipping_city ?? order.city, order.shipping_region, order.shipping_country].filter(Boolean).join(", ")}
-          </Text>
-          {(order.shipping_notes ?? order.notes) ? (
-            <Text style={{ color: colors.muted, marginTop: 8, fontSize: 12, fontStyle: "italic" }}>
-              Note: {order.shipping_notes ?? order.notes}
-            </Text>
-          ) : null}
+        <Text style={heading}>Items</Text>
+        <View style={panelStyle(colors, { padding: 16 })}>
+          {lineItems.map((line, i) => (
+            <View key={line.id} style={{ flexDirection: "row", marginTop: i ? 14 : 0, gap: 12, alignItems: "center" }}>
+              <View style={{ width: 60, height: 60, borderRadius: RADIUS.sm, overflow: "hidden", backgroundColor: colors.bgMuted }}>
+                <RemoteImage uri={line.product_image} containerStyle={{ flex: 1 }} accessibilityLabel={line.product_name} />
+              </View>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={{ color: colors.text, fontSize: 15, lineHeight: 20 }} numberOfLines={2}>{line.product_name}</Text>
+                <Text style={{ color: colors.muted, marginTop: 2, fontSize: 13 }}>{line.quantity} × {fmt(line.unit_price_tzs)}</Text>
+              </View>
+              <Text style={{ fontWeight: "600", color: colors.text, fontSize: 15 }}>{fmt(line.line_total_tzs ?? line.total_price_tzs)}</Text>
+            </View>
+          ))}
+          <View style={{ marginTop: 14, paddingTop: 6, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }}>
+            <SummaryRow colors={colors} label="Subtotal" value={fmt(order.subtotal_tzs)} />
+            {Number(order.discount_tzs) > 0 ? (
+              <SummaryRow colors={colors} label={`Discount${order.coupon_code ? ` (${order.coupon_code})` : ""}`} value={`− ${fmt(order.discount_tzs)}`} valueColor={colors.success} />
+            ) : null}
+            <SummaryRow colors={colors} label="Shipping" value={shippingFee > 0 ? fmt(shippingFee) : "Confirmed after packing"} />
+            <SummaryRow colors={colors} total label="Total" value={fmt(order.total_tzs)} />
+          </View>
         </View>
 
-        <View style={[panelStyle(colors), { marginTop: 12, padding: 14 }]}>
-          <Text style={{ fontWeight: "800", color: colors.text, marginBottom: 8 }}>Payment</Text>
-          <Text style={{ color: colors.muted, fontSize: 14 }}>{formatPaymentMethod(order.payment_method)}</Text>
-          <View style={{ marginTop: 8, alignSelf: "flex-start" }}>
-            <PaymentStatusBadge status={order.payment_status} colors={colors} isDark={isDark} />
+        <Text style={heading}>Delivery</Text>
+        <View style={panelStyle(colors, { padding: 16, flexDirection: "row", gap: 14 })}>
+          <Ionicons name="location-outline" size={20} color={colors.text} style={{ marginTop: 1 }} />
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: colors.text, fontSize: 16 }}>{order.customer_name ?? order.full_name ?? "—"}</Text>
+            <Text style={{ color: colors.muted, marginTop: 3, fontSize: 14, lineHeight: 20 }}>
+              {[
+                order.shipping_address_line1 ?? order.address,
+                [order.shipping_city ?? order.city, order.shipping_region, order.shipping_country].filter(Boolean).join(", "),
+                order.customer_phone ?? order.phone,
+              ].filter(Boolean).join("\n")}
+            </Text>
+            {(order.shipping_notes ?? order.notes) ? (
+              <Text style={{ color: colors.muted, marginTop: 8, fontSize: 14 }}>Note: {order.shipping_notes ?? order.notes}</Text>
+            ) : null}
           </View>
-          {pending ? <PendingPayment key={version} order={order} colors={colors} onChanged={() => setVersion((n) => n + 1)} /> : null}
         </View>
       </ScrollView>
     </SafeAreaView>

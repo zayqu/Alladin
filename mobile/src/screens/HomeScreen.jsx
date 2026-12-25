@@ -1,5 +1,6 @@
 import React from "react";
 import { ActivityIndicator, Image, Platform, RefreshControl, ScrollView, TouchableOpacity, View, StyleSheet, useWindowDimensions } from "react-native";
+import ConnectionNotice from "../components/shop/ConnectionNotice";
 import { Text } from "../components/Text";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { publicHttp } from "../api/http";
@@ -23,11 +24,10 @@ import WishlistHeaderButton from "../components/shop/WishlistHeaderButton";
 import { navigateToProductList } from "../navigation/navigateProductList";
 import { getRootNavigation, navigateToBrands, navigateToTab } from "../navigation/getRootNavigation";
 import { asList } from "../utils/apiList";
-import { API_BASE_URL } from "../constants/config";
 import { productGridCardWidth } from "../theme/ui";
 import logoMark from "../../assets/icon.png";
 import { navigateToProductDetail } from "../navigation/navigateProductDetail";
-import { CATALOG_LIST, HOME_SECTIONS, SHOP_QUICK_LINKS } from "@shared/storefrontLabels.js";
+import { HOME_SECTIONS, SHOP_QUICK_LINKS } from "@shared/storefrontLabels.js";
 import { useTabScreenPadding } from "../hooks/useTabScreenPadding";
 
 function wishlistItemAsProduct(item) {
@@ -197,9 +197,9 @@ export default function HomeScreen({ navigation }) {
             <Text style={{ fontSize: 20, fontWeight: "700", color: colors.text, letterSpacing: 0.5 }}>
               {(brand?.store_name || "ALLADIN").toUpperCase()}
             </Text>
-            <Text style={{ color: colors.muted, marginTop: 2, fontSize: 12 }} numberOfLines={1}>
-              {brand?.tagline ?? ""}
-            </Text>
+            {brand?.tagline ? (
+              <Text style={{ color: colors.muted, marginTop: 2, fontSize: 12 }} numberOfLines={1}>{brand.tagline}</Text>
+            ) : null}
           </View>
         </View>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
@@ -282,41 +282,8 @@ export default function HomeScreen({ navigation }) {
         </ScrollView>
       </View>
 
-      {showingSaved || (loadError && !featured.length && !newArrivals.length) ? (
-        <View
-          style={{
-            marginHorizontal: 16,
-            marginBottom: 12,
-            padding: 14,
-            borderRadius: 14,
-            backgroundColor: showingSaved || loadError === "offline" ? colors.bgElevated : colors.dangerBg,
-            borderWidth: StyleSheet.hairlineWidth,
-            borderColor: colors.border,
-          }}
-        >
-          <Text accessibilityLiveRegion="polite" style={{ color: colors.text, fontWeight: "700" }}>
-            {loadError === "offline" ? CATALOG_LIST.offlineTitle : showingSaved ? "Showing saved products" : CATALOG_LIST.loadErrorTitle}
-          </Text>
-          <Text style={{ color: colors.muted, marginTop: 6, fontSize: 13, lineHeight: 18 }}>
-            {loadError === "offline"
-              ? showingSaved ? CATALOG_LIST.offlineSaved : CATALOG_LIST.offlineEmpty
-              : showingSaved ? "Open a product to check its current price and availability." : "Products are temporarily unavailable. Please try again."}
-            {__DEV__ ? `\n\nAPI: ${API_BASE_URL}` : ""}
-          </Text>
-          <TouchableOpacity
-            onPress={() => void loadHome()}
-            style={{
-              marginTop: 12,
-              alignSelf: "flex-start",
-              backgroundColor: colors.accent,
-              paddingHorizontal: 16,
-              paddingVertical: 10,
-              borderRadius: 12,
-            }}
-          >
-            <Text style={{ color: colors.btnOnPrimary, fontWeight: "700" }}>Retry</Text>
-          </TouchableOpacity>
-        </View>
+      {loadError && showingSaved ? (
+        <ConnectionNotice compact reason={loadError} busy={refreshing} onRetry={() => void onRefresh()} style={{ marginHorizontal: 16, marginBottom: 12 }} />
       ) : null}
 
       <ScrollView
@@ -336,6 +303,10 @@ export default function HomeScreen({ navigation }) {
           <View style={{ paddingVertical: 40, alignItems: "center" }}>
             <ActivityIndicator color={colors.accent} />
           </View>
+        ) : null}
+
+        {loadError && !featured.length && !newArrivals.length ? (
+          <ConnectionNotice reason={loadError} busy={refreshing} onRetry={() => void onRefresh()} style={{ marginHorizontal: 16, marginBottom: 24 }} />
         ) : null}
 
         {!loading && banners.length > 0 ? (

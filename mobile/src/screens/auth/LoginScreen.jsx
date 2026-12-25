@@ -1,15 +1,16 @@
 import React from "react";
 import { KeyboardAvoidingView, Platform, TouchableOpacity } from "react-native";
-import { Text, TextInput } from "../../components/Text";
+import { Text } from "../../components/Text";
 import { useHeaderHeight } from "@react-navigation/elements";
 import { useUserStore } from "../../stores/userStore";
 import { useCurrencyStore } from "../../stores/currencyStore";
 import { dialCodeFromCountryId } from "../../constants/countryCodes";
 import { useAppTheme } from "../../hooks/useAppTheme";
+import Field from "../../components/shop/Field";
 import AuthShell from "../../components/shop/AuthShell";
 import CountryCodePicker from "../../components/shop/CountryCodePicker";
 import AuthFormAlert, { AuthAlertRegisterLink } from "../../components/shop/AuthFormAlert";
-import { inputStyle, primaryButtonStyle, primaryButtonTextStyle } from "../../theme/ui";
+import { primaryButtonStyle, primaryButtonTextStyle } from "../../theme/ui";
 import { getAuthErrorMessage, isAccountNotFound, isWrongPassword } from "../../utils/authError";
 import { AUTH } from "@shared/storefrontLabels.js";
 
@@ -89,6 +90,7 @@ export default function LoginScreen({ navigation, route }) {
           </AuthFormAlert>
         ) : null}
 
+        <Text style={{ color: colors.muted, fontSize: 14, marginTop: 14, marginBottom: 6 }}>Country</Text>
         <CountryCodePicker
           value={country_code}
           onChange={(v) => {
@@ -97,33 +99,31 @@ export default function LoginScreen({ navigation, route }) {
           }}
           colors={colors}
         />
-        <TextInput
+        <Field
+          label="Phone number"
+          colors={colors}
           value={phone}
           onChangeText={(v) => {
             clearError();
             setPhone(v.replace(/[^\d\s\-()+]/g, ""));
           }}
-          placeholder="Phone number"
-          placeholderTextColor={colors.muted}
           keyboardType="phone-pad"
-          style={[inputStyle(colors), { marginBottom: 12 }]}
         />
-        <TextInput
+        <Field
+          label="Password"
+          colors={colors}
           value={password}
           onChangeText={(v) => {
             clearError();
             setPassword(v);
           }}
-          placeholder="Password"
-          placeholderTextColor={colors.muted}
           secureTextEntry
-          style={[inputStyle(colors), { marginBottom: 16 }]}
         />
 
         <TouchableOpacity
           onPress={submit}
           disabled={busy}
-          style={[primaryButtonStyle(colors), { opacity: busy ? 0.7 : 1 }]}
+          style={primaryButtonStyle(colors, { marginTop: 22, opacity: busy ? 0.7 : 1 })}
         >
           <Text style={primaryButtonTextStyle(colors)}>{busy ? "Signing in…" : "Sign in"}</Text>
         </TouchableOpacity>

@@ -46,11 +46,11 @@ export default function PendingPayment({ order, colors, onChanged }) {
   return (
     <View style={{ marginTop: 16, gap: 12 }}>
       {instructions ? (
-        <View style={panelStyle(colors, { padding: 16, gap: 10, borderColor: colors.accent })}>
-          <Text style={{ fontWeight: "700", color: colors.text }}>{ORDER_CONFIRM.bankDetailsTitle}</Text>
+        <View style={panelStyle(colors, { padding: 16, gap: 10, borderWidth: 1.5, borderColor: colors.accent })}>
+          <Text style={{ fontWeight: "600", fontSize: 16, color: colors.text }}>{ORDER_CONFIRM.bankDetailsTitle}</Text>
           <Text selectable style={{ color: colors.text, lineHeight: 22 }}>{instructions}</Text>
           <Text selectable style={{ color: colors.text, fontWeight: "700" }}>Reference: {order.order_number}</Text>
-          <Text style={{ color: colors.muted, fontSize: 12, lineHeight: 18 }}>{ORDER_CONFIRM.bankDetailsNote}</Text>
+          <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 18 }}>{ORDER_CONFIRM.bankDetailsNote}</Text>
         </View>
       ) : null}
       {options.length > 0 ? (

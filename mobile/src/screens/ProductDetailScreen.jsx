@@ -1,5 +1,6 @@
 import React from "react";
 import { ActivityIndicator, Alert, ScrollView, Share, TouchableOpacity, View, StyleSheet, useWindowDimensions } from "react-native";
+import ConnectionNotice from "../components/shop/ConnectionNotice";
 import { Text, TextInput } from "../components/Text";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -201,7 +202,7 @@ export default function ProductDetailScreen({ route, navigation }) {
         setProduct(null);
         setImages([]);
         const gone = error.response?.status === 404;
-        setLoadError(!gone);
+        setLoadError(gone ? false : error.response ? "server" : "offline");
         if (gone) useRecentlyViewedStore.getState().forget(idOrSlug);
       })
       .finally(() => { if (active) setLoading(false); });
@@ -296,17 +297,25 @@ export default function ProductDetailScreen({ route, navigation }) {
     );
   }
 
+  if (!product && loadError) {
+    return (
+      <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg, justifyContent: "center", padding: 16 }} edges={["bottom", "left", "right"]}>
+        <ConnectionNotice reason={loadError} onRetry={() => setLoadAttempt((attempt) => attempt + 1)} />
+      </SafeAreaView>
+    );
+  }
+
   if (!product) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg, justifyContent: "center", padding: 24 }} edges={["bottom", "left", "right"]}>
         <Text accessibilityLiveRegion="polite" style={{ color: colors.text, textAlign: "center", marginBottom: 16 }}>
-          {loadError ? "Couldn’t verify this product’s price and availability." : "Product not found."}
+          Product not found.
         </Text>
         <TouchableOpacity
-          onPress={() => loadError ? setLoadAttempt((attempt) => attempt + 1) : navigation.goBack()}
+          onPress={() => navigation.goBack()}
           style={primaryButtonStyle(colors, { alignSelf: "center" })}
         >
-          <Text style={primaryButtonTextStyle(colors)}>{loadError ? "Retry" : "Go back"}</Text>
+          <Text style={primaryButtonTextStyle(colors)}>Go back</Text>
         </TouchableOpacity>
       </SafeAreaView>
     );

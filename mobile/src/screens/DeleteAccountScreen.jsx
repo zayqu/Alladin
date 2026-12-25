@@ -1,13 +1,14 @@
 import React from "react";
-import { ActivityIndicator, Alert, TouchableOpacity, View } from "react-native";
-import { Text, TextInput } from "../components/Text";
+import { ActivityIndicator, Alert, StyleSheet, TouchableOpacity, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import Field from "../components/shop/Field";
+import { Text } from "../components/Text";
 import { SafeAreaView } from "react-native-safe-area-context";
 import http from "../api/http";
 import { useUserStore } from "../stores/userStore";
 import { useAppTheme } from "../hooks/useAppTheme";
 import { useRequireAuth } from "../navigation/useRequireAuth";
-import ScreenHeader from "../components/shop/ScreenHeader";
-import { inputStyle, panelStyle, primaryButtonTextStyle } from "../theme/ui";
+import { panelStyle, primaryButtonStyle, primaryButtonTextStyle, screenTitleStyle } from "../theme/ui";
 
 export default function DeleteAccountScreen({ navigation }) {
   const authed = useRequireAuth(navigation, { nextScreen: "DeleteAccount" });
@@ -65,39 +66,24 @@ export default function DeleteAccountScreen({ navigation }) {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={["bottom", "left", "right"]}>
       <View style={{ padding: 16 }}>
-        <ScreenHeader title="Delete account" />
-        <View style={[panelStyle(colors), { marginTop: 8, padding: 16 }]}>
-          <Text style={{ color: colors.text, fontWeight: "700", fontSize: 16 }}>Permanently delete your account</Text>
-          <Text style={{ color: colors.muted, marginTop: 8, lineHeight: 20 }}>
-            This removes your sign-in, profile, wishlist, and reviews. It is not a temporary deactivation. Enter your password, then confirm to finish.
-          </Text>
-          <TextInput
-            style={[inputStyle(colors), { marginTop: 16 }]}
-            placeholder="Password"
-            placeholderTextColor={colors.muted}
-            secureTextEntry
-            autoCapitalize="none"
-            value={password}
-            onChangeText={setPassword}
-          />
-          <TouchableOpacity
-            onPress={submit}
-            disabled={busy}
-            accessibilityRole="button"
-            style={{
-              marginTop: 16,
-              paddingVertical: 14,
-              borderRadius: 6,
-              backgroundColor: colors.dangerBg,
-              alignItems: "center",
-              opacity: busy ? 0.7 : 1,
-            }}
-          >
-            <Text style={[primaryButtonTextStyle(colors), { color: colors.dangerText }]}>
-              {busy ? "Deleting…" : "Delete account"}
-            </Text>
-          </TouchableOpacity>
+        <Text style={screenTitleStyle(colors)}>Delete your account?</Text>
+        <Text style={{ color: colors.muted, marginTop: 8, fontSize: 15, lineHeight: 21 }}>This is permanent. We remove:</Text>
+        <View style={panelStyle(colors, { marginTop: 14, paddingHorizontal: 16 })}>
+          {["Your sign-in and profile", "Your wishlist", "Your reviews"].map((label, i) => (
+            <View key={label} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 13, borderTopWidth: i ? StyleSheet.hairlineWidth : 0, borderTopColor: colors.border }}>
+              <Ionicons name="close-circle-outline" size={20} color={colors.dangerText} />
+              <Text style={{ color: colors.text, fontSize: 15 }}>{label}</Text>
+            </View>
+          ))}
         </View>
+        <Text style={{ color: colors.muted, marginTop: 12, fontSize: 14, lineHeight: 20 }}>Orders you already placed stay with us so we can finish them.</Text>
+        <Field label="Enter your password to confirm" colors={colors} secureTextEntry autoCapitalize="none" value={password} onChangeText={setPassword} />
+        <TouchableOpacity onPress={submit} disabled={busy} accessibilityRole="button" style={primaryButtonStyle(colors, { marginTop: 20, backgroundColor: "#dc2626", opacity: busy ? 0.7 : 1 })}>
+          <Text style={[primaryButtonTextStyle(colors), { color: "#ffffff" }]}>{busy ? "Deleting…" : "Delete account"}</Text>
+        </TouchableOpacity>
+        <TouchableOpacity onPress={() => navigation.goBack()} style={{ paddingVertical: 16, alignItems: "center" }}>
+          <Text style={{ color: colors.text, fontWeight: "600", fontSize: 16 }}>Keep my account</Text>
+        </TouchableOpacity>
       </View>
     </SafeAreaView>
   );

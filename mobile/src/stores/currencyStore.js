@@ -54,7 +54,8 @@ export const useCurrencyStore = create(
       version: 2,
       // Earlier versions saved the automatic currency as if the customer had chosen it, so start automatic again.
       migrate: () => ({ preferredCurrencyId: null }),
-      partialize: (state) => ({ preferredCurrencyId: state.preferredCurrencyId }),
+      // The last known currency is kept too, so prices and products still match without internet.
+      partialize: ({ preferredCurrencyId, selectedCurrencyId, list, defaultCurrency, country }) => ({ preferredCurrencyId, selectedCurrencyId, list, defaultCurrency, country }),
       skipHydration: true,
     }
   )

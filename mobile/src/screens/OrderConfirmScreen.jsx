@@ -35,6 +35,7 @@ function cityLine(order) {
 
 function formatPaymentMethod(method) {
   if (!method) return "—";
+  if (method === "manual_transfer") return "Bank transfer";
   return method.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase());
 }
 

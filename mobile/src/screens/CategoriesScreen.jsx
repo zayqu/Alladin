@@ -1,5 +1,6 @@
 import React from "react";
 import { ActivityIndicator, FlatList, RefreshControl, TouchableOpacity, useWindowDimensions, View } from "react-native";
+import ConnectionNotice from "../components/shop/ConnectionNotice";
 import { Text } from "../components/Text";
 import { SafeAreaView } from "react-native-safe-area-context";
 import http from "../api/http";
@@ -11,7 +12,6 @@ import { asList } from "../utils/apiList";
 import ScreenHeader from "../components/shop/ScreenHeader";
 import ShopSearchBar from "../components/shop/ShopSearchBar";
 import CategoryTile from "../components/shop/CategoryTile";
-import { panelStyle } from "../theme/ui";
 import BannerPlacementStrip from "../components/shop/BannerPlacementStrip";
 import { useBanners } from "../hooks/useBanners";
 import { BANNER_PLACEMENTS } from "../constants/bannerPlacements";
@@ -34,9 +34,9 @@ export default function CategoriesScreen({ navigation }) {
     try {
       const r = await http.get("/v1/getCategoriesPublic");
       setRows(asList(r.data.categories));
-    } catch {
+    } catch (error) {
       setRows([]);
-      setLoadError(true);
+      setLoadError(error.response ? "server" : "offline");
     } finally {
       if (!silent) setLoading(false);
     }
@@ -68,14 +68,7 @@ export default function CategoriesScreen({ navigation }) {
       <ScreenHeader title="Shop by category" subtitle="Browse our product departments" />
 
       {loadError && rows.length === 0 ? (
-        <View style={{ paddingHorizontal: 16, marginBottom: 12 }}>
-          <View style={panelStyle(colors, { padding: 14, backgroundColor: colors.dangerBg })}>
-            <Text style={{ color: colors.text, fontWeight: "700" }}>Couldn’t load categories</Text>
-            <TouchableOpacity onPress={() => void load()} style={{ marginTop: 10, alignSelf: "flex-start" }}>
-              <Text style={{ color: colors.text, fontWeight: "600" }}>Retry</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
+        <ConnectionNotice reason={loadError} onRetry={() => void load()} style={{ marginHorizontal: 16, marginBottom: 12 }} />
       ) : null}
 
       <FlatList
@@ -119,7 +112,7 @@ export default function CategoriesScreen({ navigation }) {
         }
         ListEmptyComponent={
           <Text style={{ color: colors.muted, textAlign: "center", marginTop: 24, paddingHorizontal: 16 }}>
-            {loadError ? "Something went wrong while loading." : "No categories yet."}
+            {loadError ? "" : "No categories yet."}
           </Text>
         }
         renderItem={({ item }) => (

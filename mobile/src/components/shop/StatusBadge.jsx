@@ -1,45 +1,41 @@
-import React from "react";
 import { View } from "react-native";
 import { Text } from "../Text";
 
-const ORDER_COLORS = {
-  pending: { bg: "#eab30826", text: "#a16207" },
-  pending_payment: { bg: "#f59e0b26", text: "#b45309" },
-  awaiting_fulfillment: { bg: "#0ea5e926", text: "#0369a1" },
-  processing: { bg: "#3b82f626", text: "#1d4ed8" },
-  shipped: { bg: "#a855f726", text: "#7e22ce" },
-  delivered: { bg: "#22c55e26", text: "#15803d" },
-  cancelled: { bg: "#ef444426", text: "#b91c1c" },
+/** Status colours carry meaning only; [text on light, text on dark, tint]. */
+const TONES = {
+  warning: ["#92400e", "#fbbf24", "245, 158, 11"],
+  info: ["#1d4ed8", "#93c5fd", "59, 130, 246"],
+  success: ["#15803d", "#4ade80", "34, 197, 94"],
+  danger: ["#b91c1c", "#f87171", "239, 68, 68"],
+  neutral: ["#525252", "#a3a3a3", "115, 115, 115"],
 };
 
-const PAYMENT_COLORS = {
-  unpaid: { bg: "#ef444426", text: "#b91c1c" },
-  paid: { bg: "#22c55e26", text: "#15803d" },
-  refunded: { bg: "#71717a26", text: "#52525b" },
+const ORDER = {
+  pending: "warning",
+  pending_payment: "warning",
+  awaiting_fulfillment: "info",
+  processing: "info",
+  shipped: "info",
+  delivered: "success",
+  cancelled: "danger",
 };
+const PAYMENT = { unpaid: "warning", pending: "warning", paid: "success", failed: "danger", refunded: "neutral" };
 
-function Badge({ status, map, colors, isDark }) {
+function Badge({ status, tone = "neutral", isDark }) {
   if (!status) return null;
-  const label = status.replace(/_/g, " ").toUpperCase();
-  const palette = map[status] ?? { bg: isDark ? "#71717a26" : "#71717a18", text: colors.muted };
+  const label = status.replace(/_/g, " ");
+  const [light, dark, tint] = TONES[tone];
   return (
-    <View
-      style={{
-        paddingHorizontal: 10,
-        paddingVertical: 4,
-        borderRadius: 6,
-        backgroundColor: palette.bg,
-      }}
-    >
-      <Text style={{ fontSize: 11, fontWeight: "700", color: palette.text }}>{label}</Text>
+    <View style={{ alignSelf: "flex-start", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: `rgba(${tint}, ${isDark ? 0.2 : 0.12})` }}>
+      <Text style={{ fontSize: 12, fontWeight: "600", color: isDark ? dark : light }}>{label.charAt(0).toUpperCase() + label.slice(1)}</Text>
     </View>
   );
 }
 
-export function OrderStatusBadge({ status, colors, isDark }) {
-  return <Badge status={status} map={ORDER_COLORS} colors={colors} isDark={isDark} />;
+export function OrderStatusBadge({ status, isDark }) {
+  return <Badge status={status} tone={ORDER[status]} isDark={isDark} />;
 }
 
-export function PaymentStatusBadge({ status, colors, isDark }) {
-  return <Badge status={status} map={PAYMENT_COLORS} colors={colors} isDark={isDark} />;
+export function PaymentStatusBadge({ status, isDark }) {
+  return <Badge status={status} tone={PAYMENT[status]} isDark={isDark} />;
 }

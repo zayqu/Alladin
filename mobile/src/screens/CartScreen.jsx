@@ -1,5 +1,6 @@
 import React from "react";
 import { ActivityIndicator, FlatList, TouchableOpacity, View, StyleSheet } from "react-native";
+import ConnectionNotice from "../components/shop/ConnectionNotice";
 import { Text, TextInput } from "../components/Text";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -140,18 +141,20 @@ export default function CartScreen({ navigation }) {
         ListEmptyComponent={
           loading && items.length === 0 ? (
             <ActivityIndicator style={{ marginTop: 40 }} color={colors.accent} />
+          ) : failed ? (
+            <ConnectionNotice busy={cartRefreshing} onRetry={() => void refresh(selectedCurrencyId, { pullOnly: true })} />
           ) : (
             <View style={{ alignItems: "center", marginTop: 40, paddingHorizontal: 24 }}>
               <Ionicons name="cart-outline" size={56} color={colors.muted} />
-              <Text style={{ color: colors.text, fontWeight: "700", fontSize: 16, marginTop: 16 }}>{failed ? "Couldn’t load your cart" : CART.emptyTitle}</Text>
+              <Text style={{ color: colors.text, fontWeight: "700", fontSize: 16, marginTop: 16 }}>{CART.emptyTitle}</Text>
               <Text style={{ color: colors.muted, textAlign: "center", marginTop: 8, fontSize: 13 }}>
-                {failed ? "Check your connection and try again." : CART.emptyBody}
+                {CART.emptyBody}
               </Text>
               <TouchableOpacity
-                onPress={() => (failed ? void refresh(selectedCurrencyId) : navigateToHomeTab(navigation))}
+                onPress={() => navigateToHomeTab(navigation)}
                 style={primaryButtonStyle(colors, { marginTop: 20, paddingHorizontal: 24 })}
               >
-                <Text style={primaryButtonTextStyle(colors)}>{failed ? "Try again" : CART.continueShopping}</Text>
+                <Text style={primaryButtonTextStyle(colors)}>{CART.continueShopping}</Text>
               </TouchableOpacity>
             </View>
           )

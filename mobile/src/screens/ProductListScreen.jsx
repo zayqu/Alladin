@@ -1,5 +1,6 @@
 import React from "react";
 import { ActivityIndicator, FlatList, Platform, RefreshControl, TouchableOpacity, View, useWindowDimensions } from "react-native";
+import ConnectionNotice from "../components/shop/ConnectionNotice";
 import { Text } from "../components/Text";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { publicHttp } from "../api/http";
@@ -154,7 +155,7 @@ export default function ProductListScreen({ route, navigation }) {
     setLoading(!pull);
     setLoadingMore(false);
     setPageError(false);
-    setLoadError(false);
+    if (!pull) setLoadError(false);
 
     const savedRows = await readCatalogSnapshot(firstPage);
     if (!isCurrent()) return;
@@ -166,7 +167,10 @@ export default function ProductListScreen({ route, navigation }) {
 
     try {
       const result = await fetchCatalogPage(firstPage);
-      if (isCurrent()) setList({ key: filterKey, ...result, saved: false });
+      if (isCurrent()) {
+        setList({ key: filterKey, ...result, saved: false });
+        setLoadError(false);
+      }
     } catch (error) {
       if (isCurrent()) {
         setList((previous) => previous?.key === filterKey ? { ...previous, saved: true } : previous);
@@ -326,22 +330,8 @@ export default function ProductListScreen({ route, navigation }) {
         ) : null}
       </View>
 
-      {showingSaved || loadError ? (
-        <View style={{ paddingHorizontal: 16, paddingBottom: 10 }}>
-          <View style={panelStyle(colors, { padding: 14, backgroundColor: showingSaved || loadError === "offline" ? colors.bgElevated : colors.dangerBg })}>
-            <Text accessibilityLiveRegion="polite" style={{ color: colors.text, fontWeight: "700" }}>
-              {loadError === "offline" ? CATALOG_LIST.offlineTitle : showingSaved ? "Showing saved products" : CATALOG_LIST.loadErrorTitle}
-            </Text>
-            <Text style={{ color: colors.muted, marginTop: 6 }}>
-              {loadError === "offline"
-                ? showingSaved ? CATALOG_LIST.offlineSaved : CATALOG_LIST.offlineEmpty
-                : showingSaved ? "Open a product to check its current price and availability." : "Products are temporarily unavailable. Please try again."}
-            </Text>
-            <TouchableOpacity onPress={() => void onRefresh()} style={{ marginTop: 10, alignSelf: "flex-start" }}>
-              <Text style={{ color: colors.text, fontWeight: "600" }}>{CATALOG_LIST.retry}</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
+      {loadError ? (
+        <ConnectionNotice compact={rows.length > 0} reason={loadError} busy={refreshing} onRetry={() => void onRefresh()} style={{ marginHorizontal: 16, marginBottom: 12 }} />
       ) : null}
 
       {loading && rows.length === 0 && !refreshing ? (
