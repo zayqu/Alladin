@@ -1,5 +1,6 @@
 import React from "react";
-import { ScrollView, Text, TouchableOpacity, View, StyleSheet } from "react-native";
+import { ScrollView, TouchableOpacity, View, StyleSheet } from "react-native";
+import { Text } from "../Text";
 import RemoteImage from "../RemoteImage";
 import BannerCarousel from "./BannerCarousel";
 import { handleBannerPress } from "../../utils/bannerLink";

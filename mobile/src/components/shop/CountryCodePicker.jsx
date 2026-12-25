@@ -1,5 +1,6 @@
 import React from "react";
-import { Modal, ScrollView, Text, TextInput, TouchableOpacity, View, StyleSheet } from "react-native";
+import { Modal, ScrollView, TouchableOpacity, View, StyleSheet } from "react-native";
+import { Text, TextInput } from "../Text";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { COUNTRY_CODES, countryIdFromDialCode, findCountryById } from "../../constants/countryCodes";
 import { inputStyle } from "../../theme/ui";
@@ -59,7 +60,7 @@ export default function CountryCodePicker({ value, onChange, colors, style }) {
                 setOpen(false);
               }}
             >
-              <Text style={{ color: colors.accent, fontWeight: "700" }}>Done</Text>
+              <Text style={{ color: colors.text, fontWeight: "600" }}>Done</Text>
             </TouchableOpacity>
           </View>
           <View style={{ paddingHorizontal: 16, paddingVertical: 10 }}>

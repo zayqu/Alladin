@@ -1,5 +1,6 @@
 import React from "react";
-import { Modal, ScrollView, Text, TouchableOpacity, View, StyleSheet } from "react-native";
+import { Modal, ScrollView, TouchableOpacity, View, StyleSheet } from "react-native";
+import { Text } from "../Text";
 import { SafeAreaView } from "react-native-safe-area-context";
 import http from "../../api/http";
 import { asList } from "../../utils/apiList";
@@ -107,7 +108,7 @@ export default function CatalogueFilterModal({
               onClose();
             }}
           >
-            <Text style={{ color: colors.accent, fontWeight: "700" }}>Apply</Text>
+            <Text style={{ color: colors.text, fontWeight: "600" }}>Apply</Text>
           </TouchableOpacity>
         </View>
 

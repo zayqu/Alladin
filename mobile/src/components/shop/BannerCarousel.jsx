@@ -1,5 +1,6 @@
 import React from "react";
-import { FlatList, Text, TouchableOpacity, View, StyleSheet } from "react-native";
+import { FlatList, TouchableOpacity, View, StyleSheet } from "react-native";
+import { Text } from "../Text";
 import RemoteImage from "../RemoteImage";
 import { handleBannerPress } from "../../utils/bannerLink";
 

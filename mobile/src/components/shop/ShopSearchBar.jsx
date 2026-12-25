@@ -1,5 +1,6 @@
 import React from "react";
-import { ActivityIndicator, Keyboard, Text, TextInput, TouchableOpacity, View, StyleSheet } from "react-native";
+import { ActivityIndicator, Keyboard, TouchableOpacity, View, StyleSheet } from "react-native";
+import { Text, TextInput } from "../Text";
 import { Ionicons } from "@expo/vector-icons";
 import { fetchCatalogPage } from "../../api/catalog";
 import { useCurrencyStore } from "../../stores/currencyStore";
@@ -153,7 +154,7 @@ export default function ShopSearchBar({
                   <Text style={{ color: colors.text, fontWeight: "600", fontSize: 13 }} numberOfLines={1}>
                     {p.name}
                   </Text>
-                  <Text style={{ color: colors.accent, fontWeight: "700", fontSize: 12, marginTop: 2 }}>
+                  <Text style={{ color: colors.text, fontWeight: "600", fontSize: 12, marginTop: 2 }}>
                     {formatProductPrice(p.price, p.currency_code)}
                   </Text>
                 </View>
@@ -170,7 +171,7 @@ export default function ShopSearchBar({
                 borderTopColor: colors.border,
               }}
             >
-              <Text style={{ color: colors.accent, fontWeight: "700", fontSize: 12 }}>{SEARCH.viewAllResults(debounced.trim())}</Text>
+              <Text style={{ color: colors.text, fontWeight: "600", fontSize: 12 }}>{SEARCH.viewAllResults(debounced.trim())}</Text>
             </TouchableOpacity>
           ) : null}
           {loading ? (

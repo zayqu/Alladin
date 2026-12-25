@@ -64,4 +64,4 @@ function resolveApiBaseUrl() {
 export const API_BASE_URL = resolveApiBaseUrl();
 
 /** Public storefront URL for share links (no trailing slash). */
-export const SHOP_WEB_URL = (process.env.EXPO_PUBLIC_SHOP_URL ?? "https://web.alladinevents.com").replace(/\/$/, "");
+export const SHOP_WEB_URL = (process.env.EXPO_PUBLIC_SHOP_URL ?? "https://alladinevents.com").replace(/\/$/, "");

@@ -34,6 +34,7 @@ import { useUserStore } from "../stores/userStore";
 import { useThemePreferencesStore } from "../stores/themeStore";
 import { useStoreThemeStore } from "../stores/storeThemeStore";
 import { useAppTheme } from "../hooks/useAppTheme";
+import { fontFor } from "../components/Text";
 import ToastHost from "../components/ToastHost";
 import { linking } from "./linking";
 import BannerPopup from "../components/shop/BannerPopup";
@@ -76,12 +77,12 @@ function MainTabs() {
           height: tabBarHeight + 6,
         },
         tabBarLabelStyle: {
-          fontSize: 10,
-          fontWeight: "600",
+          fontSize: 11,
+          fontFamily: fontFor(500),
           marginBottom: 0,
         },
         tabBarInactiveTintColor: colors.muted,
-        tabBarActiveTintColor: colors.accent,
+        tabBarActiveTintColor: colors.text,
       }}
     >
       <Tab.Screen
@@ -145,9 +146,10 @@ function MainStack() {
   return (
     <Stack.Navigator
       screenOptions={{
-        headerTintColor: colors.accent,
-        headerStyle: { backgroundColor: colors.bgElevated },
-        headerTitleStyle: { color: colors.text, fontWeight: "700", fontSize: 17 },
+        headerTintColor: colors.text,
+        headerStyle: { backgroundColor: colors.tabBarBg },
+        headerTitleAlign: "center",
+        headerTitleStyle: { color: colors.text, fontFamily: fontFor(600), fontSize: 17 },
         headerShadowVisible: false,
         headerBackTitleVisible: false,
       }}

@@ -1,11 +1,6 @@
 import React from "react";
-import {
-  KeyboardAvoidingView,
-  Platform,
-  Text,
-  TextInput,
-  TouchableOpacity,
-} from "react-native";
+import { KeyboardAvoidingView, Platform, TouchableOpacity } from "react-native";
+import { Text, TextInput } from "../../components/Text";
 import { useHeaderHeight } from "@react-navigation/elements";
 import { useUserStore } from "../../stores/userStore";
 import { useCurrencyStore } from "../../stores/currencyStore";
@@ -54,7 +49,7 @@ export default function LoginScreen({ navigation, route }) {
               Forgot your password? Try the same password you used when you registered, or{" "}
               <Text
                 onPress={() => navigation.navigate("Register", route.params)}
-                style={{ color: colors.accent, fontWeight: "700", textDecorationLine: "underline" }}
+                style={{ color: colors.text, fontWeight: "600", textDecorationLine: "underline" }}
               >
                 create a new account
               </Text>{" "}
@@ -137,7 +132,7 @@ export default function LoginScreen({ navigation, route }) {
           onPress={() => navigation.navigate("Register", route.params)}
           style={{ marginTop: 16 }}
         >
-          <Text style={{ color: colors.accent, textAlign: "center", fontWeight: "600" }}>Create an account</Text>
+          <Text style={{ color: colors.text, textAlign: "center", fontWeight: "600" }}>Create an account</Text>
         </TouchableOpacity>
       </AuthShell>
     </KeyboardAvoidingView>

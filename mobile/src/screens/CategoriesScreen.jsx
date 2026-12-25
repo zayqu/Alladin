@@ -1,13 +1,6 @@
 import React from "react";
-import {
-  ActivityIndicator,
-  FlatList,
-  RefreshControl,
-  Text,
-  TouchableOpacity,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { ActivityIndicator, FlatList, RefreshControl, TouchableOpacity, useWindowDimensions, View } from "react-native";
+import { Text } from "../components/Text";
 import { SafeAreaView } from "react-native-safe-area-context";
 import http from "../api/http";
 import { useAppTheme } from "../hooks/useAppTheme";
@@ -79,7 +72,7 @@ export default function CategoriesScreen({ navigation }) {
           <View style={panelStyle(colors, { padding: 14, backgroundColor: colors.dangerBg })}>
             <Text style={{ color: colors.text, fontWeight: "700" }}>Couldn’t load categories</Text>
             <TouchableOpacity onPress={() => void load()} style={{ marginTop: 10, alignSelf: "flex-start" }}>
-              <Text style={{ color: colors.accent, fontWeight: "700" }}>Retry</Text>
+              <Text style={{ color: colors.text, fontWeight: "600" }}>Retry</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -114,7 +107,7 @@ export default function CategoriesScreen({ navigation }) {
                 onPress={() => navigateToBrands(navigation)}
                 style={{ marginTop: 10, alignSelf: "flex-start" }}
               >
-                <Text style={{ color: colors.accent, fontWeight: "700", fontSize: 13 }}>
+                <Text style={{ color: colors.text, fontWeight: "600", fontSize: 13 }}>
                   {CATALOG_CROSS_LINKS.browseBrands}
                 </Text>
               </TouchableOpacity>

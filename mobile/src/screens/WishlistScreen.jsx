@@ -1,5 +1,6 @@
 import React from "react";
-import { ActivityIndicator, FlatList, RefreshControl, Text, TouchableOpacity, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, FlatList, RefreshControl, TouchableOpacity, useWindowDimensions, View } from "react-native";
+import { Text } from "../components/Text";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";

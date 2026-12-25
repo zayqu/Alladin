@@ -152,9 +152,10 @@ export function buildMobileColors(isDark, brand = DEFAULT_BRAND) {
   const primary = brand.primary_color || DEFAULT_BRAND.primary_color;
   return {
     btnOnPrimary: contrastOnPrimary(primary),
-    bg: surfaces.bgBase,
-    bgMuted: surfaces.bgMuted,
-    bgElevated: surfaces.bgElevated,
+    // App screens: white cards on light grey, dark grey cards on black.
+    bg: isDark ? "#0a0a0a" : "#f5f5f5",
+    bgMuted: isDark ? "#262626" : "#ededed",
+    bgElevated: isDark ? "#1a1a1a" : "#ffffff",
     bgInverse: surfaces.bgInverse,
     surface: surfaces.bgMuted,
     border: surfaces.border,
@@ -170,14 +171,15 @@ export function buildMobileColors(isDark, brand = DEFAULT_BRAND) {
     accentSoft: rgbaFromHex(primary, isDark ? 0.28 : 0.14),
     primary: primary,
     secondary: brand.secondary_color || DEFAULT_BRAND.secondary_color,
-    tabBarBg: surfaces.bgElevated,
+    tabBarBg: isDark ? "#0a0a0a" : "#ffffff",
     headerBg: brand.secondary_color || DEFAULT_BRAND.secondary_color,
     /** Floating chips on product images — matches web `.dark .product-card__wishlist`. */
     overlayOnImage: isDark ? "rgba(31, 31, 31, 0.95)" : "rgba(255, 255, 255, 0.95)",
     overlayOnImageBorder: surfaces.border,
     dangerBg: isDark ? "#3f1721" : "#fef2f2",
-    dangerText: "#dc2626",
-    success: "#16a34a",
+    dangerText: isDark ? "#f87171" : "#dc2626",
+    success: isDark ? "#4ade80" : "#15803d",
+    successBg: isDark ? "#0f2a18" : "#ecf7ef",
     sale: "#dc2626",
     shadow: surfaces.shadow,
   };

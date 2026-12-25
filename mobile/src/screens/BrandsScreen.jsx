@@ -1,5 +1,6 @@
 import React from "react";
-import { ActivityIndicator, FlatList, RefreshControl, Text, TouchableOpacity, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, FlatList, RefreshControl, TouchableOpacity, useWindowDimensions, View } from "react-native";
+import { Text } from "../components/Text";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import http from "../api/http";
@@ -55,7 +56,7 @@ export default function BrandsScreen({ navigation }) {
           <View style={{ padding: 14, borderRadius: 12, backgroundColor: colors.dangerBg }}>
             <Text style={{ color: colors.text, fontWeight: "700" }}>Could not load brands</Text>
             <TouchableOpacity onPress={() => void load()} style={{ marginTop: 10, alignSelf: "flex-start" }}>
-              <Text style={{ color: colors.accent, fontWeight: "700" }}>Retry</Text>
+              <Text style={{ color: colors.text, fontWeight: "600" }}>Retry</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -78,7 +79,7 @@ export default function BrandsScreen({ navigation }) {
               onPress={() => navigateToTab(navigation, "CategoriesTab")}
               style={{ marginTop: 10, alignSelf: "flex-start" }}
             >
-              <Text style={{ color: colors.accent, fontWeight: "700", fontSize: 13 }}>
+              <Text style={{ color: colors.text, fontWeight: "600", fontSize: 13 }}>
                 {CATALOG_CROSS_LINKS.browseCategories}
               </Text>
             </TouchableOpacity>

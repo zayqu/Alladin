@@ -1,10 +1,12 @@
 import React from "react";
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
+import { Text } from "../components/Text";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useUserStore } from "../stores/userStore";
 import { useAppTheme } from "../hooks/useAppTheme";
+import { ListRows } from "../components/shop/Rows";
 import ScreenHeader from "../components/shop/ScreenHeader";
-import { panelStyle, primaryButtonStyle, primaryButtonTextStyle, screenSubtitleStyle } from "../theme/ui";
+import { primaryButtonStyle, primaryButtonTextStyle, screenSubtitleStyle } from "../theme/ui";
 import { ACCOUNT_GUEST, APPEARANCE, getAppearanceHint } from "@shared/storefrontLabels.js";
 import { useTabScreenPadding } from "../hooks/useTabScreenPadding";
 import {
@@ -24,7 +26,7 @@ function ThemeChip({ label, selected, onPress, colors }) {
       style={{
         paddingVertical: 10,
         paddingHorizontal: 14,
-        borderRadius: 6,
+        borderRadius: 8,
         borderWidth: StyleSheet.hairlineWidth,
         borderColor: selected ? colors.accent : colors.border,
         backgroundColor: selected ? `${colors.accent}18` : colors.surface,
@@ -34,7 +36,7 @@ function ThemeChip({ label, selected, onPress, colors }) {
         style={{
           fontWeight: "700",
           fontSize: 13,
-          color: selected ? colors.accent : colors.text,
+          color: colors.text,
         }}
       >
         {label}
@@ -54,9 +56,10 @@ export default function AccountScreen({ navigation }) {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={["top", "left", "right"]}>
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: bottomPad }}>
-        <ScreenHeader title="Account" />
+      <ScrollView contentContainerStyle={{ paddingVertical: 8, paddingBottom: bottomPad }}>
+        <ScreenHeader title="Account" subtitle={token ? [user?.name, user?.phone].filter(Boolean).join(" · ") : undefined} />
 
+        <View style={{ paddingHorizontal: 16 }}>
         {!token ? (
           <>
             <Text style={[screenSubtitleStyle(colors), { marginTop: 4 }]}>
@@ -72,63 +75,26 @@ export default function AccountScreen({ navigation }) {
               onPress={() => navigateToRegister(navigation, { next: "Account" })}
               style={{ marginTop: 14, alignItems: "center", paddingVertical: 12 }}
             >
-              <Text style={{ color: colors.accent, fontWeight: "700" }}>Create account</Text>
+              <Text style={{ color: colors.text, fontWeight: "600" }}>Create account</Text>
             </TouchableOpacity>
           </>
         ) : (
           <>
-            <Text style={{ color: colors.muted, marginTop: 8 }}>
-              Signed in as <Text style={{ color: colors.text }}>{user?.name}</Text>
-            </Text>
-            <Text style={{ color: colors.muted, marginTop: 4 }}>{user?.phone}</Text>
-
-            <View style={[panelStyle(colors), { marginTop: 20, overflow: "hidden" }]}>
-              {[
-                ["Orders", "My orders"],
-                ["Wishlist", "Wishlist"],
-                ["Profile", "Profile & password"],
-                ["DeleteAccount", "Delete account"],
-              ].map(([screen, label], i, arr) => (
-                <TouchableOpacity
-                  key={screen}
-                  onPress={() => {
-                    if (screen === "Orders") navigateToOrders(navigation);
-                    else if (screen === "Wishlist") navigateToWishlist(navigation);
-                    else if (screen === "Profile") navigateToProfile(navigation);
-                    else if (screen === "DeleteAccount") navigateToDeleteAccount(navigation);
-                  }}
-                  style={{
-                    paddingVertical: 14,
-                    paddingHorizontal: 16,
-                    borderBottomWidth: i < arr.length - 1 ? StyleSheet.hairlineWidth : 0,
-                    borderBottomColor: colors.border,
-                  }}
-                >
-                  <Text style={{ color: screen === "DeleteAccount" ? colors.dangerText : colors.text, fontWeight: "600" }}>{label}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-
-            <TouchableOpacity
-              onPress={async () => {
-                await signOut();
-              }}
-              style={{
-                marginTop: 20,
-                paddingVertical: 14,
-                borderRadius: 6,
-                backgroundColor: colors.dangerBg,
-                alignItems: "center",
-              }}
-            >
-              <Text style={{ color: colors.dangerText, fontWeight: "700" }}>Sign out</Text>
-            </TouchableOpacity>
+            <ListRows
+              colors={colors}
+              style={{ marginTop: 12 }}
+              rows={[
+                { icon: "cube-outline", title: "My orders", onPress: () => navigateToOrders(navigation) },
+                { icon: "heart-outline", title: "Wishlist", onPress: () => navigateToWishlist(navigation) },
+                { icon: "person-outline", title: "Profile and password", onPress: () => navigateToProfile(navigation) },
+              ]}
+            />
           </>
         )}
 
         <View style={{ marginTop: 28 }}>
-          <Text style={{ fontSize: 13, fontWeight: "700", color: colors.muted, marginBottom: 10, letterSpacing: 0.5 }}>
-            {APPEARANCE.title.toUpperCase()}
+          <Text style={{ fontSize: 17, fontWeight: "600", color: colors.text, marginBottom: 10 }}>
+            {APPEARANCE.title}
           </Text>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
             <ThemeChip label={APPEARANCE.system} selected={mode === "system"} onPress={() => void setMode("system")} colors={palette} />
@@ -140,9 +106,20 @@ export default function AccountScreen({ navigation }) {
           </Text>
         </View>
 
-        <TouchableOpacity onPress={() => navigateToPrivacyPolicy(navigation)} style={{ marginTop: 24, paddingVertical: 8 }}>
-          <Text style={{ color: colors.muted, fontSize: 13, textDecorationLine: "underline" }}>Privacy Policy</Text>
-        </TouchableOpacity>
+        <ListRows
+          colors={colors}
+          style={{ marginTop: 28 }}
+          rows={[
+            { icon: "document-text-outline", title: "Privacy policy", onPress: () => navigateToPrivacyPolicy(navigation) },
+            ...(token ? [{ icon: "trash-outline", title: "Delete account", danger: true, onPress: () => navigateToDeleteAccount(navigation) }] : []),
+          ]}
+        />
+        {token ? (
+          <TouchableOpacity onPress={() => void signOut()} style={{ marginTop: 16, paddingVertical: 14, alignItems: "center" }}>
+            <Text style={{ color: colors.text, fontWeight: "600", fontSize: 16 }}>Sign out</Text>
+          </TouchableOpacity>
+        ) : null}
+        </View>
       </ScrollView>
     </SafeAreaView>
   );

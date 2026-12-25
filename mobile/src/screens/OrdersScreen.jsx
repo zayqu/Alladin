@@ -1,12 +1,6 @@
 import React from "react";
-import {
-  ActivityIndicator,
-  FlatList,
-  RefreshControl,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { ActivityIndicator, FlatList, RefreshControl, TouchableOpacity, View } from "react-native";
+import { Text } from "../components/Text";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import http from "../api/http";
@@ -138,7 +132,7 @@ export default function OrdersScreen({ navigation }) {
               </Text>
             </View>
             <View style={{ alignItems: "flex-end" }}>
-              <Text style={{ fontWeight: "900", color: colors.accent }}>{fmt(item.total_tzs)}</Text>
+              <Text style={{ fontWeight: "700", color: colors.text }}>{fmt(item.total_tzs)}</Text>
               {item.item_count != null ? (
                 <Text style={{ color: colors.muted, fontSize: 11, marginTop: 4 }}>
                   {item.item_count} item{item.item_count !== 1 ? "s" : ""}
@@ -155,7 +149,7 @@ export default function OrdersScreen({ navigation }) {
             onPress={() => setPage((p) => Math.max(1, p - 1))}
             style={{ opacity: page <= 1 || busy ? 0.4 : 1 }}
           >
-            <Text style={{ color: colors.accent, fontWeight: "700" }}>Previous</Text>
+            <Text style={{ color: colors.text, fontWeight: "600" }}>Previous</Text>
           </TouchableOpacity>
           <Text style={{ color: colors.muted }}>
             {page} / {meta.last_page}
@@ -165,7 +159,7 @@ export default function OrdersScreen({ navigation }) {
             onPress={() => setPage((p) => p + 1)}
             style={{ opacity: page >= meta.last_page || busy ? 0.4 : 1 }}
           >
-            <Text style={{ color: colors.accent, fontWeight: "700" }}>Next</Text>
+            <Text style={{ color: colors.text, fontWeight: "600" }}>Next</Text>
           </TouchableOpacity>
         </View>
       ) : null}

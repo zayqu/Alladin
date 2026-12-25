@@ -1,13 +1,6 @@
 import React from "react";
-import {
-  KeyboardAvoidingView,
-  Platform,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { KeyboardAvoidingView, Platform, StyleSheet, TouchableOpacity, View } from "react-native";
+import { Text, TextInput } from "../../components/Text";
 import { Ionicons } from "@expo/vector-icons";
 import { useHeaderHeight } from "@react-navigation/elements";
 import { useUserStore } from "../../stores/userStore";
@@ -89,7 +82,7 @@ export default function RegisterScreen({ navigation, route }) {
               You already have an account with this number.{" "}
               <Text
                 onPress={() => navigation.navigate("Login", route.params)}
-                style={{ color: colors.accent, fontWeight: "700", textDecorationLine: "underline" }}
+                style={{ color: colors.text, fontWeight: "600", textDecorationLine: "underline" }}
               >
                 Go to sign in
               </Text>
@@ -221,7 +214,7 @@ export default function RegisterScreen({ navigation, route }) {
               {PRIVACY.registerCheckbox}{" "}
               <Text
                 onPress={() => navigation.navigate("PrivacyPolicy")}
-                style={{ color: colors.accent, fontWeight: "700", textDecorationLine: "underline" }}
+                style={{ color: colors.text, fontWeight: "600", textDecorationLine: "underline" }}
               >
                 {PRIVACY.policyLinkLabel}
               </Text>
@@ -239,7 +232,7 @@ export default function RegisterScreen({ navigation, route }) {
         </TouchableOpacity>
 
         <TouchableOpacity onPress={() => navigation.navigate("Login", route.params)} style={{ marginTop: 16 }}>
-          <Text style={{ color: colors.accent, textAlign: "center", fontWeight: "600" }}>Already have an account?</Text>
+          <Text style={{ color: colors.text, textAlign: "center", fontWeight: "600" }}>Already have an account?</Text>
         </TouchableOpacity>
       </AuthShell>
     </KeyboardAvoidingView>

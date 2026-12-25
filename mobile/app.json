@@ -36,16 +36,28 @@
     },
     "plugins": [
       "expo-font",
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true
+          }
+        }
+      ]
     ],
     "extra": {
       "eas": {
-        "projectId": "12c012be-2892-4c0c-9d06-ac4cc1b89f9e"
+        "projectId": "dbf78ff6-80be-4dcf-9d6c-57287996b800"
       }
     },
-    "owner": "barakaganai",
+    "owner": "maziku-holdings-limited",
     "runtimeVersion": {
       "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/dbf78ff6-80be-4dcf-9d6c-57287996b800"
     }
   }
 }

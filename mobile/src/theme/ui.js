@@ -1,17 +1,17 @@
 import { StyleSheet } from "react-native";
-import { RADIUS } from "@shared/design-tokens/theme";
 
-export { RADIUS };
+export const RADIUS = { sm: 8, md: 12, lg: 16 };
 
 /** @deprecated Prefer colors.btnOnPrimary from useAppTheme */
 export const ON_PRIMARY = "#0a0a0a";
 
 export function screenTitleStyle(colors) {
   return {
-    fontSize: 20,
+    fontSize: 28,
+    lineHeight: 34,
     fontWeight: "700",
     color: colors.text,
-    letterSpacing: -0.3,
+    letterSpacing: -0.4,
   };
 }
 
@@ -26,14 +26,15 @@ export function screenSubtitleStyle(colors) {
 
 export function inputStyle(colors, extra = {}) {
   return {
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
     borderColor: colors.borderStrong ?? colors.border,
     borderRadius: RADIUS.sm,
     paddingHorizontal: 14,
-    paddingVertical: 11,
+    paddingVertical: 12,
+    minHeight: 48,
     color: colors.text,
-    backgroundColor: colors.bgMuted ?? colors.surface,
-    fontSize: 15,
+    backgroundColor: colors.bgElevated,
+    fontSize: 16,
     ...extra,
   };
 }
@@ -41,8 +42,6 @@ export function inputStyle(colors, extra = {}) {
 export function panelStyle(colors, extra = {}) {
   return {
     backgroundColor: colors.bgElevated,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
     borderRadius: RADIUS.md,
     ...extra,
   };
@@ -63,9 +62,18 @@ export function primaryButtonStyle(colors, extra = {}) {
 export function primaryButtonTextStyle(colors) {
   return {
     color: colors?.btnOnPrimary ?? ON_PRIMARY,
-    fontWeight: "700",
-    fontSize: 15,
+    fontWeight: "600",
+    fontSize: 16,
   };
+}
+
+/** Second choice next to a gold button: gold tint, no border. */
+export function tintButtonStyle(colors, extra = {}) {
+  return primaryButtonStyle(colors, { backgroundColor: colors.accentSoft, ...extra });
+}
+
+export function sectionTitleStyle(colors, extra = {}) {
+  return { fontSize: 17, lineHeight: 22, fontWeight: "600", color: colors.text, ...extra };
 }
 
 export function outlineButtonStyle(colors, extra = {}) {
@@ -94,16 +102,17 @@ export function qtyControlStyle(colors) {
   return {
     flexDirection: "row",
     alignItems: "center",
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
     borderColor: colors.borderStrong ?? colors.border,
     borderRadius: RADIUS.sm,
+    backgroundColor: colors.bgElevated,
   };
 }
 
 export function qtyBtnStyle() {
   return {
-    width: 36,
-    height: 36,
+    width: 44,
+    height: 44,
     alignItems: "center",
     justifyContent: "center",
   };
@@ -120,7 +129,7 @@ export function imageOverlayStyle(colors, extra = {}) {
 }
 
 /** Fixed width for a 2-column product grid (padding + gap accounted for). */
-export function productGridCardWidth(screenWidth, { columns = 2, padding = 16, gap = 10 } = {}) {
+export function productGridCardWidth(screenWidth, { columns = 2, padding = 16, gap = 12 } = {}) {
   const totalGap = gap * (columns - 1);
   const totalPad = padding * 2;
   return Math.floor((screenWidth - totalPad - totalGap) / columns);

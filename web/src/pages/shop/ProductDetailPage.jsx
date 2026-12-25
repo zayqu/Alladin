@@ -16,6 +16,7 @@ import StorePanel from "@/components/shop/StorePanel.jsx";
 import ProductCard from "@/components/shop/ProductCard.jsx";
 import ProductImageGallery from "@/components/shop/ProductImageGallery.jsx";
 import { canOrderMinimum, minimumOrderQuantity, stockQuantity } from "@shared/productStock.js";
+import { CATALOG_LIST } from "@shared/storefrontLabels.js";
 
 const StarRating = ({ rating, size = "w-4 h-4" }) => (
   <div className="flex items-center gap-0.5">
@@ -142,6 +143,8 @@ const ProductDetailPage = () => {
   const [reviews, setReviews] = React.useState([]);
   const [images, setImages] = React.useState([]);
   const [loading, setLoading] = React.useState(true);
+  const [loadError, setLoadError] = React.useState(false);
+  const [attempt, setAttempt] = React.useState(0);
   const [requestedQty, setQty] = React.useState(1);
   const qty = Math.max(minimumOrderQuantity(product), requestedQty);
   const [adding, setAdding] = React.useState(false);
@@ -188,8 +191,11 @@ const ProductDetailPage = () => {
         } else {
           setRelatedProducts([]);
         }
-      } catch {
-        /* ignore */
+      } catch (error) {
+        if (cancelled) return;
+        const gone = error.response?.status === 404;
+        setLoadError(!gone);
+        if (gone) useRecentlyViewedStore.getState().forget(idOrSlug);
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -197,7 +203,7 @@ const ProductDetailPage = () => {
     return () => {
       cancelled = true;
     };
-  }, [idOrSlug, selectedCurrencyId, trackView]);
+  }, [idOrSlug, selectedCurrencyId, trackView, attempt]);
 
   const handleAddToCart = async () => {
     if (!product || !canOrderMinimum(product) || qty > (stockQuantity(product) ?? qty)) return;
@@ -264,11 +270,17 @@ const ProductDetailPage = () => {
     return (
       <div className="text-center py-24">
         <p className="text-lg" style={{ color: "var(--text-muted)" }}>
-          Product not found
+          {loadError ? CATALOG_LIST.loadErrorBody : "Product not found"}
         </p>
-        <Link to="/products" className="mt-4 inline-block btn-primary text-sm">
-          Back to shop
-        </Link>
+        {loadError ? (
+          <button type="button" onClick={() => setAttempt((n) => n + 1)} className="mt-4 btn-primary text-sm">
+            {CATALOG_LIST.retry}
+          </button>
+        ) : (
+          <Link to="/products" className="mt-4 inline-block btn-primary text-sm">
+            Back to shop
+          </Link>
+        )}
       </div>
     );
   }

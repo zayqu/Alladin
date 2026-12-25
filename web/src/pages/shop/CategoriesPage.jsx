@@ -8,18 +8,19 @@ import ShopSearchWithSuggestions from "@/components/shop/ShopSearchWithSuggestio
 import BannerPlacementStrip from "@/components/shop/BannerPlacementStrip.jsx";
 import { useBanners } from "@/hooks/useBanners.js";
 import { BANNER_PLACEMENTS } from "@/constants/bannerPlacements.js";
-import { CATALOG_CROSS_LINKS, HOME_SECTIONS } from "@shared/storefrontLabels.js";
+import { CATALOG_CROSS_LINKS, CATALOG_LIST, HOME_SECTIONS } from "@shared/storefrontLabels.js";
 
 const CategoriesPage = () => {
   const { banners: categoryBanners } = useBanners(BANNER_PLACEMENTS.CATEGORY_BANNER);
   const [categories, setCategories] = React.useState([]);
   const [loading, setLoading] = React.useState(true);
+  const [loadError, setLoadError] = React.useState(false);
 
   React.useEffect(() => {
     api
       .get("/api/v1/getCategoriesPublic")
       .then((r) => setCategories(asList(r.data.categories)))
-      .catch(() => {})
+      .catch(() => setLoadError(true))
       .finally(() => setLoading(false));
   }, []);
 
@@ -45,7 +46,7 @@ const CategoriesPage = () => {
       </p>
       {categories.length === 0 ? (
         <div className="text-center py-24" style={{ color: "var(--text-muted)" }}>
-          No categories found
+          {loadError ? CATALOG_LIST.loadErrorBody : "No categories found"}
         </div>
       ) : (
         <div className="catalogue-browse-grid">

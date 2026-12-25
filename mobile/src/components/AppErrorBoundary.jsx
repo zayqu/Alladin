@@ -1,5 +1,6 @@
 import React from "react";
-import { Text, TouchableOpacity, View } from "react-native";
+import { TouchableOpacity, View } from "react-native";
+import { Text } from "./Text";
 
 export default class AppErrorBoundary extends React.Component {
   constructor(props) {

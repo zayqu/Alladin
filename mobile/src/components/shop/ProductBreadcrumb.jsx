@@ -1,5 +1,6 @@
 import React from "react";
-import { Text, TouchableOpacity, View } from "react-native";
+import { TouchableOpacity, View } from "react-native";
+import { Text } from "../Text";
 import { navigateToHomeTab } from "../../navigation/getRootNavigation";
 import { navigateToProductList } from "../../navigation/navigateProductList";
 
@@ -39,7 +40,7 @@ export default function ProductBreadcrumb({ product, navigation, colors }) {
         <React.Fragment key={seg.label}>
           {i > 0 ? <Text style={{ color: colors.muted, marginHorizontal: 4 }}>/</Text> : null}
           <TouchableOpacity onPress={seg.onPress}>
-            <Text style={{ color: colors.accent, fontWeight: "600", fontSize: 13 }}>{seg.label}</Text>
+            <Text style={{ color: colors.text, fontWeight: "600", fontSize: 13 }}>{seg.label}</Text>
           </TouchableOpacity>
         </React.Fragment>
       ))}

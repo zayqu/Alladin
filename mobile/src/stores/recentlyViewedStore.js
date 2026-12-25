@@ -33,6 +33,10 @@ export const useRecentlyViewedStore = create(
           items: [snap, ...get().items.filter((i) => i.id !== snap.id)].slice(0, MAX_ITEMS),
         });
       },
+
+      /** The shop no longer sells this. */
+      forget: (idOrSlug) =>
+        set({ items: get().items.filter((i) => ![String(i.id), i.slug].includes(String(idOrSlug))) }),
     }),
     {
       name: "alladin-recently-viewed",

@@ -1,13 +1,6 @@
 import React from "react";
-import {
-  FlatList,
-  Modal,
-  Pressable,
-  Text,
-  TouchableOpacity,
-  View,
-  StyleSheet,
-} from "react-native";
+import { FlatList, Modal, Pressable, TouchableOpacity, View, StyleSheet } from "react-native";
+import { Text } from "./Text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAppTheme } from "../hooks/useAppTheme";
 

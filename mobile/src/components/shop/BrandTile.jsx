@@ -1,5 +1,6 @@
 import React from "react";
-import { Image, Text, TouchableOpacity, View } from "react-native";
+import { Image, TouchableOpacity, View } from "react-native";
+import { Text } from "../Text";
 import { brandLogoUrl } from "../../utils/catalogueMedia";
 
 const TILE_WIDTH = 108;
@@ -59,7 +60,7 @@ export default function BrandTile({ brand, colors, onPress, width = TILE_WIDTH }
               justifyContent: "center",
             }}
           >
-            <Text style={{ color: colors.accent, fontWeight: "800", fontSize: 16 }}>
+            <Text style={{ color: colors.text, fontWeight: "600", fontSize: 16 }}>
               {(brand.name || "?").charAt(0)}
             </Text>
           </View>

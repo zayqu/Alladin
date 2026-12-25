@@ -1,14 +1,6 @@
 import React from "react";
-import {
-  ActivityIndicator,
-  FlatList,
-  Platform,
-  RefreshControl,
-  Text,
-  TouchableOpacity,
-  View,
-  useWindowDimensions,
-} from "react-native";
+import { ActivityIndicator, FlatList, Platform, RefreshControl, TouchableOpacity, View, useWindowDimensions } from "react-native";
+import { Text } from "../components/Text";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { publicHttp } from "../api/http";
 import { CATALOG_PAGE_SIZE, fetchCatalogPage, readCatalogSnapshot } from "../api/catalog";
@@ -175,10 +167,10 @@ export default function ProductListScreen({ route, navigation }) {
     try {
       const result = await fetchCatalogPage(firstPage);
       if (isCurrent()) setList({ key: filterKey, ...result, saved: false });
-    } catch {
+    } catch (error) {
       if (isCurrent()) {
         setList((previous) => previous?.key === filterKey ? { ...previous, saved: true } : previous);
-        setLoadError(true);
+        setLoadError(error.response ? "server" : "offline");
       }
     } finally {
       if (isCurrent()) {
@@ -280,7 +272,7 @@ export default function ProductListScreen({ route, navigation }) {
             onPress={() => setSortMenuOpen((o) => !o)}
             style={panelStyle(colors, { paddingHorizontal: 14, paddingVertical: 9 })}
           >
-            <Text style={{ color: colors.accent, fontWeight: "700", fontSize: 13 }}>{sortLabel}</Text>
+            <Text style={{ color: colors.text, fontWeight: "600", fontSize: 13 }}>{sortLabel}</Text>
           </TouchableOpacity>
           {meta && !searchPending ? (
             <Text style={{ color: colors.muted, fontSize: 12 }}>
@@ -336,15 +328,17 @@ export default function ProductListScreen({ route, navigation }) {
 
       {showingSaved || loadError ? (
         <View style={{ paddingHorizontal: 16, paddingBottom: 10 }}>
-          <View style={panelStyle(colors, { padding: 14, backgroundColor: showingSaved ? colors.bgElevated : colors.dangerBg })}>
+          <View style={panelStyle(colors, { padding: 14, backgroundColor: showingSaved || loadError === "offline" ? colors.bgElevated : colors.dangerBg })}>
             <Text accessibilityLiveRegion="polite" style={{ color: colors.text, fontWeight: "700" }}>
-              {showingSaved ? "Showing saved products" : CATALOG_LIST.loadErrorTitle}
+              {loadError === "offline" ? CATALOG_LIST.offlineTitle : showingSaved ? "Showing saved products" : CATALOG_LIST.loadErrorTitle}
             </Text>
             <Text style={{ color: colors.muted, marginTop: 6 }}>
-              {showingSaved ? "Open a product to check its current price and availability." : "Products are temporarily unavailable. Please try again."}
+              {loadError === "offline"
+                ? showingSaved ? CATALOG_LIST.offlineSaved : CATALOG_LIST.offlineEmpty
+                : showingSaved ? "Open a product to check its current price and availability." : "Products are temporarily unavailable. Please try again."}
             </Text>
             <TouchableOpacity onPress={() => void onRefresh()} style={{ marginTop: 10, alignSelf: "flex-start" }}>
-              <Text style={{ color: colors.accent, fontWeight: "700" }}>{CATALOG_LIST.retry}</Text>
+              <Text style={{ color: colors.text, fontWeight: "600" }}>{CATALOG_LIST.retry}</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -399,7 +393,7 @@ export default function ProductListScreen({ route, navigation }) {
               </View>
             ) : pageError ? (
               <TouchableOpacity onPress={() => void loadMore(true)} style={{ alignSelf: "center", padding: 12 }}>
-                <Text style={{ color: colors.accent, fontWeight: "700" }}>Retry loading more products</Text>
+                <Text style={{ color: colors.text, fontWeight: "600" }}>Retry loading more products</Text>
               </TouchableOpacity>
             ) : null
           }

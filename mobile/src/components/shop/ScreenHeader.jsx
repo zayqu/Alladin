@@ -1,4 +1,5 @@
-import { Text, View } from "react-native";
+import { View } from "react-native";
+import { Text } from "../Text";
 import { useAppTheme } from "../../hooks/useAppTheme";
 import { screenSubtitleStyle, screenTitleStyle } from "../../theme/ui";
 

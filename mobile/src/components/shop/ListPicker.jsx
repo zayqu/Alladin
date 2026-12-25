@@ -1,5 +1,7 @@
 import React from "react";
-import { FlatList, Modal, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { FlatList, Modal, StyleSheet, TouchableOpacity, View } from "react-native";
+import { Text, TextInput } from "../Text";
+import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { inputStyle } from "../../theme/ui";
 
@@ -17,20 +19,22 @@ export default function ListPicker({ title, value, options, onChange, colors, in
 
   return (
     <>
+      <Text style={{ color: colors.muted, fontSize: 14, marginTop: 14 }}>{title}</Text>
       <TouchableOpacity
         onPress={() => setOpen(true)}
         accessibilityRole="button"
         accessibilityLabel={`${title}: ${value || "not chosen"}`}
-        style={inputStyle(colors, { marginTop: 10, justifyContent: "center", ...(invalid ? { borderColor: "#dc2626" } : {}) })}
+        style={inputStyle(colors, { marginTop: 6, justifyContent: "center", ...(invalid ? { borderColor: "#dc2626" } : {}) })}
       >
-        <Text style={{ color: value ? colors.text : colors.muted }} numberOfLines={1}>{value || title}</Text>
+        <Text style={{ color: value ? colors.text : colors.muted, fontSize: 16, paddingRight: 24 }} numberOfLines={1}>{value || "Choose"}</Text>
+        <Ionicons name="chevron-down" size={18} color={colors.muted} style={{ position: "absolute", right: 14 }} />
       </TouchableOpacity>
       <Modal visible={open} animationType="slide" presentationStyle="pageSheet" onRequestClose={close}>
         <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={["top", "left", "right", "bottom"]}>
           <View style={[styles.header, { borderBottomColor: colors.border }]}>
             <Text style={{ fontWeight: "700", fontSize: 16, color: colors.text }}>{title}</Text>
             <TouchableOpacity accessibilityRole="button" onPress={close} hitSlop={12}>
-              <Text style={{ color: colors.accent, fontWeight: "700" }}>Close</Text>
+              <Text style={{ color: colors.text, fontWeight: "600" }}>Close</Text>
             </TouchableOpacity>
           </View>
           <View style={{ padding: 16 }}>

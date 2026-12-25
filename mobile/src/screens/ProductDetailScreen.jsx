@@ -1,16 +1,6 @@
 import React from "react";
-import {
-  ActivityIndicator,
-  Alert,
-  ScrollView,
-  Share,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-  StyleSheet,
-  useWindowDimensions,
-} from "react-native";
+import { ActivityIndicator, Alert, ScrollView, Share, TouchableOpacity, View, StyleSheet, useWindowDimensions } from "react-native";
+import { Text, TextInput } from "../components/Text";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import RemoteImage from "../components/RemoteImage";
@@ -40,6 +30,9 @@ import {
   qtyBtnStyle,
   qtyControlStyle,
   inputStyle,
+  sectionTitleStyle,
+  tintButtonStyle,
+  RADIUS,
 } from "../theme/ui";
 
 function normalizeImageUrl(row) {
@@ -48,41 +41,74 @@ function normalizeImageUrl(row) {
 }
 
 function PurchasePanel({ product, qty, setQty, inStock, stockQty, minimum, colors }) {
+  // The box can be empty while typing; leaving it applies the minimum again.
+  const [typed, setTyped] = React.useState(null);
+  const limit = (n) => Math.min(stockQty ?? n, Math.max(minimum, n));
+
   return (
     <>
-      <View style={{ marginTop: 12, paddingVertical: 12, borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.border }}>
+      <View style={{ marginTop: 16, padding: 14, borderRadius: RADIUS.md, backgroundColor: colors.accentSoft }}>
+        <Text style={{ fontSize: 13, color: colors.muted, marginBottom: 2 }}>{minimum > 1 ? `${minimum} or more, each` : "Price"}</Text>
         <ProductPrice product={product} size="lg" />
-        <Text
-          style={{
-            marginTop: 8,
-            fontSize: 12,
-            fontWeight: "600",
-            color: inStock ? "#16a34a" : colors.dangerText,
-          }}
-        >
-          {inStock ? (stockQty === null ? "In stock" : `${stockQty} in stock`) : stockQty === 0 ? "Out of stock" : "Insufficient stock for minimum order"}
-        </Text>
-        {minimum > 1 ? <Text style={{ color: colors.muted, marginTop: 4 }}>Minimum order: {minimum} units</Text> : null}
       </View>
-
-      {inStock ? (
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 12, marginTop: 14 }}>
-          <Text style={{ fontSize: 14, fontWeight: "600", color: colors.text }}>Qty</Text>
-          <View style={qtyControlStyle(colors)}>
-            <TouchableOpacity onPress={() => setQty(Math.max(minimum, qty - 1))} style={qtyBtnStyle()}>
-              <Text style={{ fontSize: 18, fontWeight: "600", color: colors.text }}>−</Text>
-            </TouchableOpacity>
-            <Text style={{ width: 32, textAlign: "center", fontWeight: "700", color: colors.text }}>{qty}</Text>
-            <TouchableOpacity
-              onPress={() => setQty(Math.min(stockQty ?? qty + 1, qty + 1))}
-              style={qtyBtnStyle()}
-            >
-              <Text style={{ fontSize: 18, fontWeight: "600", color: colors.text }}>+</Text>
-            </TouchableOpacity>
+      {!inStock ? (
+        <Text style={{ marginTop: 10, fontSize: 14, fontWeight: "600", color: colors.dangerText }}>
+          {stockQty === 0 ? "Out of stock" : "Not enough stock for the minimum order"}
+        </Text>
+      ) : (
+        <View style={{ marginTop: 18 }}>
+          <Text style={{ fontSize: 14, color: colors.muted, marginBottom: 8 }}>Quantity</Text>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
+            <View style={qtyControlStyle(colors)}>
+              <TouchableOpacity accessibilityLabel="Fewer" disabled={qty <= minimum} onPress={() => setQty(limit(qty - 1))} style={[qtyBtnStyle(), { opacity: qty <= minimum ? 0.3 : 1 }]}>
+                <Ionicons name="remove" size={18} color={colors.text} />
+              </TouchableOpacity>
+              <TextInput
+                accessibilityLabel="Quantity"
+                keyboardType="number-pad"
+                selectTextOnFocus
+                maxLength={6}
+                value={typed ?? String(qty)}
+                onChangeText={(t) => {
+                  const digits = t.replace(/\D/g, "");
+                  setTyped(digits);
+                  if (digits) setQty(limit(Number(digits)));
+                }}
+                onBlur={() => setTyped(null)}
+                style={{ width: 56, height: 44, padding: 0, textAlign: "center", fontSize: 16, fontWeight: "600", color: colors.text }}
+              />
+              <TouchableOpacity accessibilityLabel="More" onPress={() => setQty(limit(qty + 1))} style={qtyBtnStyle()}>
+                <Ionicons name="add" size={18} color={colors.text} />
+              </TouchableOpacity>
+            </View>
+            {minimum > 1 ? <Text style={{ flex: 1, fontSize: 13, color: colors.muted }}>Minimum order {minimum}</Text> : null}
           </View>
         </View>
-      ) : null}
+      )}
     </>
+  );
+}
+
+function Specifications({ rows, colors }) {
+  return (
+    <View style={panelStyle(colors, { paddingHorizontal: 14 })}>
+      {rows.map(([label, value], i) => (
+        <View
+          key={label}
+          style={{
+            flexDirection: "row",
+            justifyContent: "space-between",
+            gap: 16,
+            paddingVertical: 13,
+            borderTopWidth: i ? StyleSheet.hairlineWidth : 0,
+            borderTopColor: colors.border,
+          }}
+        >
+          <Text style={{ color: colors.muted, fontSize: 14 }}>{label}</Text>
+          <Text style={{ color: colors.text, fontSize: 14, flexShrink: 1, textAlign: "right" }}>{value}</Text>
+        </View>
+      ))}
+    </View>
   );
 }
 
@@ -174,7 +200,9 @@ export default function ProductDetailScreen({ route, navigation }) {
         if (!active) return;
         setProduct(null);
         setImages([]);
-        setLoadError(error.response?.status !== 404);
+        const gone = error.response?.status === 404;
+        setLoadError(!gone);
+        if (gone) useRecentlyViewedStore.getState().forget(idOrSlug);
       })
       .finally(() => { if (active) setLoading(false); });
 
@@ -285,12 +313,19 @@ export default function ProductDetailScreen({ route, navigation }) {
   }
 
   const stockQty = stockQuantity(product);
+  const specifications = [
+    ["Reference", product.sku],
+    ["Category", product.category_name],
+    ["Brand", product.brand_name],
+    ["Minimum order", `${minimum} ${minimum === 1 ? "piece" : "pieces"}`],
+    ["Availability", inStock ? (stockQty === null ? "In stock" : `${stockQty} in stock`) : "Out of stock"],
+  ].filter(([, value]) => value);
   const stickyBottom = Math.max(insets.bottom, 8);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={["bottom", "left", "right"]}>
       <ScrollView
-        contentContainerStyle={{ padding: 16, paddingBottom: inStock ? 100 + stickyBottom : 40 }}
+        contentContainerStyle={{ padding: 16, paddingBottom: inStock ? 136 + stickyBottom : 40 }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
@@ -302,11 +337,11 @@ export default function ProductDetailScreen({ route, navigation }) {
             style={{ padding: 8 }}
             accessibilityLabel={wishlisted ? "Remove from wishlist" : "Add to wishlist"}
           >
-            <Ionicons name={wishlisted ? "heart" : "heart-outline"} size={22} color={wishlisted ? "#ef4444" : colors.accent} />
+            <Ionicons name={wishlisted ? "heart" : "heart-outline"} size={22} color={wishlisted ? colors.sale : colors.text} />
           </TouchableOpacity>
           <TouchableOpacity onPress={() => void shareProduct()} style={{ flexDirection: "row", alignItems: "center", gap: 6, padding: 8 }}>
-            <Ionicons name="share-outline" size={20} color={colors.accent} />
-            <Text style={{ color: colors.accent, fontWeight: "700", fontSize: 13 }}>Share</Text>
+            <Ionicons name="share-outline" size={20} color={colors.text} />
+            <Text style={{ color: colors.text, fontWeight: "600", fontSize: 13 }}>Share</Text>
           </TouchableOpacity>
         </View>
 
@@ -377,12 +412,10 @@ export default function ProductDetailScreen({ route, navigation }) {
           )}
         </View>
 
-        {product.brand_name ? (
-          <Text style={{ fontSize: 11, fontWeight: "600", color: colors.muted, textTransform: "uppercase", letterSpacing: 0.5 }}>
-            {product.brand_name}
-          </Text>
+        {product.brand_name || product.category_name ? (
+          <Text style={{ fontSize: 13, color: colors.muted }}>{product.brand_name || product.category_name}</Text>
         ) : null}
-        <Text style={{ fontSize: 22, fontWeight: "700", color: colors.text, marginTop: 6, lineHeight: 28 }}>{product.name}</Text>
+        <Text style={{ fontSize: 24, fontWeight: "700", color: colors.text, marginTop: 4, lineHeight: 30 }}>{product.name}</Text>
 
         {reviews.length > 0 ? (
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 8 }}>
@@ -407,26 +440,32 @@ export default function ProductDetailScreen({ route, navigation }) {
         />
 
         {product.description ? (
-          <View style={{ marginTop: 20 }}>
-            <Text style={{ fontSize: 12, fontWeight: "700", color: colors.muted, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 8 }}>
-              Description
-            </Text>
-            <Text style={{ color: colors.text, lineHeight: 22, fontSize: 14 }}>{product.description}</Text>
+          <View style={{ marginTop: 24 }}>
+            <Text style={sectionTitleStyle(colors, { marginBottom: 8 })}>Description</Text>
+            <Text style={{ color: colors.text, lineHeight: 22, fontSize: 15 }}>{product.description}</Text>
           </View>
         ) : null}
 
+        <View style={{ marginTop: 24 }}>
+          <Text style={sectionTitleStyle(colors, { marginBottom: 10 })}>Specifications</Text>
+          <Specifications colors={colors} rows={specifications} />
+          <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 18, marginTop: 10 }}>
+            Shipping, import duties and taxes are not included in this price.
+          </Text>
+        </View>
+
         <View style={[panelStyle(colors, { marginTop: 24, padding: 14 })]}>
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-            <Text style={{ fontWeight: "700", fontSize: 16, color: colors.text }}>Reviews</Text>
+            <Text style={{ fontWeight: "600", fontSize: 17, color: colors.text }}>Reviews</Text>
             {token ? (
               <TouchableOpacity onPress={() => setShowReviewForm((v) => !v)}>
-                <Text style={{ color: colors.accent, fontWeight: "700", fontSize: 13 }}>
+                <Text style={{ color: colors.text, fontWeight: "600", fontSize: 13 }}>
                   {showReviewForm ? "Cancel" : "Write a review"}
                 </Text>
               </TouchableOpacity>
             ) : (
               <TouchableOpacity onPress={() => navigateToLogin(navigation)}>
-                <Text style={{ color: colors.accent, fontWeight: "700", fontSize: 13 }}>Sign in to review</Text>
+                <Text style={{ color: colors.text, fontWeight: "600", fontSize: 13 }}>Sign in to review</Text>
               </TouchableOpacity>
             )}
           </View>
@@ -490,8 +529,8 @@ export default function ProductDetailScreen({ route, navigation }) {
 
         {relatedProducts.length > 0 ? (
           <View style={{ marginTop: 24 }}>
-            <Text style={{ fontWeight: "700", fontSize: 16, color: colors.text, marginBottom: 12 }}>You may also like</Text>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
+            <Text style={{ fontWeight: "700", fontSize: 20, color: colors.text, marginBottom: 12 }}>You may also like</Text>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 12, rowGap: 14 }}>
               {relatedProducts.map((p) => (
                 <ProductCard
                   key={p.id}
@@ -513,42 +552,36 @@ export default function ProductDetailScreen({ route, navigation }) {
             left: 0,
             right: 0,
             bottom: 0,
-            paddingHorizontal: 12,
+            paddingHorizontal: 16,
             paddingTop: 10,
             paddingBottom: stickyBottom,
-            backgroundColor: colors.bgElevated,
+            backgroundColor: colors.tabBarBg,
             borderTopWidth: StyleSheet.hairlineWidth,
             borderTopColor: colors.border,
-            flexDirection: "row",
-            alignItems: "center",
-            gap: 8,
-            shadowColor: "#000",
-            shadowOffset: { width: 0, height: -2 },
-            shadowOpacity: 0.08,
-            shadowRadius: 8,
-            elevation: 8,
           }}
         >
-          <View style={{ minWidth: 72 }}>
-            <ProductPrice product={product} />
+          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+            <Text style={{ color: colors.muted, fontSize: 14 }}>{qty} {qty === 1 ? "piece" : "pieces"}</Text>
+            <Text style={{ color: colors.text, fontSize: 17, fontWeight: "700" }}>
+              {formatProductPrice(Number(product.price) * qty, product.currency_code)}
+            </Text>
           </View>
-          <TouchableOpacity
-            onPress={() => void handleAdd(false)}
-            disabled={addBusy}
-            style={primaryButtonStyle(colors, { flex: 1, paddingVertical: 12, paddingHorizontal: 6, opacity: addBusy ? 0.5 : 1 })}
-          >
-            <Text numberOfLines={1} style={[primaryButtonTextStyle(colors), { fontSize: 13 }]}>{addBusy ? "Adding…" : "Add to cart"}</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={() => void handleAdd(true)}
-            disabled={addBusy}
-            style={[primaryButtonStyle(colors, { flex: 1, paddingVertical: 12, opacity: addBusy ? 0.5 : 1, backgroundColor: colors.secondary })]}
-          >
-            <Text style={[primaryButtonTextStyle(colors), { fontSize: 13, color: colors.onBrand }]}>Buy now</Text>
-          </TouchableOpacity>
-          <TouchableOpacity onPress={() => void handleWishlist()} style={{ padding: 10 }}>
-            <Ionicons name={wishlisted ? "heart" : "heart-outline"} size={22} color={wishlisted ? "#ef4444" : colors.accent} />
-          </TouchableOpacity>
+          <View style={{ flexDirection: "row", gap: 10 }}>
+            <TouchableOpacity
+              onPress={() => void handleAdd(false)}
+              disabled={addBusy}
+              style={tintButtonStyle(colors, { flex: 1, paddingHorizontal: 8, opacity: addBusy ? 0.5 : 1 })}
+            >
+              <Text numberOfLines={1} style={[primaryButtonTextStyle(colors), { color: colors.text }]}>Add to cart</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => void handleAdd(true)}
+              disabled={addBusy}
+              style={primaryButtonStyle(colors, { flex: 1, paddingHorizontal: 8, opacity: addBusy ? 0.5 : 1 })}
+            >
+              <Text numberOfLines={1} style={primaryButtonTextStyle(colors)}>Buy now</Text>
+            </TouchableOpacity>
+          </View>
         </View>
       ) : null}
     </SafeAreaView>

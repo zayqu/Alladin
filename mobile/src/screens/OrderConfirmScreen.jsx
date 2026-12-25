@@ -1,5 +1,6 @@
 import React from "react";
-import { ActivityIndicator, AppState, ScrollView, Text, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, AppState, ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
+import { Text } from "../components/Text";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import http from "../api/http";
@@ -8,8 +9,9 @@ import { useCartStore } from "../stores/cartStore";
 import { useAppTheme } from "../hooks/useAppTheme";
 import { useFormatMoney } from "../hooks/useFormatMoney";
 import { readOrderReceipt } from "../utils/checkoutDraft";
-import { panelStyle, primaryButtonStyle, primaryButtonTextStyle, outlineButtonStyle, outlineButtonTextStyle, screenTitleStyle } from "../theme/ui";
+import { panelStyle, primaryButtonStyle, primaryButtonTextStyle, outlineButtonStyle, outlineButtonTextStyle, screenTitleStyle, sectionTitleStyle } from "../theme/ui";
 import { ORDER_CONFIRM } from "@shared/storefrontLabels.js";
+import { SummaryRow } from "../components/shop/Rows";
 import PendingPayment from "../components/shop/PendingPayment";
 
 function displayName(order) {
@@ -119,11 +121,11 @@ export default function OrderConfirmScreen({ navigation, route }) {
           </TouchableOpacity>
           {token ? (
             <TouchableOpacity onPress={() => navigation.navigate("Orders")} style={{ marginTop: 14, alignItems: "center" }}>
-              <Text style={{ color: colors.accent, fontWeight: "700" }}>{ORDER_CONFIRM.myOrders}</Text>
+              <Text style={{ color: colors.text, fontWeight: "600" }}>{ORDER_CONFIRM.myOrders}</Text>
             </TouchableOpacity>
           ) : (
             <TouchableOpacity onPress={() => navigation.navigate("Register")} style={{ marginTop: 14, alignItems: "center" }}>
-              <Text style={{ color: colors.accent, fontWeight: "700" }}>{ORDER_CONFIRM.createAccountCta}</Text>
+              <Text style={{ color: colors.text, fontWeight: "600" }}>{ORDER_CONFIRM.createAccountCta}</Text>
             </TouchableOpacity>
           )}
         </ScrollView>
@@ -140,52 +142,41 @@ export default function OrderConfirmScreen({ navigation, route }) {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <Ionicons name="checkmark-circle" size={72} color="#34d399" style={{ alignSelf: "center", marginBottom: 16 }} />
-        <Text style={[screenTitleStyle(colors), { fontSize: 24, textAlign: "center" }]}>{ORDER_CONFIRM.thankYou}</Text>
-        <Text style={{ color: colors.muted, textAlign: "center", marginTop: 12, lineHeight: 20 }}>
-          {pending ? ORDER_CONFIRM.pendingBody : ORDER_CONFIRM.receivedBody}
+        <View
+          style={{ width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center", backgroundColor: pending ? colors.accentSoft : colors.successBg }}
+        >
+          <Ionicons name={pending ? "time-outline" : "checkmark"} size={26} color={pending ? colors.text : colors.success} />
+        </View>
+        <Text style={[screenTitleStyle(colors), { marginTop: 16 }]}>Order placed</Text>
+        <Text style={{ color: colors.muted, marginTop: 6, fontSize: 15, lineHeight: 21 }}>
+          {order.order_number ? `Order ${order.order_number}. ` : ""}{pending ? ORDER_CONFIRM.pendingBody : ORDER_CONFIRM.receivedBody}
         </Text>
         {pending && token ? <PendingPayment key={version} order={order} colors={colors} onChanged={() => setVersion((n) => n + 1)} /> : null}
 
-        <View style={panelStyle(colors, { marginTop: 28, padding: 18, gap: 10 })}>
-          {order.order_number ? (
-            <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 12 }}>
-              <Text style={{ color: colors.muted, fontSize: 14 }}>Order number</Text>
-              <Text style={{ fontWeight: "800", color: colors.text, flex: 1, textAlign: "right" }}>{order.order_number}</Text>
+        <Text style={sectionTitleStyle(colors, { marginTop: 28, marginBottom: 10 })}>What happens next</Text>
+        <View style={panelStyle(colors, { paddingHorizontal: 14 })}>
+          {[
+            [pending ? "time-outline" : "checkmark", pending ? "Waiting for your payment" : "Payment received"],
+            ["cube-outline", "We confirm stock and pack your order"],
+            ["airplane-outline", "Shipped to you"],
+            ["location-outline", cityLine(order) ? `Delivered to ${cityLine(order)}` : "Delivered to you"],
+          ].map(([icon, label], i) => (
+            <View
+              key={label}
+              style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 14, borderTopWidth: i ? StyleSheet.hairlineWidth : 0, borderTopColor: colors.border }}
+            >
+              <Ionicons name={icon} size={20} color={i === 0 && !pending ? colors.success : colors.text} />
+              <Text style={{ flex: 1, fontSize: 15, color: colors.text, fontWeight: i === 0 ? "600" : "400" }}>{label}</Text>
             </View>
-          ) : null}
-          <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-            <Text style={{ color: colors.muted, fontSize: 14 }}>Reference ID</Text>
-            <Text style={{ fontWeight: "800", color: colors.text }}>#{order.id}</Text>
-          </View>
-          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-            <Text style={{ color: colors.muted, fontSize: 14 }}>Status</Text>
-            <Text style={{ fontWeight: "700", color: colors.accent, fontSize: 12 }}>
-              {(order.order_status ?? "").replace(/_/g, " ").toUpperCase()}
-            </Text>
-          </View>
-          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-            <Text style={{ color: colors.muted, fontSize: 14 }}>Payment</Text>
-            <Text style={{ fontWeight: "600", color: colors.text, fontSize: 12 }}>{formatPaymentMethod(order.payment_method)}</Text>
-          </View>
-          <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-            <Text style={{ color: colors.muted, fontSize: 14 }}>Total</Text>
-            <Text style={{ fontWeight: "900", color: colors.accent, fontSize: 16 }}>{fmt(order.total_tzs)}</Text>
-          </View>
-          {(displayName(order) || addressLine(order)) ? (
-            <View style={{ paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.border }}>
-              <Text style={{ color: colors.muted, fontSize: 14 }}>Delivering to</Text>
-              <Text style={{ fontWeight: "600", color: colors.text, marginTop: 6, fontSize: 14 }}>
-                {displayName(order)}
-                {displayPhone(order) ? ` · ${displayPhone(order)}` : ""}
-              </Text>
-              <Text style={{ color: colors.muted, marginTop: 4, fontSize: 13, lineHeight: 18 }}>
-                {addressLine(order)}
-                {cityLine(order) ? `\n${cityLine(order)}` : ""}
-              </Text>
-            </View>
-          ) : null}
+          ))}
         </View>
+
+        <Text style={sectionTitleStyle(colors, { marginTop: 28 })}>Summary</Text>
+        <SummaryRow colors={colors} label="Payment" value={formatPaymentMethod(order.payment_method)} />
+        {displayName(order) ? <SummaryRow colors={colors} label="Name" value={displayName(order)} /> : null}
+        {displayPhone(order) ? <SummaryRow colors={colors} label="Phone" value={displayPhone(order)} /> : null}
+        {addressLine(order) ? <SummaryRow colors={colors} label="Address" value={addressLine(order)} /> : null}
+        <SummaryRow colors={colors} total label="Total" value={fmt(order.total_tzs)} />
 
         {token ? (
           <TouchableOpacity

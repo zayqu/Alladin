@@ -15,7 +15,7 @@ import HomeHeroBanners from "@/components/shop/HomeHeroBanners.jsx";
 import BannerPlacementStrip from "@/components/shop/BannerPlacementStrip.jsx";
 import { useBanners } from "@/hooks/useBanners.js";
 import { BANNER_PLACEMENTS } from "@/constants/bannerPlacements.js";
-import { HOME_SECTIONS, SHOP_QUICK_LINKS } from "@shared/storefrontLabels.js";
+import { CATALOG_LIST, HOME_SECTIONS, SHOP_QUICK_LINKS } from "@shared/storefrontLabels.js";
 
 function wishlistItemAsProduct(item) {
   return {
@@ -29,7 +29,8 @@ const HomePage = () => {
   const navigate = useNavigate();
   const isAuthenticated = useUserStore((s) => !!s.token);
   const wishlistItems = useWishlistStore((s) => s.items);
-  const recentlyViewed = useRecentlyViewedStore((s) => s.items);
+  const viewed = useRecentlyViewedStore((s) => s.items);
+  const recentlyViewed = React.useMemo(() => viewed.filter((p) => Number(p.price) > 0).slice(0, 8), [viewed]);
   const { banners } = useBanners(BANNER_PLACEMENTS.HOME_HERO);
   const { banners: footerBanners } = useBanners(BANNER_PLACEMENTS.FOOTER);
   const [categories, setCategories] = React.useState([]);
@@ -37,6 +38,8 @@ const HomePage = () => {
   const [featuredProducts, setFeaturedProducts] = React.useState([]);
   const [newArrivals, setNewArrivals] = React.useState([]);
   const [loading, setLoading] = React.useState(true);
+  const [loadError, setLoadError] = React.useState(false);
+  const [attempt, setAttempt] = React.useState(0);
   const selectedCurrencyId = useCurrencyStore((s) => s.selectedCurrencyId);
 
   React.useEffect(() => {
@@ -44,7 +47,7 @@ const HomePage = () => {
       setLoading(true);
       try {
         const [catRes, brandRes, featRes, newRes] = await Promise.all([
-          api.get("/api/v1/getCategoriesPublic"),
+          api.get("/api/v1/getCategoriesPublic").catch(() => ({ data: {} })),
           api.get("/api/v1/getBrandsPublic", { params: { per_page: 24 } }).catch(() => ({ data: {} })),
           api.get("/api/v1/getProductsPublic", { params: { per_page: 12, currency_id: selectedCurrencyId } }),
           api.get("/api/v1/getProductsPublic", { params: { per_page: 12, sort: "new", currency_id: selectedCurrencyId } }),
@@ -53,14 +56,22 @@ const HomePage = () => {
         setBrands(asList(brandRes.data.brands));
         setFeaturedProducts(asList(featRes.data.products));
         setNewArrivals(asList(newRes.data.products));
+        setLoadError(false);
       } catch {
-        // silent
+        setLoadError(true);
       } finally {
         setLoading(false);
       }
     };
     load();
-  }, [selectedCurrencyId]);
+  }, [selectedCurrencyId, attempt]);
+
+  // The connection often comes back by itself: load again without the customer having to tap.
+  React.useEffect(() => {
+    if (!loadError || loading) return undefined;
+    const timer = window.setTimeout(() => setAttempt((n) => n + 1), 10_000);
+    return () => window.clearTimeout(timer);
+  }, [loadError, loading]);
 
   const savedProducts = React.useMemo(
     () => (isAuthenticated ? wishlistItems.map(wishlistItemAsProduct).slice(0, 8) : []),
@@ -147,7 +158,7 @@ const HomePage = () => {
         </section>
       )}
 
-      {!loading && recentlyViewed.length > 0 && (
+      {!loading && !loadError && recentlyViewed.length > 0 && (
         <section>
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-lg font-bold tracking-tight" style={{ color: "var(--text-primary)" }}>
@@ -155,7 +166,7 @@ const HomePage = () => {
             </h2>
           </div>
           <div className="product-listing-grid product-listing-grid--dense">
-            {recentlyViewed.slice(0, 8).map((p) => (
+            {recentlyViewed.map((p) => (
               <ProductCard key={p.id} product={p} />
             ))}
           </div>
@@ -207,10 +218,10 @@ const HomePage = () => {
       {!loading && featuredProducts.length === 0 && newArrivals.length === 0 && (
         <div className="text-center py-16">
           <p className="text-sm mb-4" style={{ color: "var(--text-muted)" }}>
-            No products listed yet.
+            {loadError ? `${CATALOG_LIST.loadErrorTitle}. ${CATALOG_LIST.loadErrorBody}` : "No products listed yet."}
           </p>
-          <button type="button" onClick={() => navigate("/categories")} className="btn-outline text-sm">
-            Browse categories
+          <button type="button" onClick={() => (loadError ? setAttempt((n) => n + 1) : navigate("/categories"))} className="btn-outline text-sm">
+            {loadError ? CATALOG_LIST.retry : "Browse categories"}
           </button>
         </div>
       )}

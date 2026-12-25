@@ -1,5 +1,6 @@
 import React from "react";
-import { Modal, Text, TouchableOpacity, View } from "react-native";
+import { Modal, TouchableOpacity, View } from "react-native";
+import { Text } from "../Text";
 import { useUserStore } from "../../stores/userStore";
 import { usePrivacyPolicyStore, userNeedsPolicyAcceptance } from "../../stores/privacyPolicyStore";
 import { useToastStore } from "../../stores/toastStore";
@@ -61,7 +62,7 @@ export default function PrivacyPolicyGate({ colors, navigation }) {
             }}
             style={{ marginTop: 14 }}
           >
-            <Text style={{ color: colors.accent, fontWeight: "700", fontSize: 13, textDecorationLine: "underline" }}>
+            <Text style={{ color: colors.text, fontWeight: "600", fontSize: 13, textDecorationLine: "underline" }}>
               {PRIVACY.readPolicy}
             </Text>
           </TouchableOpacity>

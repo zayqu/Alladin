@@ -1,16 +1,6 @@
 import React from "react";
-import {
-  ActivityIndicator,
-  Image,
-  Platform,
-  RefreshControl,
-  ScrollView,
-  Text,
-  TouchableOpacity,
-  View,
-  StyleSheet,
-  useWindowDimensions,
-} from "react-native";
+import { ActivityIndicator, Image, Platform, RefreshControl, ScrollView, TouchableOpacity, View, StyleSheet, useWindowDimensions } from "react-native";
+import { Text } from "../components/Text";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { publicHttp } from "../api/http";
 import { CATALOG_PAGE_SIZE, fetchCatalogPage, readCatalogSnapshot } from "../api/catalog";
@@ -37,7 +27,7 @@ import { API_BASE_URL } from "../constants/config";
 import { productGridCardWidth } from "../theme/ui";
 import logoMark from "../../assets/icon.png";
 import { navigateToProductDetail } from "../navigation/navigateProductDetail";
-import { HOME_SECTIONS, SHOP_QUICK_LINKS } from "@shared/storefrontLabels.js";
+import { CATALOG_LIST, HOME_SECTIONS, SHOP_QUICK_LINKS } from "@shared/storefrontLabels.js";
 import { useTabScreenPadding } from "../hooks/useTabScreenPadding";
 
 function wishlistItemAsProduct(item) {
@@ -51,7 +41,7 @@ function wishlistItemAsProduct(item) {
 function ProductGrid({ products, navigation, cardWidth, browseOnly }) {
   if (!products.length) return null;
   return (
-    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, paddingHorizontal: 16 }}>
+    <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 12, rowGap: 14, paddingHorizontal: 16 }}>
       {products.map((p) => (
         <ProductCard
           key={p.id}
@@ -77,7 +67,9 @@ export default function HomeScreen({ navigation }) {
   const [catalog, setCatalog] = React.useState(null);
   const [loading, setLoading] = React.useState(true);
   const [refreshing, setRefreshing] = React.useState(false);
+  /** False, "offline" or "server". */
   const [loadError, setLoadError] = React.useState(false);
+  const [failures, setFailures] = React.useState(0);
   const homeRequest = React.useRef(0);
   const [currencyOpen, setCurrencyOpen] = React.useState(false);
   const selectedCurrencyId = useCurrencyStore((s) => s.selectedCurrencyId);
@@ -91,7 +83,8 @@ export default function HomeScreen({ navigation }) {
   const getSelectedCurrency = useCurrencyStore((s) => s.getSelectedCurrency);
   const token = useUserStore((s) => s.token);
   const wishlistItems = useWishlistStore((s) => s.items);
-  const recentlyViewed = useRecentlyViewedStore((s) => s.items);
+  const viewed = useRecentlyViewedStore((s) => s.items);
+  const recentlyViewed = React.useMemo(() => viewed.filter((p) => Number(p.price) > 0).slice(0, 8), [viewed]);
 
   const selectedLabel = getSelectedCurrency()?.code ?? getSelectedCurrency()?.name ?? "Currency";
 
@@ -105,8 +98,8 @@ export default function HomeScreen({ navigation }) {
       const request = ++homeRequest.current;
       if (!silent) {
         setLoading(true);
+        setLoadError(false);
       }
-      setLoadError(false);
       const options = { timeout: 20_000 };
       const productParams = { page: 1, per_page: CATALOG_PAGE_SIZE, currency_id: selectedCurrencyId ?? undefined };
       const latestParams = { ...productParams, sort: "new" };
@@ -135,15 +128,17 @@ export default function HomeScreen({ navigation }) {
         try {
           const { rows } = await fetchCatalogPage(params);
           if (isCurrent()) setCatalog((previous) => ({ ...previous, [section]: { rows: rows.slice(0, 12), saved: false } }));
-          return true;
-        } catch {
-          if (isCurrent()) setCatalog((previous) => ({ ...previous, [section]: savedSection(previous[section].rows) }));
           return false;
+        } catch (error) {
+          if (isCurrent()) setCatalog((previous) => ({ ...previous, [section]: savedSection(previous[section].rows) }));
+          return error.response ? "server" : "offline";
         }
       };
       const results = await Promise.all([loadSection("featured", productParams), loadSection("latest", latestParams)]);
       if (!isCurrent()) return;
-      setLoadError(results.includes(false));
+      const failed = results.find(Boolean) ?? false;
+      setLoadError(failed);
+      if (failed) setFailures((n) => n + 1);
       setLoading(false);
     },
     [selectedCurrencyId]
@@ -153,6 +148,13 @@ export default function HomeScreen({ navigation }) {
     void loadHome();
     return () => { homeRequest.current += 1; };
   }, [loadHome]);
+
+  // The connection often comes back by itself: load again without the customer having to tap.
+  React.useEffect(() => {
+    if (!failures) return undefined;
+    const timer = setTimeout(() => void loadHome({ silent: true }), 10_000);
+    return () => clearTimeout(timer);
+  }, [failures, loadHome]);
 
   const onRefresh = React.useCallback(async () => {
     setRefreshing(true);
@@ -214,7 +216,7 @@ export default function HomeScreen({ navigation }) {
               backgroundColor: colors.bgElevated,
             }}
           >
-            <Text style={{ color: colors.accent, fontWeight: "800", fontSize: 12 }}>{selectedLabel}</Text>
+            <Text style={{ color: colors.text, fontWeight: "600", fontSize: 12 }}>{selectedLabel}</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -287,16 +289,18 @@ export default function HomeScreen({ navigation }) {
             marginBottom: 12,
             padding: 14,
             borderRadius: 14,
-            backgroundColor: showingSaved ? colors.bgElevated : colors.dangerBg,
+            backgroundColor: showingSaved || loadError === "offline" ? colors.bgElevated : colors.dangerBg,
             borderWidth: StyleSheet.hairlineWidth,
             borderColor: colors.border,
           }}
         >
           <Text accessibilityLiveRegion="polite" style={{ color: colors.text, fontWeight: "700" }}>
-            {showingSaved ? "Showing saved products" : "Couldn’t load the storefront"}
+            {loadError === "offline" ? CATALOG_LIST.offlineTitle : showingSaved ? "Showing saved products" : CATALOG_LIST.loadErrorTitle}
           </Text>
           <Text style={{ color: colors.muted, marginTop: 6, fontSize: 13, lineHeight: 18 }}>
-            {showingSaved ? "Open a product to check its current price and availability." : "Products are temporarily unavailable. Please try again."}
+            {loadError === "offline"
+              ? showingSaved ? CATALOG_LIST.offlineSaved : CATALOG_LIST.offlineEmpty
+              : showingSaved ? "Open a product to check its current price and availability." : "Products are temporarily unavailable. Please try again."}
             {__DEV__ ? `\n\nAPI: ${API_BASE_URL}` : ""}
           </Text>
           <TouchableOpacity
@@ -349,9 +353,9 @@ export default function HomeScreen({ navigation }) {
                 marginBottom: 10,
               }}
             >
-              <Text style={{ fontSize: 16, fontWeight: "700", color: colors.text }}>{HOME_SECTIONS.featured}</Text>
+              <Text style={{ fontSize: 20, fontWeight: "700", color: colors.text }}>{HOME_SECTIONS.featured}</Text>
               <TouchableOpacity onPress={() => navigateToProductList(navigation, { title: "All products" })}>
-                <Text style={{ color: colors.accent, fontWeight: "700", fontSize: 13 }}>{HOME_SECTIONS.viewAll}</Text>
+                <Text style={{ color: colors.text, fontWeight: "600", fontSize: 13 }}>{HOME_SECTIONS.viewAll}</Text>
               </TouchableOpacity>
             </View>
             <ProductGrid products={featured} navigation={navigation} cardWidth={cardWidth} browseOnly={currentCatalog?.featured.saved} />
@@ -359,7 +363,7 @@ export default function HomeScreen({ navigation }) {
         ) : null}
 
         {newArrivals.length > 0 ? (
-          <View style={{ marginTop: 20 }}>
+          <View style={{ marginTop: 28 }}>
             <View
               style={{
                 flexDirection: "row",
@@ -369,11 +373,11 @@ export default function HomeScreen({ navigation }) {
                 marginBottom: 10,
               }}
             >
-              <Text style={{ fontSize: 16, fontWeight: "700", color: colors.text }}>{HOME_SECTIONS.newArrivals}</Text>
+              <Text style={{ fontSize: 20, fontWeight: "700", color: colors.text }}>{HOME_SECTIONS.newArrivals}</Text>
               <TouchableOpacity
                 onPress={() => navigateToProductList(navigation, { initialSort: "new", title: HOME_SECTIONS.newArrivals })}
               >
-                <Text style={{ color: colors.accent, fontWeight: "700", fontSize: 13 }}>{HOME_SECTIONS.viewAll}</Text>
+                <Text style={{ color: colors.text, fontWeight: "600", fontSize: 13 }}>{HOME_SECTIONS.viewAll}</Text>
               </TouchableOpacity>
             </View>
             <ProductGrid products={newArrivals} navigation={navigation} cardWidth={cardWidth} browseOnly={currentCatalog?.latest.saved} />
@@ -381,7 +385,7 @@ export default function HomeScreen({ navigation }) {
         ) : null}
 
         {!loading && savedProducts.length > 0 ? (
-          <View style={{ marginTop: 20 }}>
+          <View style={{ marginTop: 28 }}>
             <View
               style={{
                 flexDirection: "row",
@@ -391,21 +395,21 @@ export default function HomeScreen({ navigation }) {
                 marginBottom: 10,
               }}
             >
-              <Text style={{ fontSize: 16, fontWeight: "700", color: colors.text }}>{HOME_SECTIONS.savedItems}</Text>
+              <Text style={{ fontSize: 20, fontWeight: "700", color: colors.text }}>{HOME_SECTIONS.savedItems}</Text>
               <TouchableOpacity onPress={() => stackNav.navigate("Wishlist")}>
-                <Text style={{ color: colors.accent, fontWeight: "700", fontSize: 13 }}>{HOME_SECTIONS.viewWishlist}</Text>
+                <Text style={{ color: colors.text, fontWeight: "600", fontSize: 13 }}>{HOME_SECTIONS.viewWishlist}</Text>
               </TouchableOpacity>
             </View>
-            <ProductGrid products={savedProducts} navigation={navigation} cardWidth={cardWidth} />
+            <ProductGrid products={savedProducts} navigation={navigation} cardWidth={cardWidth} browseOnly={Boolean(loadError)} />
           </View>
         ) : null}
 
         {!loading && recentlyViewed.length > 0 ? (
           <View style={{ marginTop: 20 }}>
             <View style={{ paddingHorizontal: 16, marginBottom: 10 }}>
-              <Text style={{ fontSize: 16, fontWeight: "700", color: colors.text }}>{HOME_SECTIONS.recentlyViewed}</Text>
+              <Text style={{ fontSize: 20, fontWeight: "700", color: colors.text }}>{HOME_SECTIONS.recentlyViewed}</Text>
             </View>
-            <ProductGrid products={recentlyViewed.slice(0, 8)} navigation={navigation} cardWidth={cardWidth} />
+            <ProductGrid products={recentlyViewed} navigation={navigation} cardWidth={cardWidth} browseOnly={Boolean(loadError)} />
           </View>
         ) : null}
 
@@ -419,11 +423,11 @@ export default function HomeScreen({ navigation }) {
         {categories.length > 0 ? (
           <View style={{ marginTop: 24, paddingHorizontal: 16 }}>
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-              <Text style={{ fontSize: 12, fontWeight: "700", color: colors.muted, textTransform: "uppercase", letterSpacing: 0.5 }}>
+              <Text style={{ fontSize: 20, fontWeight: "700", color: colors.text }}>
                 {HOME_SECTIONS.categories}
               </Text>
               <TouchableOpacity onPress={() => navigateToTab(navigation, "CategoriesTab")}>
-                <Text style={{ color: colors.accent, fontWeight: "700", fontSize: 12 }}>{HOME_SECTIONS.viewAll}</Text>
+                <Text style={{ color: colors.text, fontWeight: "600", fontSize: 12 }}>{HOME_SECTIONS.viewAll}</Text>
               </TouchableOpacity>
             </View>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingRight: 16 }}>
@@ -450,11 +454,11 @@ export default function HomeScreen({ navigation }) {
         {brands.length > 0 ? (
           <View style={{ marginTop: 20, paddingHorizontal: 16 }}>
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-              <Text style={{ fontSize: 12, fontWeight: "700", color: colors.muted, textTransform: "uppercase", letterSpacing: 0.5 }}>
+              <Text style={{ fontSize: 20, fontWeight: "700", color: colors.text }}>
                 {HOME_SECTIONS.brands}
               </Text>
               <TouchableOpacity onPress={() => navigateToBrands(navigation)}>
-                <Text style={{ color: colors.accent, fontWeight: "700", fontSize: 12 }}>{HOME_SECTIONS.viewAll}</Text>
+                <Text style={{ color: colors.text, fontWeight: "600", fontSize: 12 }}>{HOME_SECTIONS.viewAll}</Text>
               </TouchableOpacity>
             </View>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingRight: 16 }}>

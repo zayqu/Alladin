@@ -1,19 +1,11 @@
 import React from "react";
-import {
-  ActivityIndicator,
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-  StyleSheet,
-} from "react-native";
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, ScrollView, TouchableOpacity, View, StyleSheet } from "react-native";
+import { Text, TextInput } from "../components/Text";
 import { useHeaderHeight } from "@react-navigation/elements";
 import { SafeAreaView } from "react-native-safe-area-context";
 import http from "../api/http";
+import { Ionicons } from "@expo/vector-icons";
+import { SummaryRow } from "../components/shop/Rows";
 import RemoteImage from "../components/RemoteImage";
 import ListPicker from "../components/shop/ListPicker";
 import { useCartStore } from "../stores/cartStore";
@@ -34,8 +26,8 @@ import {
   panelStyle,
   primaryButtonStyle,
   primaryButtonTextStyle,
-  screenSubtitleStyle,
-  screenTitleStyle,
+  sectionTitleStyle,
+  RADIUS,
 } from "../theme/ui";
 import { CHECKOUT, PRIVACY, ORDER_CONFIRM } from "@shared/storefrontLabels.js";
 import { parseShippingQuote } from "@shared/shippingQuote.js";
@@ -46,10 +38,12 @@ const fmt = (amount) => formatMoney(amount, { code: "TZS" });
 
 const accountPhone = (user) => (user?.phone ? `${user.country_code ?? ""}${user.phone}` : "");
 
+const paymentIcon = (value) => (/paypal/i.test(value) ? "logo-paypal" : /bank|transfer|manual/i.test(value) ? "business-outline" : "phone-portrait-outline");
+
 function Section({ title, children, colors }) {
   return (
-    <View style={panelStyle(colors, { padding: 16, marginBottom: 14 })}>
-      <Text style={{ fontWeight: "700", fontSize: 15, color: colors.text, marginBottom: 12 }}>{title}</Text>
+    <View style={{ marginBottom: 28 }}>
+      <Text style={sectionTitleStyle(colors)}>{title}</Text>
       {children}
     </View>
   );
@@ -338,9 +332,9 @@ export default function CheckoutScreen({ navigation, route }) {
 
   const field = (key, placeholder, { style, ...extra } = {}) => (
     <>
+      <Text style={{ color: colors.muted, fontSize: 14, marginTop: 14 }}>{placeholder}</Text>
       <TextInput
-        style={[inputStyle(colors, { marginTop: 10 }), style, fieldErrors[key] ? { borderColor: "#dc2626" } : null]}
-        placeholder={placeholder}
+        style={[inputStyle(colors, { marginTop: 6 }), style, fieldErrors[key] ? { borderColor: "#dc2626" } : null]}
         accessibilityLabel={placeholder}
         placeholderTextColor={colors.muted}
         value={form[key]}
@@ -365,24 +359,16 @@ export default function CheckoutScreen({ navigation, route }) {
           keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
         >
-          <Text style={screenTitleStyle(colors)}>Checkout</Text>
-          <Text style={screenSubtitleStyle(colors)}>Review your details and place your order.</Text>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 16, marginTop: 10 }}>
-            <TouchableOpacity onPress={() => navigateToCart(navigation)}>
-              <Text style={{ color: colors.accent, fontWeight: "700", fontSize: 13 }}>← Back to cart</Text>
-            </TouchableOpacity>
-          </View>
-
-          <View style={{ marginTop: 20 }}>
+          <View>
             <Section title="Contact" colors={colors}>
-              {field("customer_name", "Full name *")}
-              {field("customer_phone", "Phone *", { keyboardType: "phone-pad" })}
+              {field("customer_name", "Full name")}
+              {field("customer_phone", "Phone", { keyboardType: "phone-pad" })}
               {field("customer_email", "Email (optional)", { keyboardType: "email-address", autoCapitalize: "none" })}
             </Section>
 
             <Section title="Delivery address" colors={colors}>
               <ListPicker
-                title="Country *"
+                title="Country"
                 value={form.shipping_country}
                 options={delivery.countries}
                 onChange={(v) => set("shipping_country", v)}
@@ -393,7 +379,7 @@ export default function CheckoutScreen({ navigation, route }) {
               {regions ? (
                 <>
                   <ListPicker
-                    title="Region *"
+                    title="Region"
                     value={form.shipping_region}
                     options={regions}
                     onChange={(v) => set("shipping_region", v)}
@@ -405,22 +391,11 @@ export default function CheckoutScreen({ navigation, route }) {
               ) : (
                 field("shipping_region", "State / region")
               )}
-              {field("shipping_city", "City or town *")}
-              {field("shipping_address_line1", "Street, area, house number or landmark *")}
+              {field("shipping_city", "City or town")}
+              {field("shipping_address_line1", "Street, area, house number or landmark")}
               {field("shipping_notes", "Delivery notes (optional)", { multiline: true, style: { minHeight: 72, textAlignVertical: "top" } })}
-              <View
-                style={{
-                  marginTop: 12,
-                  padding: 12,
-                  backgroundColor: colors.bgMuted ?? colors.surface,
-                  borderRadius: 4,
-                }}
-              >
-                <Text style={{ color: colors.muted, fontSize: 12, lineHeight: 18 }}>
-                  {CHECKOUT.shippingQuoteHintMobile}
-                </Text>
-                {field("shipping_fee_tzs", "Shipping fee (TZS)", { keyboardType: "decimal-pad", style: { marginTop: 10 } })}
-              </View>
+              {field("shipping_fee_tzs", "Shipping quote (TZS), if we gave you one", { keyboardType: "decimal-pad" })}
+              <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 18, marginTop: 8 }}>{CHECKOUT.shippingQuoteHintMobile}</Text>
             </Section>
 
             {milestones.length > 0 ? (
@@ -433,11 +408,11 @@ export default function CheckoutScreen({ navigation, route }) {
               </Section>
             ) : null}
 
-            <Section title="Payment" colors={colors}>
+            <Section title="Pay with" colors={colors}>
               {paymentError ? (
                 <TouchableOpacity accessibilityRole="button" onPress={() => void loadPaymentMethods()}>
                   <Text style={{ color: colors.muted, lineHeight: 20 }}>{CHECKOUT.paymentMethodsFailed}</Text>
-                  <Text style={{ color: colors.accent, fontWeight: "600", marginTop: 8 }}>Try again</Text>
+                  <Text style={{ color: colors.text, fontWeight: "600", marginTop: 8 }}>Try again</Text>
                 </TouchableOpacity>
               ) : paymentMethods?.length === 0 ? (
                 <Text style={{ color: colors.muted, lineHeight: 20 }}>{CHECKOUT.paymentMethodsUnavailable}</Text>
@@ -451,18 +426,24 @@ export default function CheckoutScreen({ navigation, route }) {
                       accessibilityState={{ checked: selected }}
                       onPress={() => set("payment_method", method.value)}
                       style={{
-                        marginTop: 8,
+                        marginTop: 10,
                         padding: 14,
-                        borderRadius: 4,
-                        borderWidth: StyleSheet.hairlineWidth,
-                        borderColor: selected ? colors.accent : colors.muted,
-                        backgroundColor: selected ? `${colors.accent}14` : "transparent",
+                        minHeight: 60,
+                        flexDirection: "row",
+                        alignItems: "center",
+                        gap: 12,
+                        borderRadius: RADIUS.md,
+                        borderWidth: 1.5,
+                        borderColor: selected ? colors.accent : colors.bgElevated,
+                        backgroundColor: colors.bgElevated,
                       }}
                     >
-                      <Text style={{ fontWeight: "600", color: colors.text }}>{method.label}</Text>
-                      {method.hint ? (
-                        <Text style={{ color: colors.muted, fontSize: 12, marginTop: 4, lineHeight: 16 }}>{method.hint}</Text>
-                      ) : null}
+                      <Ionicons name={selected ? "radio-button-on" : "radio-button-off"} size={22} color={selected ? colors.accent : colors.muted} />
+                      <Ionicons name={paymentIcon(method.value)} size={20} color={colors.text} />
+                      <View style={{ flex: 1 }}>
+                        <Text style={{ fontWeight: "600", fontSize: 16, color: colors.text }}>{method.label}</Text>
+                        {method.hint ? <Text style={{ color: colors.muted, fontSize: 13, marginTop: 2, lineHeight: 18 }}>{method.hint}</Text> : null}
+                      </View>
                     </TouchableOpacity>
                   );
                 })
@@ -470,14 +451,14 @@ export default function CheckoutScreen({ navigation, route }) {
             </Section>
 
             <View style={panelStyle(colors, { padding: 16 })}>
-              <Text style={{ fontWeight: "700", color: colors.text, marginBottom: 10 }}>Order summary</Text>
+              <Text style={sectionTitleStyle(colors, { marginBottom: 12 })}>Summary</Text>
               {items.map((item) => (
                 <View key={item.id} style={{ flexDirection: "row", gap: 10, alignItems: "center", marginBottom: 10 }}>
                   <View
                     style={{
                       width: 48,
                       height: 48,
-                      borderRadius: 4,
+                      borderRadius: RADIUS.sm,
                       overflow: "hidden",
                       backgroundColor: colors.bgMuted ?? colors.surface,
                     }}
@@ -485,12 +466,12 @@ export default function CheckoutScreen({ navigation, route }) {
                     <RemoteImage uri={item.primary_image ?? item.product_image} containerStyle={{ flex: 1 }} accessibilityLabel={item.product_name} />
                   </View>
                   <View style={{ flex: 1, minWidth: 0 }}>
-                    <Text style={{ fontSize: 12, fontWeight: "600", color: colors.text }} numberOfLines={2}>
+                    <Text style={{ fontSize: 14, fontWeight: "500", color: colors.text }} numberOfLines={2}>
                       {item.product_name}
                     </Text>
-                    <Text style={{ color: colors.muted, fontSize: 11, marginTop: 2 }}>Qty {item.quantity}</Text>
+                    <Text style={{ color: colors.muted, fontSize: 13, marginTop: 2 }}>Qty {item.quantity}</Text>
                   </View>
-                  <Text style={{ fontSize: 12, fontWeight: "700", color: colors.text }}>
+                  <Text style={{ fontSize: 14, fontWeight: "600", color: colors.text }}>
                     {fmt((item.price_tzs ?? 0) * item.quantity)}
                   </Text>
                 </View>
@@ -517,36 +498,16 @@ export default function CheckoutScreen({ navigation, route }) {
                 </TouchableOpacity>
               </View>
               {couponError ? <Text style={{ color: colors.dangerText, fontSize: 12, marginBottom: 8 }}>{couponError}</Text> : null}
-              <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-                <Text style={{ color: colors.muted, fontSize: 14 }}>Subtotal</Text>
-                <Text style={{ color: colors.text }}>{fmt(subtotalTzs)}</Text>
-              </View>
+              <SummaryRow colors={colors} label="Subtotal" value={fmt(subtotalTzs)} />
               {discountTzs > 0 && couponCode.trim() ? (
-                <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 6 }}>
-                  <Text style={{ color: "#16a34a", fontSize: 14 }}>Coupon ({couponCode.trim()})</Text>
-                  <Text style={{ color: "#16a34a" }}>− {fmt(discountTzs)}</Text>
-                </View>
+                <SummaryRow colors={colors} label={`Coupon (${couponCode.trim()})`} value={`− ${fmt(discountTzs)}`} valueColor={colors.success} />
               ) : null}
-              <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 6 }}>
-                <Text style={{ color: colors.muted, fontSize: 14 }}>Shipping</Text>
-                <Text style={{ color: colors.text }}>{shippingFee === null ? "—" : fmt(shippingFee)}</Text>
-              </View>
-              <View
-                style={{
-                  flexDirection: "row",
-                  justifyContent: "space-between",
-                  marginTop: 12,
-                  paddingTop: 12,
-                  borderTopWidth: StyleSheet.hairlineWidth,
-                  borderTopColor: colors.border,
-                }}
-              >
-                <Text style={{ fontWeight: "700", fontSize: 16, color: colors.text }}>Total</Text>
-                <Text style={{ fontWeight: "700", fontSize: 16, color: colors.accent }}>{fmt(totalTzs)}</Text>
-              </View>
+              <SummaryRow colors={colors} label="Shipping" value={shippingFee ? fmt(shippingFee) : "Confirmed after packing"} />
+              <SummaryRow colors={colors} label="Import duties and taxes" value="Not included" />
+              <SummaryRow colors={colors} total label="Total" value={fmt(totalTzs)} />
             </View>
 
-            <Text style={{ color: colors.muted, fontSize: 11, lineHeight: 16, marginTop: 12, textAlign: "center" }}>
+            <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 18, marginTop: 14 }}>
               By placing your order you agree to our delivery and payment terms.
             </Text>
 
@@ -576,7 +537,7 @@ export default function CheckoutScreen({ navigation, route }) {
                   {PRIVACY.checkoutCheckbox}{" "}
                   <Text
                     onPress={() => navigateToPrivacyPolicy(navigation)}
-                    style={{ color: colors.accent, fontWeight: "700", textDecorationLine: "underline" }}
+                    style={{ color: colors.text, fontWeight: "600", textDecorationLine: "underline" }}
                   >
                     {PRIVACY.policyLinkLabel}
                   </Text>
@@ -584,19 +545,25 @@ export default function CheckoutScreen({ navigation, route }) {
                 </Text>
               </TouchableOpacity>
             ) : null}
-
-            <TouchableOpacity
-              onPress={() => void submit()}
-              disabled={loading || !form.payment_method}
-              style={primaryButtonStyle(colors, {
-                marginTop: 16,
-                opacity: loading || !form.payment_method ? 0.65 : 1,
-              })}
-            >
-              <Text style={primaryButtonTextStyle(colors)}>{loading ? "Placing order…" : "Place order"}</Text>
-            </TouchableOpacity>
           </View>
         </ScrollView>
+        <View
+          style={{
+            paddingHorizontal: 16,
+            paddingVertical: 12,
+            backgroundColor: colors.tabBarBg,
+            borderTopWidth: StyleSheet.hairlineWidth,
+            borderTopColor: colors.border,
+          }}
+        >
+          <TouchableOpacity
+            onPress={() => void submit()}
+            disabled={loading || !form.payment_method}
+            style={primaryButtonStyle(colors, { opacity: loading || !form.payment_method ? 0.55 : 1 })}
+          >
+            <Text style={primaryButtonTextStyle(colors)}>{loading ? "Placing order…" : `Place order · ${fmt(totalTzs)}`}</Text>
+          </TouchableOpacity>
+        </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );

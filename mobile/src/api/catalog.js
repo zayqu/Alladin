@@ -2,7 +2,8 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { publicHttp } from "./http";
 import { asList, paginatorMeta } from "../utils/apiList";
 
-const CACHE_MAX_AGE = 24 * 60 * 60 * 1000;
+/** Saved products are for looking at without internet, never for buying, so an older copy beats an empty shop. */
+const CACHE_MAX_AGE = 30 * 24 * 60 * 60 * 1000;
 export const CATALOG_PAGE_SIZE = 20;
 
 function cacheKey({ page, per_page, currency_id, sort, search, category, category_id, brand, brand_id }) {

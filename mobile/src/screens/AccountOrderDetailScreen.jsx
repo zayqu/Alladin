@@ -1,5 +1,6 @@
 import React from "react";
-import { ActivityIndicator, ScrollView, Text, TouchableOpacity, View, StyleSheet } from "react-native";
+import { ActivityIndicator, ScrollView, TouchableOpacity, View, StyleSheet } from "react-native";
+import { Text } from "../components/Text";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import http from "../api/http";
@@ -58,11 +59,11 @@ export default function AccountOrderDetailScreen({ navigation, route }) {
         <Text style={{ color: colors.text }}>{failed ? "Couldn’t load this order. Check your connection." : "Order not found."}</Text>
         {failed ? (
           <TouchableOpacity onPress={() => setVersion((n) => n + 1)} style={{ marginTop: 20 }}>
-            <Text style={{ color: colors.accent, fontWeight: "700" }}>Try again</Text>
+            <Text style={{ color: colors.text, fontWeight: "600" }}>Try again</Text>
           </TouchableOpacity>
         ) : null}
         <TouchableOpacity onPress={() => navigation.navigate("Orders")} style={{ marginTop: 20 }}>
-          <Text style={{ color: colors.accent, fontWeight: "700" }}>Back to orders</Text>
+          <Text style={{ color: colors.text, fontWeight: "600" }}>Back to orders</Text>
         </TouchableOpacity>
       </SafeAreaView>
     );
@@ -78,7 +79,7 @@ export default function AccountOrderDetailScreen({ navigation, route }) {
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={{ flexDirection: "row", alignItems: "center", marginBottom: 8 }}>
           <Ionicons name="chevron-back" size={22} color={colors.accent} />
-          <Text style={{ color: colors.accent, fontWeight: "700" }}>Orders</Text>
+          <Text style={{ color: colors.text, fontWeight: "600" }}>Orders</Text>
         </TouchableOpacity>
         <AccountNav navigation={navigation} />
 
@@ -142,8 +143,8 @@ export default function AccountOrderDetailScreen({ navigation, route }) {
             </View>
             {Number(order.discount_tzs) > 0 ? (
               <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-                <Text style={{ color: "#16a34a", fontSize: 14 }}>Discount ({order.coupon_code})</Text>
-                <Text style={{ color: "#16a34a" }}>− {fmt(order.discount_tzs)}</Text>
+                <Text style={{ color: colors.success, fontSize: 14 }}>Discount ({order.coupon_code})</Text>
+                <Text style={{ color: colors.success }}>− {fmt(order.discount_tzs)}</Text>
               </View>
             ) : null}
             {shippingFee > 0 ? (
@@ -163,7 +164,7 @@ export default function AccountOrderDetailScreen({ navigation, route }) {
               }}
             >
               <Text style={{ fontWeight: "900", color: colors.text, fontSize: 16 }}>Total</Text>
-              <Text style={{ fontWeight: "900", color: colors.accent, fontSize: 16 }}>{fmt(order.total_tzs)}</Text>
+              <Text style={{ fontWeight: "700", color: colors.text, fontSize: 16 }}>{fmt(order.total_tzs)}</Text>
             </View>
           </View>
         </View>

@@ -39,6 +39,9 @@ export const CATALOG_LIST = {
   emptyBody: "Try adjusting filters or search.",
   loadErrorTitle: "Couldn’t load products",
   loadErrorBody: "Check your connection and try again.",
+  offlineTitle: "You’re offline",
+  offlineSaved: "These are the products from your last visit. Prices update when you’re back online.",
+  offlineEmpty: "Products will show here as soon as you’re back online.",
   retry: "Retry",
 };
 

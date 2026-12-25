@@ -2,8 +2,9 @@ import { getStateFromPath as defaultGetStateFromPath } from "@react-navigation/n
 
 const prefixes = [
   "alladin://",
+  "https://alladinevents.com",
+  "https://www.alladinevents.com",
   "https://web.alladinevents.com",
-  "https://www.web.alladinevents.com",
   "https://daraja.co.tz",
   "https://www.daraja.co.tz",
 ];

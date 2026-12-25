@@ -1,5 +1,6 @@
 import React from "react";
-import { Image, ScrollView, Text, TouchableOpacity, View, StyleSheet } from "react-native";
+import { Image, ScrollView, TouchableOpacity, View, StyleSheet } from "react-native";
+import { Text } from "../Text";
 import { brandLogoUrl } from "../../utils/catalogueMedia";
 import { sameId } from "../../utils/sameId";
 
