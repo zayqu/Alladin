@@ -187,7 +187,7 @@ class AdminPermissionSeeder extends Seeder
 
         // Manager — no users/settings tax, read+write elsewhere
         $managerId = DB::table('users')->where('email', 'manager@alladin.store')->value('id');
-        if ($managerId) {
+        if ($managerId && ! $this->hasRights((int) $managerId)) {
             $this->seedRightsForUser((int) $managerId, $actionIds, [
                 'dashboard' => ['view'],
                 'cat-categories' => ['view', 'add', 'edit', 'delete'],
@@ -218,7 +218,7 @@ class AdminPermissionSeeder extends Seeder
 
         // Staff — orders + read-only catalogue
         $staffId = DB::table('users')->where('email', 'staff@alladin.store')->value('id');
-        if ($staffId) {
+        if ($staffId && ! $this->hasRights((int) $staffId)) {
             $this->seedRightsForUser((int) $staffId, $actionIds, [
                 'dashboard' => ['view'],
                 'cat-categories' => ['view'],
@@ -233,6 +233,12 @@ class AdminPermissionSeeder extends Seeder
         }
 
         $this->command?->info('AdminPermissionSeeder: menus, submenus, actions and user_rights ready.');
+    }
+
+    /** Defaults are only for new accounts: re-running this must never undo rights changed in the panel. */
+    private function hasRights(int $userId): bool
+    {
+        return DB::table('user_rights')->where('user_id', $userId)->exists();
     }
 
     /** @param  \Illuminate\Support\Collection<string, int>  $actionIds */
