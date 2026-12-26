@@ -3,6 +3,519 @@
 **Owner:** Maziku. **Repository:** zayqu/Alladin, branch `maziku` only.  
 **Purpose:** One durable handover between the independent reviewer (Zayqu/ChatGPT) and the implementation agent (Claude). This file is a feedback register, not a second roadmap or permission to change production.
 
+[Existing working rules](#how-to-work) · [Prior supplier pilot](#feedback-register) · [Implementation backlog](#11-prioritized-implementation-backlog) · [Verification](#12-verification-results)
+
+## 1. Executive summary
+
+**26 December 2026 · EAT · Independent review by ChatGPT**
+
+[Public shop](https://alladinevents.com/) and [V2 source snapshot](https://github.com/zayqu/Alladin/tree/71ab953c46783707fcf9d7fb638307e55ac58c8d) reviewed separately. The deployed web revision and store binaries were not identified. The existing register, owner workflow and FB-001 pilot are retained below. This review does not change the milestone queue.
+
+**Keep the acquisition campaign on hold.** First reconcile the unverified refund and verify transfer instructions privately. Before soliciting payments, make the amount, settlement currency, shipping responsibility and transaction outcome unambiguous. The owner chose draft only.
+
+| Decision | Evidence | Next proof required |
+| --- | --- | --- |
+| Escalate financial integrity | A refund label can be saved locally. An unpaid cancellation maps to success copy in both confirmation views. The amount shown may depend on a different currency from the payment request. | Finance reconciliation and isolated order-state tests, FB-002–005. No loss or actual incorrect debit established. |
+| Focus on the five visible chairs | Guests saw five products, one category, two indistinguishably titled offers and zero results for `viti vya harusi`. A USD 24 cap became TZS 24. | Confirm approved saleable inventory, specifications, pricing and search behavior before adding more traffic. |
+| Preserve working features | Guest discovery, text search, colour filtering, price sorting, quantity entry, mixed colours, privacy and reset pages were reachable. | Complete the account, checkout, payment and after-sales journey on isolated staging. |
+| Treat readiness as unknown | No authorized isolated target, field vitals or Alladin Search Console property available. | No capacity certification, security sign-off, indexing guarantee or campaign results. |
+
+**Reading each entry.** The heading gives the issue and affected area. The next line names category, priority, status and screen or component. Evidence distinguishes observation, source inspection, isolated check and hypothesis. The final check is the acceptance criterion. Unless specified, all new entries await developer response and independent retest. Record the responding commit, environment, result and remaining gap under its ID. A verified observation does not mean its fix is verified.
+
+**Source guide.** Paths are relative to the reviewed tree. Web pages and components are under `web/src/pages` and `web/src/components/shop`, mobile screens under `mobile/src/screens`, admin pages under `admin/src/pages`. Controllers, services and mail are under `api/app`. Line numbers refer to the pinned source above. Use the named function when files move. The next two commits through [29dbbb2](https://github.com/zayqu/Alladin/commit/29dbbb2755743e490cec59ee96d8726d1849f034) changed only the project notes, TODO and feedback register. All proposed write, failure and concurrency checks below belong in isolated staging with synthetic records.
+
+## 2. Critical issues
+
+### FB-002 — A refund label can be mistaken for returned money
+
+**Financial integrity · P0 · NEW** — Admin transaction and order detail, customer refund status.
+
+- **Evidence.** `payments/TransactionDetailPage.jsx:57–83` offers “Mark refunded”. `AdminPaymentController.php:135–161` records the local payment and order as refunded. `OrderAdminController.php:198–239` also permits that state. Neither path shown initiates or verifies a provider refund. Project notes flag a case awaiting reconciliation. The provider outcome is unknown.
+- **Impact.** Staff can close a case while money remains outstanding, or issue a second refund during manual recovery.
+- **Recommendation.** Finance should check the original payment and refund in the provider ledger before any further action. Keep references private. Separate “Request refund” from “Record verified external refund”. Use one refund history for both admin paths with amount, currency, reason, actor, evidence, pending, unknown, partial, failed and confirmed states. Reconcile existing labels. Never infer cash movement from an order edit.
+- **Accept when** a synthetic pending or failed refund stays unresolved on admin, web and app. An approved external transfer needs documented evidence. Repeated confirmations count once. A partial refund preserves the remaining balance. Confirmed refunded value never exceeds captured value. Reconciliation has an accountable owner. See [PayPal Payments](https://developer.paypal.com/docs/api/payments/v2/) and Figma 106–109.
+
+### FB-003 — Confirmation screens can announce success for an unpaid cancellation
+
+**Payments · P0 · NEW** — `shop/OrderConfirmPage.jsx:54–70,111–132`, `OrderConfirmScreen.jsx:137–163`, `PendingPayment.jsx`.
+
+- **Evidence.** Isolated evaluation of the two source conditions and their labels for `cancelled / unpaid` produced “Order confirmed” on web and “Payment received” on mobile. The same labels appear for `refunded / refunded`. The web checkmark also appears during pending. A failed lookup can fall back to a saved receipt. The frequency of these return paths in production is unknown.
+- **Impact.** Buyers may wait for cancelled goods or pay twice when confirmation is delayed.
+- **Recommendation.** Share an explicit status mapping. Keep order, payment, shipment and refund state separate. Use positive payment language only after server confirmation. Show “Checking payment” on uncertainty, retain the order reference and allow status refresh and support. Offer a second attempt or a different provider only after a definite failure and server permission. Preserve the current saved-order recovery.
+- **Accept when** paid, pending, declined with and without retry, unknown, interrupted return, cancelled and refunded fixtures match Figma 05/05b–05e on both clients. Refresh, reopening, loss of connectivity and delayed confirmation produce one order, one receipt and one stock change. No retry button during an unresolved attempt.
+
+### FB-004 — The amount displayed for payment can differ from settlement
+
+**Money and FX · P0 · NEW** — Checkout, bank instructions, confirmation email and gateway handoff.
+
+- **Evidence.** `CheckoutPage.jsx:305` and web `PendingPayment.jsx:75` use `formatMoneyTzs`, which converts to the current shop preference in `web/src/utils/formatProductPrice.js:12–21`. `AzamPayGateway.php:45–50` specifies whole TZS rounded up. `PayPalGateway.php:31–41` constructs USD. `OrderConfirmationMail.php:36–42` converts at send time and can fall back to the TZS number with a foreign symbol. With illustrative rates of 2,500 and 2,700 TZS/USD the same TZS 648,240 formatted as USD 259.30 and 240.09. No provider was charged.
+- **Impact.** A buyer may read a converted estimate as the bank amount due. A delayed receipt may disagree with an invoice. The configured beneficiary and supported settlement currencies remain unverified.
+- **Recommendation.** Finance must compare the beneficiary, currency and account privately with bank documentation before using transfers. Persist authoritative amount, ISO currency, rate, timestamp and rounding at confirmation. Show “Pay [exact amount and currency]” and label any estimate separately. Reconfirm on provider change. If a rate is missing, keep the original amount and matching code or pause for review.
+- **Accept when** TZS, USD and a third display currency agree across checkout, provider request, bank instructions, order history and email for each enabled method. Switch currency and simulate rate change after ordering. Settlement stays fixed, failed conversion cannot relabel TZS, and a provider switch requires acknowledgement. Keep PayPal activation an owner decision.
+
+### FB-005 — Bank instructions and provider fallback need a release decision
+
+**Payment operations · P1 · BLOCKED** — Admin gateways, checkout and unpaid-order recovery.
+
+- **Evidence.** Project notes leave beneficiary confirmation and PayPal activation open. `CheckoutGateways.php` defines AzamPay, PayPal and manual transfer. `OrderPaymentStarter.php` tries alternatives and web `CheckoutPage.jsx:260–273` can announce a switch then redirect automatically. `PaymentFallbackTest.php` covers alternatives and unavailable methods. Live activation was not verified.
+- **Impact.** A fallback can change the payment method, fees or currency without an informed choice.
+- **Recommendation.** Show the replacement method and amount before proceeding. Keep the original order. Distinguish a definitive failure from an unknown payment state. Document enabled methods by market and currency without including bank data.
+- **Accept when** Finance signs off the destination privately and isolated success, decline, unknown, disabled-provider, unavailable-bank and all-methods-down cases preserve one order. No bank instruction or payment link appears for an unapproved method.
+
+## 3. Functionality
+
+### FB-006 — Freight is promised at checkout but may be priced only after packing
+
+**Logistics · P1 · NEW** — Product → cart → checkout → invoice.
+
+- **Evidence.** The [Oval Medallion page](https://alladinevents.com/products/oval-medallion-chair) says shipping is added at checkout. `CartPage.jsx:235–236` says “At checkout”. `CheckoutPage.jsx:458–479,605–613`, `shared/storefrontLabels.js:67–72` and the invoice instead allow a TZS amount or a later quote. `shared/shippingQuote.js` maps blank to zero. Mobile product copy excludes freight and import charges. Neither reviewed checkout form records the two distinct shipping choices required by [TODO.md](TODO.md).
+- **Impact.** The buyer cannot reliably distinguish goods due now, later freight, actual free shipping, unsupported routes or delivery to their own forwarder.
+- **Recommendation.** Store an explicit choice of Alladin delivery or own forwarder with handover details. For Alladin distinguish pending, confirmed, expired and unavailable freight. Attach an approved, dated quote to the items, quantities, destination and currency. Show fees and duties responsibility, amount due now, remaining cost, timing and the approved remedy if the buyer declines. Explain any unknown charge before payment.
+- **Accept when** each choice survives sign-in, review, invoice, history and admin. Changing quantity or route requires a refreshed quote. Blank freight never reads “free”. A no-route case such as FB-001 offers manual quotation or own transport. Test both cart and direct purchase on web and app.
+
+### FB-007 — Display rounding obscures the minimum spend
+
+**Pricing · P1 · NEW** — Cards, product quantity picker and basket totals.
+
+- **Evidence.** On Oval Medallion, TZS 64,824 per chair × 10 implies 648,240. Six gold plus four silver showed **648,239**. The two ring chair pages showed 84,015 each → 840,152 for ten and 92,545 each → 925,447 for ten. `ProductDetailPage.jsx:245–246` formats the unit and the quantity extension separately. This is a display discrepancy. No actual overcharge was observed.
+- **Impact.** Small differences undermine trust in large quotes. Mixed-colour products initially show zero and the minimum lot price is hard to compare.
+- **Recommendation.** Agree one rounding policy with Finance. Preserve precision internally, show “approx. each” when applicable, and show the calculated minimum lot total with freight excluded. Allocate rounding consistently across colour lines.
+- **Accept when** single-colour and 6+4 splits for the same SKU reconcile to the same total. Cards, cart, provider, invoice and refunds agree to the settlement unit, including after coupons and FX changes. Test 1, 9, 10 and 100 units with both zero- and two-decimal currencies.
+
+### FB-008 — “Buy now” can include unrelated cart items
+
+**Cart · P1 · NEW** — Web `ProductDetailPage.jsx:164–171`, `web/src/stores/cartStore.js:155–158`, `CheckoutPage.jsx:85`, mobile `ProductDetailScreen.jsx:318–336`.
+
+- **Evidence.** Direct purchase ensures at least the requested units exist in the cart, then opens the normal cart checkout. The web checkout fetches the cart. No selected-item scope is passed. This is a source-level finding.
+- **Impact.** A planner with a saved item or a larger existing quantity can reach review with more goods than intended.
+- **Recommendation.** Carry an explicit direct-purchase selection through sign-in, pricing and completion. Keep other cart lines intact. Until available, label the action “Review cart” when additional lines would be included.
+- **Accept when** “Buy now” for B shows only B and its colours even with A already saved. A survives completion or cancellation. Also test B already present in a greater quantity, a below-minimum mix, sign-in merge and a repeated tap. Normal cart checkout still covers all intended lines.
+
+### FB-009 — A display currency change silently reinterprets filters
+
+**Catalogue · P1 · NEW** — [Chairs](https://alladinevents.com/categories/chairs), `ProductsPage.jsx:40–42,69–74,101,139–147`, `CatalogueFilters.jsx:26–32`.
+
+- **Evidence.** Set the maximum to 24 in USD. Two chairs match. Switch to TZS. The URL retains `?max=24`, the field becomes TZS 24 and the count falls to zero. “Clear filters” took the buyer to all products.
+- **Impact.** Available items appear to disappear. A copied filtered link can mean different budgets to different visitors.
+- **Recommendation.** Keep the range in its source currency and convert with the displayed rate, or explicitly clear only price with an announcement. Preserve category, colour, search and sort. Validate decimals and min ≤ max before applying.
+- **Accept when** the two USD matches remain in the converted budget, or an announced reset restores the full category. Check back/forward, saved URLs, TZS → USD, missing rate and reversed bounds. Do not silently change the budget.
+
+### FB-010 — Catalogue publication and naming need reconciliation
+
+**Merchandising · P1 · BLOCKED** — Categories, brands and product records. Requires owner or catalogue lead.
+
+- **Evidence.** [All products](https://alladinevents.com/products) and Chairs both returned five. Categories displayed just Chairs. [Brands](https://alladinevents.com/brands) said “No brands available”. Project notes describe 427 linked records across five groups. `CategoryController.php:78–84` counts active listings. Linked products can still be drafts. [Ring chair A](https://alladinevents.com/products/open-oval-ring-chair) and [B](https://alladinevents.com/products/open-oval-ring-chair-2) share the same title, description and minimum, with TZS 84,015 vs 92,545 each. A third plural title is also similar.
+- **Impact.** Buyers cannot justify the price difference. Empty navigation suggests an unfinished shop. No data loss has been established.
+- **Recommendation.** Reconcile distinct SKU counts by main category, active, draft, disabled, image readiness, sellable stock and exclusions. Compare supplier IDs and specifications. Rename legitimate variants by verified difference or consolidate true duplicates with redirects. Hide empty brand links until useful. Preserve drafts.
+- **Accept when** the owner signs off a reconciliation of the 427 baseline or its documented successor. Guest counts match approved eligible SKUs. Each listed chair has an identifiable distinction, purchase price and image. No blind mass publication.
+
+### FB-011 — Local buying terms miss the catalogue
+
+**Search · P2 · NEW** — Search suggestions and results, `ProductController.php:66–71`.
+
+- **Evidence.** A guest search for `viti vya harusi` returned zero and “Try adjusting filters or search”. `Oval` returned four and adding Gold returned one. The reviewed query matches name or slug. The sampled chair description explicitly mentions weddings.
+- **Impact.** Buyers using Tanzanian vocabulary can miss relevant stock.
+- **Recommendation.** Add a small reviewed synonym list by category and intended use, including `viti vya harusi`, `viti vya sherehe`, `viti vya ukumbini`, wedding chairs and banquet chairs. Rank exact product matches first. Keep the typed phrase editable. Offer category, clear-price and sourcing actions on zero results.
+- **Accept when** English and Kiswahili fixtures resolve to suitable products, unavailable terms still return an honest empty state, suggestions and results agree, and colour and price filters remain effective.
+
+### FB-012 — Sign-in loses shopping context on alternate paths
+
+**Account access · P1 · NEW** — Login, registration and checkout return.
+
+- **Evidence.** Guest `/checkout` redirected to the generic sign-in screen. Phone access appears only behind “Continue with email”. The main Login/Register links preserve location state. `AuthFormAlert.jsx` switches forms without it and `userStore.js` defaults to orders or home. The observed registration form is a single step. Figma 12b/12c and 20–24 show staged registration, shopping intent, cart combination and price review.
+- **Impact.** New buyers can lose their place or miss a changed quantity or price.
+- **Recommendation.** Keep the approved email-first design. Add a visible phone alternative and “Sign in to check out” with cart summary. Carry the intended destination through error links, reset and account creation. Present changes when saved and guest lines combine. Only show connected identity providers.
+- **Accept when** login, new account, existing-account hint and recovery return to the intended action, once. Review any quantity/price changes before payment. Back returns to the basket. Do not interpret the current sign-in gate as proof guest checkout is implemented.
+
+### FB-013 — Admin controls imply capabilities that the shop does not deliver
+
+**Administration · P1 · NEW** — General settings and guest checkout.
+
+- **Evidence.** `settings/GeneralSettingsPage.jsx:71–75,99–103,665–730` exposes guest checkout, maintenance and stock visibility. Project notes flag all three as unfinished. The checkout route is behind `RequireAuth` in `web/src/router/index.jsx`. Only the guest sign-in gate was independently observed. Live settings values were not accessed.
+- **Impact.** An operator may plan a launch or outage around an ineffective setting.
+- **Recommendation.** Disable or label disconnected controls until implemented. Define effective state across storefronts and API. Confirm guest checkout policy, delivery contact, proof of order ownership and recovery before enabling.
+- **Accept when** a staging matrix demonstrates on/off behavior for each switch, restart persistence and consistent admin explanation. Include zero stock, stock below the minimum, active orders and maintenance recovery.
+
+### FB-014 — Failed order refresh can look like a lost order
+
+**Tracking and support · P1 · NEW** — `account/OrderDetailPage.jsx:23–50,142–158`, `AccountOrderDetailScreen.jsx:40–83`, Figma 90d/95/96.
+
+- **Evidence.** Web maps fetch failures to an empty order and “Order not found”. Mobile distinguishes a connection error from 404. The timeline is conditional on activities. Admin posts shipment updates. This is milestone tracking. No carrier GPS was verified.
+- **Impact.** Customers may reorder or call support when the system is merely offline.
+- **Recommendation.** Distinguish unavailable, no access, missing and signed-out states. Retain a labeled, last-confirmed status on temporary failure. Show the last event time, next expected action and contact reference even before dispatch.
+- **Accept when** timeout, no events, signed-out resume, delay, partial shipment, cancellation and delivery each present the correct state. A refresh recovers without a duplicate event. An incomplete shipment cannot mark the order fully delivered.
+
+### FB-015 — Returns and support terms are hard to establish before purchase
+
+**Trust · P1 · BLOCKED** — Footer, product, checkout and order help. Owner policy needed.
+
+- **Evidence.** The public footer links to privacy, WhatsApp and an international phone number. No dedicated terms, delivery, returns or refund route appeared in the reviewed navigation or router. `shared/orderProblems.js:4` allows reporting for shipped or delivered orders. `OrderProblems.jsx` supports issue submission but does not show the complete 100–109 return journey.
+- **Impact.** A bulk buyer cannot assess damage, exchange, non-delivery or return cost before committing.
+- **Recommendation.** Publish approved seller identity, service languages and hours with time zone, pre-dispatch escalation, cancellation rules, return eligibility, evidence, who pays freight, partial remedies and refund timing by method. Link them before payment. Reuse order reporting with status, quantity, evidence and case reference. Avoid invented guarantees.
+- **Accept when** guests can reach the approved terms within two interactions from product and checkout, and a synthetic case can be followed from issue to decision, partial resolution, failure or confirmed refund. Test a delay before shipping too.
+
+### FB-016 — Last-stock orders need an explicit reservation test
+
+**Inventory · P1 · NEW** — Order creation and paid fulfilment. Risk inferred from the sequence, no oversell observed.
+
+- **Evidence.** `CheckoutController.php:474–489,535–591` checks aggregate units before a pending order. `OrderPaymentFulfillmentService.php:21–42` locks one order for repeat confirmation and reduces product stock at payment. Same-order idempotence alone does not establish that two different orders can both be supplied.
+- **Impact.** Two genuine buyers awaiting payment for the final lot may both expect delivery.
+- **Recommendation.** Define reservation expiry and atomic stock allocation across payment methods, including manual transfer. Provide a reconciliation state for delayed funds and unavailable stock.
+- **Accept when** a staging fixture with one lot and two distinct pending orders proves total allocations never exceed stock. A late settlement goes to review, an expired hold releases once, and inventory, coupon usage and receipts reconcile after cancellation.
+
+## 4. UI/UX and Figma
+
+**Reference and deviations.** Reviewed the Alladin 2.0 design file in Figma, with the Adaptive Design handoff as secondary context. The connector returned page inventories and detailed Discover and Returns layers before its Starter limit. The editor showed the Discover canvas and the named Purchase, Account, Tracking and Administration layers. The comparison covered selected flows. Full prototype playback remains unverified. Find the following by page and frame name in the owner’s workspace. Private design links stay outside this public repository.
+
+| Alladin 2.0 reference | Implementation comparison | Decision |
+| --- | --- | --- |
+| Discover `38:14029`, Home `38:14070`, `38:14110`, `38:14141`, dark `38:14321` | 390 / 768 / 1440 reference widths use 2 / 3 / 4 columns, 16 / 24 / 120 px outer margins and 44 px compact search. Web uses DM Sans, contained images and a comparable column hierarchy. The 390 px capture included a scrollbar. | Preserve brand and responsive grid. Keep the newer owner-approved top banner. Avoid copying native safe-area padding into browser chrome. |
+| Discover 07–09, Image search `38:16457` | Sort, colour, price and an empty state exist. Web uses an inline phone filter area and spinner. The public text box did not show a camera. | Test recoverable filtering first. Retain the separate device-side image search milestone. Never show a nonworking camera or imply WhatsApp is automatic visual matching. |
+| Purchase `30:17`, Account `38:18309` | Figma 05b–05e separates pending, failed, unknown and retry-prohibited. Frames 20–24 preserve intent. Generic login and binary confirmation fall short. | FB-003, 005, 008, 012. Do not copy an example payment method or price as policy. |
+| Orders `38:6816`, Returns `38:12528` | Timeline and item reporting exist. 95 covers failed refresh. 100–109 include ineligible, evidence, partial decision and pending/unknown/completed/failed refund. | FB-002, 014, 015. Prioritize truthful outcomes above additional visual polish. |
+| Administration `38:31219` | A10 dispatch blocked, A11 return decision, A13 FX, A15 permissions and A16 history provide the admin review checklist. Actual control evidence is more important than a matching badge. | Compare to the active admin milestone using synthetic data. No production admin records opened. |
+
+**Separate proposal.** “Alladin 2.0 · Proposed checkout and payment states · Audit”, frame `1:2`. Three 390 px layouts and a 1,218 px admin view show the delivery choice, unresolved payment, pending refund and finance review. Illustrative data only. These static designs do not trigger transactions. Approved files remain unchanged.
+
+### FB-017 — Home hides the selling proposition and tablet navigation
+
+**Responsive design · P1 · NEW** — Home and `ShopLayout.jsx:91–126`, `ShopMobileNav.jsx:30`, `BannerCarousel.jsx:63–79`.
+
+- **Evidence.** At 1,366 px the first viewport mostly showed a grey texture and a generic international shopping message. At 390 px the supporting copy ended in an ellipsis over a light area. At 768 px the desktop Shop/Categories/Orders group and the compact tab bar were both absent. Main navigation starts at `lg`, compact navigation stops at `md`.
+- **Impact.** Buyers must scroll to recognize event furniture or find categories on tablet. The banner does not explain the ten-piece minimum or later freight.
+- **Recommendation.** Keep the banner first. Use an approved product photo and an opaque text area. Try “Event chairs for weddings and venues”, “Mix colours on selected designs. Shipping is quoted separately.” and “Compare chairs”. Route to Chairs. Keep a menu or compact tabs through 1,023 px. Show useful category links only for published groups.
+- **Accept when** 320/390/768/1,024/1,440 px in light and dark show a readable proposition, reachable category and orders actions, and no clipped copy or body overflow. At 390×844 expose the first product name and price without covering actions. Support reduced motion and a keyboard pause control when multiple slides rotate.
+
+### FB-018 — Registration, recovery and gallery controls lack usable names
+
+**Accessibility · P1 · NEW** — `auth/RegisterPage.jsx:129–196`, `PhoneNumberField.jsx:26–35`, `ForgotPasswordPage.jsx`, `ProductImageGallery.jsx:77–126`.
+
+- **Evidence.** Browser accessibility output exposed five unnamed registration text fields and an unnamed recovery field. Visible labels are detached from inputs. Gallery thumbnails are buttons with empty-alt images and no button label. Previous/Next opacity depends on hover. Login’s labeled email provides a working pattern.
+- **Impact.** Screen reader and keyboard users may not know which password or photo is active.
+- **Recommendation.** Associate labels with unique IDs, use appropriate autocomplete values, connect inline errors, focus the first problem and announce photo position, colour and selected state. Reveal arrows on keyboard focus. Keep decorative alt empty where the surrounding link already names the product.
+- **Accept when** each text control and thumbnail has a distinct accessible name, labels focus their inputs, errors are read once, and a keyboard-only and TalkBack or VoiceOver pass covers entry, recovery, selection and correction.
+
+### FB-019 — Focus can disappear on light surfaces
+
+**Accessibility · P1 · NEW** — `web/src/index.css:8,173–176`, search, navigation, sticky controls and loading state.
+
+- **Evidence.** The default gold focus outline (#EAAE36) on white measures **1.98:1**. On #0A0A0A it is 10.00:1. `NavCategoriesMenu.jsx` uses hover for its panel, `ShopSearchWithSuggestions.jsx` handles outside mouse clicks and `PageSpinner.jsx` has no status text. The category link itself works.
+- **Impact.** Keyboard users can lose location or miss feedback on slow networks.
+- **Recommendation.** Preserve brand gold on dark. Use a light-mode focus token such as #8B5C06 on white (5.78:1). Give menus keyboard open/close and focus-return behavior. Support Escape and accessible suggestion selection. Announce pending, loaded and failed states without stealing focus.
+- **Accept when** measured adjacent focus contrast is at least 3:1, normal text reaches 4.5:1, focus stays visible above sticky bars at 200% zoom, and Tab, Shift+Tab, Enter and Escape work without a mouse. Check 320 CSS px reflow and 24 px minimum targets or valid exceptions. See [WCAG 2.2](https://www.w3.org/TR/WCAG22/) and [form labels](https://www.w3.org/WAI/tutorials/forms/labels/).
+
+### FB-020 — Purchase action emphasis differs by client
+
+**Product design · P2 · NEW** — Web `ProductDetailPage.jsx:249–253` vs `ProductDetailScreen.jsx:652–665`.
+
+- **Evidence.** Web uses primary “Add to cart” and soft “Buy now”. Native source gives the primary treatment to “Buy now”. The notes request gold for Buy now in dark mode. Nine pieces on web showed “Add 1 more” while Buy now remained available.
+- **Impact.** Shoppers cannot predict whether the next tap buys immediately, reviews a basket or requests more units.
+- **Recommendation.** Resolve FB-008 first. Use a gold direct action only when its scope is explicit and minimum satisfied. Keep cart secondary. Below the minimum show the remaining count and retain the ability to save a partial basket if intended.
+- **Accept when** identical 0, 9, 10 and mixed-colour states explain the next step across platforms and themes, with no silent no-op, overlap or loss of entered quantities.
+
+## 5. SEO
+
+### FB-021 — Crawl instructions and sitemap open the shop
+
+**Technical SEO · P1 · NEW** — [robots.txt](https://alladinevents.com/robots.txt), [sitemap.xml](https://alladinevents.com/sitemap.xml), public web hosting.
+
+- **Evidence.** Ordinary browser navigation to the first path rendered the storefront header and “Alladin Store”. The second ended at the home URL with the same UI. The repository contains `api/public/robots.txt` but no equivalent web root file or sitemap. The SPA has a wildcard redirect. Raw HTTP response codes, content types and hosting rules were not verified.
+- **Impact.** Crawlers may receive HTML instead of discovery files. The API file does not establish storefront coverage.
+- **Recommendation.** Serve both files on the canonical storefront host before the SPA fallback. List the absolute sitemap URL in robots. Generate the sitemap from published categories, products and useful content only, with accurate modification dates. Keep private routes protected independently.
+- **Accept when** each file independently returns 200, expected plain text or valid XML, without a homepage redirect. Every listed URL resolves to an indexable canonical page. No drafts, account paths, filters or empty brands. Verify removal and republication, then submit in the verified property. [Robots guidance](https://developers.google.com/search/docs/crawling-indexing/robots/create-robots-txt) · [Sitemaps](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap).
+
+### FB-022 — Search engines receive generic page identity
+
+**On-page SEO · P1 · NEW** — Home, categories, product, cart and account routes.
+
+- **Evidence.** The browser title remained “Alladin Store” on home, Chairs, search, three products, cart, privacy, registration and login. `web/index.html` contains a static title and an empty application root. No per-page description, canonical or Product JSON-LD was found in the reviewed route components. A text fetch exposed only the home URL. This does not prove Google cannot render the shop.
+- **Impact.** Pages are hard to distinguish in search and shared links. Product offers may be ineligible for richer results.
+- **Recommendation.** Generate initial HTML for public inventory at build time or on a cacheable server route. Include a descriptive title, description, self-canonical, language, H1, text, image, price, minimum and real product links. Keep it synchronized on price, stock or content changes. On single-product pages, emit valid Product and Offer data, including identifiers where genuine, image, canonical URL, priceCurrency, price and availability. Use BreadcrumbList for hierarchy. Do not invent ratings or include draft items.
+- **Accept when** initial HTML and rendered output agree for home, category and three products. Each has a unique title, description and canonical. Product price, minimum and currency match the actual purchasable offer. Do not suggest single-unit purchase if ten are required. Keep incompatible offers out of shopping feeds until eligibility is checked. Validate representative public pages with the Rich Results Test and URL Inspection after release. [JavaScript SEO](https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics) · [Product guidance](https://developers.google.com/search/docs/appearance/structured-data/product) · [Merchant listings](https://developers.google.com/search/docs/appearance/structured-data/merchant-listing).
+
+### FB-023 — Duplicate and missing URLs lack a clear policy
+
+**Discovery and links · P2 · NEW** — `web/src/router/index.jsx`, `ProductsPage.jsx:238–242`, `ProductDetailPage.jsx:220–236`.
+
+- **Evidence.** The catch-all navigates home. Missing products show a client message. Numeric and slug routes are supported. Next/Previous are buttons. Two distinct ring-chair URLs share copy. The five-product sample does not exercise page two. Sampled internal links opened, but Brands was empty. No site-wide HTTP link crawl was performed.
+- **Impact.** Potential soft 404s, duplicated inventory, unreachable deeper products and low-value filter pages.
+- **Recommendation.** Use one stable slug per actual product. Redirect retired duplicates only after FB-010. Give truly missing content a real 404 or 410 with helpful navigation. Use crawlable previous/next links with self-canonicals by page. Keep internal search, thin filters, cart, auth and confirmation pages out of the index. Consolidate equivalent sort and campaign URLs. Keep distinct useful categories indexable.
+- **Accept when** a staging link check over 41 synthetic items finds all 41 from category links. Test a removed slug, a renamed product, page 2, a sort URL and a private page. No unintended redirect chains, broken internal destinations, or canonicals resolving to errors. [Pagination](https://developers.google.com/search/docs/specialty/ecommerce/pagination-and-incremental-page-loading) · [Canonicalization](https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls).
+
+### FB-024 — Index coverage and local demand are unmeasured
+
+**Search measurement · P2 · BLOCKED** — Search Console and international targeting.
+
+- **Evidence.** No matching Alladin domain or URL prefix appeared in the available Search Console property selector. A public `site:alladinevents.com` search returned no matches in the research sample. This cannot establish zero indexed URLs, impressions or ranking. No property was added.
+- **Impact.** The team cannot separate crawling issues from weak demand or poor click-through.
+- **Recommendation.** With owner-provided read access, inspect home, Chairs and three products for live render, last crawl, chosen canonical and exclusions. Export 28 days by page, device, country and query, then compare the next 28 days. Record privacy-safe aggregates only.
+- **Accept when** a dated baseline includes submitted/discovered/indexed counts, errors, clicks, impressions and CTR by market, plus a documented unknown when volume is insufficient. Publish localized URLs only for maintained translations with reciprocal language links, correct `lang`, self-canonicals and an appropriate fallback. Currency switching alone does not justify country clones. [URL Inspection](https://support.google.com/webmasters/answer/9012289?hl=en) · [Localized versions](https://developers.google.com/search/docs/specialty/international/localized-versions).
+
+#### Proposed search copy for FB-022 and FB-024
+
+Draft until the relevant stock and policies are confirmed. Apply through editable content. Keep the numeric thresholds and product descriptions synchronized with approved data.
+
+| Destination | Proposed title | Proposed description |
+| --- | --- | --- |
+| `/` | Event Chairs for Weddings and Venues \| Alladin | Compare event chairs sourced from China. Check colours, minimum quantities and product totals, then ask about shipping to your venue or warehouse. |
+| `/categories/chairs` | Wedding & Banquet Chairs in Bulk \| Alladin | Compare oval and round event chairs by price and finish. See minimum quantities and ask for a freight quote before budgeting for delivery. |
+| `/products/oval-medallion-chair` | Oval Medallion Chair in Gold or Silver \| Alladin | Mix gold and silver finishes in a minimum order of 10 chairs. Review the product subtotal and confirm shipping costs separately. |
+| Proposed Kiswahili guide | Viti vya harusi na ukumbini kwa jumla \| Alladin | Linganisha bei za viti, rangi na idadi ya chini ya kuagiza. Ulizia gharama za usafirishaji hadi Dar es Salaam kabla ya kuamua. |
+| Proposed shipping page | Event Furniture Shipping and Collection \| Alladin | Learn when freight is quoted, what is included in the product price and what to confirm if you use your own shipping agent. |
+
+**Suggested opening for Chairs.** “Planning seating for a wedding, hotel or rental business? Compare the price for your full quantity. On the Oval Medallion Chair, six gold and four silver chairs meet the minimum of ten. Ask for carton dimensions and a shipping quote before comparing the cost per chair at your destination.”
+
+**Query mapping.** Use “viti vya ukumbini bei”, “viti vya harusi kwa jumla” and “wedding chairs Dar es Salaam” for the Tanzanian guide. Link to Chairs, the actual SKUs and shipping terms. Test “bulk banquet chairs”, “oval back wedding chair” and “mixed colour event chairs” on English category and product pages. Jiji uses local chair terms and wholesale marketplaces emphasize material, stackability and MOQ. Only target “Chiavari”, “stackable”, rental or in-stock local delivery if the actual offer supports those words. These are hypotheses without measured search volume.
+
+## 6. Customer acquisition
+
+### FB-025 — Both app listings set expectations the shop does not support
+
+**Store discovery · P1 · BLOCKED** — Footer downloads, Google Play and Apple App Store.
+
+- **Evidence.** [Google Play](https://play.google.com/store/apps/details?id=com.alladinevents.app) and the [US Apple listing](https://apps.apple.com/us/app/alladinb2b/id6809169786) describe electronics and advertise qualifying free shipping at TZS 500,000. The web catalogue displayed chairs. A ten-chair example exceeds that threshold yet the site says shipping will be added. The TZ Apple link was visible, but that localized page could not be independently read. V1 binary contents and offer eligibility remain unknown.
+- **Impact.** Buyers may expect free freight, download an unsuitable app or distrust the business.
+- **Recommendation.** Confirm the actual V1 app and qualifying terms by market. If V1 differs, clarify the download links immediately in the next approved web release. Only update store screenshots and descriptions to capabilities shipped in the matching binary. Reconcile or withdraw obsolete shipping claims with owner approval.
+- **Accept when** both listings, footer, price policy and installed release agree in the target markets. Record store review and release versions before claiming parity. Suggested future short copy, subject to verification, “Compare event chairs, mix finishes and check minimum quantities before ordering.”
+
+### FB-026 — The current traffic report cannot attribute a signup or first order
+
+**Measurement · P1 · NEW** — `AdminReportController.php:613–718` and `reports/TrafficReportPage.jsx`.
+
+- **Evidence.** The report explicitly discloses order-derived figures. Its session series counts orders and its sources group payment methods. Neither gives the number of visitors who left before ordering.
+- **Impact.** An apparent conversion rate from these numbers would be invalid. Publishing a link alone establishes neither a registration nor a sale.
+- **Recommendation.** Keep the financial report, label it “Order activity”, and separately capture privacy-reviewed first-party events for category view → product view → valid minimum → cart → checkout → signup completed → order created → confirmed payment → refund. Allow signup to occur earlier. Attribute one approved campaign code to a consenting visit. Do not send names, contact data, free text, URLs with private parameters or payment details to analytics.
+- **Accept when** staging shows separate unique visitors, completed registrations and paid orders by channel. Repeated completion events count once. Back navigation, staff, tests, bots, pending payments, failed attempts, cancelled orders and refunds have explicit inclusion rules. Payment totals reconcile privately to the ledger. When attribution is unavailable, display “unknown”.
+
+### FB-027 — First-customer experiment is prepared and on hold
+
+**Growth · P1 · BLOCKED** — Owned social, chair landing page and opted-in support. Depends on FB-002–006, 010, 015, measurement and new publication approval.
+
+- **Evidence.** Owner selected draft only until payment issues are resolved. No post, prospect contact, account creation, purchase, spend or publication was made. No campaign result can be attributed to this review.
+- **Impact.** Reach before payment clarity could create avoidable disputes. The first useful signal is whether a real buyer can assess a complete order.
+- **Recommendation.** Lead with mixed finishes at ten pieces for rental firms and planners. Test one owned placement before adding channels. Use the following runbook after release checks and separate approval.
+- **Accept when** one genuinely new registration from outside the team is verified and one genuine first-time buyer has a settled order. Check consented attribution, settlement and subsequent refund status separately. They may be the same customer. A lead, draft order, screenshot or pending transfer does not count. Report progress honestly if either target remains unmet.
+
+#### Zero-budget runbook for FB-027
+
+| Relative day after approval | Owner and channel | Action and decision |
+| --- | --- | --- |
+| Before launch | Operations + Finance | Confirm active SKUs, stock, exact minimum price, verified images, handover, freight timing, payment and complaint path. Complete synthetic end-to-end testing. Owner reviews the final text, destination and placement. |
+| Day 1 | Owner, verified Alladin Facebook Page | One organic invitation linking to Chairs, with a reviewed campaign code if permitted. Use a genuine side-by-side photo of the two finishes with rights confirmed. No paid promotion or automated messages. |
+| Days 2–3 | Support, inbound only | Respond in the buyer’s language. Ask for quantity, finish, city, required date and preferred shipping arrangement. Offer a written itemized estimate only with verified terms. No unconfirmed arrival promises. |
+| Days 4–7 | Owner, optional separately approved WhatsApp Status | Compare one quantity-led message to the first post. No harvesting groups or unsolicited DMs. Tag each placement separately. Review the first ten qualified visits or day seven, whichever comes first. |
+| Day 7 | Owner + reviewer | If no product views, revisit placement and headline. Views but no cart starts suggest checking terms, lot price and trust with willing respondents. Checkout starts but no confirmation call for a private payment review before more outreach. Treat these as prompts for further research. |
+
+**Draft only · Kiswahili**
+
+> Unanunua viti vya sherehe kwa biashara? Angalia https://alladinevents.com/categories/chairs kisha tuambie kilichokusaidia au kilichokukwamisha. Ukipenda, fungua akaunti. Hakuna ulazima wa kununua.
+
+**Draft only · English**
+
+> Buying chairs for your venue or rental business? Compare the colours and minimum quantities on [Alladin](https://alladinevents.com/categories/chairs). What would you still need to know before ordering? You can browse without signing up.
+
+**Budget and measures.** TZS 0 media spend, no subsidies, discounts, fee waivers or vendor commitments. Existing staff time is a real cost. Report unique qualified visits, new registrations per unique visit, and first confirmed orders per checkout start with raw denominators. Do not calculate a percentage with zero observations. Stop on any disputed amount or unexpected payment state. A payment fix does not grant publication permission.
+
+## 7. Customer feedback
+
+### FB-028 — No genuine buyer evidence collected in this audit
+
+**Customer research · P2 · BLOCKED** — Product reviews, inbound enquiries and after-sales follow-up.
+
+- **Evidence.** The three sampled products displayed zero reviews. Apple’s US page did not show a sufficient ratings overview. No live customer accounts, feedback inboxes or private transactions were accessed. These observations do not establish zero historical customers.
+- **Impact.** We do not yet know whether the biggest obstacle is the minimum, trust, delivery, price, payment or usability. Only reviewer observations are available here.
+- **Recommendation.** After permission, ask willing buyers one neutral question at a time. “Ulikuwa unatafuta nini?” “Ni taarifa gani ulikosa kabla ya kuamua?” “Kuna hatua yoyote iliyokukwamisha?” Ask purchasers what made them proceed and what surprised them after delivery. Invite honest feedback regardless of sentiment. Never condition help on a rating.
+- **Accept when** a private record for each willing respondent includes consent, date, broad segment, stage, brief verbatim answer, blocker, action and outcome. Keep identifying details out of Git. Publish only aggregated, de-identified themes with counts, including contradictory evidence. Obtain separate permission for quotations.
+
+| Hypothesis to check, not buyer feedback | Relevant buyer | Useful evidence |
+| --- | --- | --- |
+| Stacking, wear and replacement parts matter more than finish | Rental businesses, wedding and event planners | A request for stack height, material, realistic quantity or replacements |
+| A documented total and delivery window determine approval | Hotels, venues, corporate organizers | Request for a dated pro forma invoice or delivery terms |
+| Packing volume and handover decide the deal | Equipment suppliers, furniture and tent distributors, wholesale buyers | A request for carton dimensions, consolidator delivery, tier price or own shipping |
+
+**No campaign ran.** This effort produced 0 published placements, 0 contacts, 0 attributed verified registrations, 0 attributed settled buyers and 0 feedback responses. No conversion rate is available.
+
+## 8. Performance and scalability
+
+### FB-029 — Homepage and product rendering wait on secondary data
+
+**Performance · P1 · NEW** — `HomePage.jsx:43–84`, `ProductsPage.jsx:50–101`, `ProductDetailPage.jsx:90–133`, `HomeScreen.jsx:104–124`.
+
+- **Evidence.** The first homepage observation showed a title and help prompt before banner and products arrived. Web loads categories then up to six product rows using one Promise.all and gates the banner on ready. The menu also loads categories. On product detail, reviews and product share the same success path. Results fetch depends on the brands array even with no brand selected. Mobile fetches a general list and categories, then category lists when multiple groups exist. Project notes mention 4–7 second waits. That timing has not been independently reproduced.
+- **Impact.** A slow review service or one failed row can hide sellable goods. Loading brand metadata can cause another list request.
+- **Recommendation.** Render the hero and first useful product independently. Share category data, key requests by actual filter inputs, retain usable rows on partial failure and add local retry. Defer reviews and secondary rows. Keep price and stock fresh at checkout. Reserve dimensions and announce progress.
+- **Accept when** synthetic delayed reviews do not delay the product and one failed category leaves the rest usable. A production-mode trace shows one equivalent request per stable query. Compare cold and warm loads on a low-end Android profile, including offline cache, changed currency and recovery.
+
+### FB-030 — Large source images and eager code increase mobile work
+
+**Performance and mobile SEO · P2 · NEW** — `ProductCard.jsx:52`, `ProductImageGallery.jsx:62–70,116–127`, `web/src/router/index.jsx`, `web/src/index.css:1`.
+
+- **Evidence.** At the 390 px override two visible 164 px cards used images with 1,000 px intrinsic widths. The 343 px hero used 1,000 px. Cards already lazy-load and show the whole product. Full gallery slides and thumbnails reference the same sources. The router statically imports page modules. The stylesheet imports DM Sans from a remote service. Intrinsic pixels are not a transfer-size measurement.
+- **Impact.** Oversized card downloads and decoding, noncritical pages and font discovery can delay buying on mobile data.
+- **Recommendation.** Supply responsive renditions such as 180/360/540 px for cards, plus appropriate large detail sizes. Use image dimensions, sizes and srcset, WebP/AVIF where supported, descriptive photo names, deferred offscreen slides and high priority only for the measured LCP asset. Split rarely used routes and measure font subsetting or local hosting. Check encoding and cache lifetimes before buying infrastructure.
+- **Accept when** the selected image fits rendered width × device density, full-product framing and zoom remain intact, and comparable mobile traces show lower transferred bytes and decode time. Track field p75 LCP ≤2.5 s, INP ≤200 ms, CLS ≤0.1 separately on mobile and desktop over 28 days with sufficient observations. No field or Lighthouse scores were obtained. [Core Web Vitals](https://web.dev/articles/vitals).
+
+### FB-031 — Catalogue database work grows beyond what the screen displays
+
+**API and database · P2 · NEW** — `CategoryController.php:40–56,78–99`, `ProductController.php:24–43,74–110`, `CurrencyController.php:26–38`.
+
+- **Evidence.** Fallback category media loads candidate products and their photos then filters per category. Counts use correlated lookups. The listing selects the full product row, builds colour choices and attaches galleries even for small home rows. Active currencies supply a full selection list. No query plan or production timing was available.
+- **Impact.** More active SKUs can amplify database work and memory even when the UI shows four cards. This is a profiling hypothesis.
+- **Recommendation.** Trace database time and payload separately from queueing and network time. Bound category photo selection, project card fields and colour counts, reuse stable category/currency metadata with explicit invalidation. Inspect actual execution plans and row counts before changing indexes. Keep authoritative pricing and stock uncached at final confirmation.
+- **Accept when** the team compares 5, 427 and 5,000 synthetic SKUs on the same database engine. Report query count, rows examined, DB p95, peak memory and bytes per endpoint. No per-card query growth or change in stock, mixed-colour counts, search order or pricing. Require measured improvement before adding services.
+
+### FB-032 — Invoice sending is synchronous and delivery is not guaranteed
+
+**Reliability · P1 · NEW** — `OrderPaymentFulfillmentService.php:54–63,70–96`, `OrderPaymentStarter.php`, `OrderConfirmationMailTest.php`.
+
+- **Evidence.** The reviewed service calls mail directly and catches failures after a paid transaction. Existing tests protect payment success from mail failure. This is desirable for the ledger, but does not prove invoice delivery.
+- **Impact.** A slow mail service can delay confirmation. A lost bank invoice or receipt increases support load.
+- **Recommendation.** Make a durable, deduplicated delivery record after commit, with bounded retries, visible delivery status and a controlled resend. Keep payment finality independent of mail. Use existing queue facilities if supported.
+- **Accept when** an isolated slow or failing mail sink cannot undo or repeat payment, stock or coupon effects. An eventual recovery sends one intended message per event and records the result. An invoice and paid receipt are distinct events.
+
+### FB-033 — Capacity above 1,000 concurrent users is unknown
+
+**Scalability · P1 · BLOCKED** — Isolated storefront, API, database and checkout stack.
+
+- **Evidence.** No authorized isolated deployment, realistic seeded database, outbound-service isolation, host limits or monitoring access was supplied or found in the reviewed materials. The release workflow is not a load environment. No load generation was attempted.
+- **Impact.** Neither successful builds nor five products in a browser establish concurrency limits.
+- **Recommendation.** Use the controlled plan below only after isolation and capacity monitoring are verified. Do not target the shop, shared production hosting, real payment processors or any third party.
+- **Accept when** an independent operator can reproduce a passing 1,500-user hold twice under the defined mix, with separate per-journey metrics, no integrity failures and documented recovery. A 1,000-user pass alone cannot establish “more than 1,000”. Report the highest sustained passing level and any untested higher levels.
+
+#### Staging prerequisites and measurement plan
+
+1. Record source SHA, build configuration, host class, CPU and memory limits, web/PHP workers, database engine and version, pool limits, storage, cache and queue settings. Separate compute, database, media and queues from production. Document unavoidable differences. No upgrade or spend authorized.
+2. Use synthetic users and inventory with realistic categories, colours, minimums, currencies, varying stock, draft records and known totals. Reset to the same snapshot per run. Use test-only credentials and local substitutes for providers, recovery mail, notifications, FX, freight, analytics and media. Deny external egress and prove isolation before starting. Assign a named stop operator.
+3. Run a single-user smoke check first. Proposed journey mix per iteration is 40% browse and category, 25% search/filter/detail, 20% cart and quantity changes, 10% both shipping choices and local simulated checkout, 5% tracking and support reads. Alternate cold and warm starts. Use human think times of 3–12 seconds and report achieved requests/second separately from users.
+4. Increase only after passing the preceding stage. Ramp over at least 5 minutes, measure 10 minutes steady at each level and 20 minutes each at 1,000 and 1,500. Observe recovery between stages. Verify the driver has spare capacity. Separate expected business rejections from infrastructure errors.
+5. Record per route and journey request count, throughput, p50/p95/p99 durations, error and timeout percentage, catalogue time to usable cards, checkout success against known outcomes, database query latency and locks, pool usage, CPU, RAM, I/O, worker saturation, queue age and recovery. Compare order counts, payment totals, stock and receipt counts before and after each stage.
+
+| Concurrent users | Run | API p50 / p95 / p99 | Failures | Catalogue / checkout | DB / CPU / RAM |
+| ---: | --- | --- | --- | --- | --- |
+| 50 | Not run | — | — | — | — |
+| 100 | Not run | — | — | — | — |
+| 250 | Not run | — | — | — | — |
+| 500 | Not run | — | — | — | — |
+| 1,000 | Not run | — | — | — | — |
+| 1,500 | Not run | — | — | — | — |
+
+**Proposed engineering targets.** During each hold, read API p95 ≤800 ms and p99 ≤2 s, catalogue usable p95 ≤3 s, simulated checkout p95 ≤2 s and p99 ≤4 s, unexpected failures <0.5%, valid checkout success ≥99.5%, sustained CPU, RAM and DB pool utilization <80%, no growing queue, no duplicate financial effects. Record sample sizes. A missed target blocks promotion even when no emergency stop fires.
+
+**Stop immediately** for any production or external traffic, lost telemetry, data mismatch, inconsistent payment state, negative stock, memory exhaustion or database unavailability. Stop for unexpected failures ≥2% over 60 seconds, p95 over 5 s for two consecutive minute windows, CPU ≥90% for two minutes, or RAM/DB pool ≥90% for one minute. Drain, reconcile, preserve sanitized measurements, return to baseline and correct the cause before resuming. Never extrapolate beyond the tested setup.
+
+## 9. Security
+
+**Scope.** Defensive control review against [OWASP ASVS 5.0](https://asvs.owasp.org/) and [OWASP MASVS](https://mas.owasp.org/MASVS/). Evidence comes from existing test definitions, approved workflows and the normal shopping interface. This is not an intrusion test, dependency advisory scan or security certification. No live account, sensitive configuration or customer record was inspected. No new technical vulnerability is asserted. Priorities below describe the importance of obtaining assurance. No vulnerability severity is assigned.
+
+### FB-034 — Identity and permission controls need release evidence
+
+**Access control · P1 · NEW** — Account authentication, sessions, staff roles and API authorization.
+
+- **Evidence.** `api/tests/Feature/SecurityTest.php` covers login throttling, password-change session revocation, account boundaries and role restrictions. `AdminPermissionTest.php`, `CartOwnershipTest.php`, `CheckoutOrderOwnershipTest.php`, `CustomerCancelOrderTest.php` and `OrderProblemTest.php` specify role, cart, order and problem rules. The reviewed GitHub API test job passed. Individual deployed controls were not verified.
+- **Impact.** Admin menu visibility and an aggregate CI result alone cannot establish who may approve a refund, release goods or see customer data.
+- **Recommendation.** Maintain one owner-approved permission table for guest, buyer, support, warehouse, Finance and administrator. Map sensitive actions to server policies, step-up verification and an auditable approval record. Document session lifecycle, recovery, logout, rate limits and staff MFA. Keep MFA and operational details in restricted systems.
+- **Accept when** the release evidence maps each role and action to automated allow/deny expectations using synthetic identities, including session expiry, logout and password reset. Record a dated owner sign-off for privileged access and a sanitized CI summary. See [OWASP session guidance](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html).
+
+### FB-035 — Payment and confidential-data safeguards need one verification record
+
+**Payment security and privacy · P1 · NEW** — Payment service, gateway configuration, support and notifications.
+
+- **Evidence.** `PaymentFallbackTest.php` includes signed callback acceptance, capture and amount checks, repeated fulfillment, protected gateway settings and limited public payment metadata. `OrderConfirmationMailTest.php` covers confirmation and mail errors. FB-002–005 identify financial workflow decisions still open. No private configuration or provider history was checked.
+- **Impact.** Correct payment processing, confidential handling and a reliable customer notification are separate obligations.
+- **Recommendation.** Keep provider verification, merchant, order, amount, currency, final status and deduplication authoritative on the server. Require reconciliation before dispatch when status is uncertain. Minimize stored provider data and restrict access, retention and exports. Use managed secrets, separate test and live configuration, credential rotation ownership and redacted logs.
+- **Accept when** an isolated payment simulator proves one ledger entry and one fulfilment for each confirmed order. A mismatch remains on hold. Finance can reconcile refunds and disputed states. Sanitized evidence confirms no sensitive payment material or personal details in public responses, analytics, tickets, screenshots, or routine logs.
+
+### FB-036 — Production and mobile configuration have no independent sign-off here
+
+**Platform assurance · P1 · BLOCKED** — Website, API, database and mobile releases. Owner or platform operator evidence needed.
+
+- **Evidence.** Normal browser access worked over HTTPS. There is no independent evidence here for transport policy, response headers, database grants, device storage, app release settings or operational rate limits. The development source is not a test of either installed binary.
+- **Impact.** These controls cannot be certified from a successful page load.
+- **Recommendation.** Obtain a redacted release record covering managed TLS and renewal, secure redirect policy, HSTS when ready, content security policy and framing rules, MIME and referrer policy, constrained origins and secure cookie attributes where applicable. Include least-privileged DB roles, separate environments, encryption and secret rotation. For mobile, review OS-protected credential storage, logout cleanup, deep-link ownership, transport, permissions, private notification content and release signing custody.
+- **Accept when** an operator attests each control for the environment and release version, with evidence location, owner and due date for any exception. Review mobile separately against MASVS storage, authentication, network, platform and privacy controls. Do not put the configuration or private evidence in this public file. [OWASP HTTP headers](https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Headers_Cheat_Sheet.html).
+
+### FB-037 — Dependency and recovery readiness remain unverified
+
+**Operations · P1 · BLOCKED** — Dependency lifecycle, backup, monitoring and incident response.
+
+- **Evidence.** Lockfiles exist for API, web, mobile and admin. `.github/workflows/build.yml` runs PHP tests and web/admin lint and builds. The workflow does not by itself provide current advisory disposition, a restore result or alert delivery evidence. A release backup step in the project notes is not proof of successful restore.
+- **Impact.** Unreviewed changes, missed payment failures or an unusable backup can interrupt trading and compromise reconciliation.
+- **Recommendation.** Have the maintainer provide a dated dependency inventory and private advisory review with owners, deadlines and compensating controls. Agree recovery point and recovery time targets. Keep encrypted independent backups of order data, media and required configuration. Monitor checkout failure rate, outstanding confirmations, unresolved refunds, email backlog and low stock with minimal data and restricted logs.
+- **Accept when** the release record covers all four lockfiles, remediation decisions and review date. Restore a synthetic snapshot into isolation, reconcile item counts and ledger totals, measure recovery against agreed targets and verify one benign alert reaches its owner. Keep restore evidence private. [OWASP logging](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html) · [CISA recovery guidance](https://www.cisa.gov/stopransomware/ransomware-guide).
+
+**Recommended assurance environment.** Start with a private disposable copy, synthetic data, independent test keys, stubbed processors, restricted logs, outbound communications disabled and a verified reset. Keep it separate from the production hosting account. Obtain a written scope, stop authority, evidence handling terms, owner approval and cost approval before engaging a professional assessor or any intrusive assessment. Never submit the site, source or buyer information to a public testing platform. Handle any sensitive future findings through a private remediation channel with severity, impact, responsible owner and verification date.
+
+## 10. Business recommendations
+
+### FB-038 — The product page does not yet support a defensible bulk comparison
+
+**Commercial strategy · P2 · NEW** — Chair listings, quote support and supplier evaluation.
+
+- **Evidence.** Sampled Alladin pages showed a photo, a short styling description, price, minimum, availability and sometimes colour. The inspected examples did not establish verified dimensions, load rating, stackability, carton count, freight volume, lead time or replacement terms. The market sample below shows the information buyers can compare elsewhere.
+- **Impact.** A lower unit price can still produce a higher delivered cost, especially for bulky goods. No price-leadership claim is justified.
+- **Recommendation.** Start with the five visible listings. Ask suppliers for model, material, measurements, verified capacity, stack height, dimensions when packed, quantity per carton, gross weight, cubic volume, spare parts and batch lead time. Add actual front, side, detail and packaged photos. Keep missing facts visibly pending. Provide a quote in the buyer’s preferred language with original and settlement currency, expiry and responsibilities.
+- **Accept when** each visible SKU has verified distinguishing data or a clear request-for-details path. Compare two like-for-like quotes for 10, 50 and 100 pieces on the same date, destination, quality, terms and FX basis. Omit unavailable tiers. Do not treat a missing route as zero freight. Reuse FB-001 instead of creating another sourcing queue.
+
+#### Market evidence checked 26 December 2026
+
+| Alternative | Observed offer | What Alladin should learn |
+| --- | --- | --- |
+| Alladin, direct web | Five visible chairs at TZS 64,824–92,545 each, median 73,353, minimum ten. Three detail samples showed zero reviews. | Make mixed quantities, minimum cash outlay and onward delivery terms immediately comparable. |
+| Jiji Tanzania, local listings | [Kinondoni](https://jiji.co.tz/sw/kinondoni/furniture/banquet-chair-7kg-BRxD4ZrCBDxQnJHwihoUKcBR.html) TZS 75,000, [Ilala banquet](https://jiji.co.tz/ilala/furniture/banquet-chair-viti-vya-ukumbini-iAcgtOpBqEGa9MZJCpsKP1Il.html) 85,000, [Ilala hotel](https://jiji.co.tz/sw/ilala/furniture/viti-vya-ukumbini-hotel-chair-kxlp5KEbEjw8Z6wm3evenCG3.html) 100,000. Median of three asking prices 85,000. | Local vocabulary, seller location, material and contact options reduce uncertainty. Models and price inclusions differ. These are not paid transaction prices. |
+| [Alibaba wholesale](https://www.alibaba.com/wholesale/event-chairs-wholesale.html) | Search sample featured supplier and minimum information for chair offers at 50 and 100 pieces, with varying price ranges. [Trade Assurance](https://tradeassurance.alibaba.com/ta/MoneyBackPolicy.htm) describes a formal claim process. | A smaller minimum and guided quoting may differentiate Alladin. Explain actual protection without claiming equivalent coverage. |
+| [Made-in-China, SDC06](https://max-wedding-chair.en.made-in-china.com/product/GZpAWacCbHTF/China-Chairs-for-Dining-Room-Modern-Gold-Wedding-Chiavari-Chair-Stainless-Steel-Wedding-Event-Chair-SDC06-.html) | Supplier listing specifies stainless steel, model, colours, packaging and timing. Search snapshot advertised USD 35–38 at 50 pieces. No delivered Dar es Salaam quote. | Show specifications and logistics assumptions before comparing the headline number. |
+| Existing rental stock, a local dealer or a buyer’s own China agent | Substitutes, no verified rental or agent quote in this review. | Ask about event date, reuse, storage and handover. Do not pitch a bulk import where rental or ready stock better suits the buyer. |
+
+These are small, heterogeneous samples. No matched landed prices, representative review sample or margin data were available. Never use the medians to set a discount. **Delivered unit cost** = (goods + China transport + consolidation + international freight + duties/tax + destination handling + final delivery) ÷ usable units. Declare what each party pays. **Contribution** = net proceeds less product cost, seller-paid logistics, processing, FX cost, handling and expected returns, without double-counting pass-through charges. Any discount or paid acquisition needs positive verified contribution and owner approval.
+
+### FB-039 — Test repeat-order convenience after the first delivery
+
+**Retention · P3 · DEFERRED** — Order history, support and quotation reuse.
+
+- **Evidence.** Existing orders and wishlist provide a starting point. This audit found no verified repeat-purchase data. Convenience is a hypothesis.
+- **Impact.** Venues and rental fleets may need matching replacements months later. Duplicate names and changing prices make that difficult.
+- **Recommendation.** Start with a support-assisted reorder using the prior model, colour, quantity and packaging details. Reconfirm availability, price and freight. Ask permission before any follow-up. Defer loyalty software, coupons and paid tools until demand is demonstrated.
+- **Accept when** an opted-in buyer can request the same model without re-entering specifications, receives current terms and can decline. Measure repeat enquiries, confirmed repeat purchases and contribution separately.
+
+## 11. Prioritized implementation backlog
+
+**38 new entries** — 3 P0, 26 P1, 8 P2 and 1 P3. Of these, 27 are NEW, 10 BLOCKED and 1 DEFERRED. The previously queued FB-001 and its later evidence are separate. Priorities are a reviewer assessment of urgency. They do not approve new work.
+
+**Decision for the active milestone.** Escalate the three financial P0s immediately to the owner and Finance. Keep admin design as the existing active milestone. Use its order and refund work to resolve the affected states. Preserve FIFO and the approved progression of device-side image search, sourcing evaluation including FB-001, store release and later operations. Place additional work at the corresponding gate or end of the queue. Keep outreach on hold until the owner approves a specific placement again.
+
+| Priority and gate | Item IDs | Responsible function | Evidence to close |
+| --- | --- | --- | --- |
+| P0 · Funds and customer statements | FB-002, FB-003, FB-004 | Finance, API, checkout and app | Reconciled refund, truthful state matrix, fixed settlement amount and matching receipts |
+| P1 · Access and payment assurance | FB-005, FB-034, FB-035, FB-036, FB-037 | Owner, Finance and platform | Approved methods, permission and release records, recovery evidence |
+| P1 · Checkout and fulfilment | FB-006, FB-007, FB-008, FB-012, FB-014, FB-015, FB-016, FB-032 | Commerce and operations | Both shipping choices and purchase paths, reservation and delivery tests, issue and receipt recovery |
+| P1 · Admin and storefront | FB-009, FB-010, FB-013, FB-017, FB-018, FB-019 | Catalogue, design and frontend | Eligible counts, effective settings, usable tablet flow and accessible forms |
+| P1 · Reliability | FB-029, FB-033 | Frontend and platform | Partial failure isolation and verified capacity report |
+| P1 · Discovery and growth | FB-021, FB-022, FB-025, FB-026, FB-027 | Web, store owner and growth | Crawl evidence, approved listings, measured funnel and a new publication decision |
+| P2 · Iteration | FB-011, FB-020, FB-023, FB-024, FB-028, FB-030, FB-031, FB-038 | Content, engineering and buyer support | Search fixtures, UX parity, field data, customer evidence and comparable quotes |
+| P3 · Only after delivery | FB-039 | Retention | Consented, commercially viable reorder evidence |
+
+**Implementation response.** For each ID append date, decision, implementation commit, environment, test and result, remaining blocker and independent reviewer. Move to READY_FOR_REVIEW only with evidence. Keep unresolved or refuted observations and explain the decision. Keep customer details and transaction references private.
+
+## 12. Verification results
+
+**Audit window** — 26 December 2026 EAT. Normal browsing only on the public shop. The first connected browser showed a signed-in navigation state. Only public storefront pages were used there. The guest path used a separate signed-out browser. No real customer account pages, credentials or payment sessions were used.
+
+| Verification | Observed result | Coverage boundary |
+| --- | --- | --- |
+| Browser layouts | Home observed at desktop width 1,366 px, phone override 390×844 and tablet 768×1,024. Dark home and light guest product reviewed. | Browser overrides do not establish physical device behavior. No native build, complete zoom pass or full screen-reader session. |
+| Public links | Categories, Chairs, Shop, New arrivals, Brands, three products, cart, Privacy Policy v1, login, sign-up and recovery opened. Support and store targets were visible. | No WhatsApp, phone, reset or form submission. No claim all external links work in every market. |
+| Guest shopping | 5 products → USD max 24 gives 2 → switch to TZS gives 0 → clear returns 5. `viti vya harusi` gives 0. `Oval` gives 4. Gold gives 1. Ascending TZS prices and Newest option verified. | Counts are a point-in-time sample. No assumptions about unpublished stock. |
+| Quantity and cart | Oval Medallion, 6 gold + 4 silver = 10 and TZS 648,239. At 6 + 3 it requested one more and showed TZS 583,415. Empty cart offered Continue shopping. Guest checkout led to sign-in. | No live cart changes, registration, authenticated checkout, shipment, refund, payment or review submission. Populated-cart and post-login paths inspected in source only. |
+| Figma | Master and Adaptive inventories, rendered Discover, selected journey layers and separate proposal verified. Confirmed four screen groups and text layers and reopened the named proposal. | Approved designs unchanged. Static revisions have no live payment actions or prototype wiring. Full component and device parity remains open. |
+| CI | [Run 51999081420](https://github.com/zayqu/Alladin/actions/runs/51999081420) on `71ab953` reported success for PHP tests, web/admin lint and builds, and the release job. | Reviewed an existing run. No live release or mobile build by this audit. CI success does not establish payment settlement, production performance or security. |
+| Isolated checks | Four existing `shared/storefrontCurrency.test.mjs` tests passed with Node in scratch. Separate offline checks reproduced the FB-003 display branches, FB-004 rate example and FB-019 contrast. Shipping parser returned 0 for blank, 12500 for `12,500`, 12000.5 for `12000,50` and null for `1,00,0`. | These are pure-function and formula checks. No rendered native integration test was performed. |
+| SEO and growth | Browser-rendered crawler paths, app listings and market examples reviewed. No matching Search Console property seen. | No verified index totals, live field vitals, publication, contact or attributable acquisition. |
+| Capacity and controls | Existing test coverage reviewed and isolated acceptance plan defined. | All six load levels unrun. No intrusive testing, vulnerability discovery, public testing upload or private production data use. |
+
+**Minimum regression set for the development agent.** In isolated staging run the API suite (`cd api && php artisan test`), especially `ProductColorsTest`, `PaymentFallbackTest`, `OrderConfirmationMailTest`, `CustomerCancelOrderTest`, `OrderStatusManagementTest`, `OrderProblemTest`, `AdminPermissionTest` and `CartOwnershipTest`. Run `node --test shared/storefrontCurrency.test.mjs` from the repository root and the existing web/admin lint and build checks through the approved workflow. Add fixtures for the above acceptance criteria. Maintain mixed-colour minimum, guest merge, ownership, signed confirmations and correct fallback behavior. Use privacy-safe evidence and distinguish implementation, staging verification and released behavior.
+
+---
+
 ## How to work
 
 At the start of every session and before selecting the next task:
