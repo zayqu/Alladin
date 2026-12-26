@@ -15,6 +15,7 @@ class ProductImage extends Model
         'image_url',
         'sort_order',
         'is_primary',
+        'color',
     ];
 
     protected function casts(): array

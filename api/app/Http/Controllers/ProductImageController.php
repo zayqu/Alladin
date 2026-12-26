@@ -5,12 +5,14 @@ namespace App\Http\Controllers;
 use App\Models\ProductImage;
 use App\Services\ProductImageAttachmentService;
 use App\Support\ImageUploadRules;
+use App\Support\ProductColors;
 use App\Support\ProductImageUrls;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class ProductImageController extends Controller
@@ -141,6 +143,27 @@ class ProductImageController extends Controller
 
             return response()->json(['error' => 'Error deleting image'], 500);
         }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // PUT /admin/setProductImageColor/{id} — the colour this photo shows; empty removes it
+    // ─────────────────────────────────────────────────────────────────────────
+    public function setProductImageColor(Request $request, int $id)
+    {
+        $data = $request->validate(['color' => 'nullable|string|max:40']);
+        $image = ProductImage::find($id);
+        if (! $image) {
+            return response()->json(['error' => 'Image not found'], 404);
+        }
+
+        $color = Str::squish((string) ($data['color'] ?? ''));
+        $image->color = null;
+        $image->save();
+        // "gold" and "Gold" are one colour: keep the spelling the product already uses.
+        $image->color = $color === '' ? null : (ProductColors::match($image->product_id, $color) ?? $color);
+        $image->save();
+
+        return response()->json(['message' => 'Photo colour saved', 'color' => $image->color], 200);
     }
 
     // ─────────────────────────────────────────────────────────────────────────

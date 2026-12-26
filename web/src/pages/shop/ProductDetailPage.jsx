@@ -16,7 +16,9 @@ import StorePanel from "@/components/shop/StorePanel.jsx";
 import ProductCard from "@/components/shop/ProductCard.jsx";
 import ProductImageGallery from "@/components/shop/ProductImageGallery.jsx";
 import { canOrderMinimum, minimumOrderQuantity, stockQuantity } from "@shared/productStock.js";
+import { imagesForColor, productColors } from "@shared/productColors.js";
 import { CATALOG_LIST } from "@shared/storefrontLabels.js";
+import ColorPicker from "@/components/shop/ColorPicker.jsx";
 
 const StarRating = ({ rating, size = "w-4 h-4" }) => (
   <div className="flex items-center gap-0.5">
@@ -148,6 +150,13 @@ const ProductDetailPage = () => {
   const [requestedQty, setQty] = React.useState(1);
   const qty = Math.max(minimumOrderQuantity(product), requestedQty);
   const [adding, setAdding] = React.useState(false);
+  const [picked, setPicked] = React.useState({ product: null, color: null });
+  const [colorMissing, setColorMissing] = React.useState(false);
+  const colorRef = React.useRef(null);
+  const colors = React.useMemo(() => productColors(images), [images]);
+  // One colour needs no question. A choice belongs to the product it was made on.
+  const color = colors.length === 1 ? colors[0].name : picked.product === product?.id ? picked.color : null;
+  const shownImages = React.useMemo(() => imagesForColor(images, color), [images, color]);
 
   const wishlisted = React.useMemo(
     () => product && wishlistItems.some((i) => (i.product_id ?? i.id) === product.id),
@@ -205,17 +214,30 @@ const ProductDetailPage = () => {
     };
   }, [idOrSlug, selectedCurrencyId, trackView, attempt]);
 
+  const pickColor = (name) => {
+    setPicked({ product: product.id, color: name });
+    setColorMissing(false);
+  };
+
+  /** Never guess a colour: ask, and bring the choices into view. */
+  const needsColor = () => {
+    if (!colors.length || color) return false;
+    setColorMissing(true);
+    colorRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+    return true;
+  };
+
   const handleAddToCart = async () => {
-    if (!product || !canOrderMinimum(product) || qty > (stockQuantity(product) ?? qty)) return;
+    if (!product || !canOrderMinimum(product) || qty > (stockQuantity(product) ?? qty) || needsColor()) return;
     setAdding(true);
-    await addItem(product.id, qty, selectedCurrencyId);
+    await addItem(product.id, qty, selectedCurrencyId, color);
     setAdding(false);
   };
 
   const handleBuyNow = async () => {
-    if (!product || !canOrderMinimum(product) || qty > (stockQuantity(product) ?? qty)) return;
+    if (!product || !canOrderMinimum(product) || qty > (stockQuantity(product) ?? qty) || needsColor()) return;
     setAdding(true);
-    const ready = await ensureItem(product.id, qty, selectedCurrencyId);
+    const ready = await ensureItem(product.id, qty, selectedCurrencyId, color);
     setAdding(false);
     if (ready) navigate("/checkout");
   };
@@ -321,7 +343,7 @@ const ProductDetailPage = () => {
       </nav>
 
       <div className="grid lg:grid-cols-2 gap-8 lg:gap-12">
-        <ProductImageGallery images={images} alt={product.name} />
+        <ProductImageGallery images={shownImages} alt={color ? `${product.name}, ${color}` : product.name} />
 
         <div className="space-y-4">
           {product.brand_name && (
@@ -361,6 +383,12 @@ const ProductDetailPage = () => {
               )}
             </p>
           </div>
+
+          {colors.length > 0 && (
+            <div ref={colorRef}>
+              <ColorPicker colors={colors} value={color} onChange={pickColor} missing={colorMissing} />
+            </div>
+          )}
 
           {/* Desktop / tablet purchase block */}
           <div className="hidden md:block">

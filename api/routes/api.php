@@ -185,6 +185,7 @@ Route::prefix('v1')->group(function () {
         Route::post('uploadMediaImage', [AdminMediaController::class, 'uploadMediaImage']);
         Route::delete('deleteProductImage/{id}', [ProductImageController::class, 'deleteProductImage']);
         Route::put('setProductImagePrimary/{id}', [ProductImageController::class, 'setProductImagePrimary']);
+        Route::put('setProductImageColor/{id}', [ProductImageController::class, 'setProductImageColor']);
 
         // Product attributes (catalogue metadata)
         Route::get('getProductAttributes', [AdminProductAttributeController::class, 'getAttributes']);

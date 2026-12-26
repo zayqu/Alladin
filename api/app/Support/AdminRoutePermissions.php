@@ -51,6 +51,7 @@ final class AdminRoutePermissions
         'addProductImageUrls' => ['cat-products', 'edit'],
         'deleteProductImage' => ['cat-products', 'edit'],
         'setProductImagePrimary' => ['cat-products', 'edit'],
+        'setProductImageColor' => ['cat-products', 'edit'],
         'uploadMediaImage' => ['cat-products', 'edit'],
 
         // Product attributes (catalogue)

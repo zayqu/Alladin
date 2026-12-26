@@ -15,6 +15,7 @@ use App\Support\CartPrice;
 use App\Support\CheckoutGateways;
 use App\Support\DeliveryDetails;
 use App\Support\MinimumOrderQuantity;
+use App\Support\ProductColors;
 use App\Support\ProductPhotos;
 use Exception;
 use Illuminate\Http\Request;
@@ -25,6 +26,14 @@ use Illuminate\Validation\ValidationException;
 
 class CheckoutController extends Controller
 {
+    private const COLOR_NOT_CHOSEN = 'colour not chosen';
+
+    /** The product's stock is shared by all its colours. */
+    private function otherColors(Cart $cart, int $productId, string $color): int
+    {
+        return (int) CartItem::where('cart_id', $cart->id)->where('product_id', $productId)->where('color', '!=', $color)->sum('quantity');
+    }
+
     private function resolveOrCreateCart(Request $request): Cart
     {
         $user = $request->user();
@@ -123,11 +132,11 @@ class CheckoutController extends Controller
                         CartItem::whereKey($line->id)->update(['quantity' => $line->quantity]);
                     }
                     $line->price_tzs = $prices->tzs($line);
+                    $line->product_name = ProductColors::label($line->product_name, $line->color);
 
                     return $line;
                 });
-            $photos = ProductPhotos::main($items->pluck('product_id'));
-            $items->each(fn ($line) => $line->primary_image = $line->product_image = $photos[$line->product_id] ?? null);
+            ProductPhotos::onLines($items, 'primary_image', 'product_image');
 
             return response()->json([
                 'message' => 'Cart loaded',
@@ -147,6 +156,7 @@ class CheckoutController extends Controller
         try {
             $data = $request->validate([
                 'product_id' => 'required|integer|exists:products,id',
+                'color' => 'nullable|string|max:40',
                 'quantity' => 'required|integer|min:1',
                 'currency_id' => 'nullable|integer|exists:currencies,id',
             ]);
@@ -158,15 +168,27 @@ class CheckoutController extends Controller
                 return response()->json(['error' => 'Product not available'], 422);
             }
 
+            // Left out by older app versions; the line then says the colour still has to be chosen.
+            $color = '';
+            if (filled($data['color'] ?? null)) {
+                $color = ProductColors::match($product->id, $data['color']);
+                if ($color === null) {
+                    return response()->json(['error' => 'This colour is no longer available. Please choose another.'], 422);
+                }
+            } elseif (ProductColors::of($product->id) !== []) {
+                $color = self::COLOR_NOT_CHOSEN;
+            }
+
             $minimum = MinimumOrderQuantity::forProduct($product);
             if ($product->stock_quantity < max($minimum, $data['quantity'])) {
                 return response()->json(['error' => 'Insufficient stock'], 422);
             }
 
-            DB::transaction(function () use ($cart, $product, $data, $minimum) {
+            DB::transaction(function () use ($cart, $product, $data, $minimum, $color) {
                 $existing = CartItem::withTrashed()
                     ->where('cart_id', $cart->id)
                     ->where('product_id', $data['product_id'])
+                    ->where('color', $color)
                     ->lockForUpdate()
                     ->first();
 
@@ -181,17 +203,23 @@ class CheckoutController extends Controller
                     // The cart always holds at least the product's minimum order.
                     $newQty = max($minimum, $newQty);
 
-                    if ($product->stock_quantity < $newQty) {
+                    if ($product->stock_quantity < $newQty + $this->otherColors($cart, $product->id, $color)) {
                         throw new Exception('Insufficient stock');
                     }
 
                     $existing->quantity = $newQty;
                     $existing->save();
                 } else {
+                    $newQty = max($minimum, $data['quantity']);
+                    if ($product->stock_quantity < $newQty + $this->otherColors($cart, $product->id, $color)) {
+                        throw new Exception('Insufficient stock');
+                    }
+
                     CartItem::create([
                         'cart_id' => $cart->id,
                         'product_id' => $data['product_id'],
-                        'quantity' => max($minimum, $data['quantity']),
+                        'color' => $color,
+                        'quantity' => $newQty,
                     ]);
                 }
             });
@@ -425,6 +453,7 @@ class CheckoutController extends Controller
                 ->get()
                 ->map(function ($line) use ($prices) {
                     $line->price_tzs = $prices->tzs($line);
+                    $line->product_name = ProductColors::label($line->product_name, $line->color);
 
                     return $line;
                 });
@@ -443,9 +472,16 @@ class CheckoutController extends Controller
                         'minimum_order_quantity' => $minimum,
                     ], 422);
                 }
-                if ($line->stock_quantity < $line->quantity) {
+                if ($line->stock_quantity < $items->where('product_id', $line->product_id)->sum('quantity')) {
                     return response()->json([
                         'error' => 'Insufficient stock for '.$line->product_name,
+                    ], 422);
+                }
+                if ($line->color !== '' && $line->color !== self::COLOR_NOT_CHOSEN && ProductColors::match($line->product_id, $line->color) === null) {
+                    return response()->json([
+                        'error' => $line->product_name.' is no longer available in this colour. Remove it and choose another.',
+                        'code' => 'color_unavailable',
+                        'product_id' => $line->product_id,
                     ], 422);
                 }
             }
@@ -525,6 +561,7 @@ class CheckoutController extends Controller
                         'order_id' => $order->id,
                         'product_id' => $line->product_id,
                         'product_name' => $line->product_name,
+                        'color' => $line->color ?: null,
                         'sku' => '',
                         'quantity' => $qty,
                         'unit_price_tzs' => $unit,
@@ -586,6 +623,7 @@ class CheckoutController extends Controller
                 $existing = CartItem::withTrashed()
                     ->where('cart_id', $userCart->id)
                     ->where('product_id', $guestItem->product_id)
+                    ->where('color', $guestItem->color)
                     ->first();
 
                 if ($existing) {

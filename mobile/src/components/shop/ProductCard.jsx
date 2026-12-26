@@ -12,6 +12,7 @@ import { useWishlistStore } from "../../stores/wishlistStore";
 import { useToastStore } from "../../stores/toastStore";
 import { hapticSuccess } from "../../utils/haptics";
 import http from "../../api/http";
+import { productColors } from "@shared/productColors.js";
 import { canOrderMinimum, isOutOfStock, minimumOrderQuantity } from "@shared/productStock.js";
 import { productGridCardWidth, imageOverlayStyle, RADIUS } from "../../theme/ui";
 
@@ -26,6 +27,7 @@ export default function ProductCard({ product, onPress, style, width, browseOnly
   const [wishlistBusy, setWishlistBusy] = React.useState(false);
   const outOfStock = !canOrderMinimum(product) || isOutOfStock(product);
   const minimum = minimumOrderQuantity(product);
+  const colorCount = productColors(product.images).length;
   const wishlisted = wishlistItems.some((i) => (i.product_id ?? i.id) === product.id);
   const cardWidth = width ?? productGridCardWidth(screenWidth);
 
@@ -104,6 +106,7 @@ export default function ProductCard({ product, onPress, style, width, browseOnly
             {product.name}
           </Text>
           <ProductPrice product={product} />
+          {colorCount > 1 ? <Text style={{ color: colors.muted, fontSize: 12 }}>{colorCount} colours</Text> : null}
           {minimum > 1 ? <Text style={{ color: colors.muted, fontSize: 12 }}>Min. order {minimum}</Text> : null}
         </View>
       </TouchableOpacity>

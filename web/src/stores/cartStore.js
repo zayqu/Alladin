@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import api from "@/api/http.js";
 import toast from "react-hot-toast";
+import { isCartLine } from "@shared/productColors.js";
 
 const GUEST_TOKEN_KEY = "alladin-guest-token";
 
@@ -64,9 +65,9 @@ function applyCartPayload(set, data, guestToken) {
   });
 }
 
-function optimisticAddItems(items, productId, quantity) {
+function optimisticAddItems(items, productId, quantity, color) {
   const qty = Number(quantity) || 1;
-  const idx = items.findIndex((i) => i.product_id === productId);
+  const idx = items.findIndex((i) => isCartLine(i, productId, color));
   if (idx >= 0) {
     return items.map((i, n) =>
       n === idx ? { ...i, quantity: (Number(i.quantity) || 0) + qty } : i
@@ -75,8 +76,9 @@ function optimisticAddItems(items, productId, quantity) {
   return [
     ...items,
     {
-      id: `pending-${productId}`,
+      id: `pending-${productId}-${color ?? ""}`,
       product_id: productId,
+      color: color ?? "",
       quantity: qty,
       price_tzs: 0,
       product_name: "",
@@ -113,19 +115,20 @@ export const useCartStore = create(
         }
       },
 
-      addItem: async (productId, quantity = 1, currencyId) => {
+      addItem: async (productId, quantity = 1, currencyId, color) => {
         const run = async () => {
           latest += 1;
           const guestToken = resolveGuestToken(get);
           const snapshot = { items: get().items, cart: get().cart };
 
-          set({ items: optimisticAddItems(snapshot.items, productId, quantity) });
+          set({ items: optimisticAddItems(snapshot.items, productId, quantity, color) });
 
           try {
             const { data } = await api.post(
               "/api/v1/addCartItem",
               {
                 product_id: productId,
+                color: color || undefined,
                 quantity,
                 currency_id: currencyId ?? undefined,
               },
@@ -147,9 +150,9 @@ export const useCartStore = create(
       },
 
       /** Buy now: make sure the cart holds this many, without adding again when it already does. */
-      ensureItem: async (productId, quantity, currencyId) => {
-        const inCart = Number(get().items.find((i) => String(i.product_id) === String(productId))?.quantity) || 0;
-        return inCart >= quantity || get().addItem(productId, quantity - inCart, currencyId);
+      ensureItem: async (productId, quantity, currencyId, color) => {
+        const inCart = Number(get().items.find((i) => isCartLine(i, productId, color))?.quantity) || 0;
+        return inCart >= quantity || get().addItem(productId, quantity - inCart, currencyId, color);
       },
 
       updateItem: async (cartItemId, quantity) => {

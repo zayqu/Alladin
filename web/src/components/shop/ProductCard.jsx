@@ -9,6 +9,7 @@ import { useUserStore } from "@/stores/userStore.js";
 import { useWishlistStore } from "@/stores/wishlistStore.js";
 import { ProductPrice } from "@/components/shop/ProductPrice.jsx";
 import { useToast } from "@/hooks/toast.js";
+import { productColors } from "@shared/productColors.js";
 import { canOrderMinimum, isOutOfStock, minimumOrderQuantity } from "@shared/productStock.js";
 import ProductQuickViewModal from "@/components/shop/ProductQuickViewModal.jsx";
 import ProductCardGallery from "@/components/shop/ProductCardGallery.jsx";
@@ -28,6 +29,9 @@ export default function ProductCard({ product }) {
 
   const outOfStock = !canOrderMinimum(product) || isOutOfStock(product);
   const minimum = minimumOrderQuantity(product);
+  const colorCount = productColors(product.images).length;
+  // The colour is chosen on the product page.
+  const needsColor = colorCount > 0;
   const needsQuantity = minimum > 1;
   const productPath = `/products/${product.slug ?? product.id}`;
   const wishlisted = wishlistItems.some((i) => (i.product_id ?? i.id) === product.id);
@@ -36,6 +40,10 @@ export default function ProductCard({ product }) {
     e?.preventDefault?.();
     e?.stopPropagation?.();
     if (outOfStock) return;
+    if (needsColor) {
+      navigate(productPath);
+      return;
+    }
     setAdding(true);
     await addItem(product.id, minimum, selectedCurrencyId);
     setAdding(false);
@@ -45,6 +53,10 @@ export default function ProductCard({ product }) {
     e.preventDefault();
     e.stopPropagation();
     if (outOfStock) return;
+    if (needsColor) {
+      navigate(productPath);
+      return;
+    }
     setAdding(true);
     const ready = await ensureItem(product.id, minimum, selectedCurrencyId);
     setAdding(false);
@@ -115,7 +127,7 @@ export default function ProductCard({ product }) {
               <HeartIcon className="w-4 h-4" style={{ color: "var(--text-primary)" }} />
             )}
           </button>
-          {!needsQuantity && <button
+          {!needsQuantity && !needsColor && <button
             type="button"
             onClick={openQuickView}
             className="product-card__quick-view inline-flex items-center gap-1.5"
@@ -136,6 +148,7 @@ export default function ProductCard({ product }) {
             <p className="product-card__price">
               <ProductPrice product={product} />
             </p>
+            {colorCount > 1 && <p className="text-xs">{colorCount} colours</p>}
             {needsQuantity && <p className="text-xs">Minimum {minimum} units</p>}
           </div>
           <div className="product-card__footer">
@@ -146,7 +159,7 @@ export default function ProductCard({ product }) {
               className="product-card__footer-btn"
             >
               <span className="sm:hidden">{outOfStock ? "Sold out" : adding ? "…" : "Add"}</span>
-              <span className="hidden sm:inline">{outOfStock ? "Sold out" : adding ? "Adding…" : "Add to cart"}</span>
+              <span className="hidden sm:inline">{outOfStock ? "Sold out" : adding ? "Adding…" : needsColor ? "Choose colour" : "Add to cart"}</span>
             </button>
             <button
               type="button"
@@ -161,7 +174,7 @@ export default function ProductCard({ product }) {
         </div>
       </article>
 
-      {!needsQuantity && <ProductQuickViewModal product={product} open={quickViewOpen} onClose={() => setQuickViewOpen(false)} />}
+      {!needsQuantity && !needsColor && <ProductQuickViewModal product={product} open={quickViewOpen} onClose={() => setQuickViewOpen(false)} />}
     </>
   );
 }

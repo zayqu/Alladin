@@ -22,6 +22,7 @@ import { hapticSuccess } from "../utils/haptics";
 import ProductCard from "../components/shop/ProductCard";
 import { navigateToProductDetail } from "../navigation/navigateProductDetail";
 import { navigateToCheckout, navigateToLogin } from "../navigation/getRootNavigation";
+import { imagesForColor, productColors } from "@shared/productColors.js";
 import { canOrderMinimum, minimumOrderQuantity, stockQuantity } from "@shared/productStock.js";
 import {
   panelStyle,
@@ -90,6 +91,40 @@ function PurchasePanel({ product, qty, setQty, inStock, stockQty, minimum, color
   );
 }
 
+/** Same product, different colours: each choice is a photo of it with the colour's name. */
+function ColorPicker({ options, value, onChange, missing, colors }) {
+  return (
+    <View style={{ marginTop: 16 }} accessibilityRole="radiogroup">
+      <Text style={{ fontSize: 14, color: colors.muted, marginBottom: 8 }}>{value ? `Colour: ${value}` : "Colour"}</Text>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
+        {options.map(({ name, image }) => {
+          const selected = name === value;
+          return (
+            <TouchableOpacity
+              key={name}
+              accessibilityRole="radio"
+              accessibilityLabel={name}
+              accessibilityState={{ checked: selected }}
+              onPress={() => onChange(name)}
+              style={{ width: 76, padding: 4, borderWidth: 2, borderRadius: RADIUS.md, borderColor: selected ? colors.accent : colors.border }}
+            >
+              <View style={{ aspectRatio: 1, borderRadius: RADIUS.sm, overflow: "hidden" }}>
+                <RemoteImage uri={normalizeImageUrl(image)} containerStyle={{ flex: 1 }} />
+              </View>
+              <Text style={{ marginTop: 4, fontSize: 12, textAlign: "center", color: colors.text, fontWeight: selected ? "700" : "400" }}>{name}</Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+      {missing ? (
+        <Text accessibilityLiveRegion="polite" style={{ marginTop: 8, fontSize: 14, fontWeight: "600", color: colors.dangerText }}>
+          Choose a colour first
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
 function Specifications({ rows, colors }) {
   return (
     <View style={panelStyle(colors, { paddingHorizontal: 14 })}>
@@ -139,6 +174,12 @@ export default function ProductDetailScreen({ route, navigation }) {
   const [submittingReview, setSubmittingReview] = React.useState(false);
 
   const galleryScrollRef = React.useRef(null);
+  const pageScrollRef = React.useRef(null);
+  const colorTop = React.useRef(0);
+  const [pickedColor, setPickedColor] = React.useState(null);
+  const [colorMissing, setColorMissing] = React.useState(false);
+  const colorOptions = React.useMemo(() => productColors(images), [images]);
+  const color = colorOptions.length === 1 ? colorOptions[0].name : pickedColor;
   const addItem = useCartStore((s) => s.addItem);
   const ensureItem = useCartStore((s) => s.ensureItem);
   const selectedCurrencyId = useCurrencyStore((s) => s.selectedCurrencyId);
@@ -218,14 +259,23 @@ export default function ProductDetailScreen({ route, navigation }) {
     setCarouselIndex(0);
     setQty(1);
     setShowReviewForm(false);
+    setPickedColor(null);
+    setColorMissing(false);
   }, [idOrSlug]);
 
+  const pickColor = (name) => {
+    setPickedColor(name);
+    setColorMissing(false);
+    setCarouselIndex(0);
+    galleryScrollRef.current?.scrollTo({ x: 0, animated: false });
+  };
+
   const galleryUris = React.useMemo(() => {
-    const fromGallery = images.map(normalizeImageUrl).filter(Boolean);
+    const fromGallery = imagesForColor(images, color).map(normalizeImageUrl).filter(Boolean);
     if (fromGallery.length) return fromGallery;
     const primary = product?.primary_image;
     return primary ? [primary] : [];
-  }, [images, product]);
+  }, [images, product, color]);
 
   const handleWishlist = async () => {
     if (!product) return;
@@ -276,9 +326,14 @@ export default function ProductDetailScreen({ route, navigation }) {
 
   const handleAdd = async (goCart) => {
     if (!product || !inStock || qty > (stockQuantity(product) ?? qty)) return;
+    if (colorOptions.length && !color) {
+      setColorMissing(true);
+      pageScrollRef.current?.scrollTo({ y: Math.max(0, colorTop.current - 120), animated: true });
+      return;
+    }
     setAddBusy(true);
     try {
-      if (!(await (goCart ? ensureItem : addItem)(product.id, qty, selectedCurrencyId))) return;
+      if (!(await (goCart ? ensureItem : addItem)(product.id, qty, selectedCurrencyId, color))) return;
       if (!goCart) useToastStore.getState().show("Added to cart");
       void hapticSuccess();
       if (goCart) navigateToCheckout(navigation);
@@ -334,6 +389,7 @@ export default function ProductDetailScreen({ route, navigation }) {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={["bottom", "left", "right"]}>
       <ScrollView
+        ref={pageScrollRef}
         contentContainerStyle={{ padding: 16, paddingBottom: inStock ? 136 + stickyBottom : 40 }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
@@ -434,6 +490,12 @@ export default function ProductDetailScreen({ route, navigation }) {
             <Text style={{ color: colors.muted, fontSize: 13 }}>
               ({reviews.length} review{reviews.length !== 1 ? "s" : ""})
             </Text>
+          </View>
+        ) : null}
+
+        {colorOptions.length ? (
+          <View onLayout={(e) => { colorTop.current = e.nativeEvent.layout.y; }}>
+            <ColorPicker options={colorOptions} value={color} onChange={pickColor} missing={colorMissing} colors={colors} />
           </View>
         ) : null}
 

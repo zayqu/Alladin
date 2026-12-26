@@ -42,6 +42,7 @@ export default function ProductImageGalleryEditor({
   onAddUrls,
   onDelete,
   onSetPrimary,
+  onSetColor,
   primaryLabel = "PRIMARY",
   disabled = false,
 }) {
@@ -86,6 +87,7 @@ export default function ProductImageGalleryEditor({
         Add photos two ways: paste comma-separated image links (same as Excel), or upload files from your
         computer (max {PRODUCT_IMAGE_UPLOAD_MAX_LABEL} each). Customers see everything together on web and mobile.
         Click a thumbnail to set the cover image.
+        {onSetColor ? " If this product comes in several colours, type the colour under each photo (for example Gold). Customers then choose a colour before they buy." : null}
       </p>
 
       {!disabled ? (
@@ -113,14 +115,19 @@ export default function ProductImageGalleryEditor({
         </div>
       ) : null}
 
+      <datalist id="product-colours">
+        {[...new Set([...images.map((i) => i.color).filter(Boolean), "Gold", "Silver", "Black", "White", "Transparent"])].map((c) => (
+          <option key={c} value={c} />
+        ))}
+      </datalist>
       <div className="flex flex-wrap gap-3">
         {images.map((img) => {
           const source = productImageSourceType(img);
           const src = productImageDisplayUrl(img, API_ORIGIN);
 
           return (
+            <div key={img.id} className="w-24">
             <div
-              key={img.id}
               className={`relative h-24 w-24 cursor-pointer overflow-hidden rounded-lg border-2 transition-colors ${
                 img.is_primary ? "border-brand" : "border-zinc-200 dark:border-zinc-700"
               }`}
@@ -149,6 +156,24 @@ export default function ProductImageGalleryEditor({
               >
                 <XMarkIcon className="h-3 w-3 text-white" />
               </button>
+            </div>
+            {onSetColor ? (
+              <input
+                key={img.color ?? ""}
+                type="text"
+                list="product-colours"
+                maxLength={40}
+                defaultValue={img.color ?? ""}
+                placeholder="Colour"
+                aria-label="Colour in this photo"
+                onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+                onBlur={(e) => {
+                  const color = e.target.value.trim();
+                  if (color !== (img.color ?? "")) onSetColor(img.id, color);
+                }}
+                className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-2 py-1 text-xs text-zinc-900 focus:border-brand focus:outline-none dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-100"
+              />
+            ) : null}
             </div>
           );
         })}

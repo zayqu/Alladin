@@ -124,8 +124,7 @@ class CustomerController extends Controller
             }
 
             $items = DB::table('order_items')->where('order_id', $id)->get();
-            $photos = ProductPhotos::main($items->pluck('product_id'));
-            $items->each(fn ($item) => $item->product_image = $photos[$item->product_id] ?? null);
+            ProductPhotos::onLines($items, 'product_image');
 
             $payments = DB::table('payments')
                 ->where('order_id', $id)

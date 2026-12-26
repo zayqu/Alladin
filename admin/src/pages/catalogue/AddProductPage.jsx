@@ -222,6 +222,16 @@ const AddProductPage = () => {
     }
   };
 
+  const handleSetColor = async (imgId, color) => {
+    try {
+      const { data } = await api.put(`/api/v1/admin/setProductImageColor/${imgId}`, { color });
+      setImages((prev) => prev.map((i) => (i.id === imgId ? { ...i, color: data.color } : i)));
+      toast.success(data.color ? `Photo marked ${data.color}` : "Colour removed");
+    } catch (e) {
+      toast.error(formatApiErrorMessage(e, "Failed to save the colour"));
+    }
+  };
+
   const handleSetPrimary = async (imgId) => {
     try {
       await api.put(`/api/v1/admin/setProductImagePrimary/${imgId}`);
@@ -348,6 +358,7 @@ const AddProductPage = () => {
             onAddUrls={(urls) => handleAddImageUrls(urls)}
             onDelete={(imgId) => void handleDeleteImage(imgId)}
             onSetPrimary={(imgId) => void handleSetPrimary(imgId)}
+            onSetColor={(imgId, color) => void handleSetColor(imgId, color)}
           />
         )}
       </div>

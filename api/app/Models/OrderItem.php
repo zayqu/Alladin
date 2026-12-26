@@ -13,6 +13,7 @@ class OrderItem extends Model
         'order_id',
         'product_id',
         'product_name',
+        'color',
         'sku',
         'quantity',
         'unit_price_tzs',
