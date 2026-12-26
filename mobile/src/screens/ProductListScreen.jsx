@@ -21,6 +21,7 @@ import { RADIUS, panelStyle, productGridCardWidth } from "../theme/ui";
 import BannerPlacementStrip from "../components/shop/BannerPlacementStrip";
 import { useBanners } from "../hooks/useBanners";
 import { BANNER_PLACEMENTS } from "../constants/bannerPlacements";
+import { cleanPriceRange, priceRangeIn } from "@shared/productPriceMath.js";
 import { PRODUCT_SORT_OPTIONS, CATALOG_LIST } from "@shared/storefrontLabels.js";
 import { useTabScreenPadding } from "../hooks/useTabScreenPadding";
 
@@ -46,6 +47,8 @@ export default function ProductListScreen({ route, navigation }) {
   const [color, setColor] = React.useState("");
   const [minPrice, setMinPrice] = React.useState("");
   const [maxPrice, setMaxPrice] = React.useState("");
+  // The currency the limits were typed in: it stays the same when the customer looks in another currency.
+  const [priceCurrency, setPriceCurrency] = React.useState("");
   const [colorOptions, setColorOptions] = React.useState([]);
 
   React.useEffect(() => {
@@ -66,7 +69,9 @@ export default function ProductListScreen({ route, navigation }) {
   const [loadError, setLoadError] = React.useState(false);
   const [pageError, setPageError] = React.useState(false);
   const { colors } = useAppTheme();
-  const currencyCode = useCurrencyStore((s) => s.getSelectedCurrency)()?.code;
+  const currencies = useCurrencyStore((s) => s.list);
+  const currency = useCurrencyStore((s) => s.getSelectedCurrency)();
+  const currencyCode = currency?.code;
   const { banners: sidebarBanners } = useBanners(BANNER_PLACEMENTS.SIDEBAR);
 
   const heading = category?.name || brand?.name || (category || brand ? "" : title) || "Products";
@@ -113,9 +118,10 @@ export default function ProductListScreen({ route, navigation }) {
     color: color || undefined,
     min_price: minPrice || undefined,
     max_price: maxPrice || undefined,
+    price_currency: (minPrice || maxPrice) && priceCurrency ? priceCurrency : undefined,
     ...(category?.id ? { category_id: category.id } : { category: category?.slug || undefined }),
     ...(brand?.id ? { brand_id: brand.id } : { brand: brand?.slug || undefined }),
-  }), [category?.id, category?.slug, brand?.id, brand?.slug, color, minPrice, maxPrice, debouncedSearch, sort, selectedCurrencyId]);
+  }), [category?.id, category?.slug, brand?.id, brand?.slug, color, minPrice, maxPrice, priceCurrency, debouncedSearch, sort, selectedCurrencyId]);
   const filterKey = JSON.stringify(params);
   const currentList = list?.key === filterKey ? list : null;
   const rows = currentList?.rows ?? [];
@@ -167,12 +173,13 @@ export default function ProductListScreen({ route, navigation }) {
   }, [loadFirstPage]);
 
   const money = (value) => Number(value).toLocaleString("en-US");
-  const priceLabel = minPrice && maxPrice ? `${money(minPrice)} to ${money(maxPrice)}` : minPrice ? `From ${money(minPrice)}` : `Up to ${money(maxPrice)}`;
+  const shownPrice = priceRangeIn({ min: minPrice, max: maxPrice, code: priceCurrency }, currency, currencies);
+  const priceLabel = shownPrice.min && shownPrice.max ? `${money(shownPrice.min)} to ${money(shownPrice.max)}` : shownPrice.min ? `From ${money(shownPrice.min)}` : `Up to ${money(shownPrice.max)}`;
   const chosen = [
     category?.name && !routeCategoryId && !routeCategorySlug ? [category.name, () => setCategory(null)] : null,
     brand?.name && !routeBrandId && !routeBrandSlug ? [brand.name, () => setBrand(null)] : null,
     color ? [color, () => setColor("")] : null,
-    minPrice || maxPrice ? [`${priceLabel} ${currencyCode ?? ""}`.trim(), () => { setMinPrice(""); setMaxPrice(""); }] : null,
+    minPrice || maxPrice ? [`${priceLabel} ${shownPrice.code || (currencyCode ?? "")}`.trim(), () => { setMinPrice(""); setMaxPrice(""); }] : null,
     sort ? [PRODUCT_SORT_OPTIONS.find((o) => o.value === sort)?.label ?? "Sorted", () => setSort("")] : null,
   ].filter(Boolean);
   const searchPending = searchInput !== debouncedSearch;
@@ -215,14 +222,18 @@ export default function ProductListScreen({ route, navigation }) {
         visible={filterOpen}
         onClose={() => setFilterOpen(false)}
         colors={colors}
-        values={{ sort, color, minPrice, maxPrice, category, brand }}
+        values={{ sort, color, minPrice: shownPrice.min, maxPrice: shownPrice.max, category, brand }}
         colorOptions={colorOptions}
-        currencyCode={currencyCode}
+        currencyCode={shownPrice.code || currencyCode}
         onApply={(next) => {
           setSort(next.sort);
           setColor(next.color);
-          setMinPrice(next.minPrice);
-          setMaxPrice(next.maxPrice);
+          if (next.minPrice !== shownPrice.min || next.maxPrice !== shownPrice.max) {
+            const range = cleanPriceRange(next.minPrice, next.maxPrice);
+            setMinPrice(range.min);
+            setMaxPrice(range.max);
+            setPriceCurrency(shownPrice.code || currencyCode || "");
+          }
           setCategory(next.category);
           setBrand(next.brand);
         }}

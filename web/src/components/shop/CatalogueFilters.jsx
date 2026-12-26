@@ -45,7 +45,7 @@ export default function CatalogueFilters({ categories, brands, colors, values, c
         <div className="flex gap-2">{field("min", "Min", "0")}{field("max", "Max", "Any")}</div>
         <button type="submit" className="sr-only">Apply price</button>
       </form>
-      {active > 0 && <button type="button" onClick={onClear} className="w-full py-3 font-semibold">Clear filters</button>}
+      {active > 0 && <button type="button" onClick={onClear} className="btn-outline w-full">Clear filters</button>}
     </div>
   );
 }

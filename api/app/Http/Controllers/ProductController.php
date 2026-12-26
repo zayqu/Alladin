@@ -8,6 +8,7 @@ use App\Support\MoneyConverter;
 use App\Support\ProductImageSource;
 use App\Support\ProductPhotos;
 use App\Support\PublicMediaUrl;
+use App\Support\SearchWords;
 use Exception;
 use App\Support\UniqueSlug;
 use Illuminate\Http\Request;
@@ -63,21 +64,17 @@ class ProductController extends Controller
                 }
             }
 
-            if ($request->filled('search')) {
-                $s = '%'.$request->search.'%';
-                $query->where(function ($q) use ($s) {
-                    $q->where('p.name', 'like', $s)
-                        ->orWhere('p.slug', 'like', $s);
-                });
-            }
-
             if ($request->filled('ids')) {
                 $query->whereIn('p.id', array_map('intval', array_slice(explode(',', (string) $request->input('ids')), 0, 100)));
             }
 
+            if ($request->filled('search')) {
+                SearchWords::apply($query, (string) $request->input('search'), ! in_array($request->input('sort'), ['new', 'price_asc', 'price_desc'], true));
+            }
+
             // The colours to offer as a filter: those of every product found so far, before one is picked.
             $colors = DB::table('product_images')->whereNull('deleted_at')
-                ->whereIn('product_id', (clone $query)->select('p.id'))
+                ->whereIn('product_id', (clone $query)->reorder()->select('p.id'))
                 ->whereNotNull('color')->where('color', '!=', '')
                 ->distinct()->orderBy('color')->pluck('color');
 
@@ -94,8 +91,12 @@ class ProductController extends Controller
                         ->whereNull('price_cur.deleted_at');
                 });
             }
-            // Limits are in the currency the customer sees, whose prices are rounded for display.
-            $shown = $priceLimits === [] ? null : DB::table('currencies')->whereNull('deleted_at')->find((int) $request->input('currency_id'));
+            // Limits are in the currency they were typed in, whose prices are rounded for display. Changing the
+            // currency on screen later does not change what was asked. Older apps only send currency_id.
+            $currencies = DB::table('currencies')->whereNull('deleted_at');
+            $shown = $priceLimits === [] ? null : ($request->filled('price_currency')
+                ? (clone $currencies)->where('code', strtoupper((string) $request->input('price_currency')))->first()
+                : null) ?? $currencies->find((int) $request->input('currency_id'));
             foreach ($priceLimits as $operator => $limit) {
                 $rounding = 0.5 / (10 ** (int) ($shown->decimal_places ?? 0)) * ($operator === '>=' ? -1 : 1);
                 $query->whereRaw("(p.price * COALESCE(price_cur.rate_to_tzs, 1)) {$operator} (? + 0)", [((float) $limit + $rounding) * (float) ($shown->rate_to_tzs ?? 1)]);

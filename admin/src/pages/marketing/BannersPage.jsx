@@ -157,21 +157,10 @@ export default function BannersPage() {
                   key={b.id}
                   className="bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden hover:border-zinc-700 transition-colors"
                 >
-                  <div className="h-36 relative bg-zinc-800 overflow-hidden flex items-center justify-center">
+                  <div className="relative h-36 bg-white">
                     {b.image_url ? (
-                      <img
-                        src={resolveMediaUrl(b.image_url)}
-                        alt=""
-                        className="absolute inset-0 w-full h-full object-cover opacity-70"
-                        onError={(ev) => {
-                          ev.target.style.display = "none";
-                        }}
-                      />
+                      <img src={resolveMediaUrl(b.image_url)} alt="" className="h-full w-full object-contain" onError={(ev) => { ev.target.style.display = "none"; }} />
                     ) : null}
-                    <div className="relative z-[1] text-center px-4">
-                      <p className="text-white font-bold text-lg drop-shadow">{b.title}</p>
-                      {b.subtitle ? <p className="text-white/80 text-sm mt-1 drop-shadow">{b.subtitle}</p> : null}
-                    </div>
                     {canDelete ? (
                       <input
                         type="checkbox"

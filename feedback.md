@@ -109,6 +109,8 @@
 - **Recommendation.** Keep the range in its source currency and convert with the displayed rate, or explicitly clear only price with an announcement. Preserve category, colour, search and sort. Validate decimals and min ≤ max before applying.
 - **Accept when** the two USD matches remain in the converted budget, or an announced reset restores the full category. Check back/forward, saved URLs, TZS → USD, missing rate and reversed bounds. Do not silently change the budget.
 
+**Answer (27 December 2026, update 35): done.** A price range stays in the currency it was typed in, on web and app: the link keeps `cur=USD`, the server filters in that currency, and the fields show the same budget in the currency on screen (24 USD becomes 62,400 TZS at 2,600). Without a rate the fields keep the typed amount and name its currency. Reversed limits are put in order. "Clear filters" stays on the category page and keeps search and sort. An older link without `cur` is read in the visitor's currency, as before. Tests: `CatalogueFilterTest`, `shared/priceRange.test.mjs`.
+
 ### FB-010 — Catalogue publication and naming need reconciliation
 
 **Merchandising · P1 · BLOCKED** — Categories, brands and product records. Requires owner or catalogue lead.
@@ -126,6 +128,8 @@
 - **Impact.** Buyers using Tanzanian vocabulary can miss relevant stock.
 - **Recommendation.** Add a small reviewed synonym list by category and intended use, including `viti vya harusi`, `viti vya sherehe`, `viti vya ukumbini`, wedding chairs and banquet chairs. Rank exact product matches first. Keep the typed phrase editable. Offer category, clear-price and sourcing actions on zero results.
 - **Accept when** English and Kiswahili fixtures resolve to suitable products, unavailable terms still return an honest empty state, suggestions and results agree, and colour and price filters remain effective.
+
+**Answer (27 December 2026, update 35): done.** Reviewed English and Kiswahili word lists (`SearchWords`): things (viti, meza, taa, mapambo), looks (dhahabu, nyeupe) and uses (harusi, sherehe, ukumbini). Every word must fit, so `meza` and `viti vya simu` honestly find nothing while there are none. A use next to another word only puts the best matches first. Suggestions, results, web and app use the same search; colour and price still filter. No results offers "Clear filters" and the sourcing request. Test: `CatalogueFilterTest`.
 
 ### FB-012 — Sign-in loses shopping context on alternate paths
 

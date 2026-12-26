@@ -10,6 +10,7 @@ import CantFind from "@/components/shop/CantFind.jsx";
 import BannerPlacementStrip from "@/components/shop/BannerPlacementStrip.jsx";
 import { useBanners } from "@/hooks/useBanners.js";
 import { BANNER_PLACEMENTS } from "@/constants/bannerPlacements.js";
+import { cleanPriceRange, priceRangeIn } from "@shared/productPriceMath.js";
 import { PRODUCT_SORT_OPTIONS, CATALOG_LIST } from "@shared/storefrontLabels.js";
 
 const SORT_OPTIONS = PRODUCT_SORT_OPTIONS;
@@ -21,7 +22,8 @@ const ProductsPage = () => {
   const { idOrSlug } = useParams();
   const isBrandRoute = location.pathname.startsWith("/brands/");
   const selectedCurrencyId = useCurrencyStore((s) => s.selectedCurrencyId);
-  const currencyCode = useCurrencyStore((s) => s.list.find((c) => c.id === s.selectedCurrencyId)?.code);
+  const currencies = useCurrencyStore((s) => s.list);
+  const currency = currencies.find((c) => c.id === selectedCurrencyId);
   const { banners: sidebarBanners } = useBanners(BANNER_PLACEMENTS.SIDEBAR);
 
   const [products, setProducts] = React.useState([]);
@@ -39,6 +41,9 @@ const ProductsPage = () => {
   const color = searchParams.get("color") ?? "";
   const minPrice = searchParams.get("min") ?? "";
   const maxPrice = searchParams.get("max") ?? "";
+  // The currency the limits were typed in: it stays the same when the customer looks in another currency.
+  const priceCurrency = searchParams.get("cur") ?? "";
+  const shownPrice = priceRangeIn({ min: minPrice, max: maxPrice, code: priceCurrency }, currency, currencies);
   const page = Number(searchParams.get("page") ?? 1);
   const categoryParam = isBrandRoute
     ? ""
@@ -72,6 +77,7 @@ const ProductsPage = () => {
       if (color) params.color = color;
       if (minPrice) params.min_price = minPrice;
       if (maxPrice) params.max_price = maxPrice;
+      if (priceCurrency && (minPrice || maxPrice)) params.price_currency = priceCurrency;
       if (categoryParam) params.category = categoryParam;
       if (brandParam) {
         const b = brands.find((x) => x.slug === brandParam || String(x.id) === brandParam);
@@ -98,7 +104,7 @@ const ProductsPage = () => {
     return () => {
       cancelled = true;
     };
-  }, [search, sort, page, categoryParam, brandParam, color, minPrice, maxPrice, brands, selectedCurrencyId, retryToken]);
+  }, [search, sort, page, categoryParam, brandParam, color, minPrice, maxPrice, priceCurrency, brands, selectedCurrencyId, retryToken]);
 
   const setParam = (key, val) => {
     const next = new URLSearchParams(searchParams);
@@ -136,11 +142,13 @@ const ProductsPage = () => {
     navigate(`/brands/${slugOrId}${qs ? `?${qs}` : ""}`);
   };
 
-  const setPrice = ({ min, max }) => {
-    if (min === minPrice && max === maxPrice) return;
+  const setPrice = (typed) => {
+    // Leaving the fields as they were keeps the limits exactly, without rounding them again.
+    if (typed.min === shownPrice.min && typed.max === shownPrice.max) return;
+    const { min, max } = cleanPriceRange(typed.min, typed.max);
     const next = new URLSearchParams(searchParams);
-    for (const [key, value] of [["min", min], ["max", max]]) {
-      if (Number(value) > 0) next.set(key, value);
+    for (const [key, value] of [["min", min], ["max", max], ["cur", min || max ? shownPrice.code || currency?.code : ""]]) {
+      if (value) next.set(key, value);
       else next.delete(key);
     }
     next.delete("page");
@@ -160,20 +168,25 @@ const ProductsPage = () => {
   const activeBrand = brands.find((b) => b.slug === brandParam || String(b.id) === String(brandParam));
 
   const title = activeBrand?.name ?? activeCategory?.name ?? (search ? `Results for “${search}”` : "All products");
-  const active = [categoryParam, brandParam, color, minPrice || maxPrice].filter(Boolean).length;
+  // On a category or brand page, that page itself is not a filter to clear.
+  const active = [idOrSlug ? "" : categoryParam, idOrSlug ? "" : brandParam, color, minPrice || maxPrice].filter(Boolean).length;
+  const clearFilters = () => {
+    const keep = new URLSearchParams([["search", search], ["sort", sort]].filter(([, value]) => value)).toString();
+    navigate(`${location.pathname}${keep ? `?${keep}` : ""}`);
+  };
   const filters = (
     <CatalogueFilters
       categories={categories}
       brands={brands}
       colors={colors}
-      currencyCode={currencyCode}
-      values={{ category: activeCategory?.slug ?? categoryParam, brand: activeBrand?.slug ?? brandParam, color, min: minPrice, max: maxPrice }}
+      currencyCode={shownPrice.code || currency?.code}
+      values={{ category: activeCategory?.slug ?? categoryParam, brand: activeBrand?.slug ?? brandParam, color, min: shownPrice.min, max: shownPrice.max }}
       active={active}
       onCategory={goToCategorySlug}
       onBrand={goToBrandSlug}
       onColor={(value) => setParam("color", value)}
       onPrice={setPrice}
-      onClear={() => navigate(search ? `/products?search=${encodeURIComponent(search)}` : "/products")}
+      onClear={clearFilters}
     />
   );
 
@@ -229,6 +242,7 @@ const ProductsPage = () => {
               <h2 className="store-section-title">{loadError ? CATALOG_LIST.loadErrorTitle : CATALOG_LIST.emptyTitle}</h2>
               <p className="mt-2" style={{ color: "var(--text-secondary)" }}>{loadError ? CATALOG_LIST.loadErrorBody : CATALOG_LIST.emptyBody}</p>
               {loadError && <button type="button" onClick={() => setRetryToken((t) => t + 1)} className="btn-outline mt-4">{CATALOG_LIST.retry}</button>}
+              {!loadError && active > 0 && <button type="button" onClick={clearFilters} className="btn-outline mt-4">Clear filters</button>}
             </div>
           ) : (
             <>
