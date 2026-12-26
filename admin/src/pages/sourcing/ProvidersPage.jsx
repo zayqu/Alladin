@@ -54,11 +54,11 @@ export default function ProvidersPage() {
   };
 
   return (
-    <div className="p-6 space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 sm:flex-nowrap">
         <div>
-          <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">Sourcing Providers</h1>
-          <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
+          <h1 className="admin-page-title">Sourcing Providers</h1>
+          <p className="admin-page-subtitle">
             A reference list of platforms for sourcing stock. None of these connect to a live API yet — this is
             just a place to keep notes and keys until one is chosen and a real integration is built.
           </p>
@@ -67,13 +67,13 @@ export default function ProvidersPage() {
       </div>
 
       <div className="space-y-4">
-        <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden">
+        <div className="admin-card overflow-x-auto">
           {loading ? (
             <div className="flex items-center justify-center h-40">
-              <div className="w-7 h-7 border-2 border-brand border-t-transparent rounded-full animate-spin" />
+              <div className="admin-spinner" />
             </div>
           ) : providers.length === 0 ? (
-            <p className="text-sm text-zinc-500 border border-dashed border-zinc-700 rounded-xl p-8 text-center m-4">
+            <p className="admin-empty">
               No providers saved yet. Add one to keep notes and keys on file, such as 1688, CJdropshipping, Alibaba.com,
               AliExpress or GullTrans.
             </p>
@@ -89,10 +89,7 @@ export default function ProvidersPage() {
                         provider.is_active ? "border-zinc-200 dark:border-zinc-800 hover:border-zinc-700" : "border-zinc-800/50 opacity-60"
                       }`}
                     >
-                      <span className="absolute top-3 left-3 z-10 w-6 h-6 rounded-full bg-zinc-900/70 text-white text-xs flex items-center justify-center tabular-nums">
-                        {i + 1}
-                      </span>
-                      <div className="flex items-start justify-between pl-6">
+                      <div className="flex items-start justify-between">
                         <div className="flex items-center gap-3">
                           <div className="w-12 h-12 rounded-xl bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center border border-zinc-300 dark:border-zinc-700">
                             <ProviderIcon className="w-6 h-6 text-zinc-700 dark:text-zinc-300" aria-hidden />
@@ -140,7 +137,7 @@ export default function ProvidersPage() {
                           <button
                             type="button"
                             onClick={() => deleteProvider(provider.id)}
-                            className="p-1.5 rounded-lg hover:bg-red-500/15 text-zinc-500 hover:text-red-400 transition-colors"
+                            className="admin-icon-btn is-danger"
                             aria-label="Delete provider"
                           >
                             <TrashIcon className="w-4 h-4" aria-hidden />

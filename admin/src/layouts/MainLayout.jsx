@@ -97,7 +97,6 @@ const MainLayout = () => {
       <Sidebar
         collapsed={sidebarCollapsed}
         mobileOpen={mobileSidebarOpen}
-        onToggleCollapse={toggleSidebarCollapsed}
         onMobileClose={() => setMobileSidebarOpen(false)}
         onLogout={handleLogout}
       />
@@ -114,7 +113,7 @@ const MainLayout = () => {
         />
 
         <main className="flex-1 overflow-y-auto bg-neutral-100 focus:outline-none dark:bg-neutral-950">
-          <div className="p-4 sm:p-6">
+          <div className="mx-auto max-w-[88rem] p-4 sm:p-6 lg:p-8">
             <Outlet />
           </div>
         </main>

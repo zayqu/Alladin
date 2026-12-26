@@ -71,31 +71,31 @@ const AddReturnPage = () => {
   };
 
   return (
-    <div className="p-6 max-w-2xl space-y-6">
+    <div className="max-w-2xl space-y-6">
       <div className="flex items-center gap-4">
         <Link
           to="/orders/returns"
-          className="p-2 rounded-lg bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors"
+          className="admin-icon-btn shrink-0"
         >
-          <ArrowLeftIcon className="w-4 h-4 text-zinc-500 dark:text-zinc-400" />
+          <ArrowLeftIcon className="w-5 h-5" />
         </Link>
         <div>
-          <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">New return</h1>
-          <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">Attach it to an existing order.</p>
+          <h1 className="admin-page-title">New return</h1>
+          <p className="admin-page-subtitle">Attach it to an existing order.</p>
         </div>
       </div>
 
       <form onSubmit={(ev) => void submit(ev)} className="space-y-6">
-        <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 space-y-4">
+        <div className="admin-card p-5 space-y-4">
           <div>
-            <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">
+            <label className="admin-label">
               Order <span className="text-red-400">*</span>
             </label>
             <select
               required
               value={orderId}
               onChange={(ev) => setOrderId(ev.target.value)}
-              className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand"
+              className="admin-input w-full"
             >
               <option value="">Select order</option>
               {orders.map((o) => (
@@ -107,12 +107,12 @@ const AddReturnPage = () => {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">Line item (optional)</label>
+            <label className="admin-label">Line item (optional)</label>
             <select
               value={productId}
               onChange={(ev) => setProductId(ev.target.value)}
               disabled={!orderId}
-              className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand disabled:opacity-50"
+              className="admin-input w-full"
             >
               <option value="">Whole order / unspecified SKU</option>
               {items.map((line) => (
@@ -124,7 +124,7 @@ const AddReturnPage = () => {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">
+            <label className="admin-label">
               Reason <span className="text-red-400">*</span>
             </label>
             <textarea
@@ -132,18 +132,18 @@ const AddReturnPage = () => {
               rows={3}
               value={reason}
               onChange={(ev) => setReason(ev.target.value)}
-              className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand resize-none"
+              className="admin-input w-full resize-none"
               placeholder="Describe why the customer is returning goods..."
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">Admin notes</label>
+            <label className="admin-label">Admin notes</label>
             <textarea
               rows={2}
               value={notes}
               onChange={(ev) => setNotes(ev.target.value)}
-              className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand resize-none"
+              className="admin-input w-full resize-none"
             />
           </div>
         </div>
@@ -151,14 +151,14 @@ const AddReturnPage = () => {
         <div className="flex gap-3 justify-end">
           <Link
             to="/orders/returns"
-            className="px-5 py-2.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-600 dark:text-zinc-300 text-sm font-medium transition-colors"
+            className="admin-btn-outline"
           >
             Cancel
           </Link>
           <button
             disabled={saving}
             type="submit"
-            className="admin-btn-primary text-sm transition-colors disabled:opacity-60"
+            className="admin-btn-primary"
           >
             {saving ? "Saving…" : "Submit"}
           </button>

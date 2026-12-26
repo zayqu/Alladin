@@ -1,4 +1,5 @@
 import React from "react";
+import FilterChips from "@/components/FilterChips.jsx";
 import { ArrowUpTrayIcon, ArchiveBoxIcon } from "@heroicons/react/24/outline";
 import api from "@/api/http";
 import { confirm } from "@/hooks/confirm.js";
@@ -18,6 +19,12 @@ import { usePermissionStore } from "@/stores/permissionStore.js";
 
 const SUBMENU = "cat-products";
 const MAX_DELETE_SELECTION = 500;
+
+const STATUS_FILTERS = [
+  { value: "", label: "All" },
+  { value: "active", label: "Active" },
+  { value: "draft", label: "Draft" },
+];
 
 const ProductsPage = () => {
   const { formatProductPrice } = useFormatMoney();
@@ -90,10 +97,10 @@ const ProductsPage = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3 sm:flex-nowrap">
         <div>
-          <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">Products</h1>
-          <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
+          <h1 className="admin-page-title">Products</h1>
+          <p className="admin-page-subtitle">
             Manage your store products
           </p>
         </div>
@@ -102,7 +109,7 @@ const ProductsPage = () => {
             submenu={SUBMENU}
             action="add"
             onClick={() => setImportOpen(true)}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg border border-zinc-300 dark:border-zinc-700 text-sm font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800"
+            className="admin-btn-outline"
           >
             <ArrowUpTrayIcon className="w-4 h-4" />
             Import Excel
@@ -121,43 +128,34 @@ const ProductsPage = () => {
           disabled={deleting}
           type="text"
           placeholder="Search by name..."
-          className="px-4 py-2 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 text-sm focus:outline-none focus:border-brand w-64"
+          className="admin-input w-64"
         />
-        <select
-          value={status}
-          onChange={(e) => {
-            setStatus(e.target.value);
+        <FilterChips label="Status" options={STATUS_FILTERS} value={status} onChange={(value) => {
+            setStatus(value);
             setSelected([]);
-          }}
-          disabled={deleting}
-          className="px-4 py-2 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand"
-        >
-          <option value="">All Status</option>
-          <option value="active">Active</option>
-          <option value="draft">Draft</option>
-        </select>
+          }} disabled={deleting} />
         {canDelete && selected.length > 0 && (
           <button
             type="button"
             onClick={handleBulkDelete}
             disabled={deleting || loading}
-            className="rounded-lg border border-red-300 px-4 py-2 text-sm font-medium text-red-600 disabled:opacity-50 dark:border-red-800 dark:text-red-400"
+            className="admin-btn-danger"
           >
             Delete selected ({selected.length})
           </button>
         )}
       </div>
 
-      <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden">
+      <div className="admin-card overflow-x-auto">
         {loading ? (
           <div className="flex items-center justify-center h-48">
-            <div className="w-7 h-7 border-2 border-brand border-t-transparent rounded-full animate-spin" />
+            <div className="admin-spinner" />
           </div>
         ) : (
           <>
-            <table className="w-full text-sm">
+            <table className="admin-table">
               <thead>
-                <tr className="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/50">
+                <tr>
                   {canDelete && (
                     <th scope="col" className="px-4 py-3">
                       <input
@@ -171,22 +169,22 @@ const ProductsPage = () => {
                   )}
                   <ListSerialHeader />
                   <ListImageHeader />
-                  <th className="text-left px-4 py-3 text-zinc-500 font-medium">Product</th>
-                  <th className="text-left px-4 py-3 text-zinc-500 font-medium">Category</th>
-                  <th className="text-left px-4 py-3 text-zinc-500 font-medium">Price</th>
-                  <th className="text-left px-4 py-3 text-zinc-500 font-medium">Stock</th>
-                  <th className="text-left px-4 py-3 text-zinc-500 font-medium">Status</th>
-                  <th className="text-left px-4 py-3 text-zinc-500 font-medium">Actions</th>
+                  <th>Product</th>
+                  <th>Category</th>
+                  <th>Price</th>
+                  <th>Stock</th>
+                  <th>Status</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {products.map((p, i) => (
                   <tr
                     key={p.id}
-                    className="border-b border-zinc-100 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/40 transition-colors"
+                    className=""
                   >
                     {canDelete && (
-                      <td className="px-4 py-3">
+                      <td>
                         <input
                           type="checkbox"
                           aria-label={`Select ${p.name}`}
@@ -201,22 +199,22 @@ const ProductsPage = () => {
                     )}
                     <ListSerialCell index={i} />
                     <ListImageCell src={p.primary_image} alt={p.name} />
-                    <td className="px-4 py-3">
+                    <td>
                       <div>
                         <p className="font-medium text-zinc-900 dark:text-zinc-100">{p.name}</p>
                         <p className="text-xs text-zinc-400">{p.brand_name ?? "—"}</p>
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-zinc-600 dark:text-zinc-300">{p.category_name}</td>
-                    <td className="px-4 py-3 text-brand font-semibold">
+                    <td className="text-zinc-600 dark:text-zinc-300">{p.category_name}</td>
+                    <td className="text-brand font-semibold">
                       {formatProductPrice(p.price, p.currency_code)}
                     </td>
-                    <td className="px-4 py-3">
+                    <td>
                       <span className={p.stock_quantity <= 5 ? "text-red-400 font-semibold" : "text-zinc-600 dark:text-zinc-300"}>
                         {p.stock_quantity}
                       </span>
                     </td>
-                    <td className="px-4 py-3">
+                    <td>
                       <span
                         className={`px-2 py-1 rounded-full text-xs font-medium ${
                           p.status === "active"
@@ -227,7 +225,7 @@ const ProductsPage = () => {
                         {p.status}
                       </span>
                     </td>
-                    <td className="px-4 py-3">
+                    <td>
                       <RowSubmenuActions
                         submenu={SUBMENU}
                         editTo={`/catalogue/products/edit/${p.id}`}

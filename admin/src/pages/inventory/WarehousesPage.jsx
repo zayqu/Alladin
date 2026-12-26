@@ -53,11 +53,11 @@ export default function WarehousesPage() {
   };
 
   return (
-    <div className={classList("p-6 space-y-6")}>
-      <div className={classList("flex items-center justify-between")}>
+    <div className={classList("space-y-6")}>
+      <div className={classList("flex flex-wrap items-center justify-between gap-3 sm:flex-nowrap")}>
         <div>
-          <h1 className={classList("text-2xl font-bold text-zinc-900 dark:text-zinc-100")}>Warehouses</h1>
-          <p className={classList("text-sm text-zinc-500 dark:text-zinc-400 mt-1")}>
+          <h1 className={classList("admin-page-title")}>Warehouses</h1>
+          <p className={classList("admin-page-subtitle")}>
             Manage storage locations and warehouses
           </p>
         </div>
@@ -66,7 +66,7 @@ export default function WarehousesPage() {
             submenu={SUBMENU}
             action="add"
             onClick={() => setImportOpen(true)}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg border border-zinc-300 dark:border-zinc-700 text-sm font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800"
+            className="admin-btn-outline"
           >
             <ArrowUpTrayIcon className="w-4 h-4" />
             Import Excel
@@ -87,10 +87,10 @@ export default function WarehousesPage() {
         uploadRows={(rows, opts) => uploadWarehouseImportRows(rows, { api, ...opts })}
       />
 
-      <div className={classList("bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden")}>
+      <div className={classList("admin-card overflow-x-auto")}>
         {loading ? (
           <div className="flex items-center justify-center h-40">
-            <div className="w-7 h-7 border-2 border-brand border-t-transparent rounded-full animate-spin" />
+            <div className="admin-spinner" />
           </div>
         ) : (
           <>
@@ -103,13 +103,10 @@ export default function WarehousesPage() {
                   <div
                     key={wh.id}
                     className={classList(
-                      "relative bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-5 hover:border-zinc-700 transition-colors",
+                      "admin-tile relative p-5",
                     )}
                   >
-                    <span className="absolute top-3 left-3 z-10 w-6 h-6 rounded-full bg-zinc-900/70 text-white text-xs flex items-center justify-center tabular-nums">
-                      {i + 1}
-                    </span>
-                    <div className={classList("flex items-start justify-between mb-4 pl-6")}>
+                    <div className={classList("flex items-start justify-between mb-4")}>
                       <div className={classList("flex items-center gap-3")}>
                         <div
                           className={classList(
@@ -128,7 +125,7 @@ export default function WarehousesPage() {
                         editTo={`/inventory/warehouses/edit/${wh.id}`}
                         onDelete={() => deleteWarehouse(wh.id)}
                         editClassName={classList(
-                          "p-1.5 rounded-lg hover:bg-brand/15 text-zinc-500 dark:text-zinc-400 hover:text-brand transition-colors",
+                          "admin-icon-btn",
                         )}
                       />
                     </div>
@@ -137,7 +134,7 @@ export default function WarehousesPage() {
                       className={classList("grid grid-cols-3 gap-2 pt-3 border-t border-zinc-200 dark:border-zinc-800")}
                     >
                       <div className={classList("text-center")}>
-                        <p className={classList("text-xs text-zinc-500")}>Total SKUs</p>
+                        <p className={classList("text-xs text-zinc-500")}>Products</p>
                         <p className={classList("font-semibold text-zinc-900 dark:text-zinc-100")}>{skus}</p>
                       </div>
                       <div className={classList("text-center")}>
@@ -172,7 +169,7 @@ export default function WarehousesPage() {
           </>
         )}
         {!loading && warehouses.length === 0 && (
-          <p className="text-sm text-zinc-500 border border-dashed border-zinc-700 rounded-xl p-8 text-center m-4">
+          <p className="admin-empty">
             No warehouses yet. Add a storage location to track stock.
           </p>
         )}

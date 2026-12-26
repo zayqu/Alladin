@@ -45,88 +45,88 @@ export default function AddSupplierPage() {
   };
 
   return (
-    <div className="p-6 max-w-2xl space-y-6">
+    <div className="max-w-2xl space-y-6">
       <div className="flex items-center gap-4">
         <Link
           to="/inventory/suppliers"
-          className="p-2 rounded-lg bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors"
+          className="admin-icon-btn shrink-0"
         >
-          <ArrowLeftIcon className="w-4 h-4 text-zinc-500 dark:text-zinc-400" aria-hidden />
+          <ArrowLeftIcon className="w-5 h-5" aria-hidden />
         </Link>
         <div>
-          <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">Add Supplier</h1>
-          <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">Register a new supplier</p>
+          <h1 className="admin-page-title">Add Supplier</h1>
+          <p className="admin-page-subtitle">Register a new supplier</p>
         </div>
       </div>
 
       <form onSubmit={(ev) => void submit(ev)} className="space-y-6">
-        <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 space-y-4">
+        <div className="admin-card p-5 space-y-4">
           <div>
-            <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">
+            <label className="admin-label">
               <span className="text-red-400">*</span> Company name
             </label>
             <input
               value={companyName}
               onChange={(ev) => setCompanyName(ev.target.value)}
               type="text"
-              className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand"
+              className="admin-input w-full"
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">Code</label>
+            <label className="admin-label">Code</label>
             <input
               value={code}
               onChange={(ev) => setCode(ev.target.value)}
               type="text"
               placeholder="Optional short code"
-              className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand"
+              className="admin-input w-full"
             />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">Email</label>
+              <label className="admin-label">Email</label>
               <input
                 value={email}
                 onChange={(ev) => setEmail(ev.target.value)}
                 type="email"
-                className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand"
+                className="admin-input w-full"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">Phone</label>
+              <label className="admin-label">Phone</label>
               <input
                 value={phone}
                 onChange={(ev) => setPhone(ev.target.value)}
                 type="text"
-                className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand"
+                className="admin-input w-full"
               />
             </div>
           </div>
           <div>
-            <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">Contact person</label>
+            <label className="admin-label">Contact person</label>
             <input
               value={contactName}
               onChange={(ev) => setContactName(ev.target.value)}
               type="text"
-              className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand"
+              className="admin-input w-full"
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">Address</label>
+            <label className="admin-label">Address</label>
             <textarea
               value={address}
               onChange={(ev) => setAddress(ev.target.value)}
               rows={3}
-              className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand resize-none"
+              className="admin-input w-full resize-none"
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">Notes</label>
+            <label className="admin-label">Notes</label>
             <textarea
               value={notes}
               onChange={(ev) => setNotes(ev.target.value)}
               rows={2}
-              className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand resize-none"
+              className="admin-input w-full resize-none"
             />
           </div>
           <label className="flex items-center gap-3 cursor-pointer">
@@ -143,14 +143,14 @@ export default function AddSupplierPage() {
         <div className="flex gap-3 justify-end">
           <Link
             to="/inventory/suppliers"
-            className="px-5 py-2.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-600 dark:text-zinc-300 text-sm font-medium transition-colors"
+            className="admin-btn-outline"
           >
             Cancel
           </Link>
           <button
             disabled={saving}
             type="submit"
-            className="admin-btn-primary text-sm transition-colors disabled:opacity-60"
+            className="admin-btn-primary"
           >
             {saving ? "Saving…" : "Add supplier"}
           </button>

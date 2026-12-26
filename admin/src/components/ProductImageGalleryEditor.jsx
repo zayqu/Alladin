@@ -101,13 +101,13 @@ export default function ProductImageGalleryEditor({
               value={urlInput}
               onChange={(e) => setUrlInput(e.target.value)}
               placeholder="https://example.com/photo-1.jpg, https://example.com/photo-2.jpg"
-              className="min-w-0 flex-1 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:border-brand focus:outline-none dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-100"
+              className="admin-input min-w-0 flex-1"
             />
             <button
               type="button"
               onClick={handleAddUrls}
               disabled={busy || !urlInput.trim()}
-              className="shrink-0 rounded-lg border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-700 hover:bg-white disabled:opacity-50 dark:border-zinc-600 dark:text-zinc-200 dark:hover:bg-zinc-800"
+              className="admin-btn-outline shrink-0"
             >
               {savingUrls ? "Saving…" : "Add URLs"}
             </button>
@@ -142,7 +142,7 @@ export default function ProductImageGalleryEditor({
               )}
               <SourceBadge type={source} />
               {img.is_primary ? (
-                <div className="absolute bottom-0 left-0 right-0 bg-brand py-0.5 text-center text-[9px] font-bold text-white">
+                <div className="absolute bottom-0 left-0 right-0 bg-brand py-0.5 text-center text-xs font-bold text-white">
                   {primaryLabel}
                 </div>
               ) : null}
@@ -171,7 +171,7 @@ export default function ProductImageGalleryEditor({
                   const color = e.target.value.trim();
                   if (color !== (img.color ?? "")) onSetColor(img.id, color);
                 }}
-                className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-2 py-1 text-xs text-zinc-900 focus:border-brand focus:outline-none dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-100"
+                className="admin-input mt-1 w-full"
               />
             ) : null}
             </div>
@@ -185,7 +185,7 @@ export default function ProductImageGalleryEditor({
               <>
                 <PhotoIcon className="h-6 w-6 text-zinc-400" />
                 <span className="mt-1 text-xs text-zinc-400">Upload</span>
-                <span className="text-[9px] text-zinc-400">max {PRODUCT_IMAGE_UPLOAD_MAX_LABEL}</span>
+                <span className="text-xs text-zinc-400">max {PRODUCT_IMAGE_UPLOAD_MAX_LABEL}</span>
               </>
             )}
             <input

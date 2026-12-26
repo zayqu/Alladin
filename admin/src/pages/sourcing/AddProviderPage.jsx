@@ -66,24 +66,24 @@ export default function AddProviderPage() {
   };
 
   return (
-    <div className="p-6 max-w-2xl space-y-6">
+    <div className="max-w-2xl space-y-6">
       <div className="flex items-center gap-4">
         <Link
           to="/sourcing/providers"
-          className="p-2 rounded-lg bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors"
+          className="admin-icon-btn shrink-0"
         >
-          <ArrowLeftIcon className="w-4 h-4 text-zinc-500 dark:text-zinc-400" aria-hidden />
+          <ArrowLeftIcon className="w-5 h-5" aria-hidden />
         </Link>
         <div>
-          <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">Add Sourcing Provider</h1>
-          <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
+          <h1 className="admin-page-title">Add Sourcing Provider</h1>
+          <p className="admin-page-subtitle">
             A reference entry only — nothing here connects to a live API until that is built separately and approved.
           </p>
         </div>
       </div>
 
-      <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 space-y-4">
-        <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100 pb-2 border-b border-zinc-200 dark:border-zinc-800">
+      <div className="admin-card p-5 space-y-4">
+        <h2 className="admin-section-title">
           Select Provider
         </h2>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -109,14 +109,14 @@ export default function AddProviderPage() {
 
       {form.provider ? (
         <form onSubmit={handleSubmit} className="space-y-6">
-          <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 space-y-4">
-            <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100 pb-2 border-b border-zinc-200 dark:border-zinc-800">
+          <div className="admin-card p-5 space-y-4">
+            <h2 className="admin-section-title">
               Provider Details
             </h2>
             <div className="space-y-4">
               {form.provider === CUSTOM ? (
                 <div>
-                  <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">
+                  <label className="admin-label">
                     Provider code <span className="text-red-400">*</span>
                   </label>
                   <input
@@ -124,13 +124,13 @@ export default function AddProviderPage() {
                     onChange={(e) => setForm((f) => ({ ...f, customCode: e.target.value }))}
                     type="text"
                     placeholder="e.g. my_supplier"
-                    className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 text-sm focus:outline-none focus:border-brand"
+                    className="admin-input w-full"
                     required
                   />
                 </div>
               ) : null}
               <div>
-                <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">
+                <label className="admin-label">
                   Display name <span className="text-red-400">*</span>
                 </label>
                 <input
@@ -138,29 +138,29 @@ export default function AddProviderPage() {
                   onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
                   type="text"
                   placeholder={`e.g. ${providerLabel}`}
-                  className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 text-sm focus:outline-none focus:border-brand transition-colors"
+                  className="admin-input w-full"
                   required
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">Description</label>
+                <label className="admin-label">Description</label>
                 <input
                   value={form.description}
                   onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
                   type="text"
                   placeholder="A short note on what this provider is for"
-                  className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 text-sm focus:outline-none focus:border-brand transition-colors"
+                  className="admin-input w-full"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">Notes for staff</label>
+                <label className="admin-label">Notes for staff</label>
                 <textarea
                   value={form.instructions}
                   onChange={(e) => setForm((f) => ({ ...f, instructions: e.target.value }))}
                   rows={4}
                   maxLength={2000}
                   placeholder={"Account email, portal link, MOQ rules, anything worth remembering about this provider"}
-                  className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand"
+                  className="admin-input w-full"
                 />
               </div>
             </div>
@@ -168,7 +168,7 @@ export default function AddProviderPage() {
 
           <SourcingCredentialFields fields={credentialFields} values={form.credentials} onChange={(credentials) => setForm((f) => ({ ...f, credentials }))} />
 
-          <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6">
+          <div className="admin-card p-5">
             <label className="flex items-center gap-3 cursor-pointer">
               <input
                 checked={form.enabled}
@@ -185,21 +185,21 @@ export default function AddProviderPage() {
           <div className="flex items-center gap-3 justify-end">
             <Link
               to="/sourcing/providers"
-              className="px-5 py-2.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-600 dark:text-zinc-300 text-sm font-medium transition-colors"
+              className="admin-btn-outline"
             >
               Cancel
             </Link>
             <button
               type="submit"
               disabled={submitting}
-              className="admin-btn-primary text-sm transition-colors disabled:opacity-50"
+              className="admin-btn-primary"
             >
               {submitting ? "Saving…" : "Save Provider"}
             </button>
           </div>
         </form>
       ) : (
-        <div className="bg-white dark:bg-zinc-900 border border-zinc-800/50 border-dashed rounded-xl p-12 text-center">
+        <div className="admin-card p-12">
           <GlobeAltIcon className="w-10 h-10 text-zinc-600 mx-auto mb-3" aria-hidden />
           <p className="text-zinc-500">Select a provider above to continue</p>
         </div>

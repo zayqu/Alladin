@@ -64,38 +64,38 @@ export default function CustomersReportPage() {
             title: "New Customers",
             value: String(kpis.new_customers ?? 0),
             sub: fmtPct(kpis.new_customers_change_pct),
-            valCls: "text-emerald-400",
+            valCls: "text-zinc-900 dark:text-zinc-100",
             subCls: Number(kpis.new_customers_change_pct) >= 0 ? "text-emerald-400" : "text-red-400",
           },
           {
             title: "Avg. Lifetime Value",
             value: formatMoneyTzs(kpis.avg_ltv_tzs),
             sub: "Among buyers with paid orders",
-            valCls: "text-brand",
+            valCls: "text-zinc-900 dark:text-zinc-100",
             subCls: "text-zinc-500",
           },
           {
             title: "Repeat Buyers",
             value: `${kpis.repeat_buyers_pct ?? 0}%`,
             sub: fmtPct(kpis.repeat_buyers_change_pct),
-            valCls: "text-blue-400",
+            valCls: "text-zinc-900 dark:text-zinc-100",
             subCls: Number(kpis.repeat_buyers_change_pct) >= 0 ? "text-emerald-400" : "text-red-400",
           },
         ]
       : [];
 
   return (
-    <div className="p-6 space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 sm:flex-nowrap">
         <div>
-          <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">Customers Report</h1>
-          <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">Customer growth, retention, and lifetime value</p>
+          <h1 className="admin-page-title">Customers Report</h1>
+          <p className="admin-page-subtitle">Customer growth, retention, and lifetime value</p>
         </div>
         <div className="flex items-center gap-3">
           <select
             value={period}
             onChange={(e) => setPeriod(e.target.value)}
-            className="px-4 py-2 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand"
+            className="admin-input"
           >
             <option value="7d">Last 7 days</option>
             <option value="30d">Last 30 days</option>
@@ -105,7 +105,7 @@ export default function CustomersReportPage() {
           <button
             type="button"
             onClick={() => toast("CSV export coming soon")}
-            className="flex items-center gap-2 px-4 py-2 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-600 dark:text-zinc-300 text-sm hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors"
+            className="admin-btn-outline"
           >
             <ArrowDownTrayIcon className="w-4 h-4" aria-hidden />
           </button>
@@ -116,8 +116,8 @@ export default function CustomersReportPage() {
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {kRows.map((k) => (
-          <div key={k.title} className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4">
-            <p className="text-xs text-zinc-500 uppercase tracking-wider">{k.title}</p>
+          <div key={k.title} className="admin-card p-4">
+            <p className="admin-stat-label">{k.title}</p>
             <p className={`text-2xl font-bold mt-1 ${k.valCls}`}>{k.value}</p>
             <p className={`text-xs mt-1.5 ${k.subCls}`}>{k.sub}</p>
           </div>
@@ -130,7 +130,7 @@ export default function CustomersReportPage() {
           return (
             <div
               key={seg.key}
-              className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-5 space-y-3"
+              className="admin-card p-5 space-y-3"
             >
               <div className="flex items-center gap-3">
                 <div
@@ -157,11 +157,11 @@ export default function CustomersReportPage() {
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-2 pt-1">
-                <div className="bg-zinc-100 dark:bg-zinc-800 rounded-lg p-2 text-center">
+                <div className="rounded-lg p-2 text-center" style={{ background: "var(--surface-2)" }}>
                   <p className="text-xs text-zinc-500">Avg LTV</p>
                   <p className="text-sm font-bold text-zinc-900 dark:text-zinc-100">{formatMoneyTzs(seg.avg_ltv_tzs)}</p>
                 </div>
-                <div className="bg-zinc-100 dark:bg-zinc-800 rounded-lg p-2 text-center">
+                <div className="rounded-lg p-2 text-center" style={{ background: "var(--surface-2)" }}>
                   <p className="text-xs text-zinc-500">Avg Orders</p>
                   <p className="text-sm font-bold text-zinc-900 dark:text-zinc-100">{seg.avg_orders}</p>
                 </div>
@@ -171,17 +171,17 @@ export default function CustomersReportPage() {
         })}
       </div>
 
-      <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 space-y-4">
+      <div className="admin-card p-5 space-y-4">
         <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">Top Customers by Lifetime Value</h2>
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="admin-table">
             <thead>
               <tr className="border-b border-zinc-200 dark:border-zinc-800">
-                <th className="text-left pb-3 text-zinc-500 dark:text-zinc-400 font-medium">Customer</th>
-                <th className="text-left pb-3 text-zinc-500 dark:text-zinc-400 font-medium">Group</th>
-                <th className="text-left pb-3 text-zinc-500 dark:text-zinc-400 font-medium">Orders</th>
-                <th className="text-left pb-3 text-zinc-500 dark:text-zinc-400 font-medium">Total Spent</th>
-                <th className="text-left pb-3 text-zinc-500 dark:text-zinc-400 font-medium">Last Order</th>
+                <th>Customer</th>
+                <th>Group</th>
+                <th>Orders</th>
+                <th>Total Spent</th>
+                <th>Last Order</th>
               </tr>
             </thead>
             <tbody>
@@ -193,7 +193,7 @@ export default function CustomersReportPage() {
                 </tr>
               ) : (
                 topCustomers.map((customer, i) => (
-                  <tr key={customer.id} className="border-b border-zinc-800/50 hover:bg-zinc-50 dark:hover:bg-zinc-800/30 transition-colors">
+                  <tr key={customer.id}>
                     <td className="py-3">
                       <div className="flex items-center gap-3">
                         <span className="text-xs font-bold text-zinc-600 w-4">{i + 1}</span>
@@ -232,7 +232,7 @@ export default function CustomersReportPage() {
         </div>
       </div>
 
-      <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 space-y-4">
+      <div className="admin-card p-5 space-y-4">
         <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">Paid checkout audience</h2>
         <p className="text-xs text-zinc-500">
           Derived from paid orders in the selected period (not marketing attribution).

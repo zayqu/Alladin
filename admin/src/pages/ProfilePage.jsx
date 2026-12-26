@@ -67,7 +67,7 @@ const ProfilePage = () => {
   if (loading) {
     return (
       <div className="flex justify-center py-24">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-brand border-t-transparent" />
+        <div className="admin-spinner" />
       </div>
     );
   }
@@ -75,16 +75,16 @@ const ProfilePage = () => {
   const display = profile ?? user;
 
   return (
-    <div className="p-6 max-w-2xl space-y-6">
+    <div className="max-w-2xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">My profile</h1>
-        <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
+        <h1 className="admin-page-title">My profile</h1>
+        <p className="admin-page-subtitle">
           View your account details and change your password.
         </p>
       </div>
 
-      <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 space-y-4">
-        <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100 pb-2 border-b border-zinc-200 dark:border-zinc-800">
+      <div className="admin-card p-5 space-y-4">
+        <h2 className="admin-section-title">
           Account
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
@@ -109,15 +109,15 @@ const ProfilePage = () => {
 
       <form
         onSubmit={(event) => void handleSubmit(event)}
-        className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 space-y-4"
+        className="admin-card p-5 space-y-4"
       >
-        <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100 pb-2 border-b border-zinc-200 dark:border-zinc-800">
+        <h2 className="admin-section-title">
           Change password
         </h2>
         <p className="text-xs text-zinc-500">Use at least 8 characters for your new password.</p>
 
         <div>
-          <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">
+          <label className="admin-label">
             Current password *
           </label>
           <div className="relative">
@@ -127,7 +127,7 @@ const ProfilePage = () => {
               required
               value={form.current_password}
               onChange={(e) => setField("current_password", e.target.value)}
-              className="w-full px-4 py-2.5 pr-11 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand"
+              className="admin-input w-full pr-11 pr-11"
             />
             <button
               type="button"
@@ -142,7 +142,7 @@ const ProfilePage = () => {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">
+            <label className="admin-label">
               New password *
             </label>
             <div className="relative">
@@ -153,7 +153,7 @@ const ProfilePage = () => {
                 minLength={8}
                 value={form.new_password}
                 onChange={(e) => setField("new_password", e.target.value)}
-                className="w-full px-4 py-2.5 pr-11 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand"
+                className="admin-input w-full pr-11 pr-11"
               />
               <button
                 type="button"
@@ -166,7 +166,7 @@ const ProfilePage = () => {
             </div>
           </div>
           <div>
-            <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">
+            <label className="admin-label">
               Confirm new password *
             </label>
             <input
@@ -176,7 +176,7 @@ const ProfilePage = () => {
               minLength={8}
               value={form.new_password_confirmation}
               onChange={(e) => setField("new_password_confirmation", e.target.value)}
-              className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand"
+              className="admin-input w-full"
             />
           </div>
         </div>
@@ -185,7 +185,7 @@ const ProfilePage = () => {
           <button
             type="submit"
             disabled={saving}
-            className="admin-btn-primary text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+            className="admin-btn-primary"
           >
             {saving ? "Updating…" : "Update password"}
           </button>

@@ -1,4 +1,5 @@
 import React from "react";
+import FilterChips from "@/components/FilterChips.jsx";
 import { Link } from "react-router-dom";
 import { TrashIcon, CheckCircleIcon, StarIcon, PencilSquareIcon } from "@heroicons/react/24/outline";
 import { StarIcon as StarSolidIcon } from "@heroicons/react/24/solid";
@@ -101,19 +102,17 @@ const ReviewsPage = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3 sm:flex-nowrap">
         <div>
-          <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">Product Reviews</h1>
-          <p className="text-sm text-zinc-500 mt-1">Moderate customer reviews</p>
+          <h1 className="admin-page-title">Product Reviews</h1>
+          <p className="admin-page-subtitle">Approve or remove what customers write</p>
         </div>
-        <div className="flex gap-2">
-          {["all", "pending", "approved"].map((f) => (
-            <button key={f} onClick={() => setFilter(f)}
-              className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${filter === f ? "bg-brand text-neutral-950" : "bg-zinc-100 dark:bg-zinc-800 text-zinc-500 hover:bg-zinc-200"}`}>
-              {f.charAt(0).toUpperCase() + f.slice(1)}
-            </button>
-          ))}
-        </div>
+        <FilterChips
+          label="Show"
+          options={["all", "pending", "approved"].map((f) => ({ value: f, label: f.charAt(0).toUpperCase() + f.slice(1) }))}
+          value={filter}
+          onChange={setFilter}
+        />
       </div>
 
       {canDelete && selected.length > 0 && (
@@ -121,16 +120,16 @@ const ReviewsPage = () => {
           type="button"
           onClick={handleBulkDelete}
           disabled={deleting || loading}
-          className="rounded-lg border border-red-300 px-4 py-2 text-sm font-medium text-red-600 disabled:opacity-50 dark:border-red-800 dark:text-red-400"
+          className="admin-btn-danger"
         >
           Delete selected ({selected.length})
         </button>
       )}
 
-      <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden">
+      <div className="admin-card overflow-x-auto">
         {loading ? (
           <div className="flex items-center justify-center h-48">
-            <div className="w-7 h-7 border-2 border-brand border-t-transparent rounded-full animate-spin" />
+            <div className="admin-spinner" />
           </div>
         ) : (
           <>
@@ -148,7 +147,7 @@ const ReviewsPage = () => {
             )}
             <div className="space-y-4 p-4">
               {reviews.map((r, i) => (
-                <div key={r.id} className="relative bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-5">
+                <div key={r.id} className="admin-tile relative p-5">
                   {canDelete ? (
                     <input
                       type="checkbox"
@@ -158,12 +157,8 @@ const ReviewsPage = () => {
                       onChange={(event) => toggleOne(r.id, event.target.checked)}
                       className="absolute top-3 left-3 z-10"
                     />
-                  ) : (
-                    <span className="absolute top-3 left-3 z-10 w-6 h-6 rounded-full bg-zinc-900/70 text-white text-xs flex items-center justify-center tabular-nums">
-                      {i + 1}
-                    </span>
-                  )}
-                  <div className="flex items-start justify-between pl-6">
+                  ) : null}
+                  <div className={`flex flex-wrap items-start justify-between gap-2 ${canDelete ? "pl-8" : ""}`}>
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
                         <span className="font-medium text-zinc-900 dark:text-zinc-100">{r.customer_name}</span>
@@ -171,7 +166,7 @@ const ReviewsPage = () => {
                         {!r.is_approved && (
                           <span className="px-2 py-0.5 bg-brand/15 text-brand rounded-full text-xs font-medium">Pending</span>
                         )}
-                        {r.is_approved && (
+                        {Boolean(r.is_approved) && (
                           <span className="px-2 py-0.5 bg-emerald-500/15 text-emerald-400 rounded-full text-xs font-medium">Approved</span>
                         )}
                       </div>
@@ -183,7 +178,7 @@ const ReviewsPage = () => {
                       <PermissionGate submenu={SUBMENU} action="edit">
                         <Link
                           to={`/customers/reviews/edit/${r.id}`}
-                          className="p-1.5 rounded-lg hover:bg-brand/15 text-zinc-400 hover:text-brand transition-colors"
+                          className="admin-icon-btn"
                         >
                           <PencilSquareIcon className="w-5 h-5" />
                         </Link>
@@ -204,7 +199,7 @@ const ReviewsPage = () => {
                           type="button"
                           onClick={deleting ? undefined : () => handleDelete(r.id)}
                           disabled={deleting}
-                          className="p-1.5 rounded-lg hover:bg-red-500/15 text-zinc-400 hover:text-red-400 transition-colors disabled:opacity-50"
+                          className="admin-icon-btn is-danger"
                         >
                           <TrashIcon className="w-4 h-4" />
                         </button>

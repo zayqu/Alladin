@@ -7,9 +7,9 @@ import {
 } from "@/hooks/bannerDestinations.js";
 
 const FIELD =
-  "w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 text-sm focus:outline-none focus:border-brand transition-colors";
+  "admin-input w-full";
 
-const lbl = "block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5";
+const lbl = "admin-label";
 
 export default function BannerDestinationSelect({ value, onChange, label = "CTA destination" }) {
   const [options, setOptions] = React.useState([]);
@@ -101,8 +101,8 @@ export default function BannerDestinationSelect({ value, onChange, label = "CTA 
           placeholder="https://example.com or /products"
         />
       ) : null}
-      <p className="text-[11px] text-zinc-500 mt-1">
-        Paths like <code className="text-[10px]">/products</code> work on web and mobile. External URLs open in the browser.
+      <p className="text-xs text-zinc-500 mt-1">
+        Paths like <code className="text-xs">/products</code> work on web and mobile. External URLs open in the browser.
       </p>
     </div>
   );

@@ -20,11 +20,11 @@ export const PermissionActionButton = ({ submenu, action = "add", className = ""
   </PermissionGate>
 );
 
-export const RowSubmenuActions = ({ submenu, editTo, onDelete, EditIcon = PencilSquareIcon, editClassName = "p-1.5 rounded-lg hover:bg-brand/15 text-zinc-400 hover:text-brand transition-colors" }) => (
-  <div className="flex items-center gap-2">
+export const RowSubmenuActions = ({ submenu, editTo, onDelete, EditIcon = PencilSquareIcon, editClassName = "admin-icon-btn" }) => (
+  <div className="flex items-center ">
     <PermissionGate submenu={submenu} action="edit">
-      <Link to={editTo} className={editClassName}>
-        <EditIcon className="w-4 h-4" />
+      <Link to={editTo} className={editClassName} aria-label="Edit">
+        <EditIcon className="w-5 h-5" />
       </Link>
     </PermissionGate>
     {onDelete ? (
@@ -32,9 +32,9 @@ export const RowSubmenuActions = ({ submenu, editTo, onDelete, EditIcon = Pencil
         <button
           type="button"
           onClick={onDelete}
-          className="p-1.5 rounded-lg hover:bg-red-500/15 text-zinc-400 hover:text-red-400 transition-colors"
+          className="admin-icon-btn is-danger" aria-label="Delete"
         >
-          <TrashIcon className="w-4 h-4" />
+          <TrashIcon className="w-5 h-5" />
         </button>
       </PermissionGate>
     ) : null}

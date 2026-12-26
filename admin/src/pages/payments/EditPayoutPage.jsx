@@ -116,24 +116,24 @@ export default function EditPayoutPage() {
 
   if (loading) {
     return (
-      <div className="p-6 max-w-2xl">
+      <div className="max-w-2xl">
         <p className="text-sm text-zinc-500">Loading payout…</p>
       </div>
     );
   }
 
   return (
-    <div className="p-6 max-w-2xl space-y-6">
+    <div className="max-w-2xl space-y-6">
       <div className="flex items-center gap-4">
         <Link
           to="/payments/payouts"
-          className="p-2 rounded-lg bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors"
+          className="admin-icon-btn shrink-0"
         >
-          <ArrowLeftIcon className="w-4 h-4 text-zinc-500 dark:text-zinc-400" aria-hidden />
+          <ArrowLeftIcon className="w-5 h-5" aria-hidden />
         </Link>
         <div className="flex-1">
-          <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">Edit Payout</h1>
-          <p className="text-sm text-zinc-500 font-mono mt-0.5">{form.ref}</p>
+          <h1 className="admin-page-title">Edit Payout</h1>
+          <p className="admin-page-subtitle">{form.ref}</p>
         </div>
         <span
           className={`px-3 py-1.5 rounded-full text-sm font-medium ${
@@ -151,17 +151,17 @@ export default function EditPayoutPage() {
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
-        <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 space-y-4">
-          <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100 pb-2 border-b border-zinc-200 dark:border-zinc-800">
+        <div className="admin-card p-5 space-y-4">
+          <h2 className="admin-section-title">
             Recipient
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">Payout Type</label>
+              <label className="admin-label">Payout Type</label>
               <select
                 value={form.type}
                 onChange={(e) => setForm((f) => ({ ...f, type: e.target.value }))}
-                className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand transition-colors"
+                className="admin-input w-full"
               >
                 <option value="vendor">Vendor Payment</option>
                 <option value="staff">Staff Salary/Commission</option>
@@ -171,43 +171,43 @@ export default function EditPayoutPage() {
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">Recipient Name</label>
+              <label className="admin-label">Recipient Name</label>
               <input
                 required
                 value={form.recipient}
                 onChange={(e) => setForm((f) => ({ ...f, recipient: e.target.value }))}
                 type="text"
-                className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand transition-colors"
+                className="admin-input w-full"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">Email</label>
+              <label className="admin-label">Email</label>
               <input
                 value={form.email}
                 onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
                 type="email"
-                className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand transition-colors"
+                className="admin-input w-full"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">Reference / Invoice #</label>
+              <label className="admin-label">Reference / Invoice #</label>
               <input
                 value={form.invoiceRef}
                 onChange={(e) => setForm((f) => ({ ...f, invoiceRef: e.target.value }))}
                 type="text"
-                className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand transition-colors font-mono"
+                className="admin-input w-full font-mono"
               />
             </div>
           </div>
         </div>
 
-        <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 space-y-4">
-          <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100 pb-2 border-b border-zinc-200 dark:border-zinc-800">
+        <div className="admin-card p-5 space-y-4">
+          <h2 className="admin-section-title">
             Payment Details
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">Amount (TZS)</label>
+              <label className="admin-label">Amount (TZS)</label>
               <input
                 required
                 value={form.amount}
@@ -215,26 +215,26 @@ export default function EditPayoutPage() {
                 type="number"
                 step="0.01"
                 min="0"
-                className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand transition-colors"
+                className="admin-input w-full"
               />
               <p className="text-xs text-zinc-500 mt-1">Stored value is updated in Tanzanian Shillings.</p>
             </div>
             <div>
-              <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">Currency</label>
+              <label className="admin-label">Currency</label>
               <select
                 value={form.currency}
                 onChange={(e) => setForm((f) => ({ ...f, currency: e.target.value }))}
-                className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand transition-colors"
+                className="admin-input w-full"
               >
                 <option value="TZS">TZS</option>
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">Payment Method</label>
+              <label className="admin-label">Payment Method</label>
               <select
                 value={form.method}
                 onChange={(e) => setForm((f) => ({ ...f, method: e.target.value }))}
-                className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand transition-colors"
+                className="admin-input w-full"
               >
                 <option value="bank_transfer">Bank Transfer</option>
                 <option value="swift">SWIFT / Wire</option>
@@ -244,58 +244,58 @@ export default function EditPayoutPage() {
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">Scheduled date</label>
+              <label className="admin-label">Scheduled date</label>
               <input
                 value={form.date}
                 onChange={(e) => setForm((f) => ({ ...f, date: e.target.value }))}
                 type="date"
-                className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand transition-colors"
+                className="admin-input w-full"
               />
             </div>
           </div>
         </div>
 
         {form.method === "bank_transfer" || form.method === "swift" ? (
-          <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 space-y-4">
-            <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100 pb-2 border-b border-zinc-200 dark:border-zinc-800">
+          <div className="admin-card p-5 space-y-4">
+            <h2 className="admin-section-title">
               Bank Details
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">Bank Name</label>
+                <label className="admin-label">Bank Name</label>
                 <input
                   value={form.bankName}
                   onChange={(e) => setForm((f) => ({ ...f, bankName: e.target.value }))}
                   type="text"
-                  className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand transition-colors"
+                  className="admin-input w-full"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">Account Number</label>
+                <label className="admin-label">Account Number</label>
                 <input
                   value={form.accountNumber}
                   onChange={(e) => setForm((f) => ({ ...f, accountNumber: e.target.value }))}
                   type="text"
-                  className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand transition-colors font-mono"
+                  className="admin-input w-full font-mono"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">Routing / Sort Code</label>
+                <label className="admin-label">Routing / Sort Code</label>
                 <input
                   value={form.routingCode}
                   onChange={(e) => setForm((f) => ({ ...f, routingCode: e.target.value }))}
                   type="text"
-                  className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand transition-colors font-mono"
+                  className="admin-input w-full font-mono"
                 />
               </div>
               {form.method === "swift" ? (
                 <div>
-                  <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">SWIFT / BIC Code</label>
+                  <label className="admin-label">SWIFT / BIC Code</label>
                   <input
                     value={form.swiftCode}
                     onChange={(e) => setForm((f) => ({ ...f, swiftCode: e.target.value }))}
                     type="text"
-                    className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand transition-colors font-mono"
+                    className="admin-input w-full font-mono"
                   />
                 </div>
               ) : null}
@@ -303,16 +303,16 @@ export default function EditPayoutPage() {
           </div>
         ) : null}
 
-        <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 space-y-4">
-          <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100 pb-2 border-b border-zinc-200 dark:border-zinc-800">
+        <div className="admin-card p-5 space-y-4">
+          <h2 className="admin-section-title">
             Notes & Status
           </h2>
           <div>
-            <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">Status</label>
+            <label className="admin-label">Status</label>
             <select
               value={form.status}
               onChange={(e) => setForm((f) => ({ ...f, status: e.target.value }))}
-              className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand transition-colors"
+              className="admin-input w-full"
             >
               <option value="pending">Pending</option>
               <option value="processing">Processing</option>
@@ -321,12 +321,12 @@ export default function EditPayoutPage() {
             </select>
           </div>
           <div>
-            <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">Internal Notes</label>
+            <label className="admin-label">Internal Notes</label>
             <textarea
               value={form.notes}
               onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
               rows={3}
-              className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand transition-colors resize-none"
+              className="admin-input w-full resize-none"
             />
           </div>
         </div>
@@ -334,14 +334,14 @@ export default function EditPayoutPage() {
         <div className="flex items-center gap-3 justify-end">
           <Link
             to="/payments/payouts"
-            className="px-5 py-2.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-600 dark:text-zinc-300 text-sm font-medium transition-colors"
+            className="admin-btn-outline"
           >
             Cancel
           </Link>
           <button
             type="submit"
             disabled={submitting}
-            className="admin-btn-primary text-sm transition-colors disabled:opacity-50"
+            className="admin-btn-primary"
           >
             {submitting ? "Saving…" : "Save Changes"}
           </button>

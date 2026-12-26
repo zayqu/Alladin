@@ -8,7 +8,7 @@ const EditRefundPage = () => {
     navigate("/payments/transactions", { replace: true });
   }, [navigate]);
   return (
-    <div className="p-6 text-zinc-500 text-sm">
+    <div className="text-zinc-500 text-sm">
       Redirecting to transactions…
     </div>
   );

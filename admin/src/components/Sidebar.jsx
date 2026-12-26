@@ -3,7 +3,6 @@ import { createPortal } from "react-dom";
 import * as Icons from "@heroicons/react/24/outline";
 import {
   ChevronLeftIcon,
-  ChevronRightIcon,
   ArrowRightOnRectangleIcon,
 } from "@heroicons/react/24/outline";
 import { Link, NavLink, useLocation } from "react-router-dom";
@@ -11,11 +10,6 @@ import { usePermissions } from "@/hooks/permission.js";
 
 const resolveIcon = (name) => (name ? Icons[name] ?? null : null);
 
-const navActive =
-  "border border-white/10 bg-white/10 text-white shadow-sm";
-const navIdle = "text-zinc-300 hover:bg-white/5 hover:text-white";
-const subActive = "border border-white/10 bg-white/5 text-white";
-const subIdle = "text-zinc-400 hover:bg-white/5 hover:text-white";
 
 /** Tooltip shown to the right when sidebar is collapsed. */
 const CollapsedTip = ({ label }) => (
@@ -33,12 +27,12 @@ const CollapsedFlyoutPanel = ({ flyout, onClose, onKeepOpen, onScheduleClose }) 
 
   return createPortal(
     <div
-      className="fixed z-[100] min-w-[11.5rem] overflow-hidden rounded-lg border border-white/10 py-1.5 shadow-2xl"
-      style={{ left: "4.75rem", top: flyout.top, background: "var(--admin-sidebar)" }}
+      className="admin-tile fixed z-[100] min-w-[12.5rem] overflow-hidden p-1.5 shadow-xl"
+      style={{ left: "4.75rem", top: flyout.top }}
       onMouseEnter={onKeepOpen}
       onMouseLeave={onScheduleClose}
     >
-      <p className="px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+      <p className="admin-stat-label px-3 py-1.5">
         {flyout.title}
       </p>
       <div className="space-y-0.5 px-1">
@@ -52,11 +46,9 @@ const CollapsedFlyoutPanel = ({ flyout, onClose, onKeepOpen, onScheduleClose }) 
               key={sub.code}
               to={sub.path}
               onClick={onClose}
-              className={`flex items-center rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-                active ? subActive : subIdle
-              }`}
+              className={`admin-nav ${active ? "is-active" : ""}`}
             >
-              {SubIcon ? <SubIcon className="mr-2.5 h-4 w-4 shrink-0 opacity-80" /> : null}
+              {SubIcon ? <SubIcon className="mr-2.5 h-4 w-4 shrink-0" /> : null}
               {sub.name}
             </NavLink>
           );
@@ -70,14 +62,13 @@ const CollapsedFlyoutPanel = ({ flyout, onClose, onKeepOpen, onScheduleClose }) 
 const Sidebar = ({
   collapsed = false,
   mobileOpen = false,
-  onToggleCollapse,
   onMobileClose,
   onLogout,
 }) => {
   const location = useLocation();
   const { menus, isLoading } = usePermissions();
   const [activeDropdown, setActiveDropdown] = React.useState(null);
-  const [hoverMenu, setHoverMenu] = React.useState(null);
+  const [, setHoverMenu] = React.useState(null);
   const [flyout, setFlyout] = React.useState(null);
   const hoverTimer = React.useRef(null);
   const [isDesktop, setIsDesktop] = React.useState(
@@ -146,18 +137,17 @@ const Sidebar = ({
   const widthClass = iconOnly ? "md:w-[4.5rem]" : "md:w-64";
   const mobileTransform = mobileOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0";
 
-  const itemPad = iconOnly ? "justify-center px-0 py-3" : "px-4 py-3";
+  const itemPad = iconOnly ? "justify-center !px-0" : "";
   const iconClass = iconOnly ? "h-5 w-5 shrink-0" : "mr-3 h-5 w-5 shrink-0";
 
   return (
     <aside
-      className={`fixed inset-y-0 left-0 z-40 h-screen w-64 transform text-white shadow-xl transition-[width,transform] duration-300 ease-in-out md:relative md:overflow-visible ${widthClass} ${mobileTransform}`}
-      style={{ background: "var(--admin-sidebar)" }}
+      className={`admin-side fixed inset-y-0 left-0 z-40 h-screen w-64 transform transition-[width,transform] duration-300 ease-in-out md:relative md:overflow-visible ${widthClass} ${mobileTransform}`}
     >
       <div className="flex h-full flex-col">
         {/* Header */}
         <div
-          className={`flex items-center border-b border-white/10 p-4 ${
+          className={`flex h-16 items-center px-4 ${
             iconOnly ? "md:justify-center md:px-2" : "justify-between"
           }`}
         >
@@ -178,7 +168,7 @@ const Sidebar = ({
           </Link>
           <button
             onClick={onMobileClose}
-            className="rounded-md p-1 transition-colors hover:bg-white/10 focus:outline-none md:hidden"
+            className="admin-icon-btn md:hidden"
             type="button"
             aria-label="Close menu"
           >
@@ -193,7 +183,7 @@ const Sidebar = ({
               <div className="h-6 w-6 animate-spin rounded-full border-2 border-brand border-t-transparent" />
             </div>
           ) : (
-            <div className="space-y-1">
+            <div className="space-y-0.5">
               {menus.map((menu) => {
                 const subs = menu.submenus ?? [];
 
@@ -207,12 +197,10 @@ const Sidebar = ({
                         to={menu.path}
                         onClick={onMobileClose}
                         title={iconOnly ? menu.name : undefined}
-                        className={`mb-2 flex items-center rounded-md text-sm font-medium transition-colors duration-200 ${itemPad} ${
-                          active ? navActive : navIdle
-                        } ${iconOnly ? "md:w-full" : ""}`}
+                        className={`admin-nav ${itemPad} ${active ? "is-active" : ""}`}
                       >
                         {Icon ? (
-                          <Icon className={`${iconClass} opacity-90`} style={{ color: "var(--admin-accent)" }} />
+                          <Icon className={iconClass} />
                         ) : null}
                         <span className={iconOnly ? "md:hidden" : ""}>{menu.name}</span>
                       </NavLink>
@@ -237,12 +225,10 @@ const Sidebar = ({
                       <button
                         type="button"
                         title={menu.name}
-                        className={`flex w-full items-center rounded-md text-sm font-medium transition-all duration-200 ${itemPad} ${
-                          menuActive || hoverMenu === menu.code ? navActive : navIdle
-                        } md:justify-center`}
+                        className={`admin-nav md:justify-center ${itemPad} ${menuActive ? "is-active" : ""}`}
                       >
                         {MenuIcon ? (
-                          <MenuIcon className={`${iconClass} opacity-90`} style={{ color: "var(--admin-accent)" }} />
+                          <MenuIcon className={iconClass} />
                         ) : null}
                       </button>
                       <CollapsedTip label={menu.name} />
@@ -254,14 +240,13 @@ const Sidebar = ({
                   <div key={menu.code}>
                     <button
                       onClick={() => toggleDropdown(menu.code)}
-                      className={`flex w-full items-center justify-between rounded-md text-sm font-medium transition-all duration-200 ${itemPad} ${
-                        activeDropdown === menu.code ? navActive : navIdle
-                      }`}
+                      aria-expanded={activeDropdown === menu.code}
+                      className={`admin-nav justify-between ${itemPad} ${menuActive ? "is-open" : ""}`}
                       type="button"
                     >
                       <div className="flex items-center min-w-0">
                         {MenuIcon ? (
-                          <MenuIcon className={`${iconClass} opacity-90`} style={{ color: "var(--admin-accent)" }} />
+                          <MenuIcon className={iconClass} />
                         ) : null}
                         <span className="truncate">{menu.name}</span>
                       </div>
@@ -278,9 +263,8 @@ const Sidebar = ({
                     </button>
 
                     {activeDropdown === menu.code && (
-                      <div className="ml-4 mt-1 space-y-1 overflow-hidden border-l border-white/10 pl-2">
+                      <div className="mb-2 mt-0.5 space-y-0.5">
                         {subs.map((sub) => {
-                          const SubIcon = resolveIcon(sub.icon);
                           const active =
                             location.pathname === sub.path ||
                             location.pathname.startsWith(`${sub.path}/`);
@@ -290,11 +274,8 @@ const Sidebar = ({
                               key={sub.code}
                               to={sub.path}
                               onClick={onMobileClose}
-                              className={`flex items-center rounded-md px-3 py-2 text-sm font-medium transition-colors duration-200 ${
-                                active ? subActive : subIdle
-                              }`}
+                              className={`admin-nav !min-h-10 !pl-11 ${active ? "is-active" : ""}`}
                             >
-                              {SubIcon ? <SubIcon className="mr-3 h-4 w-4 opacity-80" /> : null}
                               {sub.name}
                             </NavLink>
                           );
@@ -308,39 +289,11 @@ const Sidebar = ({
           )}
         </nav>
 
-        {/* Footer: collapse + sign out */}
-        <div className={`border-t border-white/10 space-y-2 ${iconOnly ? "md:p-2 p-4" : "p-4"}`}>
-          {onToggleCollapse ? (
-            <button
-              type="button"
-              onClick={onToggleCollapse}
-              title={iconOnly ? "Expand sidebar" : "Collapse sidebar"}
-              className={`hidden md:flex w-full items-center rounded-md border border-white/10 bg-white/5 text-zinc-300 transition-colors hover:bg-white/10 hover:text-white ${
-                iconOnly ? "justify-center p-2.5" : "gap-2 px-3 py-2 text-xs font-medium"
-              }`}
-            >
-              {iconOnly ? (
-                <ChevronRightIcon className="h-5 w-5" style={{ color: "var(--admin-accent)" }} />
-              ) : (
-                <>
-                  <ChevronLeftIcon className="h-4 w-4" style={{ color: "var(--admin-accent)" }} />
-                  <span>Collapse menu</span>
-                </>
-              )}
-            </button>
-          ) : null}
-
+        <div className="p-2" style={{ borderTop: "1px solid var(--line)" }}>
           <div className={`group/item relative ${iconOnly ? "md:flex md:justify-center" : ""}`}>
-            <button
-              onClick={() => void onLogout()}
-              title={iconOnly ? "Sign out" : undefined}
-              className={`flex w-full cursor-pointer items-center rounded-md border border-white/10 bg-white/5 text-sm font-semibold text-zinc-200 transition-colors hover:bg-white/10 hover:text-white ${
-                iconOnly ? "md:justify-center md:p-2.5 gap-2 px-4 py-2.5" : "justify-center gap-2 px-4 py-2.5"
-              }`}
-              type="button"
-            >
-              <ArrowRightOnRectangleIcon className="h-5 w-5 shrink-0" />
-              <span className={iconOnly ? "md:hidden" : ""}>Sign Out</span>
+            <button type="button" onClick={() => void onLogout()} className={`admin-nav ${itemPad}`}>
+              <ArrowRightOnRectangleIcon className={iconClass} />
+              <span className={iconOnly ? "md:hidden" : ""}>Sign out</span>
             </button>
             {iconOnly ? <CollapsedTip label="Sign out" /> : null}
           </div>

@@ -73,8 +73,8 @@ const TransactionDetailPage = () => {
 
   if (loading || !payment) {
     return (
-      <div className="p-6 flex justify-center pt-24">
-        <div className="w-8 h-8 border-2 border-brand border-t-transparent rounded-full animate-spin" />
+      <div className="flex justify-center pt-24">
+        <div className="admin-spinner" />
       </div>
     );
   }
@@ -102,17 +102,17 @@ const TransactionDetailPage = () => {
   })();
 
   return (
-    <div className="p-6 max-w-3xl space-y-6">
+    <div className="max-w-3xl space-y-6">
       <div className="flex items-center gap-4">
         <Link
           to="/payments/transactions"
-          className="p-2 rounded-lg bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors"
+          className="admin-icon-btn shrink-0"
         >
-          <ArrowLeftIcon className="w-4 h-4 text-zinc-500 dark:text-zinc-400" />
+          <ArrowLeftIcon className="w-5 h-5" />
         </Link>
         <div className="flex-1">
-          <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">Payment detail</h1>
-          <p className="text-sm text-zinc-500 font-mono mt-0.5">PAY-{payment.id}</p>
+          <h1 className="admin-page-title">Payment detail</h1>
+          <p className="admin-page-subtitle">PAY-{payment.id}</p>
         </div>
         <span
           className={`px-3 py-1.5 rounded-full text-sm font-medium ${
@@ -129,7 +129,7 @@ const TransactionDetailPage = () => {
         </span>
       </div>
 
-      <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 text-center">
+      <div className="admin-card p-5">
         <p className="text-xs text-zinc-500 uppercase tracking-widest mb-2">Amount</p>
         <p className="text-5xl font-bold text-brand">{formatMoneyTzs(payment.amount_tzs)}</p>
         <p className="text-sm text-zinc-500 mt-2">
@@ -145,8 +145,8 @@ const TransactionDetailPage = () => {
       ) : null}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-5 space-y-4">
-          <h2 className="text-sm font-semibold text-zinc-600 dark:text-zinc-300 uppercase tracking-wider">
+        <div className="admin-card p-5 space-y-4">
+          <h2 className="admin-section-title">
             Payment
           </h2>
           <div className="space-y-3 text-sm">
@@ -170,8 +170,8 @@ const TransactionDetailPage = () => {
           </div>
         </div>
 
-        <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-5 space-y-4">
-          <h2 className="text-sm font-semibold text-zinc-600 dark:text-zinc-300 uppercase tracking-wider">
+        <div className="admin-card p-5 space-y-4">
+          <h2 className="admin-section-title">
             Customer &amp; order
           </h2>
           <div className="flex items-center gap-3 pb-3 border-b border-zinc-200 dark:border-zinc-800">
@@ -211,20 +211,16 @@ const TransactionDetailPage = () => {
       </div>
 
       {payloadSnippet ? (
-        <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-5 space-y-2">
-          <h2 className="text-sm font-semibold text-zinc-600 dark:text-zinc-300 uppercase tracking-wider">
-            Gateway payload (debug)
-          </h2>
-          <pre className="text-xs text-zinc-500 whitespace-pre-wrap max-h-48 overflow-auto bg-zinc-950/40 p-3 rounded-lg border border-zinc-800">
-            {payloadSnippet}
-          </pre>
-        </div>
+        <details className="admin-card p-5">
+          <summary className="admin-section-title cursor-pointer">Technical details from the payment provider</summary>
+          <pre className="mt-3 max-h-48 overflow-auto whitespace-pre-wrap text-xs text-zinc-500">{payloadSnippet}</pre>
+        </details>
       ) : null}
 
       <div className="flex items-center gap-3 justify-end">
         <Link
           to="/payments/transactions"
-          className="px-5 py-2.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-600 dark:text-zinc-300 text-sm font-medium transition-colors"
+          className="admin-btn-outline"
         >
           Back
         </Link>
@@ -232,7 +228,7 @@ const TransactionDetailPage = () => {
           <button
             type="button"
             onClick={() => void initiateRefund()}
-            className="px-5 py-2.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-sm font-semibold transition-colors"
+            className="px-5 py-2.5 rounded-lg admin-btn-danger"
           >
             Mark refunded
           </button>

@@ -164,24 +164,24 @@ export default function EditPurchaseOrderPage() {
 
   if (loading) {
     return (
-      <div className="p-6 max-w-3xl">
+      <div className="max-w-3xl">
         <p className="text-sm text-zinc-500">Loading…</p>
       </div>
     );
   }
 
   return (
-    <div className="p-6 max-w-3xl space-y-6">
+    <div className="max-w-3xl space-y-6">
       <div className="flex items-center gap-4">
         <Link
           to="/inventory/purchase-orders"
-          className="p-2 rounded-lg bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors"
+          className="admin-icon-btn shrink-0"
         >
-          <ArrowLeftIcon className="w-4 h-4 text-zinc-500 dark:text-zinc-400" aria-hidden />
+          <ArrowLeftIcon className="w-5 h-5" aria-hidden />
         </Link>
         <div>
-          <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">Edit Purchase Order</h1>
-          <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
+          <h1 className="admin-page-title">Edit Purchase Order</h1>
+          <p className="admin-page-subtitle">
             <span className="text-brand">{reference}</span>
           </p>
         </div>
@@ -195,18 +195,18 @@ export default function EditPurchaseOrderPage() {
       ) : null}
 
       <form onSubmit={(ev) => void submit(ev)} className="space-y-6">
-        <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 space-y-4">
-          <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100 pb-2 border-b border-zinc-200 dark:border-zinc-800">
+        <div className="admin-card p-5 space-y-4">
+          <h2 className="admin-section-title">
             Order details
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2">
-              <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">Supplier</label>
+              <label className="admin-label">Supplier</label>
               <select
                 value={supplierId}
                 onChange={(ev) => setSupplierId(ev.target.value)}
                 disabled={!draft}
-                className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand disabled:opacity-60"
+                className="admin-input w-full"
               >
                 <option value="">Select supplier</option>
                 {suppliers.map((s) => (
@@ -217,7 +217,7 @@ export default function EditPurchaseOrderPage() {
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">
+              <label className="admin-label">
                 Expected delivery
               </label>
               <input
@@ -225,18 +225,18 @@ export default function EditPurchaseOrderPage() {
                 onChange={(ev) => setExpectedDate(ev.target.value)}
                 type="date"
                 disabled={!draft}
-                className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand disabled:opacity-60"
+                className="admin-input w-full"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">
+              <label className="admin-label">
                 Warehouse (optional)
               </label>
               <select
                 value={warehouseId}
                 onChange={(ev) => setWarehouseId(ev.target.value)}
                 disabled={!draft}
-                className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand disabled:opacity-60"
+                className="admin-input w-full"
               >
                 <option value="">—</option>
                 {warehouses.map((w) => (
@@ -247,12 +247,12 @@ export default function EditPurchaseOrderPage() {
               </select>
             </div>
             <div className="sm:col-span-2">
-              <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">Status</label>
+              <label className="admin-label">Status</label>
               <select
                 value={status}
                 onChange={(ev) => setStatus(ev.target.value)}
                 disabled={!draft}
-                className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand disabled:opacity-60"
+                className="admin-input w-full"
               >
                 <option value="draft">Draft</option>
                 <option value="ordered">Ordered</option>
@@ -269,7 +269,7 @@ export default function EditPurchaseOrderPage() {
           </div>
         </div>
 
-        <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 space-y-4">
+        <div className="admin-card p-5 space-y-4">
           <div className="flex items-center justify-between pb-2 border-b border-zinc-200 dark:border-zinc-800">
             <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">Items</h2>
             {draft ? (
@@ -283,7 +283,7 @@ export default function EditPurchaseOrderPage() {
             ) : null}
           </div>
           {!draft ? (
-            <ul className="space-y-2 text-sm text-zinc-300">
+            <ul className="space-y-2 text-sm text-zinc-700 dark:text-zinc-300">
               {/* items still in state */}
               {items.map((row, idx) => {
                 const p = products.find((x) => String(x.id) === String(row.productId));
@@ -306,7 +306,7 @@ export default function EditPurchaseOrderPage() {
                   <select
                     value={row.productId}
                     onChange={(ev) => updateRow(idx, { productId: ev.target.value })}
-                    className="w-full px-3 py-2 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand"
+                    className="admin-input w-full"
                   >
                     <option value="">Select</option>
                     {products.map((p) => (
@@ -323,7 +323,7 @@ export default function EditPurchaseOrderPage() {
                     min={1}
                     value={row.quantity}
                     onChange={(ev) => updateRow(idx, { quantity: Number(ev.target.value) })}
-                    className="w-full px-3 py-2 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand"
+                    className="admin-input w-full"
                   />
                 </div>
                 <div className="w-32">
@@ -334,7 +334,7 @@ export default function EditPurchaseOrderPage() {
                     step={0.01}
                     value={row.unitCostTzs}
                     onChange={(ev) => updateRow(idx, { unitCostTzs: ev.target.value })}
-                    className="w-full px-3 py-2 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand"
+                    className="admin-input w-full"
                   />
                 </div>
                 <button
@@ -351,13 +351,13 @@ export default function EditPurchaseOrderPage() {
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">Notes</label>
+          <label className="admin-label">Notes</label>
           <textarea
             value={notes}
             onChange={(ev) => setNotes(ev.target.value)}
             rows={3}
             disabled={!draft}
-            className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand resize-none disabled:opacity-60"
+            className="admin-input w-full resize-none"
           />
         </div>
 
@@ -373,7 +373,7 @@ export default function EditPurchaseOrderPage() {
           <div className="flex gap-3">
             <Link
               to="/inventory/purchase-orders"
-              className="px-5 py-2.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-600 dark:text-zinc-300 text-sm font-medium transition-colors"
+              className="admin-btn-outline"
             >
               Back
             </Link>
@@ -381,7 +381,7 @@ export default function EditPurchaseOrderPage() {
               <button
                 disabled={saving}
                 type="submit"
-                className="admin-btn-primary text-sm transition-colors disabled:opacity-60"
+                className="admin-btn-primary"
               >
                 {saving ? "Saving…" : "Save changes"}
               </button>

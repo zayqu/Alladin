@@ -1,12 +1,15 @@
-import React from "react";
-import { computed, onBeforeUnmount, onMounted, reactive, ref, useRoute, useRouter, watch, classList } from "@/hooks/vueCompat";
+import { reactive, ref, useRouter } from "@/hooks/vueCompat";
 import { useUserStore } from "@/stores/userStore";
 import {
   EyeIcon,
   EyeSlashIcon,
   ExclamationTriangleIcon,
-  ArrowPathIcon,
+  EnvelopeIcon,
 } from "@heroicons/react/24/outline";
+
+// The same account and reset email work on the shop and in the admin.
+const SHOP_URL = import.meta.env.VITE_SHOP_URL || "https://alladinevents.com";
+
 const LoginPage = () => {
   const router = useRouter();
   const signIn = useUserStore((s) => s.signIn);
@@ -21,6 +24,7 @@ const LoginPage = () => {
   const isLoading = ref(false);
   const errorMessage = ref("");
   const showPassword = ref(false);
+  const withEmail = ref(false);
 
   // Toggle password visibility
   const togglePasswordVisibility = () => {
@@ -66,7 +70,77 @@ const LoginPage = () => {
     }
   };
   return (
-    <div className={classList("flex flex-col justify-center py-12 sm:px-6 lg:px-8")}><div className={classList("sm:mx-auto sm:w-full sm:max-w-md")}><div className={classList("flex justify-center")}><div className={classList("h-20 w-20 sm:h-24 sm:w-24")}><img src="/icon01.png" alt="Alladin" className={classList("h-full w-full object-contain")} /></div></div><h2 className={classList("mt-6 text-center text-3xl font-bold tracking-tight text-gray-900 dark:text-white")}> Welcome Back </h2><p className={classList("mt-2 text-center text-sm text-gray-600 dark:text-gray-400")}> Sign in to your dashboard </p></div><div className={classList("mt-8 sm:mx-auto sm:w-full sm:max-w-md")}><div className={classList("bg-white dark:bg-gray-800 py-8 px-4 shadow-lg rounded-lg sm:px-10")}>{errorMessage.value ? (<div className={classList("mb-6 p-4 rounded-lg bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800")}><div className={classList("flex items-center")}><ExclamationTriangleIcon className={classList("h-5 w-5 text-red-600 dark:text-red-400 mr-3")}></ExclamationTriangleIcon><p className={classList("text-red-800 dark:text-red-300 text-sm")}>{errorMessage.value}</p></div></div>) : (null)}<form onSubmit={(event) => void handleLogin(event)} className={classList("space-y-6")}><div><label htmlFor="email" className={classList("block text-sm font-medium text-gray-700 dark:text-gray-300")}> Email Address </label><div className={classList("mt-1")}><input value={form.email ?? ""} onChange={(event) => { form.email = event.target.value; }} id="email" name="email" type="email" required={true} autoComplete="email" placeholder="Enter your email" className={classList("block w-full px-3 py-2 border rounded-lg shadow-sm focus:outline-none focus:border-brand transition-colors bg-white border-gray-300 text-gray-900 placeholder-gray-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white dark:placeholder-gray-400")} /></div></div><div><label htmlFor="password" className={classList("block text-sm font-medium text-gray-700 dark:text-gray-300")}> Password </label><div className={classList("mt-1 relative")}><input value={form.password ?? ""} onChange={(event) => { form.password = event.target.value; }} id="password" name="password" type={showPassword.value ? 'text' : 'password'} required={true} autoComplete="current-password" placeholder="Enter your password" className={classList("block w-full px-3 py-2 border rounded-lg shadow-sm focus:outline-none focus:border-brand transition-colors bg-white border-gray-300 text-gray-900 placeholder-gray-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white dark:placeholder-gray-400 pr-10")} /><button type="button" onClick={(event) => { togglePasswordVisibility(event); }} className={classList("absolute inset-y-0 right-0 pr-3 flex items-center")}>{showPassword.value ? (<EyeIcon className={classList("h-5 w-5 text-gray-400")}></EyeIcon>) : (<EyeSlashIcon className={classList("h-5 w-5 text-gray-400")}></EyeSlashIcon>)}</button></div></div><div className={classList("flex items-center justify-between")}><div className={classList("flex items-center")}><input checked={form.rememberMe} onChange={(event) => { form.rememberMe = event.target.checked; }} id="remember-me" name="remember-me" type="checkbox" className={classList("h-4 w-4 text-brand focus:ring-brand border-gray-300 rounded")} /><label htmlFor="remember-me" className={classList("ml-2 block text-sm text-gray-700 dark:text-gray-300")}> Remember me </label></div><div className={classList("text-sm")}><a href="#" className={classList("font-medium text-brand hover:text-brand")}> Forgot your password? </a></div></div><div><button type="submit" disabled={isLoading.value} className={classList("w-full flex justify-center py-2.5 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white admin-btn-primary focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed transition-colors")}>{isLoading.value ? (<span><ArrowPathIcon className={classList("h-5 w-5 animate-spin mr-2 inline")}></ArrowPathIcon></span>) : (<span> Sign in </span>)}</button></div></form><div className={classList("mt-8 pt-6 border-t border-gray-200 dark:border-gray-700")}><p className={classList("text-xs text-center text-gray-500 dark:text-gray-400")}> © {new Date().getFullYear()} Admin Dashboard. All rights reserved. </p></div></div></div></div>
+    <div className="mx-auto w-full max-w-sm">
+      <img src="/icon01.png" alt="Alladin" className="mx-auto h-20 w-20 object-contain" />
+      <h1 className="admin-page-title mt-4 text-center">Alladin Admin</h1>
+
+      <div className="mt-8">
+        {errorMessage.value ? (
+          <p role="alert" className="mb-4 flex items-start gap-2 text-sm text-red-600 dark:text-red-400">
+            <ExclamationTriangleIcon className="h-5 w-5 shrink-0" />
+            {errorMessage.value}
+          </p>
+        ) : null}
+
+        {!withEmail.value ? (
+          <button type="button" onClick={() => { withEmail.value = true; }} className="admin-btn-outline w-full">
+            <EnvelopeIcon className="h-5 w-5" />
+            Continue with email
+          </button>
+        ) : (
+          <form onSubmit={(event) => void handleLogin(event)} className="space-y-4">
+            <div>
+              <label htmlFor="email" className="admin-label">Email</label>
+              <input
+                value={form.email ?? ""}
+                onChange={(event) => { form.email = event.target.value; }}
+                id="email"
+                name="email"
+                type="email"
+                required
+                autoFocus
+                autoComplete="email"
+                className="admin-input w-full"
+              />
+            </div>
+            <div>
+              <label htmlFor="password" className="admin-label">Password</label>
+              <div className="relative">
+                <input
+                  value={form.password ?? ""}
+                  onChange={(event) => { form.password = event.target.value; }}
+                  id="password"
+                  name="password"
+                  type={showPassword.value ? "text" : "password"}
+                  required
+                  autoComplete="current-password"
+                  className="admin-input w-full pr-12"
+                />
+                <button
+                  type="button"
+                  onClick={togglePasswordVisibility}
+                  aria-label={showPassword.value ? "Hide password" : "Show password"}
+                  className="admin-icon-btn absolute right-0.5 top-0.5"
+                >
+                  {showPassword.value ? <EyeSlashIcon className="h-5 w-5" /> : <EyeIcon className="h-5 w-5" />}
+                </button>
+              </div>
+            </div>
+            <button type="submit" disabled={isLoading.value} className="admin-btn-primary w-full">
+              {isLoading.value ? "Signing in…" : "Sign in"}
+            </button>
+            <p className="text-center">
+              <a href={`${SHOP_URL}/auth/forgot-password`} className="admin-link">Forgot your password?</a>
+            </p>
+          </form>
+        )}
+      </div>
+
+      <p className="mt-10 text-center text-sm text-zinc-500">
+        <a href={`${SHOP_URL}/privacy-policy`} className="hover:underline">Privacy policy</a>
+      </p>
+    </div>
   );
 };
+
 export default LoginPage;

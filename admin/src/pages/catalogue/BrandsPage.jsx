@@ -89,17 +89,17 @@ const BrandsPage = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3 sm:flex-nowrap">
         <div>
-          <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">Brands</h1>
-          <p className="text-sm text-zinc-500 mt-1">Manage product brands</p>
+          <h1 className="admin-page-title">Brands</h1>
+          <p className="admin-page-subtitle">Manage product brands</p>
         </div>
         <div className="flex items-center gap-2">
           <PermissionActionButton
             submenu={SUBMENU}
             action="add"
             onClick={() => setImportOpen(true)}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg border border-zinc-300 dark:border-zinc-700 text-sm font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800"
+            className="admin-btn-outline"
           >
             <ArrowUpTrayIcon className="w-4 h-4" />
             Import Excel
@@ -124,29 +124,29 @@ const BrandsPage = () => {
         <input value={search} onChange={(e) => setSearch(e.target.value)}
           disabled={deleting}
           placeholder="Search brands..."
-          className="px-4 py-2 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 text-sm focus:outline-none focus:border-brand w-64" />
+          className="admin-input w-64" />
         {canDelete && selected.length > 0 && (
           <button
             type="button"
             onClick={handleBulkDelete}
             disabled={deleting || loading}
-            className="rounded-lg border border-red-300 px-4 py-2 text-sm font-medium text-red-600 disabled:opacity-50 dark:border-red-800 dark:text-red-400"
+            className="admin-btn-danger"
           >
             Delete selected ({selected.length})
           </button>
         )}
       </div>
 
-      <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden">
+      <div className="admin-card overflow-x-auto">
         {loading ? (
           <div className="flex items-center justify-center h-40">
-            <div className="w-7 h-7 border-2 border-brand border-t-transparent rounded-full animate-spin" />
+            <div className="admin-spinner" />
           </div>
         ) : (
           <>
-            <table className="w-full text-sm">
+            <table className="admin-table">
               <thead>
-                <tr className="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/50">
+                <tr>
                   {canDelete && (
                     <th scope="col" className="px-4 py-3">
                       <input
@@ -160,17 +160,17 @@ const BrandsPage = () => {
                   )}
                   <ListSerialHeader />
                   <ListImageHeader label="Logo" />
-                  <th className="text-left px-4 py-3 text-zinc-500 font-medium">Brand</th>
-                  <th className="text-left px-4 py-3 text-zinc-500 font-medium">Description</th>
-                  <th className="text-left px-4 py-3 text-zinc-500 font-medium">Active</th>
-                  <th className="text-left px-4 py-3 text-zinc-500 font-medium">Actions</th>
+                  <th>Brand</th>
+                  <th>Description</th>
+                  <th>Active</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {brands.map((b, i) => (
-                  <tr key={b.id} className="border-b border-zinc-100 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/40">
+                  <tr key={b.id}>
                     {canDelete && (
-                      <td className="px-4 py-3">
+                      <td>
                         <input
                           type="checkbox"
                           aria-label={`Select ${b.name}`}
@@ -182,14 +182,14 @@ const BrandsPage = () => {
                     )}
                     <ListSerialCell index={i} />
                     <ListImageCell src={b.logo_url} alt={b.name} />
-                    <td className="px-4 py-3 font-medium text-zinc-900 dark:text-zinc-100">{b.name}</td>
-                    <td className="px-4 py-3 text-zinc-500 text-sm">{b.description ? b.description.slice(0, 60) + (b.description.length > 60 ? "…" : "") : "—"}</td>
-                    <td className="px-4 py-3">
+                    <td className="font-medium text-zinc-900 dark:text-zinc-100">{b.name}</td>
+                    <td className="text-zinc-500 text-sm">{b.description ? b.description.slice(0, 60) + (b.description.length > 60 ? "…" : "") : "—"}</td>
+                    <td>
                       <span className={`px-2 py-1 rounded-full text-xs font-medium ${b.is_active ? "bg-emerald-500/15 text-emerald-400" : "bg-zinc-500/15 text-zinc-400"}`}>
                         {b.is_active ? "Active" : "Inactive"}
                       </span>
                     </td>
-                    <td className="px-4 py-3">
+                    <td>
                       <RowSubmenuActions
                         submenu={SUBMENU}
                         editTo={`/catalogue/brands/edit/${b.id}`}

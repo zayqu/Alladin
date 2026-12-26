@@ -90,17 +90,17 @@ const CategoriesPage = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3 sm:flex-nowrap">
         <div>
-          <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">Categories</h1>
-          <p className="text-sm text-zinc-500 mt-1">Manage product categories</p>
+          <h1 className="admin-page-title">Categories</h1>
+          <p className="admin-page-subtitle">Manage product categories</p>
         </div>
         <div className="flex items-center gap-2">
           <PermissionActionButton
             submenu={SUBMENU}
             action="add"
             onClick={() => setImportOpen(true)}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg border border-zinc-300 dark:border-zinc-700 text-sm font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800"
+            className="admin-btn-outline"
           >
             <ArrowUpTrayIcon className="w-4 h-4" />
             Import Excel
@@ -127,30 +127,30 @@ const CategoriesPage = () => {
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search categories..."
           disabled={deleting}
-          className="px-4 py-2 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 text-sm focus:outline-none focus:border-brand w-64"
+          className="admin-input w-64"
         />
         {canDelete && selected.length > 0 && (
           <button
             type="button"
             onClick={handleBulkDelete}
             disabled={deleting || loading}
-            className="rounded-lg border border-red-300 px-4 py-2 text-sm font-medium text-red-600 disabled:opacity-50 dark:border-red-800 dark:text-red-400"
+            className="admin-btn-danger"
           >
             Delete selected ({selected.length})
           </button>
         )}
       </div>
 
-      <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden">
+      <div className="admin-card overflow-x-auto">
         {loading ? (
           <div className="flex items-center justify-center h-40">
-            <div className="w-7 h-7 border-2 border-brand border-t-transparent rounded-full animate-spin" />
+            <div className="admin-spinner" />
           </div>
         ) : (
           <>
-            <table className="w-full text-sm">
+            <table className="admin-table">
               <thead>
-                <tr className="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/50">
+                <tr>
                   {canDelete && (
                     <th scope="col" className="px-4 py-3">
                       <input
@@ -164,22 +164,22 @@ const CategoriesPage = () => {
                   )}
                   <ListSerialHeader />
                   <ListImageHeader />
-                  <th className="text-left px-4 py-3 text-zinc-500 font-medium">Name</th>
-                  <th className="text-left px-4 py-3 text-zinc-500 font-medium">Parent</th>
-                  <th className="text-left px-4 py-3 text-zinc-500 font-medium">Slug</th>
-                  <th className="text-left px-4 py-3 text-zinc-500 font-medium">Sort</th>
-                  <th className="text-left px-4 py-3 text-zinc-500 font-medium">Active</th>
-                  <th className="text-left px-4 py-3 text-zinc-500 font-medium">Actions</th>
+                  <th>Name</th>
+                  <th>Parent</th>
+                  <th>Slug</th>
+                  <th>Sort</th>
+                  <th>Active</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {categories.map((c, i) => (
                   <tr
                     key={c.id}
-                    className="border-b border-zinc-100 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/40"
+                    className=""
                   >
                     {canDelete && (
-                      <td className="px-4 py-3">
+                      <td>
                         <input
                           type="checkbox"
                           aria-label={`Select ${c.name}`}
@@ -191,14 +191,14 @@ const CategoriesPage = () => {
                     )}
                     <ListSerialCell index={i} />
                     <ListImageCell src={c.image_url ?? c.image} alt={c.name} />
-                    <td className="px-4 py-3 font-medium text-zinc-900 dark:text-zinc-100">
+                    <td className="font-medium text-zinc-900 dark:text-zinc-100">
                       {c.parent_id && <span className="text-zinc-400 mr-1">—</span>}
                       {c.name}
                     </td>
-                    <td className="px-4 py-3 text-zinc-500">{c.parent_name ?? "—"}</td>
-                    <td className="px-4 py-3 text-zinc-400 font-mono text-xs">{c.slug}</td>
-                    <td className="px-4 py-3 text-zinc-500">{c.sort_order}</td>
-                    <td className="px-4 py-3">
+                    <td className="text-zinc-500">{c.parent_name ?? "—"}</td>
+                    <td className="text-zinc-400 font-mono text-xs">{c.slug}</td>
+                    <td className="text-zinc-500">{c.sort_order}</td>
+                    <td>
                       <span
                         className={`px-2 py-1 rounded-full text-xs font-medium ${
                           c.is_active ? "bg-emerald-500/15 text-emerald-400" : "bg-zinc-500/15 text-zinc-400"
@@ -207,7 +207,7 @@ const CategoriesPage = () => {
                         {c.is_active ? "Active" : "Inactive"}
                       </span>
                     </td>
-                    <td className="px-4 py-3">
+                    <td>
                       <RowSubmenuActions
                         submenu={SUBMENU}
                         editTo={`/catalogue/categories/edit/${c.id}`}

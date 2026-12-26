@@ -8,9 +8,9 @@ import ImageUploadField from "@/components/ImageUploadField.jsx";
 import BannerDestinationSelect from "@/components/BannerDestinationSelect.jsx";
 
 const FIELD =
-  "w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 text-sm focus:outline-none focus:border-brand transition-colors";
+  "admin-input w-full";
 
-const lbl = "block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5";
+const lbl = "admin-label";
 
 const PLACEMENTS = [
   { value: "home_hero", label: "Homepage hero" },
@@ -105,24 +105,24 @@ export default function EditBannerPage() {
   if (loading) {
     return (
       <div className="p-10 flex justify-center">
-        <div className="w-8 h-8 border-2 border-brand border-t-transparent rounded-full animate-spin" />
+        <div className="admin-spinner" />
       </div>
     );
   }
 
   return (
-    <div className="p-6 max-w-3xl space-y-6">
+    <div className="max-w-3xl space-y-6">
       <div className="flex items-center gap-4">
-        <Link to="/marketing/banners" className="p-2 rounded-lg bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors">
-          <ArrowLeftIcon className="w-4 h-4 text-zinc-500 dark:text-zinc-400" />
+        <Link to="/marketing/banners" className="admin-icon-btn shrink-0">
+          <ArrowLeftIcon className="w-5 h-5" />
         </Link>
         <div>
-          <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">Edit Banner</h1>
-          <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">Banner #{id}</p>
+          <h1 className="admin-page-title">Edit Banner</h1>
+          <p className="admin-page-subtitle">Change what customers see</p>
         </div>
       </div>
 
-      <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden">
+      <div className="admin-card overflow-x-auto">
         <div className="h-44 relative bg-zinc-800 overflow-hidden flex items-center justify-center">
           {imageUrl.trim() ? (
             <img
@@ -142,8 +142,8 @@ export default function EditBannerPage() {
       </div>
 
       <form onSubmit={submit} className="space-y-6">
-        <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 space-y-4">
-          <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100 pb-2 border-b border-zinc-200 dark:border-zinc-800">Content</h2>
+        <div className="admin-card p-5 space-y-4">
+          <h2 className="admin-section-title">Content</h2>
           <div className="grid gap-4">
             <div>
               <label className={lbl}>Title</label>
@@ -174,8 +174,8 @@ export default function EditBannerPage() {
           </div>
         </div>
 
-        <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 space-y-4">
-          <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100 pb-2 border-b border-zinc-200 dark:border-zinc-800">
+        <div className="admin-card p-5 space-y-4">
+          <h2 className="admin-section-title">
             Placement &amp; lifecycle
           </h2>
           <div className="grid md:grid-cols-2 gap-4">
@@ -188,7 +188,7 @@ export default function EditBannerPage() {
                   </option>
                 ))}
               </select>
-              <p className="text-[11px] text-zinc-500 mt-1">
+              <p className="text-xs text-zinc-500 mt-1">
                 {placement === "home_hero" && "Shows on homepage (web + mobile) — hero carousel above featured products."}
                 {placement === "category_banner" && "Shows at the top of the Categories page (web + mobile)."}
                 {placement === "sidebar" && "Shows in the product listing sidebar on desktop; top strip on mobile Shop."}
@@ -218,10 +218,10 @@ export default function EditBannerPage() {
         </div>
 
         <div className="flex items-center gap-3 justify-end">
-          <Link to="/marketing/banners" className="px-5 py-2.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 text-sm font-medium">
+          <Link to="/marketing/banners" className="admin-btn-outline">
             Cancel
           </Link>
-          <button type="submit" disabled={saving} className="admin-btn-primary text-sm disabled:opacity-50">
+          <button type="submit" disabled={saving} className="admin-btn-primary">
             {saving ? "Saving…" : "Save"}
           </button>
         </div>

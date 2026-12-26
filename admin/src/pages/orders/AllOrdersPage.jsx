@@ -1,4 +1,5 @@
 import React from "react";
+import FilterChips from "@/components/FilterChips.jsx";
 import { Link } from "react-router-dom";
 import { EyeIcon, ArchiveBoxIcon } from "@heroicons/react/24/outline";
 import api from "@/api/http";
@@ -19,6 +20,17 @@ const statusBadge = (s) => {
   };
   return map[s] ?? "bg-zinc-500/15 text-zinc-400";
 };
+
+const STATUS_FILTERS = [
+  { value: "", label: "All" },
+  { value: "pending_payment", label: "Pending Payment" },
+  { value: "awaiting_fulfillment", label: "Awaiting Fulfillment" },
+  { value: "processing", label: "Processing" },
+  { value: "shipped", label: "Shipped" },
+  { value: "delivered", label: "Delivered" },
+  { value: "cancelled", label: "Cancelled" },
+  { value: "refunded", label: "Refunded" },
+];
 
 const AllOrdersPage = () => {
   const { formatMoneyTzs } = useFormatMoney();
@@ -43,10 +55,10 @@ const AllOrdersPage = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3 sm:flex-nowrap">
         <div>
-          <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">Orders</h1>
-          <p className="text-sm text-zinc-500 mt-1">
+          <h1 className="admin-page-title">Orders</h1>
+          <p className="admin-page-subtitle">
             {total ?? 0} total orders
           </p>
         </div>
@@ -57,62 +69,49 @@ const AllOrdersPage = () => {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search by order # or customer..."
-          className="px-4 py-2 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 text-sm focus:outline-none focus:border-brand w-72"
+          className="admin-input w-72"
         />
-        <select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          className="px-4 py-2 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand"
-        >
-          <option value="">All Statuses</option>
-          <option value="pending_payment">Pending Payment</option>
-          <option value="awaiting_fulfillment">Awaiting Fulfillment</option>
-          <option value="processing">Processing</option>
-          <option value="shipped">Shipped</option>
-          <option value="delivered">Delivered</option>
-          <option value="cancelled">Cancelled</option>
-          <option value="refunded">Refunded</option>
-        </select>
+        <FilterChips label="Status" options={STATUS_FILTERS} value={statusFilter} onChange={setStatusFilter} />
       </div>
 
-      <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden">
+      <div className="admin-card overflow-x-auto">
         {loading ? (
           <div className="flex items-center justify-center h-48">
-            <div className="w-7 h-7 border-2 border-brand border-t-transparent rounded-full animate-spin" />
+            <div className="admin-spinner" />
           </div>
         ) : (
           <>
-            <table className="w-full text-sm">
+            <table className="admin-table">
               <thead>
-                <tr className="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/50">
+                <tr>
                   <ListSerialHeader />
-                  <th className="text-left px-4 py-3 text-zinc-500 font-medium">Order #</th>
-                  <th className="text-left px-4 py-3 text-zinc-500 font-medium">Customer</th>
-                  <th className="text-left px-4 py-3 text-zinc-500 font-medium">Amount</th>
-                  <th className="text-left px-4 py-3 text-zinc-500 font-medium">Payment</th>
-                  <th className="text-left px-4 py-3 text-zinc-500 font-medium">Status</th>
-                  <th className="text-left px-4 py-3 text-zinc-500 font-medium">Date</th>
-                  <th className="text-left px-4 py-3 text-zinc-500 font-medium">Actions</th>
+                  <th>Order #</th>
+                  <th>Customer</th>
+                  <th>Amount</th>
+                  <th>Payment</th>
+                  <th>Status</th>
+                  <th>Date</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {orders.map((o, i) => (
                   <tr
                     key={o.id}
-                    className="border-b border-zinc-100 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/40"
+                    className=""
                   >
                     <ListSerialCell index={i} />
-                    <td className="px-4 py-3 font-mono text-xs text-zinc-600 dark:text-zinc-300">
+                    <td className="font-mono text-xs text-zinc-600 dark:text-zinc-300">
                       {o.order_number}
                     </td>
-                    <td className="px-4 py-3">
+                    <td>
                       <p className="font-medium text-zinc-900 dark:text-zinc-100">{o.customer_name}</p>
                       <p className="text-xs text-zinc-400">{o.customer_phone}</p>
                     </td>
-                    <td className="px-4 py-3 text-brand font-semibold">
+                    <td className="text-brand font-semibold">
                       {formatMoneyTzs(o.total_tzs)}
                     </td>
-                    <td className="px-4 py-3">
+                    <td>
                       <span
                         className={`px-2 py-1 rounded-full text-xs font-medium ${
                           o.payment_status === "paid"
@@ -123,18 +122,18 @@ const AllOrdersPage = () => {
                         {o.payment_status}
                       </span>
                     </td>
-                    <td className="px-4 py-3">
+                    <td>
                       <span className={`px-2 py-1 rounded-full text-xs font-medium ${statusBadge(o.order_status)}`}>
                         {o.order_status?.replace(/_/g, " ")}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-zinc-400 text-xs">
+                    <td className="text-zinc-400 text-xs">
                       {new Date(o.created_at).toLocaleDateString()}
                     </td>
-                    <td className="px-4 py-3">
+                    <td>
                       <Link
                         to={`/orders/view/${o.id}`}
-                        className="p-1.5 rounded-lg hover:bg-brand/15 text-zinc-400 hover:text-brand transition-colors inline-flex"
+                        className="admin-icon-btn"
                       >
                         <EyeIcon className="w-4 h-4" />
                       </Link>

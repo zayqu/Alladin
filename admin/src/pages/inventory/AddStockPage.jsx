@@ -94,33 +94,33 @@ export default function AddStockPage() {
   };
 
   return (
-    <div className="p-6 max-w-2xl space-y-6">
+    <div className="max-w-2xl space-y-6">
       <div className="flex items-center gap-4">
         <Link
           to="/inventory/stock"
-          className="p-2 rounded-lg bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors"
+          className="admin-icon-btn shrink-0"
         >
-          <ArrowLeftIcon className="w-4 h-4 text-zinc-500 dark:text-zinc-400" aria-hidden />
+          <ArrowLeftIcon className="w-5 h-5" aria-hidden />
         </Link>
         <div>
-          <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">Warehouse stock</h1>
-          <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
-            Set on-hand quantity for a SKU in one warehouse ({`warehouse_product`}).
+          <h1 className="admin-page-title">Warehouse stock</h1>
+          <p className="admin-page-subtitle">
+            Set how many of a product one warehouse holds
           </p>
         </div>
       </div>
 
       <form onSubmit={(ev) => void submit(ev)} className="space-y-6">
-        <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 space-y-4">
+        <div className="admin-card p-5 space-y-4">
           <div>
-            <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">
+            <label className="admin-label">
               <span className="text-red-400">*</span> Warehouse
             </label>
             <select
               required
               value={warehouseId}
               onChange={(ev) => setWarehouseId(ev.target.value)}
-              className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand"
+              className="admin-input w-full"
             >
               <option value="">Select warehouse</option>
               {warehouses.map((w) => (
@@ -131,14 +131,14 @@ export default function AddStockPage() {
             </select>
           </div>
           <div>
-            <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">
+            <label className="admin-label">
               <span className="text-red-400">*</span> Product
             </label>
             <select
               required
               value={productId}
               onChange={(ev) => setProductId(ev.target.value)}
-              className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand"
+              className="admin-input w-full"
             >
               <option value="">Select product</option>
               {products.map((p) => (
@@ -148,12 +148,11 @@ export default function AddStockPage() {
               ))}
             </select>
           </div>
-          <div className="rounded-lg bg-zinc-800/60 border border-zinc-700 px-3 py-2 text-xs text-zinc-400">
-            Current quantity in warehouse:{" "}
-            <span className="text-zinc-100 font-semibold">{currentLabel}</span>
-          </div>
+          <p className="text-sm text-zinc-500">
+            In this warehouse now: <strong className="text-zinc-900 dark:text-zinc-100">{currentLabel}</strong>
+          </p>
           <div>
-            <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">
+            <label className="admin-label">
               <span className="text-red-400">*</span> Quantity
             </label>
             <input
@@ -162,13 +161,13 @@ export default function AddStockPage() {
               min={0}
               value={quantity}
               onChange={(ev) => setQuantity(ev.target.value)}
-              className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand"
+              className="admin-input w-full"
               placeholder="e.g. 40"
             />
             <p className="text-xs text-zinc-500 mt-1">This replaces the stored quantity for that warehouse + product.</p>
           </div>
           <div>
-            <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">
+            <label className="admin-label">
               Reorder level (optional)
             </label>
             <input
@@ -176,7 +175,7 @@ export default function AddStockPage() {
               min={0}
               value={reorderLevel}
               onChange={(ev) => setReorderLevel(ev.target.value)}
-              className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand"
+              className="admin-input w-full"
             />
           </div>
         </div>
@@ -184,14 +183,14 @@ export default function AddStockPage() {
         <div className="flex gap-3 justify-end">
           <Link
             to="/inventory/stock"
-            className="px-5 py-2.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-600 dark:text-zinc-300 text-sm font-medium transition-colors"
+            className="admin-btn-outline"
           >
             Cancel
           </Link>
           <button
             disabled={saving}
             type="submit"
-            className="admin-btn-primary text-sm transition-colors disabled:opacity-60"
+            className="admin-btn-primary"
           >
             {saving ? "Saving…" : "Save"}
           </button>

@@ -80,28 +80,28 @@ export default function EditProviderPage() {
 
   if (loading) {
     return (
-      <div className="p-6 max-w-2xl">
+      <div className="max-w-2xl">
         <p className="text-sm text-zinc-500">Loading provider…</p>
       </div>
     );
   }
 
   return (
-    <div className="p-6 max-w-2xl space-y-6">
+    <div className="max-w-2xl space-y-6">
       <div className="flex items-center gap-4">
         <Link
           to="/sourcing/providers"
-          className="p-2 rounded-lg bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors"
+          className="admin-icon-btn shrink-0"
         >
-          <ArrowLeftIcon className="w-4 h-4 text-zinc-500 dark:text-zinc-400" aria-hidden />
+          <ArrowLeftIcon className="w-5 h-5" aria-hidden />
         </Link>
         <div className="flex items-center gap-3 flex-1">
           <div className="w-10 h-10 rounded-xl bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center border border-zinc-300 dark:border-zinc-700">
             <ProviderIcon className="w-6 h-6 text-zinc-600 dark:text-zinc-300" aria-hidden />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">Configure provider</h1>
-            <p className="text-sm text-zinc-500 dark:text-zinc-400 font-mono">{form.provider_code}</p>
+            <h1 className="admin-page-title">Configure provider</h1>
+            <p className="admin-page-subtitle">{form.provider_code}</p>
           </div>
         </div>
         <span className="px-3 py-1 rounded-full text-xs font-medium bg-zinc-100 dark:bg-zinc-800 text-zinc-500">
@@ -110,48 +110,48 @@ export default function EditProviderPage() {
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
-        <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 space-y-4">
-          <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100 pb-2 border-b border-zinc-200 dark:border-zinc-800">
+        <div className="admin-card p-5 space-y-4">
+          <h2 className="admin-section-title">
             Provider Details
           </h2>
           <div className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">Provider code</label>
+              <label className="admin-label">Provider code</label>
               <input
                 value={form.provider_code}
                 onChange={(e) => setForm((f) => ({ ...f, provider_code: e.target.value }))}
                 type="text"
-                className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand transition-colors font-mono"
+                className="admin-input w-full font-mono"
                 required
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">Display name</label>
+              <label className="admin-label">Display name</label>
               <input
                 value={form.display_name}
                 onChange={(e) => setForm((f) => ({ ...f, display_name: e.target.value }))}
                 type="text"
-                className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand transition-colors"
+                className="admin-input w-full"
                 required
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">Description</label>
+              <label className="admin-label">Description</label>
               <input
                 value={form.description}
                 onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
                 type="text"
-                className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand transition-colors"
+                className="admin-input w-full"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">Notes for staff</label>
+              <label className="admin-label">Notes for staff</label>
               <textarea
                 value={form.instructions}
                 onChange={(e) => setForm((f) => ({ ...f, instructions: e.target.value }))}
                 rows={4}
                 maxLength={2000}
-                className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand"
+                className="admin-input w-full"
               />
             </div>
           </div>
@@ -159,18 +159,18 @@ export default function EditProviderPage() {
 
         <SourcingCredentialFields fields={form.credential_fields} values={form.credentials} onChange={(credentials) => setForm((f) => ({ ...f, credentials }))} />
 
-        <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 space-y-4">
-          <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100 pb-2 border-b border-zinc-200 dark:border-zinc-800">
+        <div className="admin-card p-5 space-y-4">
+          <h2 className="admin-section-title">
             Options
           </h2>
           <div>
-            <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">Sort order</label>
+            <label className="admin-label">Sort order</label>
             <input
               type="number"
               min={0}
               value={form.sort_order}
               onChange={(e) => setForm((f) => ({ ...f, sort_order: e.target.value }))}
-              className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand transition-colors"
+              className="admin-input w-full"
             />
           </div>
           <label className="flex items-center gap-3 cursor-pointer">
@@ -189,14 +189,14 @@ export default function EditProviderPage() {
         <div className="flex items-center gap-3 justify-end">
           <Link
             to="/sourcing/providers"
-            className="px-5 py-2.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-600 dark:text-zinc-300 text-sm font-medium transition-colors"
+            className="admin-btn-outline"
           >
             Cancel
           </Link>
           <button
             type="submit"
             disabled={submitting}
-            className="admin-btn-primary text-sm transition-colors disabled:opacity-50"
+            className="admin-btn-primary"
           >
             {submitting ? "Saving…" : "Save Changes"}
           </button>

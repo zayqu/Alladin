@@ -92,17 +92,17 @@ export default function ProductsReportPage() {
       : [];
 
   return (
-    <div className="p-6 space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 sm:flex-nowrap">
         <div>
-          <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">Products Report</h1>
-          <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">Best sellers, slow movers, and inventory insights</p>
+          <h1 className="admin-page-title">Products Report</h1>
+          <p className="admin-page-subtitle">Best sellers, slow movers, and inventory insights</p>
         </div>
         <div className="flex items-center gap-3">
           <select
             value={period}
             onChange={(e) => setPeriod(e.target.value)}
-            className="px-4 py-2 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand"
+            className="admin-input"
           >
             <option value="7d">Last 7 days</option>
             <option value="30d">Last 30 days</option>
@@ -112,7 +112,7 @@ export default function ProductsReportPage() {
           <button
             type="button"
             onClick={() => toast("CSV export coming soon")}
-            className="flex items-center gap-2 px-4 py-2 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-600 dark:text-zinc-300 text-sm hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors"
+            className="admin-btn-outline"
           >
             <ArrowDownTrayIcon className="w-4 h-4" aria-hidden />
           </button>
@@ -123,8 +123,8 @@ export default function ProductsReportPage() {
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {kRows.map((k) => (
-          <div key={k.title} className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4">
-            <p className="text-xs text-zinc-500 uppercase tracking-wider">{k.title}</p>
+          <div key={k.title} className="admin-card p-4">
+            <p className="admin-stat-label">{k.title}</p>
             <p className="text-2xl font-bold text-zinc-900 dark:text-zinc-100 mt-1">{k.value}</p>
             <p className={`text-xs mt-1.5 ${k.subCls}`}>{k.sub}</p>
           </div>
@@ -132,7 +132,7 @@ export default function ProductsReportPage() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 space-y-4">
+        <div className="admin-card p-5 space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">Best Sellers</h2>
             <span className="text-xs text-zinc-500">by units sold</span>
@@ -167,7 +167,7 @@ export default function ProductsReportPage() {
           </div>
         </div>
 
-        <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 space-y-4">
+        <div className="admin-card p-5 space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">Slow Movers</h2>
             <span className="text-xs text-red-400">no paid sales this period · in stock</span>
@@ -196,18 +196,18 @@ export default function ProductsReportPage() {
         </div>
       </div>
 
-      <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 space-y-4">
+      <div className="admin-card p-5 space-y-4">
         <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">Category Performance</h2>
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="admin-table">
             <thead>
               <tr className="border-b border-zinc-200 dark:border-zinc-800">
-                <th className="text-left pb-3 text-zinc-500 dark:text-zinc-400 font-medium">Category</th>
-                <th className="text-left pb-3 text-zinc-500 dark:text-zinc-400 font-medium">Products</th>
-                <th className="text-left pb-3 text-zinc-500 dark:text-zinc-400 font-medium">Units Sold</th>
-                <th className="text-left pb-3 text-zinc-500 dark:text-zinc-400 font-medium">Revenue</th>
-                <th className="text-left pb-3 text-zinc-500 dark:text-zinc-400 font-medium">Avg Price</th>
-                <th className="text-left pb-3 text-zinc-500 dark:text-zinc-400 font-medium">Growth</th>
+                <th>Category</th>
+                <th>Products</th>
+                <th>Units Sold</th>
+                <th>Revenue</th>
+                <th>Avg Price</th>
+                <th>Growth</th>
               </tr>
             </thead>
             <tbody>
@@ -219,7 +219,7 @@ export default function ProductsReportPage() {
                 </tr>
               ) : (
                 categoryPerformance.map((cat) => (
-                  <tr key={cat.name} className="border-b border-zinc-800/50 hover:bg-zinc-50 dark:hover:bg-zinc-800/30 transition-colors">
+                  <tr key={cat.name}>
                     <td className="py-3 text-zinc-900 dark:text-zinc-100 font-medium">{cat.name}</td>
                     <td className="py-3 text-zinc-500 dark:text-zinc-400">{cat.products}</td>
                     <td className="py-3 text-zinc-600 dark:text-zinc-300">{cat.unitsSold}</td>
@@ -238,7 +238,7 @@ export default function ProductsReportPage() {
         </div>
       </div>
 
-      <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 space-y-4">
+      <div className="admin-card p-5 space-y-4">
         <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">Stock Alerts</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {stockAlerts.length === 0 ? (

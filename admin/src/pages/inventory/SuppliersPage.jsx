@@ -84,18 +84,18 @@ export default function SuppliersPage() {
   };
 
   return (
-    <div className="p-6 space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 sm:flex-nowrap">
         <div>
-          <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">Suppliers</h1>
-          <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">Manage your product suppliers and vendors</p>
+          <h1 className="admin-page-title">Suppliers</h1>
+          <p className="admin-page-subtitle">Manage your product suppliers and vendors</p>
         </div>
         <div className="flex items-center gap-2">
           <PermissionActionButton
             submenu={SUBMENU}
             action="add"
             onClick={() => setImportOpen(true)}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg border border-zinc-300 dark:border-zinc-700 text-sm font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800"
+            className="admin-btn-outline"
           >
             <ArrowUpTrayIcon className="w-4 h-4" />
             Import Excel
@@ -123,30 +123,30 @@ export default function SuppliersPage() {
           type="text"
           disabled={deleting}
           placeholder="Search suppliers…"
-          className="px-4 py-2 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 placeholder-zinc-500 text-sm focus:outline-none focus:border-brand w-64"
+          className="admin-input w-64"
         />
         {canDelete && selected.length > 0 && (
           <button
             type="button"
             onClick={handleBulkDelete}
             disabled={deleting || loading}
-            className="rounded-lg border border-red-300 px-4 py-2 text-sm font-medium text-red-600 disabled:opacity-50 dark:border-red-800 dark:text-red-400"
+            className="admin-btn-danger"
           >
             Delete selected ({selected.length})
           </button>
         )}
       </div>
 
-      <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden">
+      <div className="admin-card overflow-x-auto">
         {loading ? (
           <div className="flex items-center justify-center h-40">
-            <div className="w-7 h-7 border-2 border-brand border-t-transparent rounded-full animate-spin" />
+            <div className="admin-spinner" />
           </div>
         ) : (
           <>
-            <table className="w-full text-sm">
+            <table className="admin-table">
               <thead>
-                <tr className="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-100 dark:bg-zinc-800/50">
+                <tr>
                   {canDelete && (
                     <th scope="col" className="px-4 py-3">
                       <input
@@ -159,21 +159,21 @@ export default function SuppliersPage() {
                     </th>
                   )}
                   <ListSerialHeader />
-                  <th className="text-left px-4 py-3 text-zinc-500 dark:text-zinc-400 font-medium">Supplier</th>
-                  <th className="text-left px-4 py-3 text-zinc-500 dark:text-zinc-400 font-medium">Contact</th>
-                  <th className="text-left px-4 py-3 text-zinc-500 dark:text-zinc-400 font-medium">Code</th>
-                  <th className="text-left px-4 py-3 text-zinc-500 dark:text-zinc-400 font-medium">Status</th>
-                  <th className="text-left px-4 py-3 text-zinc-500 dark:text-zinc-400 font-medium">Actions</th>
+                  <th>Supplier</th>
+                  <th>Contact</th>
+                  <th>Code</th>
+                  <th>Status</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {suppliers.map((s, i) => (
                   <tr
                     key={s.id}
-                    className="border-b border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-800/40 transition-colors"
+                    className=""
                   >
                     {canDelete && (
-                      <td className="px-4 py-3">
+                      <td>
                         <input
                           type="checkbox"
                           aria-label={`Select ${s.company_name}`}
@@ -184,16 +184,16 @@ export default function SuppliersPage() {
                       </td>
                     )}
                     <ListSerialCell index={i} />
-                    <td className="px-4 py-3">
+                    <td>
                       <p className="font-medium text-zinc-900 dark:text-zinc-100">{s.company_name}</p>
                       <p className="text-xs text-zinc-500">{s.contact_name ?? "—"}</p>
                     </td>
-                    <td className="px-4 py-3 text-zinc-600 dark:text-zinc-300">
+                    <td className="text-zinc-600 dark:text-zinc-300">
                       <span className="block text-xs">{s.email ?? "—"}</span>
                       <span className="block">{s.phone ?? "—"}</span>
                     </td>
-                    <td className="px-4 py-3 text-zinc-500 font-mono text-xs">{s.code ?? "—"}</td>
-                    <td className="px-4 py-3">
+                    <td className="text-zinc-500 font-mono text-xs">{s.code ?? "—"}</td>
+                    <td>
                       <span
                         className={`px-2 py-1 rounded-full text-xs font-medium ${
                           s.is_active
@@ -204,12 +204,12 @@ export default function SuppliersPage() {
                         {s.is_active ? "Active" : "Inactive"}
                       </span>
                     </td>
-                    <td className="px-4 py-3">
+                    <td>
                       <RowSubmenuActions
                         submenu={SUBMENU}
                         editTo={`/inventory/suppliers/edit/${s.id}`}
                         onDelete={deleting ? undefined : () => void deleteSupplier(s.id)}
-                        editClassName="p-1.5 rounded-lg hover:bg-brand/15 text-zinc-500 dark:text-zinc-400 hover:text-brand transition-colors"
+                        editClassName="admin-icon-btn"
                       />
                     </td>
                   </tr>
@@ -228,7 +228,7 @@ export default function SuppliersPage() {
           </>
         )}
         {!loading && suppliers.length === 0 && (
-          <p className="text-sm text-zinc-500 border border-dashed border-zinc-700 rounded-xl p-8 text-center m-4">
+          <p className="admin-empty">
             No suppliers yet.
           </p>
         )}

@@ -81,24 +81,24 @@ const AddCustomerPage = () => {
       <div className="flex items-center gap-4">
         <Link
           to="/customers/all"
-          className="p-2 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-500"
+          className="admin-icon-btn shrink-0"
         >
           <ArrowLeftIcon className="w-5 h-5" />
         </Link>
         <div>
-          <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">Add Customer</h1>
-          <p className="text-sm text-zinc-500 mt-1">Create a storefront login (phone-based)</p>
+          <h1 className="admin-page-title">Add Customer</h1>
+          <p className="admin-page-subtitle">They sign in to the shop with their phone number</p>
         </div>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
-        <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 space-y-4">
+        <div className="admin-card p-5 space-y-4">
           <div className="space-y-1">
             <label className="text-sm text-zinc-600 dark:text-zinc-400">Full name *</label>
             <input
               value={form.name}
               onChange={(e) => setField("name", e.target.value)}
-              className="w-full px-4 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand"
+              className="admin-input w-full"
               placeholder="e.g. Juma Hassan"
             />
           </div>
@@ -110,7 +110,7 @@ const AddCustomerPage = () => {
               type="email"
               value={form.email}
               onChange={(e) => setField("email", e.target.value)}
-              className="w-full px-4 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand"
+              className="admin-input w-full"
             />
           </div>
           <div className="grid grid-cols-3 gap-3">
@@ -119,7 +119,7 @@ const AddCustomerPage = () => {
               <input
                 value={form.country_code}
                 onChange={(e) => setField("country_code", e.target.value)}
-                className="w-full px-3 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand"
+                className="admin-input w-full"
               />
             </div>
             <div className="space-y-1 col-span-2">
@@ -127,7 +127,7 @@ const AddCustomerPage = () => {
               <input
                 value={form.phone}
                 onChange={(e) => setField("phone", e.target.value)}
-                className="w-full px-4 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand font-mono"
+                className="admin-input w-full font-mono"
                 placeholder="7XXXXXXXX"
               />
             </div>
@@ -137,7 +137,7 @@ const AddCustomerPage = () => {
             <select
               value={form.customer_group_id}
               onChange={(e) => setField("customer_group_id", e.target.value)}
-              className="w-full px-4 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand"
+              className="admin-input w-full"
             >
               <option value="">None</option>
               {groups.map((g) => (
@@ -153,7 +153,7 @@ const AddCustomerPage = () => {
               type="password"
               value={form.password}
               onChange={(e) => setField("password", e.target.value)}
-              className="w-full px-4 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand"
+              className="admin-input w-full"
               autoComplete="new-password"
             />
           </div>
@@ -163,7 +163,7 @@ const AddCustomerPage = () => {
               type="password"
               value={form.confirmPassword}
               onChange={(e) => setField("confirmPassword", e.target.value)}
-              className="w-full px-4 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand"
+              className="admin-input w-full"
               autoComplete="new-password"
             />
           </div>
@@ -172,11 +172,11 @@ const AddCustomerPage = () => {
           <button
             type="submit"
             disabled={saving}
-            className="admin-btn-primary disabled:opacity-50 text-sm"
+            className="admin-btn-primary"
           >
             {saving ? "Creating..." : "Create customer"}
           </button>
-          <Link to="/customers/all" className="px-6 py-2.5 text-zinc-500 font-medium text-sm">
+          <Link to="/customers/all" className="admin-btn-outline">
             Cancel
           </Link>
         </div>

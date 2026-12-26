@@ -40,7 +40,7 @@ const formatOrderStatus = (raw) => {
   return labels[raw] ?? String(raw).replace(/_/g, " ");
 };
 
-/** 30 calendar days ending today; merge API rows by YYYY-MM-DD */
+/** The 30 days ending today, with the sales of each */
 const buildLast30DaysRevenue = (rows) => {
   const byDate = {};
   for (const r of rows || []) {
@@ -49,10 +49,8 @@ const buildLast30DaysRevenue = (rows) => {
   }
   const out = [];
   for (let i = 29; i >= 0; i -= 1) {
-    const d = new Date();
-    d.setHours(0, 0, 0, 0);
-    d.setDate(d.getDate() - i);
-    const key = d.toISOString().slice(0, 10);
+    // The server groups sales by UTC day.
+    const key = new Date(Date.now() - i * 86_400_000).toISOString().slice(0, 10);
     const slot = byDate[key] ?? { revenue: 0, count: 0 };
     out.push({ date: key, revenue: slot.revenue, count: slot.count });
   }
@@ -129,30 +127,28 @@ const DashboardPage = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3 sm:flex-nowrap">
         <div>
           <h1 className="admin-page-title">Dashboard</h1>
           <p className="admin-page-subtitle">
-            Live metrics from your database — revenue counts paid orders (cash on delivery once marked paid).
+            Sales count paid orders only.
           </p>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex shrink-0 flex-row-reverse items-center gap-3 sm:flex-row">
           <button
             type="button"
             onClick={() => void fetchStats()}
-            className="admin-btn-outline text-xs py-1.5 px-3"
+            className="admin-btn-outline"
           >
             Refresh
           </button>
-          <div className="text-xs text-zinc-500 bg-zinc-100 dark:bg-zinc-800 px-3 py-1.5 rounded-lg border border-zinc-300 dark:border-zinc-700">
-            {today}
-          </div>
+          <span className="text-sm text-zinc-500">{today}</span>
         </div>
       </div>
 
       {loadError ? (
         <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-600 dark:text-red-400">
-          {loadError} — check API URL and that you are signed in.
+          {loadError} Refresh, or sign in again.
         </div>
       ) : null}
 
@@ -198,7 +194,7 @@ const DashboardPage = () => {
           >
             <div className="flex items-start justify-between">
               <div>
-                <p className="text-xs text-zinc-500 uppercase tracking-wider">{kpi.label}</p>
+                <p className="admin-stat-label">{kpi.label}</p>
                 <p className={`text-2xl font-bold mt-1 ${kpi.color}`}>{kpi.value}</p>
               </div>
               <div
@@ -216,19 +212,18 @@ const DashboardPage = () => {
       </div>
 
       {/* Order status row */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-3 gap-4">
         {[
           { label: "Pending", value: stats?.pending_orders ?? 0, color: "text-zinc-900 dark:text-zinc-100" },
           { label: "In transit", value: stats?.shipping_orders ?? 0, color: "text-zinc-900 dark:text-zinc-100" },
           { label: "Products", value: stats?.total_products ?? 0, color: "text-zinc-900 dark:text-zinc-100" },
-          { label: "Low Stock", value: stats?.low_stock_products ?? 0, color: "text-zinc-900 dark:text-zinc-100" },
         ].map((s) => (
           <div
             key={s.label}
             className="admin-card p-4"
           >
-            <p className="text-xs text-zinc-500 uppercase tracking-wider">{s.label}</p>
-            <p className={`text-3xl font-bold mt-1 ${s.color}`}>{s.value}</p>
+            <p className="admin-stat-label">{s.label}</p>
+            <p className={`text-2xl font-bold mt-1 ${s.color}`}>{s.value}</p>
           </div>
         ))}
       </div>
@@ -253,8 +248,8 @@ const DashboardPage = () => {
                     className="w-full rounded-t-sm bg-brand group-hover:bg-brand-hover transition-all"
                     style={{ height: `${(Number(bar.revenue) / maxRevenue) * 130 + 4}px` }}
                   />
-                  <p className="text-[8px] text-zinc-500 truncate w-full text-center">
-                    {bar.date?.slice(5)}
+                  <p className="hidden w-full text-center text-xs text-zinc-500 lg:block">
+                    {i % 5 === 0 ? bar.date?.slice(5).replace("-", "/") : "\u00a0"}
                   </p>
                 </div>
               ))}

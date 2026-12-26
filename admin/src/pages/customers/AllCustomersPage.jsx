@@ -54,17 +54,17 @@ const AllCustomersPage = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3 sm:flex-nowrap">
         <div>
-          <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">Customers</h1>
-          <p className="text-sm text-zinc-500 mt-1">{total ?? 0} registered customers</p>
+          <h1 className="admin-page-title">Customers</h1>
+          <p className="admin-page-subtitle">{total ?? 0} registered customers</p>
         </div>
         <div className="flex items-center gap-2">
           <PermissionActionButton
             submenu={SUBMENU}
             action="add"
             onClick={() => setImportOpen(true)}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg border border-zinc-300 dark:border-zinc-700 text-sm font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800"
+            className="admin-btn-outline"
           >
             <ArrowUpTrayIcon className="w-4 h-4" />
             Import Excel
@@ -89,33 +89,33 @@ const AllCustomersPage = () => {
         value={search}
         onChange={(e) => setSearch(e.target.value)}
         placeholder="Search by name, email or phone..."
-        className="px-4 py-2 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 text-sm focus:outline-none focus:border-brand w-72"
+        className="admin-input w-72"
       />
 
-      <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden">
+      <div className="admin-card overflow-x-auto">
         {loading ? (
           <div className="flex items-center justify-center h-48">
-            <div className="w-7 h-7 border-2 border-brand border-t-transparent rounded-full animate-spin" />
+            <div className="admin-spinner" />
           </div>
         ) : (
           <>
-            <table className="w-full text-sm">
+            <table className="admin-table">
               <thead>
-                <tr className="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/50">
+                <tr>
                   <ListSerialHeader />
-                  <th className="text-left px-4 py-3 text-zinc-500 font-medium">Customer</th>
-                  <th className="text-left px-4 py-3 text-zinc-500 font-medium">Group</th>
-                  <th className="text-left px-4 py-3 text-zinc-500 font-medium">Phone</th>
-                  <th className="text-left px-4 py-3 text-zinc-500 font-medium">Email</th>
-                  <th className="text-left px-4 py-3 text-zinc-500 font-medium">Joined</th>
-                  <th className="text-left px-4 py-3 text-zinc-500 font-medium">Actions</th>
+                  <th>Customer</th>
+                  <th>Group</th>
+                  <th>Phone</th>
+                  <th>Email</th>
+                  <th>Joined</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {customers.map((c, i) => (
-                  <tr key={c.id} className="border-b border-zinc-100 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/40">
+                  <tr key={c.id}>
                     <ListSerialCell index={i} />
-                    <td className="px-4 py-3">
+                    <td>
                       <div className="flex items-center gap-3">
                         <div className="w-8 h-8 rounded-full bg-brand/20 flex items-center justify-center text-brand font-bold text-sm">
                           {c.name.charAt(0).toUpperCase()}
@@ -123,13 +123,13 @@ const AllCustomersPage = () => {
                         <span className="font-medium text-zinc-900 dark:text-zinc-100">{c.name}</span>
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-zinc-600 dark:text-zinc-400 text-xs">
+                    <td className="text-zinc-600 dark:text-zinc-400 text-xs">
                       {c.customer_group_name ?? "—"}
                     </td>
-                    <td className="px-4 py-3 text-zinc-500">{c.country_code} {c.phone}</td>
-                    <td className="px-4 py-3 text-zinc-500">{c.email ?? "—"}</td>
-                    <td className="px-4 py-3 text-zinc-400 text-xs">{new Date(c.created_at).toLocaleDateString()}</td>
-                    <td className="px-4 py-3">
+                    <td className="text-zinc-500">{c.country_code} {c.phone}</td>
+                    <td className="text-zinc-500">{c.email ?? "—"}</td>
+                    <td className="text-zinc-400 text-xs">{new Date(c.created_at).toLocaleDateString()}</td>
+                    <td>
                       <RowSubmenuActions
                         submenu={SUBMENU}
                         editTo={`/customers/edit/${c.id}`}

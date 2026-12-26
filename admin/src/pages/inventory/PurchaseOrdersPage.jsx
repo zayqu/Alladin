@@ -36,61 +36,61 @@ export default function PurchaseOrdersPage() {
   });
 
   return (
-    <div className="p-6 space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 sm:flex-nowrap">
         <div>
-          <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">Purchase Orders</h1>
-          <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">Track orders placed with suppliers</p>
+          <h1 className="admin-page-title">Purchase Orders</h1>
+          <p className="admin-page-subtitle">What you ordered from suppliers</p>
         </div>
         <AddSubmenuButton submenu={SUBMENU} to="/inventory/purchase-orders/add" label="New purchase order" />
       </div>
 
-      <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden">
+      <div className="admin-card overflow-x-auto">
         {loading ? (
           <div className="flex items-center justify-center h-40">
-            <div className="w-7 h-7 border-2 border-brand border-t-transparent rounded-full animate-spin" />
+            <div className="admin-spinner" />
           </div>
         ) : (
           <>
-            <table className="w-full text-sm">
+            <table className="admin-table">
               <thead>
-                <tr className="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-100 dark:bg-zinc-800/50">
+                <tr>
                   <ListSerialHeader />
-                  <th className="text-left px-4 py-3 text-zinc-500 dark:text-zinc-400 font-medium">Reference</th>
-                  <th className="text-left px-4 py-3 text-zinc-500 dark:text-zinc-400 font-medium">Supplier</th>
-                  <th className="text-left px-4 py-3 text-zinc-500 dark:text-zinc-400 font-medium">Date</th>
-                  <th className="text-left px-4 py-3 text-zinc-500 dark:text-zinc-400 font-medium">Total</th>
-                  <th className="text-left px-4 py-3 text-zinc-500 dark:text-zinc-400 font-medium">Status</th>
-                  <th className="text-left px-4 py-3 text-zinc-500 dark:text-zinc-400 font-medium">Actions</th>
+                  <th>Reference</th>
+                  <th>Supplier</th>
+                  <th>Date</th>
+                  <th>Total</th>
+                  <th>Status</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((po, i) => (
                   <tr
                     key={po.id}
-                    className="border-b border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-800/40 transition-colors"
+                    className=""
                   >
                     <ListSerialCell index={i} />
-                    <td className="px-4 py-3 font-mono text-sm text-brand">{po.reference ?? `PO #${po.id}`}</td>
-                    <td className="px-4 py-3 text-zinc-900 dark:text-zinc-100">{po.supplier_name ?? "—"}</td>
-                    <td className="px-4 py-3 text-zinc-500 dark:text-zinc-400 text-xs">
+                    <td className="font-mono text-sm text-brand">{po.reference ?? `PO #${po.id}`}</td>
+                    <td className="text-zinc-900 dark:text-zinc-100">{po.supplier_name ?? "—"}</td>
+                    <td className="text-zinc-500 dark:text-zinc-400 text-xs">
                       {po.created_at ? String(po.created_at).slice(0, 10) : "—"}
                     </td>
-                    <td className="px-4 py-3 font-semibold text-zinc-900 dark:text-zinc-100">
+                    <td className="font-semibold text-zinc-900 dark:text-zinc-100">
                       {formatMoneyTzs(po.total_tzs)}
                     </td>
-                    <td className="px-4 py-3">
+                    <td>
                       <span
                         className={`px-2 py-1 rounded-full text-xs font-medium capitalize ${statusBadge(po.status)}`}
                       >
                         {po.status}
                       </span>
                     </td>
-                    <td className="px-4 py-3">
+                    <td>
                       <RowSubmenuActions
                         submenu={SUBMENU}
                         editTo={`/inventory/purchase-orders/edit/${po.id}`}
-                        editClassName="p-1.5 rounded-lg hover:bg-brand/15 text-zinc-500 dark:text-zinc-400 hover:text-brand transition-colors inline-block"
+                        editClassName="admin-icon-btn"
                       />
                     </td>
                   </tr>
@@ -109,7 +109,7 @@ export default function PurchaseOrdersPage() {
           </>
         )}
         {!loading && rows.length === 0 && (
-          <p className="text-sm text-zinc-500 border border-dashed border-zinc-700 rounded-xl p-8 text-center m-4">
+          <p className="admin-empty">
             No purchase orders yet.
           </p>
         )}

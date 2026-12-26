@@ -16,7 +16,7 @@ const PricingFields = ({ form, setField, currencies }) => (
         type="number"
         value={form.price}
         onChange={(e) => setField("price", e.target.value)}
-        className="w-full px-4 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand"
+        className="admin-input w-full"
         placeholder="e.g. 49.99"
       />
     </div>
@@ -25,7 +25,7 @@ const PricingFields = ({ form, setField, currencies }) => (
       <select
         value={form.currency_code}
         onChange={(e) => setField("currency_code", e.target.value)}
-        className="w-full px-4 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand"
+        className="admin-input w-full"
       >
         <option value="">Select currency</option>
         {currencies.map((c) => (
@@ -41,7 +41,7 @@ const PricingFields = ({ form, setField, currencies }) => (
         type="number"
         value={form.original_price}
         onChange={(e) => setField("original_price", e.target.value)}
-        className="w-full px-4 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand"
+        className="admin-input w-full"
         placeholder="Higher price before discount"
       />
       <p className="text-xs text-zinc-500">Shown crossed out when the product is on sale.</p>
@@ -51,7 +51,7 @@ const PricingFields = ({ form, setField, currencies }) => (
       <select
         value={form.original_price_currency}
         onChange={(e) => setField("original_price_currency", e.target.value)}
-        className="w-full px-4 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand"
+        className="admin-input w-full"
       >
         <option value="">Same as selling price</option>
         {currencies.map((c) => (
@@ -67,7 +67,7 @@ const PricingFields = ({ form, setField, currencies }) => (
         type="number"
         value={form.stock_quantity}
         onChange={(e) => setField("stock_quantity", e.target.value)}
-        className="w-full px-4 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand"
+        className="admin-input w-full"
       />
     </div>
     <div className="space-y-1">
@@ -80,7 +80,7 @@ const PricingFields = ({ form, setField, currencies }) => (
         step="1"
         value={form.minimum_order_quantity}
         onChange={(e) => setField("minimum_order_quantity", e.target.value)}
-        className="w-full px-4 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand"
+        className="admin-input w-full"
       />
       <p className="text-xs text-zinc-500">Leave blank to use the minimum in the product description, or one unit if none is listed.</p>
     </div>
@@ -256,17 +256,17 @@ const AddProductPage = () => {
       <div className="flex items-center gap-3">
         <button
           onClick={() => navigate("/catalogue/products")}
-          className="p-2 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-500 transition-colors"
+          className="admin-icon-btn shrink-0"
         >
           <ArrowLeftIcon className="w-5 h-5" />
         </button>
         <div>
-          <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">Add Product</h1>
-          <p className="text-sm text-zinc-500 mt-1">Create a new store listing</p>
+          <h1 className="admin-page-title">Add Product</h1>
+          <p className="admin-page-subtitle">Create a new store listing</p>
         </div>
       </div>
 
-      <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 space-y-5">
+      <div className="admin-card p-5 space-y-5">
         <h2 className="font-semibold text-zinc-900 dark:text-zinc-100">Basic Information</h2>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -275,7 +275,7 @@ const AddProductPage = () => {
             <input
               value={form.name}
               onChange={(e) => setField("name", e.target.value)}
-              className="w-full px-4 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand"
+              className="admin-input w-full"
               placeholder="e.g. Wedding Chair"
             />
           </div>
@@ -285,7 +285,7 @@ const AddProductPage = () => {
             <select
               value={form.category_id}
               onChange={(e) => setField("category_id", e.target.value)}
-              className="w-full px-4 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand"
+              className="admin-input w-full"
             >
               <option value="">Select category</option>
               {categories.map((c) => (
@@ -299,7 +299,7 @@ const AddProductPage = () => {
             <select
               value={form.brand_id}
               onChange={(e) => setField("brand_id", e.target.value)}
-              className="w-full px-4 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand"
+              className="admin-input w-full"
             >
               <option value="">No brand</option>
               {brands.map((b) => (
@@ -313,7 +313,7 @@ const AddProductPage = () => {
             <select
               value={form.status}
               onChange={(e) => setField("status", e.target.value)}
-              className="w-full px-4 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand"
+              className="admin-input w-full"
             >
               <option value="draft">Draft</option>
               <option value="active">Active</option>
@@ -327,21 +327,21 @@ const AddProductPage = () => {
             value={form.description}
             onChange={(e) => setField("description", e.target.value)}
             rows={4}
-            className="w-full px-4 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand resize-none"
+            className="admin-input w-full resize-none"
             placeholder="Product description..."
           />
         </div>
       </div>
 
-      <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 space-y-5">
+      <div className="admin-card p-5 space-y-5">
         <h2 className="font-semibold text-zinc-900 dark:text-zinc-100">Pricing &amp; Stock</h2>
         <PricingFields form={form} setField={setField} currencies={currencies} />
       </div>
 
-      <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 space-y-4">
+      <div className="admin-card p-5 space-y-4">
         <h2 className="font-semibold text-zinc-900 dark:text-zinc-100">Product images</h2>
         {!createdProductId ? (
-          <div className="rounded-lg border border-dashed border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/50 px-4 py-8 text-center">
+          <div className="admin-empty">
             <PhotoIcon className="w-10 h-10 text-zinc-400 mx-auto" />
             <p className="text-sm text-zinc-600 dark:text-zinc-300 mt-3 font-medium">
               Fill in name, category, price, and currency, then click <strong>Save Product</strong> below.
@@ -367,14 +367,14 @@ const AddProductPage = () => {
         <button
           onClick={handleSave}
           disabled={saving || !!createdProductId}
-          className="admin-btn-primary transition-colors disabled:opacity-50 text-sm"
+          className="admin-btn-primary"
         >
           {saving ? "Saving..." : createdProductId ? "Saved ✓" : "Save Product"}
         </button>
         {createdProductId && (
           <button
             onClick={() => navigate("/catalogue/products")}
-            className="px-6 py-2.5 bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 font-semibold rounded-lg text-sm"
+            className="admin-btn-outline"
           >
             Done
           </button>

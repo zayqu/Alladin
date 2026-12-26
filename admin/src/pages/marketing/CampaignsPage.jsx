@@ -1,4 +1,5 @@
 import React from "react";
+import FilterChips from "@/components/FilterChips.jsx";
 import { RocketLaunchIcon } from "@heroicons/react/24/outline";
 import api from "@/api/http";
 import { confirm } from "@/hooks/confirm.js";
@@ -104,50 +105,39 @@ export default function CampaignsPage() {
   }, [rows]);
 
   return (
-    <div className="p-6 space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 sm:flex-nowrap">
         <div>
-          <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">Campaigns</h1>
-          <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
-            Operational campaigns (discount / coupon linkage on the backend)
+          <h1 className="admin-page-title">Campaigns</h1>
+          <p className="admin-page-subtitle">
+            Group a discount or coupon under dates
           </p>
         </div>
         <AddSubmenuButton submenu={SUBMENU} to="/marketing/campaigns/add" label="New campaign" />
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        {TABS.map((t) => (
-          <button
-            key={t.value}
-            type="button"
-            onClick={() => setTab(t.value)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-              tab === t.value
-                ? "bg-brand text-neutral-950"
-                : "bg-zinc-100 dark:bg-zinc-800 text-zinc-500 hover:bg-zinc-200 dark:hover:bg-zinc-700"
-            }`}
-          >
-            {t.label}
-            <span className="ml-1 opacity-75">({t.value === "all" ? counts.all : counts[t.value] ?? 0})</span>
-          </button>
-        ))}
-      </div>
+      <FilterChips
+        label="Status"
+        options={TABS.map((t) => ({ value: t.value, label: `${t.label} (${t.value === "all" ? counts.all : counts[t.value] ?? 0})` }))}
+        value={tab}
+        onChange={setTab}
+      />
 
       {canDelete && selected.length > 0 && (
         <button
           type="button"
           onClick={handleBulkDelete}
           disabled={deleting || loading}
-          className="rounded-lg border border-red-300 px-4 py-2 text-sm font-medium text-red-600 disabled:opacity-50 dark:border-red-800 dark:text-red-400"
+          className="admin-btn-danger"
         >
           Delete selected ({selected.length})
         </button>
       )}
 
-      <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden">
+      <div className="admin-card overflow-x-auto">
         {loading ? (
           <div className="flex items-center justify-center h-40">
-            <div className="w-7 h-7 border-2 border-brand border-t-transparent rounded-full animate-spin" />
+            <div className="admin-spinner" />
           </div>
         ) : (
           <>
@@ -167,7 +157,7 @@ export default function CampaignsPage() {
               {filtered.map((c, i) => (
                 <div
                   key={c.id}
-                  className="relative bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-5 flex gap-4 items-start"
+                  className="admin-tile relative p-5 flex gap-4 items-start"
                 >
                   {canDelete ? (
                     <input
@@ -178,11 +168,7 @@ export default function CampaignsPage() {
                       onChange={(event) => toggleOne(c.id, event.target.checked)}
                       className="absolute top-3 left-3 z-10"
                     />
-                  ) : (
-                    <span className="absolute top-3 left-3 z-10 w-6 h-6 rounded-full bg-zinc-900/70 text-white text-xs flex items-center justify-center tabular-nums">
-                      {i + 1}
-                    </span>
-                  )}
+                  ) : null}
                   <div className="w-10 h-10 rounded-lg bg-zinc-100 dark:bg-zinc-800 border border-zinc-700 flex items-center justify-center shrink-0 ml-6">
                     <RocketLaunchIcon className="w-5 h-5 text-brand" aria-hidden />
                   </div>
@@ -207,7 +193,7 @@ export default function CampaignsPage() {
                     submenu={SUBMENU}
                     editTo={`/marketing/campaigns/edit/${c.id}`}
                     onDelete={deleting ? undefined : () => void deleteCampaign(c.id)}
-                    editClassName="p-1.5 rounded-lg hover:bg-brand/15 text-zinc-500 dark:text-zinc-400 hover:text-brand transition-colors"
+                    editClassName="admin-icon-btn"
                   />
                 </div>
               ))}

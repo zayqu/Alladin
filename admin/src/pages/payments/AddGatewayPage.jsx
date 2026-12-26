@@ -76,22 +76,22 @@ export default function AddGatewayPage() {
   };
 
   return (
-    <div className="p-6 max-w-2xl space-y-6">
+    <div className="max-w-2xl space-y-6">
       <div className="flex items-center gap-4">
         <Link
           to="/payments/gateways"
-          className="p-2 rounded-lg bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors"
+          className="admin-icon-btn shrink-0"
         >
-          <ArrowLeftIcon className="w-4 h-4 text-zinc-500 dark:text-zinc-400" aria-hidden />
+          <ArrowLeftIcon className="w-5 h-5" aria-hidden />
         </Link>
         <div>
-          <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">Add Payment Gateway</h1>
-          <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">Only connected providers can be switched on at checkout</p>
+          <h1 className="admin-page-title">Add Payment Gateway</h1>
+          <p className="admin-page-subtitle">Only connected providers can be switched on at checkout</p>
         </div>
       </div>
 
-      <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 space-y-4">
-        <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100 pb-2 border-b border-zinc-200 dark:border-zinc-800">
+      <div className="admin-card p-5 space-y-4">
+        <h2 className="admin-section-title">
           Select Provider
         </h2>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -117,14 +117,14 @@ export default function AddGatewayPage() {
 
       {form.provider ? (
         <form onSubmit={handleSubmit} className="space-y-6">
-          <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 space-y-4">
-            <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100 pb-2 border-b border-zinc-200 dark:border-zinc-800">
+          <div className="admin-card p-5 space-y-4">
+            <h2 className="admin-section-title">
               Gateway Settings
             </h2>
             <div className="space-y-4">
               {form.provider === CUSTOM ? (
                 <div>
-                  <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">
+                  <label className="admin-label">
                     Provider code <span className="text-red-400">*</span>
                   </label>
                   <input
@@ -132,14 +132,14 @@ export default function AddGatewayPage() {
                     onChange={(e) => setForm((f) => ({ ...f, customCode: e.target.value }))}
                     type="text"
                     placeholder="e.g. azampay"
-                    className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 text-sm focus:outline-none focus:border-brand"
+                    className="admin-input w-full"
                     required
                   />
                   <p className="text-xs text-zinc-500 mt-1">Saved switched off until this provider is connected to checkout.</p>
                 </div>
               ) : null}
               <div>
-                <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">
+                <label className="admin-label">
                   Display name <span className="text-red-400">*</span>
                 </label>
                 <input
@@ -147,13 +147,13 @@ export default function AddGatewayPage() {
                   onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
                   type="text"
                   placeholder={`e.g. ${providerLabel}`}
-                  className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 text-sm focus:outline-none focus:border-brand transition-colors"
+                  className="admin-input w-full"
                   required
                 />
               </div>
               {needsInstructions ? (
                 <div>
-                  <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">
+                  <label className="admin-label">
                     Bank details for customers
                   </label>
                   <textarea
@@ -162,7 +162,7 @@ export default function AddGatewayPage() {
                     rows={5}
                     maxLength={2000}
                     placeholder={"Bank name\nAccount name\nAccount number\nUse your order number as the reference"}
-                    className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand"
+                    className="admin-input w-full"
                   />
                   <p className="text-xs text-zinc-500 mt-1">
                     Shown only after a customer places an order. Check every digit before saving.
@@ -170,13 +170,13 @@ export default function AddGatewayPage() {
                 </div>
               ) : null}
               <div>
-                <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">Description</label>
+                <label className="admin-label">Description</label>
                 <input
                   value={form.description}
                   onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
                   type="text"
                   placeholder="Shown to customers at checkout"
-                  className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 text-sm focus:outline-none focus:border-brand transition-colors"
+                  className="admin-input w-full"
                 />
               </div>
             </div>
@@ -184,28 +184,28 @@ export default function AddGatewayPage() {
 
           <GatewayCredentialFields fields={credentialFields} values={form.credentials} onChange={(credentials) => setForm((f) => ({ ...f, credentials }))} />
 
-          <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 space-y-4">
-            <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100 pb-2 border-b border-zinc-200 dark:border-zinc-800">
+          <div className="admin-card p-5 space-y-4">
+            <h2 className="admin-section-title">
               Options
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">Mode</label>
+                <label className="admin-label">Mode</label>
                 <select
                   value={form.mode}
                   onChange={(e) => setForm((f) => ({ ...f, mode: e.target.value }))}
-                  className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand transition-colors"
+                  className="admin-input w-full"
                 >
                   <option value="test">Test Mode</option>
                   <option value="live">Live Mode</option>
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">Currency</label>
+                <label className="admin-label">Currency</label>
                 <select
                   value={form.currency}
                   onChange={(e) => setForm((f) => ({ ...f, currency: e.target.value }))}
-                  className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand transition-colors"
+                  className="admin-input w-full"
                 >
                   <option value="USD">USD — US Dollar</option>
                   <option value="EUR">EUR — Euro</option>
@@ -239,21 +239,21 @@ export default function AddGatewayPage() {
           <div className="flex items-center gap-3 justify-end">
             <Link
               to="/payments/gateways"
-              className="px-5 py-2.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-600 dark:text-zinc-300 text-sm font-medium transition-colors"
+              className="admin-btn-outline"
             >
               Cancel
             </Link>
             <button
               type="submit"
               disabled={submitting}
-              className="admin-btn-primary text-sm transition-colors disabled:opacity-50"
+              className="admin-btn-primary"
             >
               {submitting ? "Saving…" : "Save Gateway"}
             </button>
           </div>
         </form>
       ) : (
-        <div className="bg-white dark:bg-zinc-900 border border-zinc-800/50 border-dashed rounded-xl p-12 text-center">
+        <div className="admin-card p-12">
           <GlobeAltIcon className="w-10 h-10 text-zinc-600 mx-auto mb-3" aria-hidden />
           <p className="text-zinc-500">Select a payment provider above to continue</p>
         </div>

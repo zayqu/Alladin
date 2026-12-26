@@ -65,7 +65,7 @@ const UserRightsEditor = ({ value, onChange }) => {
   if (loading) {
     return (
       <div className="flex justify-center py-10">
-        <div className="h-7 w-7 animate-spin rounded-full border-2 border-brand border-t-transparent" />
+        <div className="admin-spinner" />
       </div>
     );
   }
@@ -73,18 +73,18 @@ const UserRightsEditor = ({ value, onChange }) => {
   return (
     <div className="space-y-4">
       <p className="text-xs text-zinc-500">
-        Toggle rights per submenu. Changes are stored in <code className="text-zinc-400">user_rights</code> and enforced on login.
+        Choose what this person can see and do on each page.
       </p>
       {catalog.menus.map((menu) => (
         <div
           key={menu.id}
-          className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 overflow-hidden"
+          className="admin-card overflow-x-auto"
         >
-          <div className="px-4 py-2.5 bg-zinc-50 dark:bg-zinc-800/50 border-b border-zinc-200 dark:border-zinc-800 font-medium text-sm text-zinc-800 dark:text-zinc-200">
+          <div className="">
             {menu.name}
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full text-xs">
+            <table className="admin-table">
               <thead>
                 <tr className="border-b border-zinc-200 dark:border-zinc-800">
                   <th className="text-left px-4 py-2 text-zinc-500 font-medium min-w-[140px]">Submenu</th>

@@ -45,17 +45,17 @@ export default function TrafficReportPage() {
   };
 
   return (
-    <div className="p-6 space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 sm:flex-nowrap">
         <div>
-          <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">Traffic Report</h1>
-          <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">Operational signals derived from orders</p>
+          <h1 className="admin-page-title">Traffic Report</h1>
+          <p className="admin-page-subtitle">Order activity by day</p>
         </div>
         <div className="flex items-center gap-3">
           <select
             value={period}
             onChange={(e) => setPeriod(e.target.value)}
-            className="px-4 py-2 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand"
+            className="admin-input"
           >
             <option value="7d">Last 7 days</option>
             <option value="30d">Last 30 days</option>
@@ -65,7 +65,7 @@ export default function TrafficReportPage() {
           <button
             type="button"
             onClick={() => toast("CSV export coming soon")}
-            className="flex items-center gap-2 px-4 py-2 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-600 dark:text-zinc-300 text-sm hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors"
+            className="admin-btn-outline"
           >
             <ArrowDownTrayIcon className="w-4 h-4" aria-hidden />
           </button>
@@ -80,8 +80,8 @@ export default function TrafficReportPage() {
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {kpis.map((kpi) => (
-          <div key={kpi.label} className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4">
-            <p className="text-xs text-zinc-500 uppercase tracking-wider">{kpi.label}</p>
+          <div key={kpi.label} className="admin-card p-4">
+            <p className="admin-stat-label">{kpi.label}</p>
             <p className="text-2xl font-bold mt-1 text-zinc-900 dark:text-zinc-100">{formatKpiValue(kpi)}</p>
             <p className="text-xs mt-1.5 text-zinc-500">
               {kpi.change_pct != null ? (
@@ -96,11 +96,11 @@ export default function TrafficReportPage() {
         ))}
       </div>
 
-      <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 space-y-4">
+      <div className="admin-card p-5 space-y-4">
         <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">Orders per day</h2>
         <div className="flex items-end gap-1.5 h-40 pt-4 overflow-x-auto">
           {(sessionData.length ? sessionData : [{ label: "—", sessions: 0, today: false }]).map((day, i) => (
-            <div key={`${day.label}-${i}`} className="flex-1 flex flex-col items-center gap-1 group cursor-pointer min-w-[14px]">
+            <div key={`${day.label}-${i}`} className="flex-1 flex flex-col items-center gap-1 group min-w-[14px] max-w-14">
               <div
                 title={`${day.sessions} orders`}
                 className={`w-full rounded-t-sm transition-all duration-300 min-h-1 ${
@@ -108,13 +108,13 @@ export default function TrafficReportPage() {
                 }`}
                 style={{ height: `${(Number(day.sessions) / maxSessions) * 120}px` }}
               />
-              <p className="text-[9px] text-zinc-600 truncate w-full text-center">{day.label}</p>
+              <p className="text-xs text-zinc-600 truncate w-full text-center">{day.label}</p>
             </div>
           ))}
         </div>
       </div>
 
-      <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 space-y-4">
+      <div className="admin-card p-5 space-y-4">
         <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">Mix by payment method</h2>
         <p className="text-xs text-zinc-500">Counts all orders placed in range (paid + unpaid).</p>
         <div className="space-y-3">

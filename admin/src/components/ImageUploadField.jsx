@@ -83,7 +83,7 @@ export default function ImageUploadField({
           {displaySrc ? (
             <img src={displaySrc} alt="" className="w-full h-full object-cover" />
           ) : (
-            <span className="text-[10px] text-zinc-400 text-center px-1">No image</span>
+            <span className="text-xs text-zinc-400 text-center px-1">No image</span>
           )}
         </div>
         <div className="flex flex-col gap-2">
@@ -115,7 +115,7 @@ export default function ImageUploadField({
           ) : null}
         </div>
       </div>
-      <p className="text-[11px] text-zinc-500">
+      <p className="text-xs text-zinc-500">
         {hint || "JPG, PNG, WebP, GIF, SVG — max 5 MB. WebP recommended for quality and smaller file size."}
       </p>
     </div>

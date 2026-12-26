@@ -47,36 +47,36 @@ export default function AddGroupPage() {
   };
 
   return (
-    <div className={classList("p-6 max-w-2xl space-y-6")}>
+    <div className={classList("max-w-2xl space-y-6")}>
       <div className={classList("flex items-center gap-4")}>
         <Link
           to="/customers/groups"
-          className={classList("p-2 rounded-lg bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors")}
+          className={classList("admin-icon-btn shrink-0")}
         >
-          <ArrowLeftIcon className={classList("w-4 h-4 text-zinc-500 dark:text-zinc-400")} aria-hidden />
+          <ArrowLeftIcon className={classList("w-5 h-5")} aria-hidden />
         </Link>
         <div>
-          <h1 className={classList("text-2xl font-bold text-zinc-900 dark:text-zinc-100")}>Add Customer Group</h1>
-          <p className={classList("text-sm text-zinc-500 dark:text-zinc-400 mt-1")}>Create a new customer segment</p>
+          <h1 className={classList("admin-page-title")}>Add Customer Group</h1>
+          <p className={classList("admin-page-subtitle")}>Give a set of customers their own prices</p>
         </div>
       </div>
 
       <form onSubmit={handleSubmit} className={classList("space-y-6")}>
         <div
           className={classList(
-            "bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 space-y-4",
+            "admin-card p-5 space-y-4",
           )}
         >
           <h2
             className={classList(
-              "text-base font-semibold text-zinc-900 dark:text-zinc-100 pb-2 border-b border-zinc-200 dark:border-zinc-800",
+              "admin-section-title",
             )}
           >
             Group details
           </h2>
           <div className={classList("space-y-4")}>
             <div>
-              <label className={classList("block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5")}>
+              <label className={classList("admin-label")}>
                 <span className={classList("text-red-400")}>*</span> Group name
               </label>
               <input
@@ -85,12 +85,12 @@ export default function AddGroupPage() {
                 type="text"
                 placeholder="e.g. Gold Members"
                 className={classList(
-                  "w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 text-sm focus:outline-none focus:border-brand transition-colors",
+                  "admin-input w-full",
                 )}
               />
             </div>
             <div>
-              <label className={classList("block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5")}>
+              <label className={classList("admin-label")}>
                 Description
               </label>
               <textarea
@@ -99,7 +99,7 @@ export default function AddGroupPage() {
                 rows={3}
                 placeholder="Describe this customer group..."
                 className={classList(
-                  "w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 text-sm focus:outline-none focus:border-brand transition-colors resize-none",
+                  "admin-input w-full resize-none",
                 )}
               />
             </div>
@@ -108,19 +108,19 @@ export default function AddGroupPage() {
 
         <div
           className={classList(
-            "bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 space-y-4",
+            "admin-card p-5 space-y-4",
           )}
         >
           <h2
             className={classList(
-              "text-base font-semibold text-zinc-900 dark:text-zinc-100 pb-2 border-b border-zinc-200 dark:border-zinc-800",
+              "admin-section-title",
             )}
           >
             Pricing and discounts
           </h2>
           <div className={classList("grid grid-cols-1 md:grid-cols-2 gap-4")}>
             <div>
-              <label className={classList("block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5")}>
+              <label className={classList("admin-label")}>
                 Discount (%)
               </label>
               <input
@@ -131,12 +131,12 @@ export default function AddGroupPage() {
                 max={100}
                 placeholder="0"
                 className={classList(
-                  "w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 text-sm focus:outline-none focus:border-brand transition-colors",
+                  "admin-input w-full",
                 )}
               />
             </div>
             <div>
-              <label className={classList("block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5")}>
+              <label className={classList("admin-label")}>
                 Min. order (TZS)
               </label>
               <input
@@ -146,7 +146,7 @@ export default function AddGroupPage() {
                 min={0}
                 placeholder="0"
                 className={classList(
-                  "w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 text-sm focus:outline-none focus:border-brand transition-colors",
+                  "admin-input w-full",
                 )}
               />
             </div>
@@ -175,7 +175,7 @@ export default function AddGroupPage() {
           <Link
             to="/customers/groups"
             className={classList(
-              "px-5 py-2.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-600 dark:text-zinc-300 text-sm font-medium transition-colors",
+              "admin-btn-outline",
             )}
           >
             Cancel
@@ -184,7 +184,7 @@ export default function AddGroupPage() {
             type="submit"
             disabled={submitting}
             className={classList(
-              "admin-btn-primary text-sm transition-colors disabled:opacity-60",
+              "admin-btn-primary",
             )}
           >
             {submitting ? "Saving…" : "Create group"}

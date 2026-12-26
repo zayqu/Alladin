@@ -108,7 +108,7 @@ export default function BulkImportModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
-      <div className="w-full max-w-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl shadow-xl">
+      <div className="admin-card w-full max-w-2xl">
         <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-200 dark:border-zinc-800">
           <div>
             <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">{title}</h2>
@@ -118,7 +118,7 @@ export default function BulkImportModal({
             type="button"
             onClick={onClose}
             disabled={uploading}
-            className="p-2 rounded-lg text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+            className="admin-icon-btn shrink-0"
           >
             <XMarkIcon className="w-5 h-5" />
           </button>
@@ -129,7 +129,7 @@ export default function BulkImportModal({
             <button
               type="button"
               onClick={downloadTemplate}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-zinc-300 dark:border-zinc-700 text-sm font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800"
+              className="admin-btn-outline"
             >
               <ArrowDownTrayIcon className="w-4 h-4" />
               Download template
@@ -138,7 +138,7 @@ export default function BulkImportModal({
               type="button"
               onClick={() => inputRef.current?.click()}
               disabled={uploading}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg admin-btn-primary text-sm"
+              className="admin-btn-primary"
             >
               <ArrowUpTrayIcon className="w-4 h-4" />
               Choose Excel / CSV file
@@ -213,7 +213,7 @@ export default function BulkImportModal({
             type="button"
             onClick={() => void startImport()}
             disabled={!rows.length || uploading}
-            className="px-4 py-2 rounded-lg admin-btn-primary text-sm disabled:opacity-50"
+            className="admin-btn-primary"
           >
             {uploading ? "Importing…" : "Start import"}
           </button>

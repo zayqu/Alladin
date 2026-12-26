@@ -84,10 +84,10 @@ const ShippingSettingsPage = () => {
 
   return (
     <div className="space-y-6 max-w-2xl">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3 sm:flex-nowrap">
         <div>
-          <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">Shipping Locations</h1>
-          <p className="text-sm text-zinc-500 mt-1">
+          <h1 className="admin-page-title">Shipping Locations</h1>
+          <p className="admin-page-subtitle">
             Manage the shipment checkpoint locations shown to customers
           </p>
         </div>
@@ -95,16 +95,16 @@ const ShippingSettingsPage = () => {
           submenu={SUBMENU}
           action="add"
           onClick={() => { setAddMode(true); setNewName(""); }}
-          className="flex items-center gap-2 px-4 py-2 admin-btn-primary inline-flex items-center gap-2 text-sm"
+          className="admin-btn-primary"
         >
           Add Location
         </PermissionActionButton>
       </div>
 
-      <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden">
+      <div className="admin-card overflow-x-auto">
         {loading ? (
           <div className="flex items-center justify-center h-40">
-            <div className="w-7 h-7 border-2 border-brand border-t-transparent rounded-full animate-spin" />
+            <div className="admin-spinner" />
           </div>
         ) : (
           <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
@@ -123,7 +123,7 @@ const ShippingSettingsPage = () => {
                   <CheckIcon className="w-4 h-4" />
                 </button>
                 <button onClick={() => setAddMode(false)}
-                  className="p-1.5 rounded-lg hover:bg-red-500/15 text-zinc-400 hover:text-red-400 transition-colors">
+                  className="admin-icon-btn is-danger">
                   <XMarkIcon className="w-4 h-4" />
                 </button>
               </div>
@@ -145,7 +145,7 @@ const ShippingSettingsPage = () => {
                       <CheckIcon className="w-4 h-4" />
                     </button>
                     <button onClick={() => setEditId(null)}
-                      className="p-1.5 rounded-lg hover:bg-red-500/15 text-zinc-400 hover:text-red-400">
+                      className="admin-icon-btn is-danger">
                       <XMarkIcon className="w-4 h-4" />
                     </button>
                   </>
@@ -155,14 +155,14 @@ const ShippingSettingsPage = () => {
                     <PermissionGate submenu={SUBMENU} action="edit">
                       <button
                         onClick={() => { setEditId(l.id); setEditName(l.name); }}
-                        className="p-1.5 rounded-lg hover:bg-brand/15 text-zinc-400 hover:text-brand transition-colors"
+                        className="admin-icon-btn"
                       >
                         <PencilSquareIcon className="w-4 h-4" />
                       </button>
                     </PermissionGate>
                     <PermissionGate submenu={SUBMENU} action="delete">
                       <button onClick={() => handleDelete(l.id)}
-                        className="p-1.5 rounded-lg hover:bg-red-500/15 text-zinc-400 hover:text-red-400 transition-colors">
+                        className="admin-icon-btn is-danger">
                         <TrashIcon className="w-4 h-4" />
                       </button>
                     </PermissionGate>

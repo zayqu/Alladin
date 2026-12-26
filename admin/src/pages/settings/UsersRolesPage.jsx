@@ -34,7 +34,7 @@ const PERMISSION_HINTS = {
 };
 
 const RolesTabCard = ({ name, Icon, color, subtitle, permissions }) => (
-  <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-5 space-y-4 hover:border-zinc-700 transition-colors">
+  <div className="admin-card p-5 space-y-4 hover:border-zinc-700 transition-colors">
     <div className="flex items-center gap-3">
       <div
         className="w-10 h-10 rounded-xl flex items-center justify-center text-xl"
@@ -51,7 +51,7 @@ const RolesTabCard = ({ name, Icon, color, subtitle, permissions }) => (
       </div>
     </div>
     <div className="space-y-1.5">
-      <p className="text-xs text-zinc-500 uppercase tracking-wider mb-2">Access</p>
+      <p className="admin-stat-label">Access</p>
       <div className="flex flex-wrap gap-1.5">
         {permissions.map((perm) => (
           <span
@@ -155,18 +155,18 @@ const UsersRolesPage = () => {
   );
 
   return (
-    <div className="p-6 space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 sm:flex-nowrap">
         <div>
-          <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">Users &amp; roles</h1>
-          <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
+          <h1 className="admin-page-title">Users &amp; roles</h1>
+          <p className="admin-page-subtitle">
             Admin-panel accounts (customers are managed under Customers).
           </p>
         </div>
         <PermissionGate submenu="set-users" action="add">
           <Link
             to="/settings/users/add"
-            className="flex items-center gap-2 px-4 py-2 admin-btn-primary inline-flex items-center gap-2 text-sm"
+            className="admin-btn-primary"
           >
             <PlusIcon className="w-4 h-4" aria-hidden /> Add member
           </Link>
@@ -197,28 +197,28 @@ const UsersRolesPage = () => {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search name, email, or phone..."
-              className="px-4 py-2 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 text-sm focus:outline-none focus:border-brand max-w-md w-full"
+              className="admin-input max-w-md w-full"
             />
             <span className="text-xs text-zinc-500">
               {total ?? users.length} members
             </span>
           </div>
 
-          <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden">
+          <div className="admin-card overflow-x-auto">
             {loading ? (
               <div className="flex items-center justify-center h-44">
-                <div className="w-7 h-7 border-2 border-brand border-t-transparent rounded-full animate-spin" />
+                <div className="admin-spinner" />
               </div>
             ) : (
               <>
-                <table className="w-full text-sm">
+                <table className="admin-table">
                   <thead>
                     <tr className="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-100/70 dark:bg-zinc-800/40">
                       <ListSerialHeader />
-                      <th className="text-left px-4 py-3 text-zinc-500 dark:text-zinc-400 font-medium">Member</th>
-                      <th className="text-left px-4 py-3 text-zinc-500 dark:text-zinc-400 font-medium">Role</th>
-                      <th className="text-left px-4 py-3 text-zinc-500 dark:text-zinc-400 font-medium">Joined</th>
-                      <th className="text-left px-4 py-3 text-zinc-500 dark:text-zinc-400 font-medium">Actions</th>
+                      <th>Member</th>
+                      <th>Role</th>
+                      <th>Joined</th>
+                      <th>Actions</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -228,10 +228,10 @@ const UsersRolesPage = () => {
                       return (
                         <tr
                           key={u.id}
-                          className="border-b border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/30 transition-colors"
+                          className=""
                         >
                           <ListSerialCell index={i} />
-                          <td className="px-4 py-3">
+                          <td>
                             <div className="flex items-center gap-3">
                               <div
                                 className="w-9 h-9 rounded-full flex items-center justify-center font-bold text-sm shrink-0"
@@ -248,7 +248,7 @@ const UsersRolesPage = () => {
                               </div>
                             </div>
                           </td>
-                          <td className="px-4 py-3">
+                          <td>
                             <span
                               className={`px-2 py-1 rounded-full text-xs font-medium ${
                                 ROLE_BADGE_CLASS[roleKey] ?? "bg-zinc-500/15 text-zinc-400"
@@ -257,15 +257,15 @@ const UsersRolesPage = () => {
                               {u.role_label ?? u.role_name}
                             </span>
                           </td>
-                          <td className="px-4 py-3 text-zinc-500 text-xs">
+                          <td className="text-zinc-500 text-xs">
                             {u.created_at ? new Date(u.created_at).toLocaleDateString() : "—"}
                           </td>
-                          <td className="px-4 py-3">
+                          <td>
                             <div className="flex items-center gap-2">
                               <PermissionGate submenu="set-users" action="edit">
                                 <Link
                                   to={`/settings/users/edit/${u.id}`}
-                                  className="p-1.5 rounded-lg hover:bg-brand/15 text-zinc-500 dark:text-zinc-400 hover:text-brand transition-colors"
+                                  className="admin-icon-btn"
                                 >
                                   <PencilSquareIcon className="w-4 h-4" />
                                 </Link>
@@ -275,7 +275,7 @@ const UsersRolesPage = () => {
                                   <button
                                     type="button"
                                     onClick={() => void deleteUser(u.id, u.name)}
-                                    className="p-1.5 rounded-lg hover:bg-red-500/15 text-zinc-500 dark:text-zinc-400 hover:text-red-400 transition-colors"
+                                    className="admin-icon-btn is-danger"
                                   >
                                     <TrashIcon className="w-4 h-4" />
                                   </button>
@@ -311,9 +311,9 @@ const UsersRolesPage = () => {
       {tab === "roles" && (
         <div className="space-y-4">
           <p className="text-sm text-zinc-500 max-w-2xl">
-            Rights are stored in <strong className="text-zinc-300">menus</strong>,{" "}
-            <strong className="text-zinc-300">submenus</strong>, <strong className="text-zinc-300">actions</strong>, and{" "}
-            <strong className="text-zinc-300">user_rights</strong>. Edit a team member to assign menu visibility and add/edit/delete actions.
+            Rights are stored in <strong className="text-zinc-700 dark:text-zinc-300">menus</strong>,{" "}
+            <strong className="text-zinc-700 dark:text-zinc-300">submenus</strong>, <strong className="text-zinc-700 dark:text-zinc-300">actions</strong>, and{" "}
+            <strong>rights</strong>. Edit a team member to assign menu visibility and add/edit/delete actions.
             Changes apply on next login (or immediately for the current session after save + reload).
           </p>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -332,7 +332,7 @@ const UsersRolesPage = () => {
       )}
 
       {tab === "activity" && (
-        <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-8 text-center space-y-2">
+        <div className="admin-card p-8 space-y-2">
           <p className="text-zinc-600 dark:text-zinc-300 font-medium">Activity log not implemented</p>
           <p className="text-sm text-zinc-500 max-w-lg mx-auto">
             Once audit events are persisted in the API, they will surface here automatically.

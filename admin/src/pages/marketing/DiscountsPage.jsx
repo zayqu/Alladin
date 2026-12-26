@@ -80,11 +80,11 @@ export default function DiscountsPage() {
     d.type === "percentage" ? `${d.value}%` : `${Number(d.value || 0).toLocaleString()} TZS`;
 
   return (
-    <div className="p-6 space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 sm:flex-nowrap">
         <div>
-          <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">Discounts</h1>
-          <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
+          <h1 className="admin-page-title">Discounts</h1>
+          <p className="admin-page-subtitle">
             Manage marketing discount rules (stackable catalogue rules)
           </p>
         </div>
@@ -93,7 +93,7 @@ export default function DiscountsPage() {
             submenu={SUBMENU}
             action="add"
             onClick={() => setImportOpen(true)}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg border border-zinc-300 dark:border-zinc-700 text-sm font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800"
+            className="admin-btn-outline"
           >
             <ArrowUpTrayIcon className="w-4 h-4" />
             Import Excel
@@ -119,16 +119,16 @@ export default function DiscountsPage() {
           type="button"
           onClick={handleBulkDelete}
           disabled={deleting || loading}
-          className="rounded-lg border border-red-300 px-4 py-2 text-sm font-medium text-red-600 disabled:opacity-50 dark:border-red-800 dark:text-red-400"
+          className="admin-btn-danger"
         >
           Delete selected ({selected.length})
         </button>
       )}
 
-      <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden">
+      <div className="admin-card overflow-x-auto">
         {loading ? (
           <div className="flex items-center justify-center h-40">
-            <div className="w-7 h-7 border-2 border-brand border-t-transparent rounded-full animate-spin" />
+            <div className="admin-spinner" />
           </div>
         ) : (
           <>
@@ -148,12 +148,9 @@ export default function DiscountsPage() {
               {rows.map((d, i) => (
                 <div
                   key={d.id}
-                  className="relative bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-5 hover:border-zinc-700 transition-colors"
+                  className="admin-tile relative p-5"
                 >
-                  <span className="absolute top-3 left-3 z-10 w-6 h-6 rounded-full bg-zinc-900/70 text-white text-xs flex items-center justify-center tabular-nums">
-                    {i + 1}
-                  </span>
-                  <div className="flex items-start justify-between gap-4 pl-6">
+                  <div className="flex items-start justify-between gap-4">
                     <div className="flex items-start gap-4 flex-1">
                       {canDelete && (
                         <input
@@ -202,7 +199,7 @@ export default function DiscountsPage() {
                       submenu={SUBMENU}
                       editTo={`/marketing/discounts/edit/${d.id}`}
                       onDelete={deleting ? undefined : () => void deleteDiscount(d.id)}
-                      editClassName="p-1.5 rounded-lg hover:bg-brand/15 text-zinc-500 dark:text-zinc-400 hover:text-brand transition-colors"
+                      editClassName="admin-icon-btn"
                     />
                   </div>
                 </div>

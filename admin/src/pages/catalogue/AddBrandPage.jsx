@@ -31,16 +31,16 @@ const AddBrandPage = () => {
   return (
     <div className="space-y-6 max-w-lg">
       <div className="flex items-center gap-3">
-        <button onClick={() => navigate("/catalogue/brands")} className="p-2 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-500">
+        <button onClick={() => navigate("/catalogue/brands")} className="admin-icon-btn shrink-0">
           <ArrowLeftIcon className="w-5 h-5" />
         </button>
-        <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">Add Brand</h1>
+        <h1 className="admin-page-title">Add Brand</h1>
       </div>
-      <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 space-y-4">
+      <div className="admin-card p-5 space-y-4">
         <div className="space-y-1">
           <label className="text-sm text-zinc-600 dark:text-zinc-400">Brand Name *</label>
           <input value={form.name} onChange={(e) => setField("name", e.target.value)}
-            className="w-full px-4 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand"
+            className="admin-input w-full"
             placeholder="e.g. Samsung" />
         </div>
         <ImageUploadField
@@ -56,12 +56,12 @@ const AddBrandPage = () => {
         <div className="space-y-1">
           <label className="text-sm text-zinc-600 dark:text-zinc-400">Description</label>
           <textarea value={form.description} onChange={(e) => setField("description", e.target.value)}
-            rows={3} className="w-full px-4 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand resize-none" />
+            rows={3} className="admin-input w-full resize-none" />
         </div>
         <div className="space-y-1">
           <label className="text-sm text-zinc-600 dark:text-zinc-400">Status</label>
           <select value={form.is_active ? "1" : "0"} onChange={(e) => setField("is_active", e.target.value === "1")}
-            className="w-full px-4 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand">
+            className="admin-input w-full">
             <option value="1">Active</option>
             <option value="0">Inactive</option>
           </select>
@@ -69,10 +69,10 @@ const AddBrandPage = () => {
       </div>
       <div className="flex gap-3">
         <button onClick={handleSave} disabled={saving}
-          className="admin-btn-primary disabled:opacity-50 text-sm">
+          className="admin-btn-primary">
           {saving ? "Saving..." : "Save Brand"}
         </button>
-        <button onClick={() => navigate("/catalogue/brands")} className="px-6 py-2.5 text-zinc-500 font-medium text-sm">Cancel</button>
+        <button onClick={() => navigate("/catalogue/brands")} className="admin-btn-outline">Cancel</button>
       </div>
     </div>
   );

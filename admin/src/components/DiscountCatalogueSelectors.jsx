@@ -3,9 +3,9 @@ import api from "@/api/http";
 import { asList } from "@/utils/apiList.js";
 
 const FIELD =
-  "w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 text-sm focus:outline-none focus:border-brand transition-colors";
+  "admin-input w-full";
 
-const lbl = "block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5";
+const lbl = "admin-label";
 
 /**
  * Scoped category/product pickers backed by searchable admin catalogue APIs.
@@ -125,7 +125,7 @@ export default function DiscountCatalogueSelectors({
           onChange={(e) => setCategoryQuery(e.target.value)}
           placeholder="Search by name or slug…"
         />
-        <p className="text-[11px] text-zinc-500">
+        <p className="text-xs text-zinc-500">
           {loadingCategories ? "Loading…" : `${categories.length} match${categories.length === 1 ? "" : "es"}`}
         </p>
         <select className={FIELD} value={categoryId} onChange={(e) => onCategoryIdChange(e.target.value)} required>
@@ -151,7 +151,7 @@ export default function DiscountCatalogueSelectors({
           onChange={(e) => setProductQuery(e.target.value)}
           placeholder="Search by name…"
         />
-        <p className="text-[11px] text-zinc-500">
+        <p className="text-xs text-zinc-500">
           {loadingProducts ? "Loading…" : `${productOptions.length} row${productOptions.length === 1 ? "" : "s"}`}
         </p>
         <select className={FIELD} value={productId} onChange={(e) => onProductIdChange(e.target.value)} required>

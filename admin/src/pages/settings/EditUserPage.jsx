@@ -176,8 +176,8 @@ const EditUserPage = () => {
 
   if (loading) {
     return (
-      <div className="p-6 flex justify-center pt-24">
-        <div className="w-8 h-8 border-2 border-brand border-t-transparent rounded-full animate-spin" />
+      <div className="flex justify-center pt-24">
+        <div className="admin-spinner" />
       </div>
     );
   }
@@ -186,13 +186,13 @@ const EditUserPage = () => {
     AVATAR_HUE_POOL[Math.abs(Array.from(`${form.email || form.name}`).reduce((a, c) => a + c.charCodeAt(0), 0)) % AVATAR_HUE_POOL.length];
 
   return (
-    <div className="p-6 max-w-4xl space-y-6">
+    <div className="max-w-4xl space-y-6">
       <div className="flex items-center gap-4">
         <Link
           to="/settings/users"
-          className="p-2 rounded-lg bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors"
+          className="admin-icon-btn shrink-0"
         >
-          <ArrowLeftIcon className="w-4 h-4 text-zinc-500 dark:text-zinc-400" />
+          <ArrowLeftIcon className="w-5 h-5" />
         </Link>
         <div className="flex items-center gap-3 flex-1 min-w-0">
           <div
@@ -202,63 +202,63 @@ const EditUserPage = () => {
             {(form.name || "?").charAt(0).toUpperCase()}
           </div>
           <div className="min-w-0">
-            <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100 truncate">{form.name}</h1>
-            <p className="text-sm text-zinc-500 truncate">{form.email}</p>
+            <h1 className="admin-page-title">{form.name}</h1>
+            <p className="admin-page-subtitle">{form.email}</p>
           </div>
         </div>
       </div>
 
       <form onSubmit={(e) => void submit(e)} className="space-y-6">
-        <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 space-y-4">
-          <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100 pb-2 border-b border-zinc-200 dark:border-zinc-800">
+        <div className="admin-card p-5 space-y-4">
+          <h2 className="admin-section-title">
             Profile
           </h2>
           <div>
-            <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">Full name</label>
+            <label className="admin-label">Full name</label>
             <input
               value={form.name}
               onChange={(ev) => setField("name", ev.target.value)}
-              className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand"
+              className="admin-input w-full"
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">Email</label>
+            <label className="admin-label">Email</label>
             <input
               type="email"
               value={form.email}
               onChange={(ev) => setField("email", ev.target.value)}
-              className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand"
+              className="admin-input w-full"
             />
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">Country code</label>
+              <label className="admin-label">Country code</label>
               <input
                 value={form.country_code}
                 onChange={(ev) => setField("country_code", ev.target.value)}
-                className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand"
+                className="admin-input w-full"
                 placeholder="+255"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">Phone</label>
+              <label className="admin-label">Phone</label>
               <input
                 value={form.phone}
                 onChange={(ev) => setField("phone", ev.target.value)}
-                className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand"
+                className="admin-input w-full"
               />
             </div>
           </div>
         </div>
 
-        <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 space-y-4">
-          <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100 pb-2 border-b border-zinc-200 dark:border-zinc-800">
+        <div className="admin-card p-5 space-y-4">
+          <h2 className="admin-section-title">
             Role
           </h2>
           <select
             value={form.role}
             onChange={(ev) => setField("role", ev.target.value)}
-            className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand"
+            className="admin-input w-full"
           >
             {(roles.length ? roles : [{ name: "admin", label: "Administrator" }, { name: "manager", label: "Manager" }, { name: "staff", label: "Staff" }]).map(
               (r) => (
@@ -271,8 +271,8 @@ const EditUserPage = () => {
         </div>
 
         <PermissionGate submenu="set-users" action="edit">
-          <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 space-y-4">
-            <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100 pb-2 border-b border-zinc-200 dark:border-zinc-800">
+          <div className="admin-card p-5 space-y-4">
+            <h2 className="admin-section-title">
               Menu &amp; action rights
               {isSelf && syncingRights ? (
                 <span className="ml-2 text-xs font-normal text-zinc-500">Updating…</span>
@@ -280,7 +280,7 @@ const EditUserPage = () => {
             </h2>
             {isSelf ? (
               <p className="text-xs text-zinc-500">
-                Changes apply instantly to your sidebar and page access — no refresh needed.
+                Changes take effect right away.
               </p>
             ) : (
               <p className="text-xs text-zinc-500">
@@ -291,21 +291,21 @@ const EditUserPage = () => {
           </div>
         </PermissionGate>
 
-        <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 space-y-4">
-          <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100 pb-2 border-b border-zinc-200 dark:border-zinc-800">
+        <div className="admin-card p-5 space-y-4">
+          <h2 className="admin-section-title">
             Password
           </h2>
           <p className="text-xs text-zinc-500">Leave blank to keep the existing password.</p>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">New password</label>
+              <label className="admin-label">New password</label>
               <div className="relative">
                 <input
                   type={showPwd ? "text" : "password"}
                   autoComplete="new-password"
                   value={form.password}
                   onChange={(ev) => setField("password", ev.target.value)}
-                  className="w-full px-4 py-2.5 pr-11 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand"
+                  className="admin-input w-full pr-11 pr-11"
                 />
                 <button
                   type="button"
@@ -317,13 +317,13 @@ const EditUserPage = () => {
               </div>
             </div>
             <div>
-              <label className="block text-sm font-medium text-zinc-600 dark:text-zinc-300 mb-1.5">Confirm</label>
+              <label className="admin-label">Confirm</label>
               <input
                 type="password"
                 autoComplete="new-password"
                 value={form.confirmPassword}
                 onChange={(ev) => setField("confirmPassword", ev.target.value)}
-                className="w-full px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand"
+                className="admin-input w-full"
               />
             </div>
           </div>
@@ -332,14 +332,14 @@ const EditUserPage = () => {
         <div className="flex items-center gap-3 justify-end">
           <Link
             to="/settings/users"
-            className="px-5 py-2.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-600 dark:text-zinc-300 text-sm font-medium transition-colors"
+            className="admin-btn-outline"
           >
             Cancel
           </Link>
           <button
             disabled={saving}
             type="submit"
-            className="admin-btn-primary text-sm transition-colors disabled:opacity-60"
+            className="admin-btn-primary"
           >
             {saving ? "Saving…" : "Save"}
           </button>

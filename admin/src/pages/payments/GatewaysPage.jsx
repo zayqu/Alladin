@@ -66,11 +66,11 @@ export default function GatewaysPage() {
   };
 
   return (
-    <div className="p-6 space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 sm:flex-nowrap">
         <div>
-          <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">Payment Gateways</h1>
-          <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
+          <h1 className="admin-page-title">Payment Gateways</h1>
+          <p className="admin-page-subtitle">
             Gateways switched on here are offered to customers at checkout.
           </p>
         </div>
@@ -79,13 +79,13 @@ export default function GatewaysPage() {
 
       <div className="space-y-4">
         <h2 className="text-sm font-medium text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Configured Gateways</h2>
-        <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden">
+        <div className="admin-card overflow-x-auto">
           {loading ? (
             <div className="flex items-center justify-center h-40">
-              <div className="w-7 h-7 border-2 border-brand border-t-transparent rounded-full animate-spin" />
+              <div className="admin-spinner" />
             </div>
           ) : gateways.length === 0 ? (
-            <p className="text-sm text-zinc-500 border border-dashed border-zinc-700 rounded-xl p-8 text-center m-4">
+            <p className="admin-empty">
               No gateways saved yet. Add one so customers can pay at checkout.
             </p>
           ) : (
@@ -96,14 +96,11 @@ export default function GatewaysPage() {
                   return (
                     <div
                       key={gateway.id}
-                      className={`relative bg-zinc-50 dark:bg-zinc-900 border rounded-xl p-5 space-y-4 transition-colors ${
-                        gateway.is_active ? "border-zinc-200 dark:border-zinc-800 hover:border-zinc-700" : "border-zinc-800/50 opacity-60"
+                      className={`admin-tile relative p-5 space-y-4 ${
+                        gateway.is_active ? "" : "opacity-60"
                       }`}
                     >
-                      <span className="absolute top-3 left-3 z-10 w-6 h-6 rounded-full bg-zinc-900/70 text-white text-xs flex items-center justify-center tabular-nums">
-                        {i + 1}
-                      </span>
-                      <div className="flex items-start justify-between pl-6">
+                      <div className="flex items-start justify-between">
                         <div className="flex items-center gap-3">
                           <div className="w-12 h-12 rounded-xl bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center border border-zinc-300 dark:border-zinc-700">
                             <GatewayIcon className="w-6 h-6 text-zinc-700 dark:text-zinc-300" aria-hidden />
@@ -164,7 +161,7 @@ export default function GatewaysPage() {
                           <button
                             type="button"
                             onClick={() => deleteGateway(gateway.id)}
-                            className="p-1.5 rounded-lg hover:bg-red-500/15 text-zinc-500 hover:text-red-400 transition-colors"
+                            className="admin-icon-btn is-danger"
                             aria-label="Delete gateway"
                           >
                             <TrashIcon className="w-4 h-4" aria-hidden />

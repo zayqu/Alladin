@@ -51,7 +51,7 @@ export default function SalesReportPage() {
           {
             label: "Total Revenue",
             value: formatMoneyTzs(kpis.total_revenue_tzs),
-            color: "text-brand",
+            color: "text-zinc-900 dark:text-zinc-100",
             change: kpis.total_revenue_change_pct,
           },
           {
@@ -63,30 +63,30 @@ export default function SalesReportPage() {
           {
             label: "Avg Order Value",
             value: formatMoneyTzs(kpis.avg_order_value_tzs),
-            color: "text-blue-400",
+            color: "text-zinc-900 dark:text-zinc-100",
             change: kpis.avg_order_value_change_pct,
           },
           {
             label: "Refunds (period)",
             value: formatMoneyTzs(kpis.refunds_tzs),
-            color: "text-red-400",
+            color: "text-zinc-900 dark:text-zinc-100",
             change: kpis.refunds_change_pct,
           },
         ]
       : [];
 
   return (
-    <div className="p-6 space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 sm:flex-nowrap">
         <div>
-          <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">Sales Report</h1>
-          <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">Revenue and order analytics overview</p>
+          <h1 className="admin-page-title">Sales Report</h1>
+          <p className="admin-page-subtitle">Revenue and order analytics overview</p>
         </div>
         <div className="flex items-center gap-3">
           <select
             value={period}
             onChange={(e) => setPeriod(e.target.value)}
-            className="px-4 py-2 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand"
+            className="admin-input"
           >
             <option value="7d">Last 7 days</option>
             <option value="30d">Last 30 days</option>
@@ -96,7 +96,7 @@ export default function SalesReportPage() {
           <button
             type="button"
             onClick={() => toast("CSV export coming soon")}
-            className="flex items-center gap-2 px-4 py-2 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-600 dark:text-zinc-300 text-sm hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors"
+            className="admin-btn-outline"
           >
             <ArrowDownTrayIcon className="w-4 h-4" aria-hidden />
           </button>
@@ -109,8 +109,8 @@ export default function SalesReportPage() {
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {kpiCards.map((kpi) => (
-          <div key={kpi.label} className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4">
-            <p className="text-xs text-zinc-500 uppercase tracking-wider">{kpi.label}</p>
+          <div key={kpi.label} className="admin-card p-4">
+            <p className="admin-stat-label">{kpi.label}</p>
             <p className={`text-2xl font-bold mt-1 ${kpi.color}`}>{kpi.value}</p>
             <p className={`text-xs mt-1.5 ${Number(kpi.change) >= 0 ? "text-emerald-400" : "text-red-400"}`}>
               {fmtPct(kpi.change)}
@@ -119,14 +119,14 @@ export default function SalesReportPage() {
         ))}
       </div>
 
-      <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 space-y-4">
+      <div className="admin-card p-5 space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">Revenue Over Time</h2>
           <span className="text-xs text-zinc-500 dark:text-zinc-400">Paid orders · {period}</span>
         </div>
         <div className="flex items-end gap-1.5 h-48 pt-4 overflow-x-auto">
           {(chart.length ? chart : [{ label: "—", revenue_tzs: 0 }]).map((bar, i) => (
-            <div key={`${bar.label}-${i}`} className="flex-1 flex flex-col items-center gap-1 group min-w-[18px]">
+            <div key={`${bar.label}-${i}`} className="flex-1 flex flex-col items-center gap-1 group min-w-[18px] max-w-14">
               <div className="w-full flex flex-col items-center gap-0.5">
                 <div
                   title={formatMoneyTzs(bar.revenue_tzs)}
@@ -134,14 +134,14 @@ export default function SalesReportPage() {
                   style={{ height: `${(Number(bar.revenue_tzs) / maxRev) * 160}px` }}
                 />
               </div>
-              <p className="text-[10px] text-zinc-600 rotate-45 origin-left mt-2 whitespace-nowrap">{bar.label}</p>
+              <p className="text-xs text-zinc-600 rotate-45 origin-left mt-2 whitespace-nowrap">{bar.label}</p>
             </div>
           ))}
         </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 space-y-4">
+        <div className="admin-card p-5 space-y-4">
           <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">Revenue by Category</h2>
           <div className="space-y-3">
             {categorySales.length === 0 ? (
@@ -165,7 +165,7 @@ export default function SalesReportPage() {
           </div>
         </div>
 
-        <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 space-y-4">
+        <div className="admin-card p-5 space-y-4">
           <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">Recent Paid Orders</h2>
           <div className="space-y-2">
             {recentOrders.length === 0 ? (
@@ -195,7 +195,7 @@ export default function SalesReportPage() {
         </div>
       </div>
 
-      <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 space-y-4">
+      <div className="admin-card p-5 space-y-4">
         <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">Payment Methods Breakdown</h2>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {paymentMethods.length === 0 ? (

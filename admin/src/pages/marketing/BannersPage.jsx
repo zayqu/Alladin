@@ -89,18 +89,18 @@ export default function BannersPage() {
   };
 
   return (
-    <div className="p-6 space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 sm:flex-nowrap">
         <div>
-          <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">Banners</h1>
-          <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">Hero and placement banners ({`image_url`} strings)</p>
+          <h1 className="admin-page-title">Banners</h1>
+          <p className="admin-page-subtitle">Pictures and offers shown in the shop</p>
         </div>
         <div className="flex items-center gap-2">
           <PermissionActionButton
             submenu={SUBMENU}
             action="add"
             onClick={() => setImportOpen(true)}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg border border-zinc-300 dark:border-zinc-700 text-sm font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800"
+            className="admin-btn-outline"
           >
             <ArrowUpTrayIcon className="w-4 h-4" />
             Import Excel
@@ -126,16 +126,16 @@ export default function BannersPage() {
           type="button"
           onClick={handleBulkDelete}
           disabled={deleting || loading}
-          className="rounded-lg border border-red-300 px-4 py-2 text-sm font-medium text-red-600 disabled:opacity-50 dark:border-red-800 dark:text-red-400"
+          className="admin-btn-danger"
         >
           Delete selected ({selected.length})
         </button>
       )}
 
-      <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden">
+      <div className="admin-card overflow-x-auto">
         {loading ? (
           <div className="flex items-center justify-center h-40">
-            <div className="w-7 h-7 border-2 border-brand border-t-transparent rounded-full animate-spin" />
+            <div className="admin-spinner" />
           </div>
         ) : (
           <>
@@ -181,11 +181,7 @@ export default function BannersPage() {
                         onChange={(event) => toggleOne(b.id, event.target.checked)}
                         className="absolute top-3 left-3 z-10"
                       />
-                    ) : (
-                      <span className="absolute top-3 left-3 z-10 w-6 h-6 rounded-full bg-zinc-900/70 text-white text-xs flex items-center justify-center tabular-nums">
-                        {i + 1}
-                      </span>
-                    )}
+                    ) : null}
                     <div className="absolute top-3 right-3">
                       <span
                         className={`px-2 py-1 rounded-full text-xs font-medium backdrop-blur-sm ${
@@ -201,7 +197,6 @@ export default function BannersPage() {
                       <div className="min-w-0">
                         <h3 className="font-semibold text-zinc-900 dark:text-zinc-100 text-sm truncate">{b.title}</h3>
                         <p className="text-xs text-zinc-500 mt-0.5">{b.placement ?? "home_hero"}</p>
-                        <p className="text-xs text-zinc-600 mt-2 line-clamp-2 break-all font-mono">{b.image_url}</p>
                       </div>
                       <div className="flex items-center gap-1 shrink-0">
                         <PermissionGate submenu={SUBMENU} action="edit">
@@ -209,7 +204,7 @@ export default function BannersPage() {
                             type="button"
                             title={b.is_active ? "Deactivate" : "Activate"}
                             onClick={() => void toggle(b)}
-                            className="p-1.5 rounded-lg hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-500 dark:text-zinc-400 hover:text-zinc-200 transition-colors"
+                            className="admin-icon-btn"
                           >
                             {b.is_active ? (
                               <PauseCircleIcon className="w-4 h-4" aria-hidden />
@@ -222,7 +217,7 @@ export default function BannersPage() {
                           submenu={SUBMENU}
                           editTo={`/marketing/banners/edit/${b.id}`}
                           onDelete={deleting ? undefined : () => void deleteBanner(b.id)}
-                          editClassName="p-1.5 rounded-lg hover:bg-brand/15 text-zinc-500 dark:text-zinc-400 hover:text-brand transition-colors"
+                          editClassName="admin-icon-btn"
                         />
                       </div>
                     </div>

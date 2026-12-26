@@ -114,7 +114,7 @@ const ConfirmDialog = () => {
               ref={cancelRef}
               type="button"
               onClick={() => resolve(false)}
-              className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-zinc-300 bg-white px-4 text-sm font-semibold text-zinc-800 transition-colors hover:bg-zinc-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/50 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700 sm:w-auto"
+              className="admin-card inline-flex min-h-[44px] w-full items-center justify-center px-4 font-semibold transition-colors hover:bg-zinc-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/50 dark:hover:bg-zinc-700 sm:w-auto"
             >
               {cancelLabel}
             </button>

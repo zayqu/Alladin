@@ -47,17 +47,17 @@ const AddCouponPage = () => {
   return (
     <div className="space-y-6 max-w-lg">
       <div className="flex items-center gap-3">
-        <button onClick={() => navigate("/marketing/coupons")} className="p-2 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-500">
+        <button onClick={() => navigate("/marketing/coupons")} className="admin-icon-btn shrink-0">
           <ArrowLeftIcon className="w-5 h-5" />
         </button>
-        <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">Add Coupon</h1>
+        <h1 className="admin-page-title">Add Coupon</h1>
       </div>
 
-      <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 space-y-4">
+      <div className="admin-card p-5 space-y-4">
         <div className="space-y-1">
           <label className="text-sm text-zinc-600 dark:text-zinc-400">Coupon Code (leave blank to auto-generate)</label>
           <input value={form.code} onChange={(e) => setField("code", e.target.value.toUpperCase())}
-            className="w-full px-4 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand font-mono uppercase tracking-widest"
+            className="admin-input w-full font-mono uppercase tracking-widest"
             placeholder="e.g. SAVE20" />
         </div>
 
@@ -65,7 +65,7 @@ const AddCouponPage = () => {
           <div className="space-y-1">
             <label className="text-sm text-zinc-600 dark:text-zinc-400">Type *</label>
             <select value={form.type} onChange={(e) => setField("type", e.target.value)}
-              className="w-full px-4 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand">
+              className="admin-input w-full">
               <option value="percentage">Percentage (%)</option>
               <option value="fixed">Fixed (TZS)</option>
             </select>
@@ -75,7 +75,7 @@ const AddCouponPage = () => {
               Value * ({form.type === "percentage" ? "%" : "TZS"})
             </label>
             <input type="number" value={form.value} onChange={(e) => setField("value", e.target.value)}
-              className="w-full px-4 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand"
+              className="admin-input w-full"
               placeholder={form.type === "percentage" ? "e.g. 20" : "e.g. 5000"} />
           </div>
         </div>
@@ -84,14 +84,14 @@ const AddCouponPage = () => {
           <div className="space-y-1">
             <label className="text-sm text-zinc-600 dark:text-zinc-400">Min Order (TZS)</label>
             <input type="number" value={form.minimum_order_tzs} onChange={(e) => setField("minimum_order_tzs", e.target.value)}
-              className="w-full px-4 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand"
+              className="admin-input w-full"
               placeholder="0" />
           </div>
           {form.type === "percentage" && (
             <div className="space-y-1">
               <label className="text-sm text-zinc-600 dark:text-zinc-400">Max Discount (TZS)</label>
               <input type="number" value={form.maximum_discount_tzs} onChange={(e) => setField("maximum_discount_tzs", e.target.value)}
-                className="w-full px-4 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand"
+                className="admin-input w-full"
                 placeholder="No cap" />
             </div>
           )}
@@ -101,20 +101,20 @@ const AddCouponPage = () => {
           <div className="space-y-1">
             <label className="text-sm text-zinc-600 dark:text-zinc-400">Usage Limit</label>
             <input type="number" value={form.usage_limit} onChange={(e) => setField("usage_limit", e.target.value)}
-              className="w-full px-4 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand"
+              className="admin-input w-full"
               placeholder="Unlimited" />
           </div>
           <div className="space-y-1">
             <label className="text-sm text-zinc-600 dark:text-zinc-400">Expires At</label>
             <input type="date" value={form.expires_at} onChange={(e) => setField("expires_at", e.target.value)}
-              className="w-full px-4 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand" />
+              className="admin-input w-full" />
           </div>
         </div>
 
         <div className="space-y-1">
           <label className="text-sm text-zinc-600 dark:text-zinc-400">Status</label>
           <select value={form.is_active ? "1" : "0"} onChange={(e) => setField("is_active", e.target.value === "1")}
-            className="w-full px-4 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand">
+            className="admin-input w-full">
             <option value="1">Active</option>
             <option value="0">Inactive</option>
           </select>
@@ -123,10 +123,10 @@ const AddCouponPage = () => {
 
       <div className="flex gap-3">
         <button onClick={handleSave} disabled={saving}
-          className="admin-btn-primary disabled:opacity-50 text-sm">
+          className="admin-btn-primary">
           {saving ? "Saving..." : "Create Coupon"}
         </button>
-        <button onClick={() => navigate("/marketing/coupons")} className="px-6 py-2.5 text-zinc-500 font-medium text-sm">Cancel</button>
+        <button onClick={() => navigate("/marketing/coupons")} className="admin-btn-outline">Cancel</button>
       </div>
     </div>
   );

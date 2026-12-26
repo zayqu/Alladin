@@ -24,12 +24,12 @@ const RefundsPage = () => {
   });
 
   return (
-    <div className="p-6 space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 sm:flex-nowrap">
         <div>
-          <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">Refunds</h1>
-          <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
-            Orders whose lifecycle status is <strong className="text-zinc-300">refunded</strong>. Issue refunds from a payment record via{" "}
+          <h1 className="admin-page-title">Refunds</h1>
+          <p className="admin-page-subtitle">
+            Orders that were refunded. To refund one, open its payment in{" "}
             <Link className="text-brand hover:text-brand/80" to="/payments/transactions">
               Transactions
             </Link>
@@ -38,38 +38,38 @@ const RefundsPage = () => {
         </div>
       </div>
 
-      <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden">
+      <div className="admin-card overflow-x-auto">
         {loading ? (
           <div className="flex justify-center py-16">
-            <div className="w-8 h-8 border-2 border-brand border-t-transparent rounded-full animate-spin" />
+            <div className="admin-spinner" />
           </div>
         ) : (
           <>
-            <table className="w-full text-sm">
+            <table className="admin-table">
               <thead>
-                <tr className="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-100 dark:bg-zinc-800/50">
+                <tr>
                   <ListSerialHeader />
-                  <th className="text-left px-4 py-3 text-zinc-500 font-medium">Order</th>
-                  <th className="text-left px-4 py-3 text-zinc-500 font-medium">Customer</th>
-                  <th className="text-left px-4 py-3 text-zinc-500 font-medium">Amount</th>
-                  <th className="text-left px-4 py-3 text-zinc-500 font-medium">Payment</th>
-                  <th className="text-left px-4 py-3 text-zinc-500 font-medium">Date</th>
-                  <th className="text-left px-4 py-3 text-zinc-500 font-medium">Actions</th>
+                  <th>Order</th>
+                  <th>Customer</th>
+                  <th>Amount</th>
+                  <th>Payment</th>
+                  <th>Date</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {orders.map((o, i) => (
-                  <tr key={o.id} className="border-b border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/40">
+                  <tr key={o.id}>
                     <ListSerialCell index={i} />
-                    <td className="px-4 py-3 font-mono text-xs text-brand">{o.order_number}</td>
-                    <td className="px-4 py-3 font-medium text-zinc-900 dark:text-zinc-100">{o.customer_name}</td>
-                    <td className="px-4 py-3 font-semibold text-red-400">{formatMoneyTzs(o.total_tzs)}</td>
-                    <td className="px-4 py-3 text-zinc-600 dark:text-zinc-300 capitalize">{String(o.payment_method ?? "").replace(/_/g, " ")}</td>
-                    <td className="px-4 py-3 text-zinc-500">{o.updated_at ? new Date(o.updated_at).toLocaleDateString() : "—"}</td>
-                    <td className="px-4 py-3">
+                    <td className="font-mono text-xs text-brand">{o.order_number}</td>
+                    <td className="font-medium text-zinc-900 dark:text-zinc-100">{o.customer_name}</td>
+                    <td className="font-semibold text-red-400">{formatMoneyTzs(o.total_tzs)}</td>
+                    <td className="text-zinc-600 dark:text-zinc-300 capitalize">{String(o.payment_method ?? "").replace(/_/g, " ")}</td>
+                    <td className="text-zinc-500">{o.updated_at ? new Date(o.updated_at).toLocaleDateString() : "—"}</td>
+                    <td>
                       <Link
                         to={`/orders/view/${o.id}`}
-                        className="p-1.5 rounded-lg hover:bg-brand/15 text-zinc-500 hover:text-brand transition-colors inline-flex"
+                        className="admin-icon-btn"
                         title="View order"
                       >
                         <EyeIcon className="w-4 h-4" />

@@ -71,7 +71,7 @@ const EditReviewPage = () => {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="w-8 h-8 border-2 border-brand border-t-transparent rounded-full animate-spin" />
+        <div className="admin-spinner" />
       </div>
     );
   }
@@ -83,17 +83,17 @@ const EditReviewPage = () => {
       <div className="flex items-center gap-4">
         <Link
           to="/customers/reviews"
-          className="p-2 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-500"
+          className="admin-icon-btn shrink-0"
         >
           <ArrowLeftIcon className="w-5 h-5" />
         </Link>
         <div>
-          <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">Edit Review</h1>
-          <p className="text-sm text-zinc-500 mt-1">Moderate content shown on the storefront</p>
+          <h1 className="admin-page-title">Edit Review</h1>
+          <p className="admin-page-subtitle">Change what the shop shows</p>
         </div>
       </div>
 
-      <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 flex items-center gap-4">
+      <div className="admin-card p-4 flex items-center gap-4">
         <div className="w-10 h-10 rounded-full bg-brand/20 flex items-center justify-center text-brand font-bold text-sm">
           {initial}
         </div>
@@ -107,8 +107,8 @@ const EditReviewPage = () => {
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
-        <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 space-y-4">
-          <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100 border-b border-zinc-200 dark:border-zinc-800 pb-2">
+        <div className="admin-card p-5 space-y-4">
+          <h2 className="admin-section-title">
             Review content
           </h2>
           <div>
@@ -132,7 +132,7 @@ const EditReviewPage = () => {
             <input
               value={form.title}
               onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
-              className="w-full px-4 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand"
+              className="admin-input w-full"
             />
           </div>
           <div>
@@ -141,7 +141,7 @@ const EditReviewPage = () => {
               value={form.body}
               onChange={(e) => setForm((f) => ({ ...f, body: e.target.value }))}
               rows={5}
-              className="w-full px-4 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand resize-none"
+              className="admin-input w-full resize-none"
             />
           </div>
           <div>
@@ -149,7 +149,7 @@ const EditReviewPage = () => {
             <select
               value={form.is_approved ? "1" : "0"}
               onChange={(e) => setForm((f) => ({ ...f, is_approved: e.target.value === "1" }))}
-              className="w-full px-4 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand"
+              className="admin-input w-full"
             >
               <option value="0">Pending (hidden on shop)</option>
               <option value="1">Approved (visible on shop)</option>
@@ -157,13 +157,13 @@ const EditReviewPage = () => {
           </div>
         </div>
         <div className="flex gap-3 justify-end">
-          <Link to="/customers/reviews" className="px-5 py-2.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 text-sm font-medium">
+          <Link to="/customers/reviews" className="admin-btn-outline">
             Cancel
           </Link>
           <button
             type="submit"
             disabled={saving}
-            className="admin-btn-primary text-sm disabled:opacity-50"
+            className="admin-btn-primary"
           >
             {saving ? "Saving..." : "Save changes"}
           </button>

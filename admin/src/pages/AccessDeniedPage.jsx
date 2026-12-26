@@ -15,8 +15,8 @@ export default function AccessDeniedPage({ submenu, action = "view" }) {
       <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-red-500/10 text-red-400">
         <ShieldExclamationIcon className="h-8 w-8" />
       </div>
-      <h1 className="text-xl font-semibold text-zinc-900 dark:text-zinc-100">Access denied</h1>
-      <p className="mt-2 max-w-md text-sm text-zinc-500">
+      <h1 className="admin-page-title">Access denied</h1>
+      <p className="admin-page-subtitle">
         Your account does not have permission to {ACTION_LABELS[action] ?? "perform this action"}.
         {submenu ? ` (${submenu})` : ""}
       </p>

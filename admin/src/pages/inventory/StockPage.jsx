@@ -1,4 +1,5 @@
 import React from "react";
+import FilterChips from "@/components/FilterChips.jsx";
 import api from "@/api/http";
 import { useInfiniteList } from "@/hooks/useInfiniteList.js";
 import InfiniteScrollFooter, {
@@ -11,6 +12,13 @@ import { paginatedPayload } from "@/utils/infiniteApi.js";
 import { AddSubmenuButton, RowSubmenuActions } from "@/components/SubmenuActions.jsx";
 
 const SUBMENU = "inv-stock";
+
+const STATUS_FILTERS = [
+  { value: "", label: "All" },
+  { value: "ok", label: "In stock (>5)" },
+  { value: "low", label: "Low stock (1–5)" },
+  { value: "out", label: "Out of stock" },
+];
 
 const StockPage = () => {
   const [stats, setStats] = React.useState(null);
@@ -67,19 +75,18 @@ const StockPage = () => {
 
   const statCards = [
     { label: "Total products", value: stats?.total_products ?? "—", color: "text-zinc-900 dark:text-zinc-100" },
-    { label: "In stock (>5)", value: stats?.in_stock_ok_products ?? "—", color: "text-emerald-400" },
-    { label: "Low stock (1–5)", value: stats?.low_stock_products ?? "—", color: "text-brand" },
-    { label: "Out of stock", value: stats?.out_of_stock_products ?? "—", color: "text-red-400" },
+    { label: "In stock (>5)", value: stats?.in_stock_ok_products ?? "—", color: "text-zinc-900 dark:text-zinc-100" },
+    { label: "Low stock (1–5)", value: stats?.low_stock_products ?? "—", color: "text-zinc-900 dark:text-zinc-100" },
+    { label: "Out of stock", value: stats?.out_of_stock_products ?? "—", color: "text-zinc-900 dark:text-zinc-100" },
   ];
 
   return (
-    <div className="p-6 space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 sm:flex-nowrap">
         <div>
-          <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">Stock levels</h1>
-          <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
-            Shows store stock per product (`products.stock_quantity`). Split warehouse quantities from{" "}
-            <span className="text-zinc-300">Inventory → Adjust stock</span>.
+          <h1 className="admin-page-title">Stock levels</h1>
+          <p className="admin-page-subtitle">
+            How many of each product the shop can sell
           </p>
         </div>
         <AddSubmenuButton submenu={SUBMENU} to="/inventory/stock/add" label="Warehouse stock" />
@@ -87,7 +94,7 @@ const StockPage = () => {
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {statCards.map((s) => (
-          <div key={s.label} className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4">
+          <div key={s.label} className="admin-card p-4">
             <p className="text-xs text-zinc-500 mb-1">{s.label}</p>
             <p className={`text-2xl font-bold ${s.color}`}>{s.value}</p>
           </div>
@@ -100,40 +107,31 @@ const StockPage = () => {
           onChange={(e) => setSearch(e.target.value)}
           type="text"
           placeholder="Search products..."
-          className="px-4 py-2 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 text-sm focus:outline-none focus:border-brand w-64"
+          className="admin-input w-64"
         />
-        <select
-          value={stockBand}
-          onChange={(e) => setStockBand(e.target.value)}
-          className="px-4 py-2 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand"
-        >
-          <option value="">All quantities</option>
-          <option value="ok">In stock (&gt;5)</option>
-          <option value="low">Low stock (1–5)</option>
-          <option value="out">Out of stock</option>
-        </select>
+        <FilterChips label="Status" options={STATUS_FILTERS} value={stockBand} onChange={setStockBand} />
       </div>
 
-      <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden">
+      <div className="admin-card overflow-x-auto">
         {loading ? (
           <div className="flex justify-center py-16">
-            <div className="w-8 h-8 border-2 border-brand border-t-transparent rounded-full animate-spin" />
+            <div className="admin-spinner" />
           </div>
         ) : (
           <>
-            <table className="w-full text-sm">
+            <table className="admin-table">
               <thead>
-                <tr className="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-100 dark:bg-zinc-800/50">
+                <tr>
                   <ListSerialHeader />
                   <ListImageHeader />
-                  <th className="text-left px-4 py-3 text-zinc-500 dark:text-zinc-400 font-medium">Product</th>
-                  <th className="text-left px-4 py-3 text-zinc-500 dark:text-zinc-400 font-medium">Category</th>
-                  <th className="text-left px-4 py-3 text-zinc-500 dark:text-zinc-400 font-medium">Warehouse</th>
-                  <th className="text-left px-4 py-3 text-zinc-500 dark:text-zinc-400 font-medium">Qty</th>
-                  <th className="text-left px-4 py-3 text-zinc-500 dark:text-zinc-400 font-medium">Reserved</th>
-                  <th className="text-left px-4 py-3 text-zinc-500 dark:text-zinc-400 font-medium">Available</th>
-                  <th className="text-left px-4 py-3 text-zinc-500 dark:text-zinc-400 font-medium">Status</th>
-                  <th className="text-left px-4 py-3 text-zinc-500 dark:text-zinc-400 font-medium">Actions</th>
+                  <th>Product</th>
+                  <th>Category</th>
+                  <th>Warehouse</th>
+                  <th>Qty</th>
+                  <th>Reserved</th>
+                  <th>Available</th>
+                  <th>Status</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -142,28 +140,28 @@ const StockPage = () => {
                   return (
                     <tr
                       key={p.id}
-                      className="border-b border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-800/40 transition-colors"
+                      className=""
                     >
                       <ListSerialCell index={i} />
                       <ListImageCell src={p.primary_image} alt={p.name} />
-                      <td className="px-4 py-3 font-medium text-zinc-900 dark:text-zinc-100">{p.name}</td>
-                      <td className="px-4 py-3 text-zinc-600 dark:text-zinc-300">{p.category_name ?? "—"}</td>
-                      <td className="px-4 py-3 text-zinc-600 dark:text-zinc-300">Default</td>
-                      <td className="px-4 py-3 font-semibold text-zinc-900 dark:text-zinc-100">{qty}</td>
-                      <td className="px-4 py-3 text-zinc-500">—</td>
+                      <td className="font-medium text-zinc-900 dark:text-zinc-100">{p.name}</td>
+                      <td className="text-zinc-600 dark:text-zinc-300">{p.category_name ?? "—"}</td>
+                      <td className="text-zinc-600 dark:text-zinc-300">Default</td>
+                      <td className="font-semibold text-zinc-900 dark:text-zinc-100">{qty}</td>
+                      <td className="text-zinc-500">—</td>
                       <td className={`px-4 py-3 font-semibold ${qty === 0 ? "text-red-400" : qty <= 5 ? "text-brand" : "text-emerald-400"}`}>
                         {qty}
                       </td>
-                      <td className="px-4 py-3">
+                      <td>
                         <span className={`px-2 py-1 rounded-full text-xs font-medium ${stockBadgeClass(qty)}`}>
                           {stockLabel(qty)}
                         </span>
                       </td>
-                      <td className="px-4 py-3">
+                      <td>
                         <RowSubmenuActions
                           submenu={SUBMENU}
                           editTo={`/inventory/stock/edit/${p.id}`}
-                          editClassName="p-1.5 rounded-lg hover:bg-brand/15 text-zinc-500 dark:text-zinc-400 hover:text-brand transition-colors inline-block"
+                          editClassName="admin-icon-btn"
                         />
                       </td>
                     </tr>

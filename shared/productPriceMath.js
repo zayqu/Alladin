@@ -28,7 +28,7 @@ export function formatWithRates(amount, fromCurrencyCode, targetCurrency, ratesL
   if (converted == null) {
     const raw = Number(amount);
     if (!Number.isFinite(raw)) return "—";
-    return `${fromCurrencyCode ?? "TZS"} ${raw.toLocaleString()}`;
+    return `${fromCurrencyCode ?? "TZS"}\u00a0${raw.toLocaleString()}`;
   }
 
   const decimals = Number(targetCurrency?.decimal_places ?? 2);
@@ -38,5 +38,5 @@ export function formatWithRates(amount, fromCurrencyCode, targetCurrency, ratesL
   });
   const symbol = targetCurrency?.symbol ?? "";
 
-  return `${symbol}${symbol.length ? " " : ""}${formatted}`;
+  return `${symbol}${symbol.length ? "\u00a0" : ""}${formatted}`;
 }
