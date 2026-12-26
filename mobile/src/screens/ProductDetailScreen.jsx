@@ -21,8 +21,8 @@ import { useToastStore } from "../stores/toastStore";
 import { hapticSuccess } from "../utils/haptics";
 import ProductCard from "../components/shop/ProductCard";
 import { navigateToProductDetail } from "../navigation/navigateProductDetail";
-import { navigateToCheckout, navigateToLogin } from "../navigation/getRootNavigation";
-import { imagesForColor, productColors } from "@shared/productColors.js";
+import { navigateToCart, navigateToCheckout, navigateToLogin } from "../navigation/getRootNavigation";
+import { imagesForColor, productColors, unitsInCart } from "@shared/productColors.js";
 import { canOrderMinimum, minimumOrderQuantity, stockQuantity } from "@shared/productStock.js";
 import {
   panelStyle,
@@ -42,10 +42,11 @@ function normalizeImageUrl(row) {
   return row.url ?? row.image_url ?? row.path ?? null;
 }
 
-function PurchasePanel({ product, qty, setQty, inStock, stockQty, minimum, colors }) {
+function PurchasePanel({ product, qty, setQty, inStock, stockQty, minimum, mixing, inCart, colors }) {
   // The box can be empty while typing; leaving it applies the minimum again.
   const [typed, setTyped] = React.useState(null);
-  const limit = (n) => Math.min(stockQty ?? n, Math.max(minimum, n));
+  const fewest = mixing ? 1 : minimum;
+  const limit = (n) => Math.min(stockQty ?? n, Math.max(fewest, n));
 
   return (
     <>
@@ -62,7 +63,7 @@ function PurchasePanel({ product, qty, setQty, inStock, stockQty, minimum, color
           <Text style={{ fontSize: 14, color: colors.muted, marginBottom: 8 }}>Quantity</Text>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
             <View style={qtyControlStyle(colors)}>
-              <TouchableOpacity accessibilityLabel="Fewer" disabled={qty <= minimum} onPress={() => setQty(limit(qty - 1))} style={[qtyBtnStyle(), { opacity: qty <= minimum ? 0.3 : 1 }]}>
+              <TouchableOpacity accessibilityLabel="Fewer" disabled={qty <= fewest} onPress={() => setQty(limit(qty - 1))} style={[qtyBtnStyle(), { opacity: qty <= fewest ? 0.3 : 1 }]}>
                 <Ionicons name="remove" size={18} color={colors.text} />
               </TouchableOpacity>
               <TextInput
@@ -83,7 +84,12 @@ function PurchasePanel({ product, qty, setQty, inStock, stockQty, minimum, color
                 <Ionicons name="add" size={18} color={colors.text} />
               </TouchableOpacity>
             </View>
-            {minimum > 1 ? <Text style={{ flex: 1, fontSize: 13, color: colors.muted }}>Minimum order {minimum}</Text> : null}
+            {minimum > 1 ? (
+              <Text style={{ flex: 1, fontSize: 13, color: colors.muted }}>
+                Minimum order {minimum}{mixing ? " in total, any mix of colours" : ""}
+                {mixing && inCart > 0 && inCart < minimum ? `. You have ${inCart}, add ${minimum - inCart} more.` : ""}
+              </Text>
+            ) : null}
           </View>
         </View>
       )}
@@ -164,9 +170,9 @@ export default function ProductDetailScreen({ route, navigation }) {
   const [loadError, setLoadError] = React.useState(false);
   const [loadAttempt, setLoadAttempt] = React.useState(0);
   const [carouselIndex, setCarouselIndex] = React.useState(0);
-  const [requestedQty, setQty] = React.useState(1);
+  const [requestedQty, setQty] = React.useState(null);
+  const inCart = useCartStore((s) => unitsInCart(s.items, product?.id));
   const minimum = minimumOrderQuantity(product);
-  const qty = Math.max(minimum, requestedQty);
   const inStock = canOrderMinimum(product);
   const [addBusy, setAddBusy] = React.useState(false);
   const [showReviewForm, setShowReviewForm] = React.useState(false);
@@ -180,6 +186,9 @@ export default function ProductDetailScreen({ route, navigation }) {
   const [colorMissing, setColorMissing] = React.useState(false);
   const colorOptions = React.useMemo(() => productColors(images), [images]);
   const color = colorOptions.length === 1 ? colorOptions[0].name : pickedColor;
+  // Several colours: any number of each, starting from what the minimum order still needs.
+  const mixing = colorOptions.length > 1;
+  const qty = mixing ? (requestedQty ?? Math.max(1, minimum - inCart)) : Math.max(minimum, requestedQty ?? 1);
   const addItem = useCartStore((s) => s.addItem);
   const ensureItem = useCartStore((s) => s.ensureItem);
   const selectedCurrencyId = useCurrencyStore((s) => s.selectedCurrencyId);
@@ -336,7 +345,10 @@ export default function ProductDetailScreen({ route, navigation }) {
       if (!(await (goCart ? ensureItem : addItem)(product.id, qty, selectedCurrencyId, color))) return;
       if (!goCart) useToastStore.getState().show("Added to cart");
       void hapticSuccess();
-      if (goCart) navigateToCheckout(navigation);
+      if (mixing) setQty(null);
+      // Not enough for the minimum yet: the cart says how many more.
+      if (goCart && unitsInCart(useCartStore.getState().items, product.id) < minimum) navigateToCart(navigation);
+      else if (goCart) navigateToCheckout(navigation);
     } catch {
       Alert.alert("Cart", "Could not add to cart.");
     } finally {
@@ -507,6 +519,8 @@ export default function ProductDetailScreen({ route, navigation }) {
           inStock={inStock}
           stockQty={stockQty}
           minimum={minimum}
+          mixing={mixing}
+          inCart={inCart}
           colors={colors}
         />
 

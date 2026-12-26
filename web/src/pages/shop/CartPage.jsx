@@ -1,4 +1,5 @@
 import { canOrderMinimum, minimumOrderQuantity } from "@shared/productStock.js";
+import { unitsInCart } from "@shared/productColors.js";
 import React from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { TrashIcon, TagIcon } from "@heroicons/react/24/outline";
@@ -145,11 +146,22 @@ const CartPage = () => {
 
                     {Number(item.quantity) < minimumOrderQuantity(item) && (
                       <div className="mt-2 text-sm">
-                        <p className="text-red-600">Minimum order: {minimumOrderQuantity(item)} units</p>
+                        <p className="text-red-600">
+                          {item.color
+                            ? `Add ${minimumOrderQuantity(item) - item.quantity} more in any colour. The minimum order is ${unitsInCart(items, item.product_id) + minimumOrderQuantity(item) - item.quantity} in total.`
+                            : `Minimum order: ${minimumOrderQuantity(item)} units`}
+                        </p>
                         {canOrderMinimum(item) ? (
-                          <button type="button" className="underline" onClick={() => updateItem(item.id, minimumOrderQuantity(item))}>
-                            Set to minimum
-                          </button>
+                          <div className="flex flex-wrap gap-x-4">
+                            <button type="button" className="underline py-1" onClick={() => updateItem(item.id, minimumOrderQuantity(item))}>
+                              {item.color ? `Add ${minimumOrderQuantity(item) - item.quantity} of this colour` : "Set to minimum"}
+                            </button>
+                            {item.color ? (
+                              <Link to={`/products/${item.product_slug ?? item.product_id}`} className="underline py-1">
+                                Choose another colour
+                              </Link>
+                            ) : null}
+                          </div>
                         ) : <p>Remove this item to continue.</p>}
                       </div>
                     )}
@@ -161,7 +173,7 @@ const CartPage = () => {
                         <button
                           type="button"
                           onClick={() => updateItem(item.id, Number(item.quantity) - 1)}
-                          disabled={Number(item.quantity) <= minimumOrderQuantity(item)}
+                          disabled={Number(item.quantity) <= (item.color ? 1 : minimumOrderQuantity(item))}
                           aria-label="Fewer"
                           className="w-9 h-9 font-medium hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-30"
                         >

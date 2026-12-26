@@ -122,20 +122,22 @@ class CheckoutController extends Controller
                     'p.description',
                     'b.name as brand_name'
                 )
-                ->get()
-                ->map(function ($line) use ($prices) {
-                    $line->minimum_order_quantity = MinimumOrderQuantity::forProduct($line);
-                    unset($line->description);
-                    // Lines saved before the minimum applied would only be refused at checkout.
-                    if ($line->quantity < $line->minimum_order_quantity && $line->stock_quantity >= $line->minimum_order_quantity) {
-                        $line->quantity = $line->minimum_order_quantity;
-                        CartItem::whereKey($line->id)->update(['quantity' => $line->quantity]);
-                    }
-                    $line->price_tzs = $prices->tzs($line);
-                    $line->product_name = ProductColors::label($line->product_name, $line->color);
+                ->get();
+            $units = $items->groupBy('product_id')->map->sum('quantity');
+            $items = $items->map(function ($line) use ($prices, $units) {
+                // The minimum counts all colours together, so each line only has to add what the others leave open.
+                $line->minimum_order_quantity = max(1, MinimumOrderQuantity::forProduct($line) - ($units[$line->product_id] - $line->quantity));
+                unset($line->description);
+                // Lines saved before the minimum applied would only be refused at checkout.
+                if ($line->color === '' && $line->quantity < $line->minimum_order_quantity && $line->stock_quantity >= $line->minimum_order_quantity) {
+                    $line->quantity = $line->minimum_order_quantity;
+                    CartItem::whereKey($line->id)->update(['quantity' => $line->quantity]);
+                }
+                $line->price_tzs = $prices->tzs($line);
+                $line->product_name = ProductColors::label($line->product_name, $line->color);
 
-                    return $line;
-                });
+                return $line;
+            });
             ProductPhotos::onLines($items, 'primary_image', 'product_image');
 
             return response()->json([
@@ -182,6 +184,11 @@ class CheckoutController extends Controller
             $minimum = MinimumOrderQuantity::forProduct($product);
             if ($product->stock_quantity < max($minimum, $data['quantity'])) {
                 return response()->json(['error' => 'Insufficient stock'], 422);
+            }
+
+            // With several colours the customer mixes them freely; the cart and checkout ask for the minimum in total.
+            if ($color !== '') {
+                $minimum = 1;
             }
 
             DB::transaction(function () use ($cart, $product, $data, $minimum, $color) {
@@ -262,7 +269,7 @@ class CheckoutController extends Controller
                 $item->delete();
             } else {
                 $product = Product::find($item->product_id);
-                $item->quantity = max($quantity, $product ? MinimumOrderQuantity::forProduct($product) : 1);
+                $item->quantity = max($quantity, $product && $item->color === '' ? MinimumOrderQuantity::forProduct($product) : 1);
                 $item->save();
             }
 
@@ -453,6 +460,7 @@ class CheckoutController extends Controller
                 ->get()
                 ->map(function ($line) use ($prices) {
                     $line->price_tzs = $prices->tzs($line);
+                    $line->plain_name = $line->product_name;
                     $line->product_name = ProductColors::label($line->product_name, $line->color);
 
                     return $line;
@@ -464,15 +472,16 @@ class CheckoutController extends Controller
 
             foreach ($items as $line) {
                 $minimum = MinimumOrderQuantity::forProduct($line);
-                if ($line->quantity < $minimum) {
+                $units = $items->where('product_id', $line->product_id)->sum('quantity');
+                if ($units < $minimum) {
                     return response()->json([
-                        'error' => 'Minimum order for '.$line->product_name.' is '.$minimum.' units.',
+                        'error' => 'Minimum order for '.$line->plain_name.' is '.$minimum.' units'.($line->color === '' ? '.' : ', all colours together.'),
                         'code' => 'minimum_order_quantity',
                         'product_id' => $line->product_id,
                         'minimum_order_quantity' => $minimum,
                     ], 422);
                 }
-                if ($line->stock_quantity < $items->where('product_id', $line->product_id)->sum('quantity')) {
+                if ($line->stock_quantity < $units) {
                     return response()->json([
                         'error' => 'Insufficient stock for '.$line->product_name,
                     ], 422);
@@ -629,6 +638,7 @@ class CheckoutController extends Controller
                 if ($existing) {
                     if ($existing->trashed()) {
                         $existing->restore();
+                        $existing->quantity = 0;
                     }
                     $existing->quantity += $guestItem->quantity;
                     $existing->save();

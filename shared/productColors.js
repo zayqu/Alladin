@@ -15,6 +15,11 @@ export function imagesForColor(images, color) {
   return [...images.filter((i) => is(i, color.toLowerCase())), ...images.filter((i) => is(i, ""))];
 }
 
+/** Units of a product in the cart, all its colours together: the minimum order counts them all. */
+export function unitsInCart(items, productId) {
+  return items.reduce((sum, i) => (String(i.product_id) === String(productId) ? sum + (Number(i.quantity) || 0) : sum), 0);
+}
+
 export function isCartLine(item, productId, color) {
   return String(item.product_id) === String(productId) && (item.color ?? "") === (color ?? "");
 }

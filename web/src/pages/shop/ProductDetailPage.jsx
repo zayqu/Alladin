@@ -16,7 +16,7 @@ import StorePanel from "@/components/shop/StorePanel.jsx";
 import ProductCard from "@/components/shop/ProductCard.jsx";
 import ProductImageGallery from "@/components/shop/ProductImageGallery.jsx";
 import { canOrderMinimum, minimumOrderQuantity, stockQuantity } from "@shared/productStock.js";
-import { imagesForColor, productColors } from "@shared/productColors.js";
+import { imagesForColor, productColors, unitsInCart } from "@shared/productColors.js";
 import { CATALOG_LIST } from "@shared/storefrontLabels.js";
 import ColorPicker from "@/components/shop/ColorPicker.jsx";
 
@@ -32,9 +32,61 @@ const StarRating = ({ rating, size = "w-4 h-4" }) => (
   </div>
 );
 
-function PurchaseActions({ product, qty, setQty, inStock, adding, wishlisted, onAddToCart, onBuyNow, onWishlist }) {
+function QuantityPicker({ product, qty, setQty, inStock, mixing, inCart }) {
   const availableQty = stockQuantity(product);
   const minimum = minimumOrderQuantity(product);
+  const fewest = mixing ? 1 : minimum;
+  return (
+    <div className="space-y-3">
+      {minimum > 1 && (
+        <p className="text-sm">
+          Minimum order: {minimum} units{mixing ? " in total. Mix the colours as you like." : ""}
+          {mixing && inCart > 0 && inCart < minimum ? (
+            <strong className="block">You have {inCart} in your cart. Add {minimum - inCart} more in any colour.</strong>
+          ) : null}
+        </p>
+      )}
+
+      {inStock && (
+        <div className="flex items-center gap-3">
+          <span className="text-sm font-medium" style={{ color: "var(--text-secondary)" }}>
+            Quantity
+          </span>
+          <div
+            className="inline-flex items-center border"
+            style={{ borderColor: "var(--border-strong)", borderRadius: "var(--radius-sm)" }}
+          >
+            <button
+              type="button"
+              onClick={() => setQty(Math.max(fewest, qty - 1))}
+              disabled={qty <= fewest}
+              aria-label="Fewer"
+              className="w-10 h-10 text-lg font-medium hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-30"
+              style={{ color: "var(--text-primary)" }}
+            >
+              −
+            </button>
+            <span className="w-10 text-center font-semibold text-sm" style={{ color: "var(--text-primary)" }}>
+              {qty}
+            </span>
+            <button
+              type="button"
+              onClick={() => setQty(Math.min(availableQty ?? qty + 1, qty + 1))}
+              aria-label="More"
+              className="w-10 h-10 text-lg font-medium hover:bg-black/5 dark:hover:bg-white/5"
+              style={{ color: "var(--text-primary)" }}
+            >
+              +
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PurchaseActions({ product, qty, setQty, inStock, mixing, inCart, adding, wishlisted, onAddToCart, onBuyNow, onWishlist }) {
+  const availableQty = stockQuantity(product);
   return (
     <>
       <div className="py-3 border-y" style={{ borderColor: "var(--border)" }}>
@@ -58,39 +110,7 @@ function PurchaseActions({ product, qty, setQty, inStock, adding, wishlisted, on
         </p>
       </div>
 
-      {minimum > 1 && <p className="text-sm">Minimum order: {minimum} units</p>}
-
-      {inStock && (
-        <div className="flex items-center gap-3">
-          <span className="text-sm font-medium" style={{ color: "var(--text-secondary)" }}>
-            Quantity
-          </span>
-          <div
-            className="inline-flex items-center border"
-            style={{ borderColor: "var(--border-strong)", borderRadius: "var(--radius-sm)" }}
-          >
-            <button
-              type="button"
-              onClick={() => setQty(Math.max(minimum, qty - 1))}
-              className="w-10 h-10 text-lg font-medium hover:bg-black/5 dark:hover:bg-white/5"
-              style={{ color: "var(--text-primary)" }}
-            >
-              −
-            </button>
-            <span className="w-10 text-center font-semibold text-sm" style={{ color: "var(--text-primary)" }}>
-              {qty}
-            </span>
-            <button
-              type="button"
-              onClick={() => setQty(Math.min(availableQty ?? qty + 1, qty + 1))}
-              className="w-10 h-10 text-lg font-medium hover:bg-black/5 dark:hover:bg-white/5"
-              style={{ color: "var(--text-primary)" }}
-            >
-              +
-            </button>
-          </div>
-        </div>
-      )}
+      <QuantityPicker {...{ product, qty, setQty, inStock, mixing, inCart }} />
 
       <div className="flex gap-2">
         <button
@@ -147,8 +167,8 @@ const ProductDetailPage = () => {
   const [loading, setLoading] = React.useState(true);
   const [loadError, setLoadError] = React.useState(false);
   const [attempt, setAttempt] = React.useState(0);
-  const [requestedQty, setQty] = React.useState(1);
-  const qty = Math.max(minimumOrderQuantity(product), requestedQty);
+  const [requestedQty, setQty] = React.useState(null);
+  const inCart = useCartStore((s) => unitsInCart(s.items, product?.id));
   const [adding, setAdding] = React.useState(false);
   const [picked, setPicked] = React.useState({ product: null, color: null });
   const [colorMissing, setColorMissing] = React.useState(false);
@@ -156,6 +176,10 @@ const ProductDetailPage = () => {
   const colors = React.useMemo(() => productColors(images), [images]);
   // One colour needs no question. A choice belongs to the product it was made on.
   const color = colors.length === 1 ? colors[0].name : picked.product === product?.id ? picked.color : null;
+  // Several colours: any number of each, starting from what the minimum order still needs.
+  const mixing = colors.length > 1;
+  const minimum = minimumOrderQuantity(product);
+  const qty = mixing ? (requestedQty ?? Math.max(1, minimum - inCart)) : Math.max(minimum, requestedQty ?? 1);
   const shownImages = React.useMemo(() => imagesForColor(images, color), [images, color]);
 
   const wishlisted = React.useMemo(
@@ -230,7 +254,8 @@ const ProductDetailPage = () => {
   const handleAddToCart = async () => {
     if (!product || !canOrderMinimum(product) || qty > (stockQuantity(product) ?? qty) || needsColor()) return;
     setAdding(true);
-    await addItem(product.id, qty, selectedCurrencyId, color);
+    const added = await addItem(product.id, qty, selectedCurrencyId, color);
+    if (added && mixing) setQty(null);
     setAdding(false);
   };
 
@@ -239,7 +264,8 @@ const ProductDetailPage = () => {
     setAdding(true);
     const ready = await ensureItem(product.id, qty, selectedCurrencyId, color);
     setAdding(false);
-    if (ready) navigate("/checkout");
+    // Not enough for the minimum yet: the cart says how many more.
+    if (ready) navigate(unitsInCart(useCartStore.getState().items, product.id) < minimum ? "/cart" : "/checkout");
   };
 
   const handleWishlist = async () => {
@@ -317,6 +343,8 @@ const ProductDetailPage = () => {
     qty,
     setQty,
     inStock,
+    mixing,
+    inCart,
     adding,
     wishlisted,
     onAddToCart: handleAddToCart,
@@ -389,6 +417,10 @@ const ProductDetailPage = () => {
               <ColorPicker colors={colors} value={color} onChange={pickColor} missing={colorMissing} />
             </div>
           )}
+
+          <div className="md:hidden">
+            <QuantityPicker {...purchaseProps} />
+          </div>
 
           {/* Desktop / tablet purchase block */}
           <div className="hidden md:block">

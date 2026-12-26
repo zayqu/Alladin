@@ -11,6 +11,7 @@ import { useCurrencyStore } from "../stores/currencyStore";
 import { useUserStore } from "../stores/userStore";
 import { CART } from "@shared/storefrontLabels.js";
 import { canOrderMinimum, minimumOrderQuantity } from "@shared/productStock.js";
+import { unitsInCart } from "@shared/productColors.js";
 import { useAppTheme } from "../hooks/useAppTheme";
 import { useFormatMoney } from "../hooks/useFormatMoney";
 import { useToastStore } from "../stores/toastStore";
@@ -161,7 +162,8 @@ export default function CartScreen({ navigation }) {
         }
         renderItem={({ item }) => {
           const minimum = minimumOrderQuantity(item);
-          const atMinimum = Number(item.quantity) <= minimum;
+          const missing = minimum - Number(item.quantity);
+          const atMinimum = Number(item.quantity) <= (item.color ? 1 : minimum);
           const open = () => navigateToProductDetail(navigation, { id: item.product_id, slug: item.product_slug });
           return (
             <View style={panelStyle(colors, { padding: 14 })}>
@@ -183,12 +185,16 @@ export default function CartScreen({ navigation }) {
                   </Text>
                 </View>
               </TouchableOpacity>
-              {Number(item.quantity) < minimum ? (
+              {missing > 0 ? (
                 <View style={{ marginTop: 10, gap: 4 }}>
-                  <Text style={{ color: colors.dangerText }}>Minimum order: {minimum} pieces</Text>
+                  <Text style={{ color: colors.dangerText }}>
+                    {item.color
+                      ? `Add ${missing} more in any colour. The minimum order is ${unitsInCart(items, item.product_id) + missing} in total.`
+                      : `Minimum order: ${minimum} pieces`}
+                  </Text>
                   {canOrderMinimum(item) ? (
                     <TouchableOpacity onPress={() => void updateItem(item.id, minimum)} style={{ paddingVertical: 6 }}>
-                      <Text style={{ color: colors.text, fontWeight: "600", textDecorationLine: "underline" }}>Set to {minimum}</Text>
+                      <Text style={{ color: colors.text, fontWeight: "600", textDecorationLine: "underline" }}>{item.color ? `Add ${missing} of this colour` : `Set to ${minimum}`}</Text>
                     </TouchableOpacity>
                   ) : <Text style={{ color: colors.muted }}>Remove this item to continue.</Text>}
                 </View>
