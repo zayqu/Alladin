@@ -64,12 +64,6 @@ export const WISHLIST = {
 export const CHECKOUT = {
   paymentMethodsUnavailable: "Online payment is not available right now. Please try again later.",
   paymentMethodsFailed: "We could not load the payment options. Check your connection and try again.",
-  shippingInfoLead:
-    "International delivery is finalized after your order is packed. Product totals are charged first; any shipping balance is coordinated before shipment.",
-  shippingQuoteToggle: "Already received a shipping quote (TZS)?",
-  shippingQuoteFieldLabel: "Add quoted shipping to your order total",
-  shippingQuoteHintMobile:
-    "Shipping from China is finalized after packing. Add a quoted shipping fee if you already received one.",
 };
 
 export const ORDER_CONFIRM = {

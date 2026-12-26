@@ -11,6 +11,8 @@ import { confirm } from "@/hooks/confirm.js";
 import { usePermissions } from "@/hooks/permission.js";
 import StatusBadge from "@/components/StatusBadge.jsx";
 import RecordRefund from "@/components/RecordRefund.jsx";
+import ShippingPrice from "@/components/ShippingPrice.jsx";
+import { OWN_AGENT } from "@shared/shipping.js";
 import { supportLinks } from "@shared/contact.js";
 import { exactTzs } from "@shared/settlement.js";
 
@@ -50,6 +52,11 @@ function formatActivityRow(log) {
     };
   }
 
+  if (log.activity_type === "shipping_quote") {
+    const what = { offered: "sent", accepted: "accepted by the customer", declined: "refused by the customer", paid: "paid", withdrawn: "taken back" }[log.new_value];
+    return { when, who, summary: `Shipping price ${what}${log.note ? `: ${log.note}` : ""}` };
+  }
+
   if (log.activity_type === "refund_reference") return { when, who, summary: `Refund reference: ${log.note}` };
 
   return { when, who, summary: "Order updated" };
@@ -63,6 +70,7 @@ const OrderDetailPage = () => {
   const [order, setOrder] = React.useState(null);
   const [items, setItems] = React.useState([]);
   const [payments, setPayments] = React.useState([]);
+  const [quote, setQuote] = React.useState(null);
   const [activityLogs, setActivityLogs] = React.useState([]);
   const [locations, setLocations] = React.useState([]);
   const [loading, setLoading] = React.useState(true);
@@ -87,6 +95,7 @@ const OrderDetailPage = () => {
       setOrder(data.order);
       setItems(data.items ?? []);
       setPayments(data.payments ?? []);
+      setQuote(data.shipping_quote ?? null);
       setActivityLogs(data.activity_logs ?? []);
       setLocations(asList(locRes.data.shipping_locations));
       setPaymentStatus(data.order.payment_status ?? "pending");
@@ -354,6 +363,7 @@ const OrderDetailPage = () => {
                 ["Items", order.subtotal_tzs],
                 ["Discount", Number(order.discount_tzs) ? -Number(order.discount_tzs) : null],
                 ["Shipping", Number(order.shipping_fee_tzs) || null],
+                ["Shipping, paid apart", quote?.status === "paid" ? quote.amount_tzs : null],
               ].filter(([, amount]) => amount !== null && amount !== undefined).map(([label, amount]) => (
                 <div key={label} className="flex justify-between gap-4"><dt className="text-zinc-500">{label}</dt><dd>{formatMoneyTzs(amount)}</dd></div>
               ))}
@@ -369,8 +379,10 @@ const OrderDetailPage = () => {
             ) : null}
           </section>
 
+          <ShippingPrice key={`${quote?.id}-${quote?.status}`} order={order} quote={quote} canEdit={canAction("ord-shipping", "edit")} onChanged={() => void fetchOrder()} />
+
           <section className="admin-card p-5">
-            <h2 className="admin-section-title mb-2">Deliver to</h2>
+            <h2 className="admin-section-title mb-2">{order.shipping_by === OWN_AGENT ? "Customer and agent’s address" : "Deliver to"}</h2>
             <p className="font-medium">{order.customer_name}</p>
             <p className="text-zinc-500">{order.customer_phone}</p>
             {order.customer_email ? <p className="break-all text-zinc-500">{order.customer_email}</p> : null}

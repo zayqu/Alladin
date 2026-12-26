@@ -7,11 +7,13 @@ use App\Models\ProductReview;
 use App\Models\StoreSetting;
 use App\Models\Wishlist;
 use App\Services\OrderActivityService;
+use App\Services\ShippingQuotes;
 use App\Support\CheckoutGateways;
 use App\Support\MinimumOrderQuantity;
 use App\Support\MoneyConverter;
 use App\Support\PhoneNumber;
 use App\Support\ProductPhotos;
+use App\Support\ShippingChoice;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -161,7 +163,8 @@ class CustomerController extends Controller
                 'items' => $items,
                 'payments' => $payments,
                 'shipment_events' => $shipmentEvents,
-                'activities' => OrderActivityService::customerActivitiesForOrder($id),
+                'activities' => OrderActivityService::customerActivitiesForOrder($id, $order->shipping_by === ShippingChoice::OWN_AGENT),
+                'shipping_quote' => ShippingQuotes::current($id),
                 'problems' => OrderProblemController::forOrder($id),
             ], 200);
         } catch (Exception $e) {
@@ -470,6 +473,8 @@ class CustomerController extends Controller
                         'customer_phone' => 'removed',
                         'guest_email' => null,
                         'guest_phone' => null,
+                        'agent_name' => null,
+                        'agent_phone' => null,
                         'updated_at' => now(),
                     ]);
 

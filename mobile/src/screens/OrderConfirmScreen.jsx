@@ -11,6 +11,7 @@ import { useAppTheme } from "../hooks/useAppTheme";
 import { useFormatMoney } from "../hooks/useFormatMoney";
 import { readOrderReceipt } from "../utils/checkoutDraft";
 import { panelStyle, primaryButtonStyle, primaryButtonTextStyle, outlineButtonStyle, outlineButtonTextStyle, screenTitleStyle, sectionTitleStyle } from "../theme/ui";
+import { packingSteps, shippingText } from "@shared/shipping.js";
 import { ORDER_CONFIRM } from "@shared/storefrontLabels.js";
 import { SummaryRow } from "../components/shop/Rows";
 import PendingPayment from "../components/shop/PendingPayment";
@@ -25,13 +26,6 @@ function displayPhone(order) {
 
 function addressLine(order) {
   return order?.shipping_address_line1 ?? order?.address ?? "";
-}
-
-function cityLine(order) {
-  const city = order?.shipping_city ?? order?.city ?? "";
-  const region = order?.shipping_region ?? "";
-  const country = order?.shipping_country ?? "";
-  return [city, region, country].filter(Boolean).join(", ");
 }
 
 function formatPaymentMethod(method) {
@@ -174,9 +168,7 @@ export default function OrderConfirmScreen({ navigation, route }) {
         <View style={panelStyle(colors, { paddingHorizontal: 14 })}>
           {[
             [pending ? "time-outline" : "checkmark", outcome.step],
-            ["cube-outline", "We confirm stock and pack your order"],
-            ["airplane-outline", "Shipped to you"],
-            ["location-outline", cityLine(order) ? `Delivered to ${cityLine(order)}` : "Delivered to you"],
+            ...packingSteps(order).map((step, i) => [i ? "airplane-outline" : "cube-outline", step]),
           ].map(([icon, label], i) => (
             <View
               key={label}
@@ -194,6 +186,7 @@ export default function OrderConfirmScreen({ navigation, route }) {
         {displayName(order) ? <SummaryRow colors={colors} label="Name" value={displayName(order)} /> : null}
         {displayPhone(order) ? <SummaryRow colors={colors} label="Phone" value={displayPhone(order)} /> : null}
         {addressLine(order) ? <SummaryRow colors={colors} label="Address" value={addressLine(order)} /> : null}
+        <SummaryRow colors={colors} label="Shipping" value={shippingText(order, null, fmt)} />
         <SummaryRow colors={colors} total label="Total" value={fmt(order.total_tzs)} />
 
         {token ? (

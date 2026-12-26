@@ -16,6 +16,8 @@ import { OrderStatusBadge, PaymentStatusBadge } from "../components/shop/StatusB
 import { panelStyle, screenSubtitleStyle, screenTitleStyle, sectionTitleStyle, RADIUS } from "../theme/ui";
 import CancelOrder from "../components/shop/CancelOrder";
 import PendingPayment from "../components/shop/PendingPayment";
+import ShippingQuote from "../components/shop/ShippingQuote";
+import { OWN_AGENT, agentLines, shippingText, showsShippingQuote } from "@shared/shipping.js";
 
 function formatPaymentMethod(method) {
   if (!method) return "—";
@@ -31,6 +33,7 @@ export default function AccountOrderDetailScreen({ navigation, route }) {
   const [items, setItems] = React.useState([]);
   const [activities, setActivities] = React.useState([]);
   const [problems, setProblems] = React.useState([]);
+  const [quote, setQuote] = React.useState(null);
   const [loading, setLoading] = React.useState(true);
   const [version, setVersion] = React.useState(0);
   const [failed, setFailed] = React.useState(false);
@@ -50,6 +53,7 @@ export default function AccountOrderDetailScreen({ navigation, route }) {
         setItems(Array.isArray(r.data.items) ? r.data.items : []);
         setActivities(Array.isArray(r.data.activities) ? r.data.activities : []);
         setProblems(Array.isArray(r.data.problems) ? r.data.problems : []);
+        setQuote(r.data.shipping_quote ?? null);
       })
       .catch((e) => setFailed(e?.response?.status !== 404))
       .finally(() => setLoading(false));
@@ -81,7 +85,7 @@ export default function AccountOrderDetailScreen({ navigation, route }) {
   const heading = sectionTitleStyle(colors, { marginTop: 28, marginBottom: 10 });
   const lineItems = items.length ? items : order.items ?? [];
   const timeline = activities.length ? activities : [];
-  const shippingFee = Number(order.shipping_fee_tzs ?? order.shipping_cost_tzs ?? 0);
+  const ownAgent = order.shipping_by === OWN_AGENT;
   const pending = order.payment_status !== "paid" && order.order_status === "pending_payment";
   const cancelledUnpaid = order.order_status === "cancelled" && !["paid", "refunded"].includes(order.payment_status);
 
@@ -94,6 +98,13 @@ export default function AccountOrderDetailScreen({ navigation, route }) {
         </Text>
 
         {pending ? <PendingPayment key={version} order={order} colors={colors} onChanged={() => setVersion((n) => n + 1)} /> : null}
+
+        {showsShippingQuote(order, quote) ? (
+          <>
+            <Text style={heading}>Shipping</Text>
+            <ShippingQuote order={order} quote={quote} colors={colors} onChanged={() => setVersion((n) => n + 1)} />
+          </>
+        ) : null}
 
         <Text style={heading}>Status</Text>
         <View style={panelStyle(colors, { paddingHorizontal: 16 })}>
@@ -159,7 +170,7 @@ export default function AccountOrderDetailScreen({ navigation, route }) {
             {Number(order.discount_tzs) > 0 ? (
               <SummaryRow colors={colors} label={`Discount${order.coupon_code ? ` (${order.coupon_code})` : ""}`} value={`− ${fmt(order.discount_tzs)}`} valueColor={colors.success} />
             ) : null}
-            <SummaryRow colors={colors} label="Shipping" value={shippingFee > 0 ? fmt(shippingFee) : "Confirmed after packing"} />
+            <SummaryRow colors={colors} label="Shipping" value={shippingText(order, quote, fmt)} />
             <SummaryRow colors={colors} total label="Total" value={fmt(order.total_tzs)} />
           </View>
         </View>
@@ -199,16 +210,16 @@ export default function AccountOrderDetailScreen({ navigation, route }) {
           />
         ) : null}
 
-        <Text style={heading}>Delivery</Text>
+        <Text style={heading}>{ownAgent ? "Your agent in China" : "Delivery"}</Text>
         <View style={panelStyle(colors, { padding: 16, flexDirection: "row", gap: 14 })}>
           <Ionicons name="location-outline" size={20} color={colors.text} style={{ marginTop: 1 }} />
           <View style={{ flex: 1 }}>
-            <Text style={{ color: colors.text, fontSize: 16 }}>{order.customer_name ?? order.full_name ?? "—"}</Text>
+            <Text style={{ color: colors.text, fontSize: 16 }}>{(ownAgent ? order.agent_name : order.customer_name ?? order.full_name) ?? "—"}</Text>
             <Text style={{ color: colors.muted, marginTop: 3, fontSize: 14, lineHeight: 20 }}>
               {[
                 order.shipping_address_line1 ?? order.address,
                 [order.shipping_city ?? order.city, order.shipping_region, order.shipping_country].filter(Boolean).join(", "),
-                order.customer_phone ?? order.phone,
+                ...(ownAgent ? agentLines(order).slice(1) : [order.customer_phone ?? order.phone]),
               ].filter(Boolean).join("\n")}
             </Text>
             {(order.shipping_notes ?? order.notes) ? (

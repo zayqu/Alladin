@@ -12,6 +12,7 @@ import StorePanel from "@/components/shop/StorePanel.jsx";
 import PendingPayment from "@/components/shop/PendingPayment.jsx";
 import { orderOutcome } from "@shared/orderOutcome.js";
 import { ORDER_CONFIRM } from "@shared/storefrontLabels.js";
+import { packingSteps, shippingText } from "@shared/shipping.js";
 
 function displayName(order) {
   if (!order) return "";
@@ -36,12 +37,12 @@ function cityLine(order) {
   return [city, region, country].filter(Boolean).join(", ");
 }
 
-function nextSteps({ paid, transfer }) {
+function nextSteps({ order, paid, transfer }) {
   return [
     ...(paid ? [] : transfer
       ? ["Send the payment to our bank account, with your order number as the reference.", "We confirm your order when the money arrives, and email you."]
       : ["Finish the payment. We confirm your order as soon as it arrives."]),
-    "We pack your order and agree the shipping price with you.",
+    ...packingSteps(order),
     "Follow every step under Orders, until it is delivered.",
   ];
 }
@@ -138,7 +139,7 @@ const OrderConfirmPage = () => {
 
       {open ? <StorePanel title="What happens next">
         <ol className="space-y-3">
-          {nextSteps({ paid: paymentConfirmed, transfer: /transfer/.test(order.payment_method ?? "") }).map((step, i) => (
+          {nextSteps({ order, paid: paymentConfirmed, transfer: /transfer/.test(order.payment_method ?? "") }).map((step, i) => (
             <li key={step} className="flex gap-3">
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-sm font-semibold" style={{ background: "var(--brand-primary-soft)" }} aria-hidden>{i + 1}</span>
               <span style={{ color: "var(--text-secondary)" }}>{step}</span>
@@ -154,7 +155,8 @@ const OrderConfirmPage = () => {
             ["Order number", order.order_number],
             ["Total", formatMoneyTzs(order.total_tzs)],
             ["Payment", outcome.step],
-            ["Deliver to", [displayName(order), displayPhone(order), addressLine(order), cityLine(order)].filter(Boolean).join(", ")],
+            ["Shipping", order.shipping_by ? shippingText(order, null, formatMoneyTzs) : null],
+            [order.shipping_by === "own_agent" ? "Your agent" : "Deliver to", [order.shipping_by === "own_agent" ? order.agent_name : displayName(order), order.shipping_by === "own_agent" ? order.agent_phone : displayPhone(order), addressLine(order), cityLine(order)].filter(Boolean).join(", ")],
           ].filter(([, value]) => value).map(([label, value]) => (
             <div key={label} className="store-group__row">
               <dt className="shrink-0" style={{ color: "var(--text-secondary)" }}>{label}</dt>

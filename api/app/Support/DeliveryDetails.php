@@ -84,7 +84,7 @@ class DeliveryDetails
         return isset(config('delivery.countries')[$code]) ? $code : null;
     }
 
-    private static function isPhone(string $phone, ?string $country): bool
+    public static function isPhone(string $phone, ?string $country): bool
     {
         if (! preg_match('/^\+?[\d\s().-]+$/', $phone)) {
             return false;

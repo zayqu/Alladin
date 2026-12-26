@@ -295,7 +295,7 @@ const ProductDetailPage = () => {
               <p className="text-[1.0625rem] font-semibold"><ProductPrice product={product} /></p>
             </div>
             <p className="mt-2 text-sm" style={{ color: "var(--text-secondary)" }}>
-              {minimum > 1 ? `Minimum order ${minimum} pieces${mixing ? " in total. Mix the colours as you like" : ""}. ` : ""}Shipping is added at checkout.
+              {minimum > 1 ? `Minimum order ${minimum} pieces${mixing ? " in total. Mix the colours as you like" : ""}. ` : ""}Shipping is not included. You choose who ships at checkout.
             </p>
           </div>
 

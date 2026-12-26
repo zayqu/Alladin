@@ -15,26 +15,30 @@ const STATUS_FILTERS = [
   ...["pending_payment", "awaiting_fulfillment", "processing", "shipped", "delivered", "cancelled", "refunded"].map((value) => ({ value, label: statusText(value) })),
 ];
 
+/** Opened from the dashboard. */
+const SHIPPING_FILTERS = { needs_price: "Need a shipping price", accepted: "Shipping payments to check", ready: "Ready to ship" };
+
 const AllOrdersPage = () => {
   const { formatMoneyTzs } = useFormatMoney();
   const [search, setSearch] = React.useState("");
   const [params, setParams] = useSearchParams();
   const statusFilter = params.get("status") ?? "";
+  const shipping = params.get("shipping") ?? "";
   const setStatusFilter = (status) => setParams(status ? { status } : {}, { replace: true });
 
   const fetchPage = React.useCallback(
     async (page) => {
       const { data } = await api.get("/api/v1/admin/getOrders", {
-        params: { search: search || undefined, order_status: statusFilter || undefined, page },
+        params: { search: search || undefined, order_status: statusFilter || undefined, shipping: shipping || undefined, page },
       });
       return paginatedPayload(data.orders);
     },
-    [search, statusFilter]
+    [search, statusFilter, shipping]
   );
 
   const { items: orders, loading, loadingMore, hasMore, sentinelRef, total } = useInfiniteList({
     fetchPage,
-    deps: [search, statusFilter],
+    deps: [search, statusFilter, shipping],
     debounceMs: search ? 400 : 0,
   });
 
@@ -56,6 +60,7 @@ const AllOrdersPage = () => {
           placeholder="Search by order number or customer"
           className="admin-input w-72"
         />
+        {SHIPPING_FILTERS[shipping] ? <button type="button" onClick={() => setStatusFilter("")} className="admin-btn-outline">{SHIPPING_FILTERS[shipping]} ✕</button> : null}
         <FilterChips label="Status" options={STATUS_FILTERS} value={statusFilter} onChange={setStatusFilter} />
       </div>
 

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Exception;
+use App\Services\ShippingQuotes;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -135,10 +136,13 @@ class AdminDashboardController extends Controller
     private function queue(): array
     {
         $orders = fn () => DB::table('orders')->whereNull('deleted_at');
+        $shipping = fn () => DB::table('orders as o')->whereNull('o.deleted_at');
         $queues = [
             'transfers' => $orders()->where('order_status', 'pending_payment')->where('payment_method', 'manual_transfer')->whereIn('payment_status', ['pending', 'unpaid']),
             'prepare' => $orders()->where('order_status', 'awaiting_fulfillment')->where('payment_status', 'paid'),
-            'ship' => $orders()->where('order_status', 'processing'),
+            'shipping_price' => ShippingQuotes::needingPrice($shipping()),
+            'shipping_money' => ShippingQuotes::awaitingMoney($shipping()),
+            'ship' => ShippingQuotes::readyToShip($shipping()),
             'returns' => DB::table('order_returns')->whereNull('deleted_at')->where('status', 'pending'),
             'reviews' => DB::table('product_reviews')->whereNull('deleted_at')->where('is_approved', false),
             'out_of_stock' => DB::table('products')->whereNull('deleted_at')->where('status', 'active')->where('stock_quantity', 0),

@@ -76,6 +76,8 @@
 - **Recommendation.** Store an explicit choice of Alladin delivery or own forwarder with handover details. For Alladin distinguish pending, confirmed, expired and unavailable freight. Attach an approved, dated quote to the items, quantities, destination and currency. Show fees and duties responsibility, amount due now, remaining cost, timing and the approved remedy if the buyer declines. Explain any unknown charge before payment.
 - **Accept when** each choice survives sign-in, review, invoice, history and admin. Changing quantity or route requires a refreshed quote. Blank freight never reads “free”. A no-route case such as FB-001 offers manual quotation or own transport. Test both cart and direct purchase on web and app.
 
+**Answer (27 December 2026, update 33): done, with parts left open.** Checkout asks who ships: Alladin, or the customer's own agent in China (name, phone, address, city, shipping mark). The choice is kept with the order and shown in checkout, confirmation, invoice, order history and admin, for the cart and "Buy now", on web and app. The customer can no longer type a shipping price and the server ignores one sent by older apps. Alladin's price is sent from the order page after packing (`order_shipping_quotes`), has an end date, and is accepted or refused by the customer, then paid apart with its own reference (order number + "-S"). A new price replaces the old one. "Not included" is shown, never "free". Tests: `ShippingChoiceTest`. Still open: changing to an own agent after ordering, duties per country, and prices by route or agent (comes with the agents' own page).
+
 ### FB-007 — Display rounding obscures the minimum spend
 
 **Pricing · P1 · NEW** — Cards, product quantity picker and basket totals.

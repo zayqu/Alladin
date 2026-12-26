@@ -233,7 +233,7 @@ const CartPage = () => {
               )}
               <div className="flex justify-between">
                 <span style={{ color: "var(--text-muted)" }}>Shipping</span>
-                <span style={{ color: "var(--text-muted)" }}>At checkout</span>
+                <span style={{ color: "var(--text-muted)" }}>Not included</span>
               </div>
               <div
                 className="flex justify-between text-lg font-bold pt-3 mt-2 border-t"

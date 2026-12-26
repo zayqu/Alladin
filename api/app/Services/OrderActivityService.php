@@ -47,7 +47,7 @@ class OrderActivityService
             ->get();
     }
 
-    public static function customerActivitiesForOrder(int $orderId)
+    public static function customerActivitiesForOrder(int $orderId, bool $ownAgent = false)
     {
         return DB::table('order_activity_logs as l')
             ->leftJoin('shipping_locations as sl', 'l.shipping_location_id', '=', 'sl.id')
@@ -67,7 +67,7 @@ class OrderActivityService
             ->map(fn ($row) => [
                 'id' => $row->id,
                 'type' => $row->activity_type,
-                'title' => self::customerTitle($row),
+                'title' => self::customerTitle($row, $ownAgent),
                 'detail' => self::customerDetail($row),
                 // With its time zone, so every phone shows its own local time.
                 'created_at' => Carbon::parse($row->created_at)->toIso8601String(),
@@ -75,7 +75,7 @@ class OrderActivityService
             ->values();
     }
 
-    public static function customerTitle(object $row): string
+    public static function customerTitle(object $row, bool $ownAgent = false): string
     {
         return match ($row->activity_type) {
             'payment_status' => match ($row->new_value) {
@@ -87,12 +87,20 @@ class OrderActivityService
                 'pending_payment' => 'Waiting for payment',
                 'awaiting_fulfillment' => 'Order confirmed',
                 'processing' => 'Preparing your order',
-                'shipped' => 'On the way to you',
+                'shipped' => $ownAgent ? 'On the way to your agent' : 'On the way to you',
+                'delivered' => $ownAgent ? 'Handed to your agent' : 'Order delivered',
                 default => 'Order '.self::label($row->new_value),
             },
             'shipment' => $row->location_name
                 ? 'At '.$row->location_name
                 : 'Shipment update',
+            'shipping_quote' => match ($row->new_value) {
+                'offered' => 'Your shipping price is ready',
+                'accepted' => 'You accepted the shipping price',
+                'declined' => 'You refused the shipping price',
+                'paid' => 'Shipping paid',
+                default => 'Shipping price taken back',
+            },
             default => 'Order update',
         };
     }

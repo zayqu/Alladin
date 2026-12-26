@@ -24,6 +24,7 @@
           'Customer' => $order->customer_name,
           'Phone' => $order->customer_phone,
           'Email' => $order->customer_email ?: $order->guest_email,
+          'Shipping' => $order->shipping_by === 'own_agent' ? 'The customer’s own agent: '.implode(', ', array_filter([$order->agent_name, $order->agent_phone, $order->agent_mark ? 'mark '.$order->agent_mark : null])) : 'Alladin. Send the price after packing',
           'Deliver to' => implode(', ', array_filter([$order->shipping_address_line1, $order->shipping_city, $order->shipping_region, $order->shipping_country])),
         ]) as $label => $value)
         <tr>

@@ -1,0 +1,78 @@
+import React from "react";
+import { Linking, TouchableOpacity, View } from "react-native";
+import { Text } from "../Text";
+import http from "../../api/http";
+import { useStoreThemeStore } from "../../stores/storeThemeStore";
+import { useToastStore } from "../../stores/toastStore";
+import { RADIUS, outlineButtonStyle, outlineButtonTextStyle, panelStyle, primaryButtonStyle, primaryButtonTextStyle, tintButtonStyle } from "../../theme/ui";
+import { supportLinks } from "@shared/contact.js";
+import { SHIPPING } from "@shared/shipping.js";
+import { exactTzs } from "@shared/settlement.js";
+
+/** The shipping price of a paid order: wait for it, answer it, pay it. */
+export default function ShippingQuote({ order, quote, colors, onChanged }) {
+  const support = supportLinks(useStoreThemeStore((s) => s.brand.phone));
+  const [busy, setBusy] = React.useState("");
+
+  const answer = async (accept) => {
+    setBusy(accept ? "yes" : "no");
+    try {
+      await http.post(`/v1/customer/answerShippingQuote/${order.id}`, { quote_id: quote.id, accept });
+    } catch (e) {
+      const problems = e?.response?.data?.errors;
+      useToastStore.getState().show(problems ? Object.values(problems).flat()[0] : SHIPPING.failed);
+    }
+    setBusy("");
+    onChanged();
+  };
+
+  const body = { color: colors.text, fontSize: 15, lineHeight: 21 };
+  const muted = { color: colors.muted, fontSize: 14, lineHeight: 20 };
+  const status = quote?.status ?? "waiting";
+  const box = { backgroundColor: colors.accentSoft, borderRadius: RADIUS.md, padding: 14, gap: 8 };
+  const amount = quote ? <Text selectable style={{ color: colors.text, fontSize: 22, fontWeight: "700" }}>{exactTzs(quote.amount_tzs)}</Text> : null;
+
+  return (
+    <View style={panelStyle(colors, { padding: 16, gap: 12 })}>
+      {status === "waiting" ? <Text style={muted}>{SHIPPING.waiting}</Text> : null}
+      {status === "paid" ? <Text style={body}>{exactTzs(quote.amount_tzs)}. {SHIPPING.paid}</Text> : null}
+      {status === "expired" || status === "declined" ? (
+        <>
+          <Text style={body}>{SHIPPING[status]}</Text>
+          {support ? (
+            <TouchableOpacity accessibilityRole="link" onPress={() => void Linking.openURL(`${support.whatsapp}?text=${encodeURIComponent(`Hello, about the shipping of my order ${order.order_number}:`)}`)} style={tintButtonStyle(colors)}>
+              <Text style={outlineButtonTextStyle(colors)}>WhatsApp us</Text>
+            </TouchableOpacity>
+          ) : null}
+        </>
+      ) : null}
+      {status === "accepted" ? (
+        <View style={box}>
+          <Text style={[body, { fontWeight: "600" }]}>{SHIPPING.accepted}</Text>
+          {amount}
+          <Text selectable style={body}>{quote.instructions}</Text>
+          <Text selectable style={body}>Reference: <Text style={{ fontWeight: "700" }}>{quote.reference}</Text></Text>
+          <Text style={muted}>{SHIPPING.acceptedNote}</Text>
+        </View>
+      ) : null}
+      {status === "offered" ? (
+        <>
+          <Text style={body}>{SHIPPING.offered}</Text>
+          <View style={box}>
+            {amount}
+            {quote.note ? <Text style={body}>{quote.note}</Text> : null}
+            <Text style={muted}>
+              Valid until {new Date(`${quote.valid_until}T12:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })}. {SHIPPING.notIncluded}
+            </Text>
+          </View>
+          <TouchableOpacity accessibilityRole="button" disabled={busy !== ""} onPress={() => void answer(true)} style={primaryButtonStyle(colors, { opacity: busy ? 0.6 : 1 })}>
+            <Text style={primaryButtonTextStyle(colors)}>{busy === "yes" ? "Saving…" : SHIPPING.accept}</Text>
+          </TouchableOpacity>
+          <TouchableOpacity accessibilityRole="button" disabled={busy !== ""} onPress={() => void answer(false)} style={outlineButtonStyle(colors, { opacity: busy ? 0.6 : 1 })}>
+            <Text style={outlineButtonTextStyle(colors)}>{busy === "no" ? "Saving…" : SHIPPING.refuse}</Text>
+          </TouchableOpacity>
+        </>
+      ) : null}
+    </View>
+  );
+}

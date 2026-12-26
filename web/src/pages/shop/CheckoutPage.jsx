@@ -18,7 +18,7 @@ import StorePanel from "@/components/shop/StorePanel.jsx";
 import PaymentIcon from "@/components/shop/PaymentIcon.jsx";
 import PayPalButton from "@/components/shop/PayPalButton.jsx";
 import { BUY_NOW, CHECKOUT, PRIVACY, ORDER_CONFIRM } from "@shared/storefrontLabels.js";
-import { parseShippingQuote } from "@shared/shippingQuote.js";
+import { AGENT_FIELDS, EMPTY_AGENT, OWN_AGENT, SHIPPING, SHIPPING_CHOICES, shippingPayload } from "@shared/shipping.js";
 import { chargeNote, exactTzs } from "@shared/settlement.js";
 import { clearCheckoutForm, readCheckoutForm, saveCheckoutForm } from "@shared/checkoutForm.js";
 import { usePrivacyPolicyStore, userNeedsPolicyAcceptance } from "@/stores/privacyPolicyStore.js";
@@ -31,6 +31,21 @@ const FieldError = ({ name, errors }) =>
       {errors[name]}
     </p>
   ) : null;
+
+/** One option of a list where the customer picks one. */
+const Choice = ({ name, choice, selected, onSelect, icon }) => (
+  <label
+    className="flex cursor-pointer items-center gap-4 border p-4"
+    style={{ borderRadius: "var(--radius-md)", borderColor: selected ? "var(--brand-primary)" : "var(--border)", boxShadow: selected ? "inset 0 0 0 1px var(--brand-primary)" : undefined }}
+  >
+    {icon}
+    <span className="flex-1 min-w-0">
+      <span className="block font-semibold" style={{ color: "var(--text-primary)" }}>{choice.label}</span>
+      {choice.hint ? <span className="mt-0.5 block text-sm" style={{ color: "var(--text-muted)" }}>{choice.hint}</span> : null}
+    </span>
+    <input type="radio" name={name} value={choice.value} checked={selected} onChange={onSelect} className="h-5 w-5 shrink-0 accent-(--brand-primary)" />
+  </label>
+);
 
 const CheckoutPage = () => {
   const navigate = useNavigate();
@@ -55,9 +70,12 @@ const CheckoutPage = () => {
     shipping_region: "",
     shipping_country: "Tanzania",
     shipping_notes: "",
+    shipping_by: "alladin",
+    ...EMPTY_AGENT,
     payment_method: "",
   });
-  const [quotedShippingTzs, setQuotedShippingTzs] = React.useState("");
+  const ownAgent = form.shipping_by === OWN_AGENT;
+  const [shippingUnderstood, setShippingUnderstood] = React.useState(false);
   const [paymentMethods, setPaymentMethods] = React.useState(null);
   const [payPalClientId, setPayPalClientId] = React.useState(null);
   const formRef = React.useRef(null);
@@ -176,6 +194,9 @@ const CheckoutPage = () => {
       .get("/api/v1/getDeliveryOptions", { params: { timezone: Intl.DateTimeFormat().resolvedOptions().timeZone } })
       .then(({ data }) => {
         setDelivery({ countries: data.countries, regions: data.regions ?? {} });
+        if (data.last_agent) {
+          setForm((f) => (f.agent_name ? f : { ...f, ...Object.fromEntries(Object.entries(data.last_agent).map(([k, v]) => [k, v ?? ""])) }));
+        }
         const start = data.last ?? (data.country ? { shipping_country: data.country } : null);
         if (!start || countryChosen.current) return;
         setForm((f) => (f.shipping_address_line1 ? f : { ...f, ...Object.fromEntries(Object.entries(start).map(([k, v]) => [k, v ?? ""])) }));
@@ -192,9 +213,8 @@ const CheckoutPage = () => {
   const invalid = (k) => (fieldErrors[k] ? { "aria-invalid": true, "aria-describedby": `${k}-error`, style: { borderColor: "#dc2626" } } : {});
 
   const subtotalTzs = items.reduce((s, i) => s + (i.price_tzs ?? 0) * i.quantity, 0);
-  const shippingFee = parseShippingQuote(quotedShippingTzs);
   const discountTzs = couponDiscountTzs;
-  const totalTzs = Math.max(0, subtotalTzs + (shippingFee ?? 0) - discountTzs);
+  const totalTzs = Math.max(0, subtotalTzs - discountTzs);
 
   const applyCouponRequest = React.useCallback(
     async (code) => {
@@ -218,7 +238,7 @@ const CheckoutPage = () => {
         setCouponBusy(false);
       }
     },
-    [subtotalTzs, guestToken, getGuestToken]
+    [subtotalTzs, guestToken, getGuestToken, setCouponError, setCouponDiscountTzs]
   );
 
   const handleApplyCoupon = React.useCallback(() => {
@@ -243,8 +263,8 @@ const CheckoutPage = () => {
 
   const readyToOrder = () => {
     if (!formRef.current?.reportValidity()) return false;
-    if (shippingFee === null) {
-      toast.error("Enter a valid shipping fee in TZS.");
+    if (!ownAgent && !shippingUnderstood) {
+      toast.error(SHIPPING.consentRequired);
       return false;
     }
     if (couponCode.trim() && couponError) {
@@ -271,14 +291,10 @@ const CheckoutPage = () => {
           customer_email: form.customer_email?.trim() || undefined,
           guest_email: undefined,
           guest_phone: undefined,
-          shipping_address_line1: form.shipping_address_line1,
-          shipping_city: form.shipping_city,
-          shipping_region: form.shipping_region || undefined,
-          shipping_country: form.shipping_country || "Tanzania",
+          ...shippingPayload(form),
           shipping_notes: form.shipping_notes || undefined,
           notes: form.shipping_notes || undefined,
           payment_method: form.payment_method,
-          shipping_fee_tzs: shippingFee,
           currency_id: selectedCurrencyId,
           items: buying ? buyNow.items : undefined,
           coupon_code: couponCode.trim() ? couponCode.trim().toUpperCase() : undefined,
@@ -352,7 +368,15 @@ const CheckoutPage = () => {
       <form ref={formRef} onSubmit={handleSubmit}>
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_25rem] lg:gap-10">
           <div className="space-y-6">
-            <StorePanel title="Delivery">
+            <StorePanel title={SHIPPING.question}>
+              <div className="space-y-3" role="radiogroup" aria-label={SHIPPING.question}>
+                {SHIPPING_CHOICES.map((choice) => (
+                  <Choice key={choice.value} name="shipping_by" choice={choice} selected={form.shipping_by === choice.value} onSelect={() => { set("shipping_by", choice.value); setFieldErrors({}); }} />
+                ))}
+              </div>
+            </StorePanel>
+
+            <StorePanel title={ownAgent ? "Your details" : "Delivery"}>
               <div className="grid sm:grid-cols-2 gap-4">
                 <div>
                   <label className="text-sm font-medium mb-1.5 block" style={{ color: "var(--text-secondary)" }}>
@@ -396,6 +420,8 @@ const CheckoutPage = () => {
                   className="store-input"
                 />
               </div>
+              {ownAgent ? null : (
+                <>
               <div>
                 <label htmlFor="shipping_country" className="text-sm font-medium mb-1.5 block" style={{ color: "var(--text-secondary)" }}>
                   Country *
@@ -477,6 +503,8 @@ const CheckoutPage = () => {
                   <FieldError name="shipping_region" errors={fieldErrors} />
                 </div>
               </div>
+                </>
+              )}
               <div>
                 <label className="text-sm font-medium mb-1.5 block" style={{ color: "var(--text-secondary)" }}>
                   Delivery notes (optional)
@@ -491,32 +519,20 @@ const CheckoutPage = () => {
               </div>
             </StorePanel>
 
-            <StorePanel title="Shipping">
-              <div className="text-sm space-y-3">
-                <p style={{ color: "var(--text-secondary)" }}>{CHECKOUT.shippingInfoLead}</p>
-                <details className="group">
-                  <summary
-                    className="cursor-pointer font-semibold list-none flex items-center gap-1"
-                  >
-                    <span className="group-open:rotate-90 transition-transform inline-block">▸</span>
-                    {CHECKOUT.shippingQuoteToggle}
-                  </summary>
-                  <div className="mt-3">
-                    <label className="text-xs font-medium block mb-1" style={{ color: "var(--text-muted)" }}>
-                      {CHECKOUT.shippingQuoteFieldLabel}
-                    </label>
-                    <input
-                      value={quotedShippingTzs}
-                      onChange={(e) => setQuotedShippingTzs(e.target.value)}
-                      inputMode="decimal"
-                      type="text"
-                      placeholder="0"
-                      className="store-input sm:max-w-xs"
-                    />
-                  </div>
-                </details>
-              </div>
-            </StorePanel>
+            {ownAgent ? (
+              <StorePanel title={SHIPPING.agentTitle}>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {AGENT_FIELDS.map((f) => (
+                    <div key={f.key} className={f.key === "agent_address" ? "sm:col-span-2" : ""}>
+                      <label htmlFor={f.key} className="text-sm font-medium mb-1.5 block" style={{ color: "var(--text-secondary)" }}>{f.label}{f.optional ? "" : " *"}</label>
+                      <input id={f.key} value={form[f.key]} onChange={(e) => { set(f.key, e.target.value); setFieldErrors((errors) => ({ ...errors, [f.error]: undefined })); }} required={!f.optional} type={f.phone ? "tel" : "text"} autoComplete="off" className="store-input" {...invalid(f.error)} />
+                      <FieldError name={f.error} errors={fieldErrors} />
+                      {f.hint ? <p className="mt-1.5 text-xs" style={{ color: "var(--text-muted)" }}>{f.hint}</p> : null}
+                    </div>
+                  ))}
+                </div>
+              </StorePanel>
+            ) : null}
 
             <StorePanel title="Pay with">
               {paymentError ? (
@@ -530,40 +546,9 @@ const CheckoutPage = () => {
                 <p className="text-sm" style={{ color: "var(--text-muted)" }}>{CHECKOUT.paymentMethodsUnavailable}</p>
               ) : (
                 <div className="space-y-3" role="radiogroup" aria-label="Payment method">
-                  {(paymentMethods ?? []).map((method) => {
-                    const selected = form.payment_method === method.value;
-                    return (
-                      <label
-                        key={method.value}
-                        className="flex cursor-pointer items-center gap-4 border p-4"
-                        style={{
-                          borderRadius: "var(--radius-md)",
-                          borderColor: selected ? "var(--brand-primary)" : "var(--border)",
-                          boxShadow: selected ? "inset 0 0 0 1px var(--brand-primary)" : undefined,
-                        }}
-                      >
-                        <PaymentIcon method={method.value} className="h-6 w-6 shrink-0" />
-                        <span className="flex-1 min-w-0">
-                          <span className="block font-semibold" style={{ color: "var(--text-primary)" }}>
-                            {method.label}
-                          </span>
-                          {method.hint ? (
-                            <span className="mt-0.5 block text-sm" style={{ color: "var(--text-muted)" }}>
-                              {method.hint}
-                            </span>
-                          ) : null}
-                        </span>
-                        <input
-                          type="radio"
-                          name="payment_method"
-                          value={method.value}
-                          checked={selected}
-                          onChange={() => set("payment_method", method.value)}
-                          className="h-5 w-5 shrink-0 accent-(--brand-primary)"
-                        />
-                      </label>
-                    );
-                  })}
+                  {(paymentMethods ?? []).map((method) => (
+                    <Choice key={method.value} name="payment_method" choice={method} selected={form.payment_method === method.value} onSelect={() => set("payment_method", method.value)} icon={<PaymentIcon method={method.value} className="h-6 w-6 shrink-0" />} />
+                  ))}
                 </div>
               )}
             </StorePanel>
@@ -640,13 +625,13 @@ const CheckoutPage = () => {
                 )}
                 <div className="flex justify-between">
                   <span style={{ color: "var(--text-muted)" }}>Shipping</span>
-                  <span>{shippingFee > 0 ? formatMoneyTzs(shippingFee) : "Quoted after packing"}</span>
+                  <span>{ownAgent ? "By your agent" : "Not included"}</span>
                 </div>
                 <div
                   className="flex justify-between text-lg font-bold pt-2 border-t"
                   style={{ borderColor: "var(--border)" }}
                 >
-                  <span>Total</span>
+                  <span>To pay now</span>
                   <span>{formatMoneyTzs(totalTzs)}</span>
                 </div>
                 {chargeText ? <p role="status" className="pt-1 font-medium">{chargeText}</p> : null}
@@ -655,6 +640,13 @@ const CheckoutPage = () => {
               <p className="text-xs leading-relaxed" style={{ color: "var(--text-muted)" }}>
                 By placing your order you agree to pay the amount shown. Taxes or duties may apply separately where required.
               </p>
+
+              {ownAgent ? null : (
+                <label className="flex items-start gap-2.5 text-sm cursor-pointer" style={{ color: "var(--text-secondary)" }}>
+                  <input type="checkbox" checked={shippingUnderstood} onChange={(e) => setShippingUnderstood(e.target.checked)} required className="mt-0.5 w-4 h-4 shrink-0 accent-(--brand-primary)" />
+                  <span>{SHIPPING.consent}</span>
+                </label>
+              )}
 
               {mustAcceptPolicy && (
                 <label className="flex items-start gap-2.5 text-sm cursor-pointer" style={{ color: "var(--text-secondary)" }}>

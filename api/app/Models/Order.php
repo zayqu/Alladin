@@ -22,6 +22,10 @@ class Order extends Model
         'shipping_region',
         'shipping_country',
         'shipping_notes',
+        'shipping_by',
+        'agent_name',
+        'agent_phone',
+        'agent_mark',
         'payment_method',
         'payment_status',
         'order_status',
@@ -47,6 +51,11 @@ class Order extends Model
             'discount_tzs' => 'decimal:2',
             'total_tzs' => 'decimal:2',
         ];
+    }
+
+    public function user()
+    {
+        return $this->belongsTo(User::class);
     }
 
     public function items()

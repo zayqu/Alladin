@@ -86,13 +86,21 @@
           @endif
           <tr>
             <td style="padding:3px 0; color:#71717a;">Shipping</td>
-            <td style="padding:3px 0; text-align:right;">{{ (float) $order->shipping_fee_tzs > 0 ? $format($order->shipping_fee_tzs) : 'Quoted after packing' }}</td>
+            <td style="padding:3px 0; text-align:right;">{{ $order->shipping_by === 'own_agent' ? 'By your own agent' : ((float) $order->shipping_fee_tzs > 0 ? $format($order->shipping_fee_tzs) : 'Not included') }}</td>
           </tr>
           <tr>
             <td style="padding:10px 0 0; font-weight:700; border-top:1px solid #e5e5e5;">Total</td>
             <td style="padding:10px 0 0; text-align:right; font-weight:700; border-top:1px solid #e5e5e5;">{{ $format($order->total_tzs) }}</td>
           </tr>
         </table>
+
+        <p style="margin:16px 0 0; font-size:13px; line-height:1.5; color:#52525b;">
+          @if ($order->shipping_by === 'own_agent')
+          We hand your goods to {{ $order->agent_name }}, {{ $order->agent_phone }}{{ $order->agent_mark ? ', shipping mark '.$order->agent_mark : '' }}. You pay your agent for shipping.
+          @elseif ((float) $order->shipping_fee_tzs <= 0)
+          After packing we send you the shipping price. You accept and pay it before we ship.
+          @endif
+        </p>
 
         <div style="text-align:center; margin-top:28px;">
           <a href="{{ $storefrontUrl }}/account/orders/{{ $order->id }}" style="display:inline-block; background:#EAAE36; color:#0A0A0A; font-weight:700; text-decoration:none; padding:12px 28px; border-radius:8px; font-size:14px;">
@@ -103,7 +111,7 @@
     </div>
 
     <p style="text-align:center; font-size:12px; color:#a1a1aa; margin-top:20px;">
-      Shipping to: {{ $order->shipping_address_line1 }}, {{ $order->shipping_city }}@if($order->shipping_region), {{ $order->shipping_region }}@endif, {{ $order->shipping_country }}
+      {{ $order->shipping_by === 'own_agent' ? 'Your agent’s address' : 'Shipping to' }}: {{ $order->shipping_address_line1 }}, {{ $order->shipping_city }}@if($order->shipping_region), {{ $order->shipping_region }}@endif, {{ $order->shipping_country }}
     </p>
     <p style="text-align:center; font-size:12px; color:#a1a1aa; margin-top:6px;">
       This address cannot receive replies.@if ($support) Questions? WhatsApp us on <a href="{{ $support['whatsapp'] }}" style="color:#52525b; font-weight:600; white-space:nowrap;">{{ $support['number'] }}</a>@endif

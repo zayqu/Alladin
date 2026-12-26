@@ -46,6 +46,7 @@ use App\Http\Controllers\PhotoSearchController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProductImageController;
 use App\Http\Controllers\ShippingLocationController;
+use App\Http\Controllers\ShippingQuoteController;
 use App\Http\Controllers\StorefrontBannerController;
 use App\Http\Controllers\StorefrontMediaController;
 use App\Http\Controllers\StorefrontStoreController;
@@ -123,6 +124,7 @@ Route::prefix('v1')->group(function () {
         Route::get('getMyOrders', [CustomerController::class, 'getMyOrders']);
         Route::get('getMyOrder/{id}', [CustomerController::class, 'getMyOrder']);
         Route::post('reportProblem/{orderId}', [OrderProblemController::class, 'report'])->whereNumber('orderId');
+        Route::post('answerShippingQuote/{orderId}', [ShippingQuoteController::class, 'answer'])->whereNumber('orderId');
         Route::put('updateProfile', [CustomerController::class, 'updateProfile']);
         Route::put('changePassword', [CustomerController::class, 'changePassword']);
         Route::get('getWishlist', [CustomerController::class, 'getWishlist']);
@@ -241,6 +243,9 @@ Route::prefix('v1')->group(function () {
         Route::get('getOrders', [OrderAdminController::class, 'getOrders']);
         Route::get('getOrder/{id}', [OrderAdminController::class, 'getOrder']);
         Route::post('updateOrderShipment/{id}', [OrderAdminController::class, 'updateOrderShipment']);
+        Route::post('sendShippingQuote/{orderId}', [ShippingQuoteController::class, 'offer'])->whereNumber('orderId');
+        Route::post('markShippingPaid/{orderId}', [ShippingQuoteController::class, 'paid'])->whereNumber('orderId');
+        Route::post('withdrawShippingQuote/{orderId}', [ShippingQuoteController::class, 'withdraw'])->whereNumber('orderId');
         Route::post('markPaymentPaid/{id}', [OrderAdminController::class, 'markPaymentPaid']);
         Route::put('updateOrderPaymentStatus/{id}', [OrderAdminController::class, 'updatePaymentStatus']);
         Route::put('updateOrderStatus/{id}', [OrderAdminController::class, 'updateOrderStatus']);

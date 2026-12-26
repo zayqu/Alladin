@@ -54,6 +54,7 @@ Read this first, before any work. Update it after every job. Owner: Maziku.
 - Cart fault fixed (27 Dec, update 29): after signing in and out, the same phone could never load a cart again. After every release, read the ERROR lines in the server log
 - Money (feedback FB-002, FB-003, FB-004): a refund needs the reference of the real transfer; confirmation pages only speak of a payment the server confirmed; the amount to pay is always given in exact shillings
 
+- Shipping choice (27 Dec, update 33, FB-006): "Alladin ships it" or "My own agent in China". Products are paid first, shipping apart: pack, set the order to Preparing, send the price on the order page, the customer accepts, the money arrives with reference order number + "-S", "Shipping money arrived", ship. Words in `shared/shipping.js`, rules in `ShippingQuotes` and `ShippingChoice`
 - "Buy now" (27 Dec, update 32, FB-007 and FB-008): checks out only what is chosen on the product page and never touches the cart (`/checkout?buy=now`, `getBuyNow`, `items` in `checkout`). An order takes only its own lines out of the cart (`OrderedCartLines`). Totals are always the price shown times the quantity (`CartPrice`)
 - Search by photo (27 Dec, update 31), website first. How it works:
   - The camera in the search box opens "Search with a photo", then a frame to drag around the product, then the results. If nothing is close enough it says so
@@ -85,14 +86,16 @@ One thing at a time. New small requests go at the end of "Small list", unless th
 3. Search by image: website done (update 31); app waits for a newly installed test app and a try on a real phone
 4. Supplier quotes: a customer sends a photo, Alladin finds it in China. CJdropshipping is a candidate (owner sent https://developers.cjdropshipping.com, 26 Dec): it has products, stock, freight, orders, tracking and an image search. Free points: 50,000 a day; one image search costs 1,000, so about 50 image searches a day. No purchase on CJ for 30 days suspends the access until it is reactivated by hand. The owner saved his CJ API key in Admin > Sourcing > Providers (26 Dec, stored encrypted); it is not used by anything yet and has not been tested. To build: a CJ search page in the admin (words or photo), CJ price, stock and shipping cost, and "Add to shop" as a draft with the owner's own price. CJ takes only an API key, so remove the API secret field for it. See [FB-001](feedback.md)
 5. App update to the stores
-6. Later: messages, warehouses for customers, logistics
+6. Shipping agents (owner, 27 Dec): each agent gets a page customers can see and an own dashboard. They then offer their price in `order_shipping_quotes`, which already keeps several prices per order and who made them; still to add: the agent on the price and on the order, sign-in and rights for agents, and only their own orders visible
+7. Warehouses (owner, 27 Dec): the same, a page and an own dashboard per warehouse: goods in, storage, goods out. A `warehouses` table and stock per warehouse exist in the admin
+8. Later: messages, logistics
 
 ## From the independent review (feedback.md), in this order after search by image
 
 Read `feedback.md` at the start of every session. Write the answer under each number there.
 
 1. FB-008 and FB-007: done (update 32)
-2. FB-006 shipping choice: Alladin or the customer's own agent, and when it is priced
+2. FB-006 shipping choice: done (update 33)
 3. FB-017 tablets show no menu between 768 and 1024 pixels; the banner says nothing about chairs
 4. FB-009 a price filter changes meaning when the currency changes; FB-011 Kiswahili search words
 5. FB-014 a failed refresh looks like a lost order; FB-012 sign-in keeps the place; FB-016 last stock; FB-032 emails

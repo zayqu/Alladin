@@ -31,7 +31,7 @@ import {
   RADIUS,
 } from "../theme/ui";
 import { BUY_NOW, CHECKOUT, PRIVACY, ORDER_CONFIRM } from "@shared/storefrontLabels.js";
-import { parseShippingQuote } from "@shared/shippingQuote.js";
+import { AGENT_FIELDS, EMPTY_AGENT, OWN_AGENT, SHIPPING, SHIPPING_CHOICES, shippingPayload } from "@shared/shipping.js";
 import { clearCheckoutForm, readCheckoutForm, saveCheckoutForm } from "@shared/checkoutForm.js";
 import { usePrivacyPolicyStore, userNeedsPolicyAcceptance } from "../stores/privacyPolicyStore";
 
@@ -47,6 +47,36 @@ function Section({ title, children, colors }) {
       <Text style={sectionTitleStyle(colors)}>{title}</Text>
       {children}
     </View>
+  );
+}
+
+/** One option of a list where the customer picks one. */
+function Choice({ choice, icon, selected, onSelect, colors }) {
+  return (
+    <TouchableOpacity
+      accessibilityRole="radio"
+      accessibilityState={{ checked: selected }}
+      onPress={onSelect}
+      style={{ marginTop: 10, padding: 14, minHeight: 60, flexDirection: "row", alignItems: "center", gap: 12, borderRadius: RADIUS.md, borderWidth: 1.5, borderColor: selected ? colors.accent : colors.bgElevated, backgroundColor: colors.bgElevated }}
+    >
+      <Ionicons name={selected ? "radio-button-on" : "radio-button-off"} size={22} color={selected ? colors.accent : colors.muted} />
+      {icon ? <Ionicons name={icon} size={20} color={colors.text} /> : null}
+      <View style={{ flex: 1 }}>
+        <Text style={{ fontWeight: "600", fontSize: 16, color: colors.text }}>{choice.label}</Text>
+        {choice.hint ? <Text style={{ color: colors.muted, fontSize: 13, marginTop: 2, lineHeight: 18 }}>{choice.hint}</Text> : null}
+      </View>
+    </TouchableOpacity>
+  );
+}
+
+function Tick({ checked, onChange, colors, children }) {
+  return (
+    <TouchableOpacity accessibilityRole="checkbox" accessibilityState={{ checked }} onPress={() => onChange(!checked)} style={{ flexDirection: "row", alignItems: "flex-start", gap: 10, marginTop: 14 }}>
+      <View style={{ width: 22, height: 22, borderRadius: 5, borderWidth: 1.5, borderColor: checked ? colors.accent : colors.borderStrong, backgroundColor: checked ? colors.accent : "transparent", alignItems: "center", justifyContent: "center", marginTop: 1 }}>
+        {checked ? <Text style={{ color: colors.btnOnPrimary, fontWeight: "700", fontSize: 13 }}>✓</Text> : null}
+      </View>
+      <Text style={{ color: colors.muted, fontSize: 14, lineHeight: 20, flex: 1 }}>{children}</Text>
+    </TouchableOpacity>
   );
 }
 
@@ -74,9 +104,12 @@ export default function CheckoutScreen({ navigation, route }) {
     shipping_region: "",
     shipping_country: "Tanzania",
     shipping_notes: "",
+    shipping_by: "alladin",
+    ...EMPTY_AGENT,
     payment_method: "",
-    shipping_fee_tzs: "0",
   });
+  const ownAgent = form.shipping_by === OWN_AGENT;
+  const [shippingUnderstood, setShippingUnderstood] = React.useState(false);
   const [loading, setLoading] = React.useState(false);
   const [cartLoading, setCartLoading] = React.useState(true);
   // The cart empties once the order is placed; that must not send the customer back to it.
@@ -182,6 +215,9 @@ export default function CheckoutScreen({ navigation, route }) {
       .get("/v1/getDeliveryOptions", { params: { timezone: Intl.DateTimeFormat().resolvedOptions().timeZone } })
       .then(({ data }) => {
         setDelivery({ countries: data.countries, regions: data.regions ?? {} });
+        if (data.last_agent) {
+          setForm((f) => (f.agent_name ? f : { ...f, ...Object.fromEntries(Object.entries(data.last_agent).map(([k, v]) => [k, v ?? ""])) }));
+        }
         const start = data.last ?? (data.country ? { shipping_country: data.country } : null);
         if (!start || countryChosen.current) return;
         setForm((f) => (f.shipping_address_line1 ? f : { ...f, ...Object.fromEntries(Object.entries(start).map(([k, v]) => [k, v ?? ""])) }));
@@ -198,8 +234,7 @@ export default function CheckoutScreen({ navigation, route }) {
 
   const subtotalTzs = items.reduce((s, i) => s + (i.price_tzs ?? 0) * i.quantity, 0);
   const discountTzs = couponDiscountTzs;
-  const shippingFee = parseShippingQuote(form.shipping_fee_tzs);
-  const totalTzs = Math.max(0, subtotalTzs + (shippingFee ?? 0) - discountTzs);
+  const totalTzs = Math.max(0, subtotalTzs - discountTzs);
 
   const applyCoupon = React.useCallback(
     async (codeOverride) => {
@@ -245,19 +280,20 @@ export default function CheckoutScreen({ navigation, route }) {
   }, [cartLoading, items.length, couponCode, applyCoupon]);
 
   const submit = async () => {
-    if (shippingFee === null) {
-      Alert.alert("Checkout", "Enter a valid shipping fee in TZS.");
-      return;
-    }
     if (items.length === 0) {
       navigateToCart(navigation);
       return;
     }
-    if (!form.customer_name.trim() || !form.customer_phone.trim() || !form.shipping_address_line1.trim() || !form.shipping_city.trim()) {
-      Alert.alert("Checkout", "Please fill in name, phone, address, and city.");
+    const needed = ["customer_name", "customer_phone", ...(ownAgent ? AGENT_FIELDS.filter((f) => !f.optional).map((f) => f.key) : ["shipping_address_line1", "shipping_city"])];
+    if (needed.some((key) => !String(form[key] ?? "").trim())) {
+      Alert.alert("Checkout", ownAgent ? "Please fill in your name and phone, and your agent’s details." : "Please fill in name, phone, address, and city.");
       return;
     }
-    if (regions && !form.shipping_region) {
+    if (!ownAgent && !shippingUnderstood) {
+      Alert.alert("Checkout", SHIPPING.consentRequired);
+      return;
+    }
+    if (!ownAgent && regions && !form.shipping_region) {
       setFieldErrors((e) => ({ ...e, shipping_region: "Choose your region." }));
       scrollRef.current?.scrollTo({ y: 0, animated: true });
       return;
@@ -279,15 +315,11 @@ export default function CheckoutScreen({ navigation, route }) {
           customer_name: form.customer_name,
           customer_phone: form.customer_phone,
           customer_email: form.customer_email?.trim() || undefined,
-          shipping_address_line1: form.shipping_address_line1,
-          shipping_city: form.shipping_city,
-          shipping_region: form.shipping_region || undefined,
-          shipping_country: form.shipping_country || "Tanzania",
+          ...shippingPayload(form),
           shipping_notes: form.shipping_notes || undefined,
           notes: form.shipping_notes || undefined,
           payment_method: form.payment_method,
           from_app: true,
-          shipping_fee_tzs: shippingFee,
           currency_id: selectedCurrencyId,
           items: buyNow,
           coupon_code: couponCode.trim() ? couponCode.trim().toUpperCase() : undefined,
@@ -345,18 +377,18 @@ export default function CheckoutScreen({ navigation, route }) {
       <Text accessibilityRole="alert" style={{ color: colors.dangerText, fontSize: 12, lineHeight: 17, marginTop: 5 }}>{fieldErrors[key]}</Text>
     ) : null;
 
-  const field = (key, placeholder, { style, ...extra } = {}) => (
+  const field = (key, placeholder, { style, errorKey = key, ...extra } = {}) => (
     <>
       <Text style={{ color: colors.muted, fontSize: 14, marginTop: 14 }}>{placeholder}</Text>
       <TextInput
-        style={[inputStyle(colors, { marginTop: 6 }), style, fieldErrors[key] ? { borderColor: colors.dangerText } : null]}
+        style={[inputStyle(colors, { marginTop: 6 }), style, fieldErrors[errorKey] ? { borderColor: colors.dangerText } : null]}
         accessibilityLabel={placeholder}
         placeholderTextColor={colors.muted}
         value={form[key]}
-        onChangeText={(t) => set(key, t)}
+        onChangeText={(t) => { set(key, t); setFieldErrors((e) => ({ ...e, [errorKey]: undefined })); }}
         {...extra}
       />
-      {errorText(key)}
+      {errorText(errorKey)}
     </>
   );
 
@@ -375,12 +407,29 @@ export default function CheckoutScreen({ navigation, route }) {
           showsVerticalScrollIndicator={false}
         >
           <View>
-            <Section title="Contact" colors={colors}>
+            <Section title={SHIPPING.question} colors={colors}>
+              {SHIPPING_CHOICES.map((choice) => (
+                <Choice key={choice.value} choice={choice} colors={colors} selected={form.shipping_by === choice.value} onSelect={() => { set("shipping_by", choice.value); setFieldErrors({}); }} />
+              ))}
+            </Section>
+
+            <Section title={ownAgent ? "Your details" : "Contact"} colors={colors}>
               {field("customer_name", "Full name")}
               {field("customer_phone", "Phone", { keyboardType: "phone-pad" })}
               {field("customer_email", "Email (optional)", { keyboardType: "email-address", autoCapitalize: "none" })}
             </Section>
 
+            {ownAgent ? (
+              <Section title={SHIPPING.agentTitle} colors={colors}>
+                {AGENT_FIELDS.map((f) => (
+                  <React.Fragment key={f.key}>
+                    {field(f.key, f.label, { errorKey: f.error, keyboardType: f.phone ? "phone-pad" : "default" })}
+                    {f.hint ? <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 18, marginTop: 6 }}>{f.hint}</Text> : null}
+                  </React.Fragment>
+                ))}
+                {field("shipping_notes", "Notes for us (optional)", { multiline: true, style: { minHeight: 72, textAlignVertical: "top" } })}
+              </Section>
+            ) : (
             <Section title="Delivery address" colors={colors}>
               <ListPicker
                 title="Country"
@@ -409,9 +458,8 @@ export default function CheckoutScreen({ navigation, route }) {
               {field("shipping_city", "City or town")}
               {field("shipping_address_line1", "Street, area, house number or landmark")}
               {field("shipping_notes", "Delivery notes (optional)", { multiline: true, style: { minHeight: 72, textAlignVertical: "top" } })}
-              {field("shipping_fee_tzs", "Shipping quote (TZS), if we gave you one", { keyboardType: "decimal-pad" })}
-              <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 18, marginTop: 8 }}>{CHECKOUT.shippingQuoteHintMobile}</Text>
             </Section>
+            )}
 
             <Section title="Pay with" colors={colors}>
               {paymentError ? (
@@ -422,36 +470,9 @@ export default function CheckoutScreen({ navigation, route }) {
               ) : paymentMethods?.length === 0 ? (
                 <Text style={{ color: colors.muted, lineHeight: 20 }}>{CHECKOUT.paymentMethodsUnavailable}</Text>
               ) : (
-                (paymentMethods ?? []).map((method) => {
-                  const selected = form.payment_method === method.value;
-                  return (
-                    <TouchableOpacity
-                      key={method.value}
-                      accessibilityRole="radio"
-                      accessibilityState={{ checked: selected }}
-                      onPress={() => set("payment_method", method.value)}
-                      style={{
-                        marginTop: 10,
-                        padding: 14,
-                        minHeight: 60,
-                        flexDirection: "row",
-                        alignItems: "center",
-                        gap: 12,
-                        borderRadius: RADIUS.md,
-                        borderWidth: 1.5,
-                        borderColor: selected ? colors.accent : colors.bgElevated,
-                        backgroundColor: colors.bgElevated,
-                      }}
-                    >
-                      <Ionicons name={selected ? "radio-button-on" : "radio-button-off"} size={22} color={selected ? colors.accent : colors.muted} />
-                      <Ionicons name={paymentIcon(method.value)} size={20} color={colors.text} />
-                      <View style={{ flex: 1 }}>
-                        <Text style={{ fontWeight: "600", fontSize: 16, color: colors.text }}>{method.label}</Text>
-                        {method.hint ? <Text style={{ color: colors.muted, fontSize: 13, marginTop: 2, lineHeight: 18 }}>{method.hint}</Text> : null}
-                      </View>
-                    </TouchableOpacity>
-                  );
-                })
+                (paymentMethods ?? []).map((method) => (
+                  <Choice key={method.value} choice={method} icon={paymentIcon(method.value)} colors={colors} selected={form.payment_method === method.value} onSelect={() => set("payment_method", method.value)} />
+                ))
               )}
             </Section>
 
@@ -508,48 +529,21 @@ export default function CheckoutScreen({ navigation, route }) {
               {discountTzs > 0 && couponCode.trim() ? (
                 <SummaryRow colors={colors} label={`Coupon (${couponCode.trim()})`} value={`− ${fmt(discountTzs)}`} valueColor={colors.success} />
               ) : null}
-              <SummaryRow colors={colors} label="Shipping" value={shippingFee ? fmt(shippingFee) : "Confirmed after packing"} />
+              <SummaryRow colors={colors} label="Shipping" value={ownAgent ? "By your agent" : "Not included"} />
               <SummaryRow colors={colors} label="Import duties and taxes" value="Not included" />
-              <SummaryRow colors={colors} total label="Total" value={fmt(totalTzs)} />
+              <SummaryRow colors={colors} total label="To pay now" value={fmt(totalTzs)} />
             </View>
 
             <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 18, marginTop: 14 }}>
               By placing your order you agree to our delivery and payment terms.
             </Text>
 
+            {ownAgent ? null : <Tick checked={shippingUnderstood} onChange={setShippingUnderstood} colors={colors}>{SHIPPING.consent}</Tick>}
             {mustAcceptPolicy ? (
-              <TouchableOpacity
-                onPress={() => setPolicyAccepted((v) => !v)}
-                style={{ flexDirection: "row", alignItems: "flex-start", gap: 10, marginTop: 14 }}
-              >
-                <View
-                  style={{
-                    width: 22,
-                    height: 22,
-                    borderRadius: 5,
-                    borderWidth: StyleSheet.hairlineWidth * 2,
-                    borderColor: policyAccepted ? colors.accent : colors.border,
-                    backgroundColor: policyAccepted ? colors.accent : "transparent",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    marginTop: 1,
-                  }}
-                >
-                  {policyAccepted ? (
-                    <Text style={{ color: colors.btnOnPrimary ?? "#fff", fontWeight: "700", fontSize: 13 }}>✓</Text>
-                  ) : null}
-                </View>
-                <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 19, flex: 1 }}>
-                  {PRIVACY.checkoutCheckbox}{" "}
-                  <Text
-                    onPress={() => navigateToPrivacyPolicy(navigation)}
-                    style={{ color: colors.text, fontWeight: "600", textDecorationLine: "underline" }}
-                  >
-                    {PRIVACY.policyLinkLabel}
-                  </Text>
-                  .
-                </Text>
-              </TouchableOpacity>
+              <Tick checked={policyAccepted} onChange={setPolicyAccepted} colors={colors}>
+                {PRIVACY.checkoutCheckbox}{" "}
+                <Text onPress={() => navigateToPrivacyPolicy(navigation)} style={{ color: colors.text, fontWeight: "600", textDecorationLine: "underline" }}>{PRIVACY.policyLinkLabel}</Text>.
+              </Tick>
             ) : null}
           </View>
         </ScrollView>

@@ -278,7 +278,7 @@ export default function CartScreen({ navigation }) {
               <View style={{ marginTop: 16, paddingHorizontal: 2 }}>
                 <SummaryRow colors={colors} label={`Subtotal (${unitCount} ${unitCount === 1 ? "item" : "items"})`} value={fmt(subtotalTzs)} />
                 {discountTzs > 0 ? <SummaryRow colors={colors} label="Discount" value={`− ${fmt(discountTzs)}`} valueColor={colors.success} /> : null}
-                <SummaryRow colors={colors} label="Shipping" value="At checkout" />
+                <SummaryRow colors={colors} label="Shipping" value="Not included" />
                 <SummaryRow colors={colors} total label="Total" value={fmt(totalTzs)} />
                 <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 18, marginTop: 12 }}>
                   Shipping, import duties and taxes depend on your destination.

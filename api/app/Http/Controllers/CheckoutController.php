@@ -18,6 +18,7 @@ use App\Support\MinimumOrderQuantity;
 use App\Support\OrderedCartLines;
 use App\Support\ProductColors;
 use App\Support\ProductPhotos;
+use App\Support\ShippingChoice;
 use Exception;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
@@ -446,7 +447,8 @@ class CheckoutController extends Controller
     /** Country and region lists, and where the customer's last order went. */
     public function getDeliveryOptions(Request $request)
     {
-        $last = Order::query()->where('user_id', $request->user()->id)->latest('id')->first([
+        $orders = fn (string $by) => Order::query()->where('user_id', $request->user()->id)->where('shipping_by', $by)->latest('id');
+        $last = $orders(ShippingChoice::ALLADIN)->first([
             'customer_name', 'customer_phone', 'shipping_address_line1', 'shipping_city', 'shipping_region', 'shipping_country',
         ])?->toArray();
 
@@ -460,6 +462,7 @@ class CheckoutController extends Controller
             'country' => DeliveryDetails::countryFromTimezone((string) $request->query('timezone'), $request->user()->country_code),
             'regions' => ['Tanzania' => config('delivery.tanzania_regions')],
             'last' => $last,
+            'last_agent' => $orders(ShippingChoice::OWN_AGENT)->first(['agent_name', 'agent_phone', 'agent_mark', 'shipping_address_line1 as agent_address', 'shipping_city as agent_city']),
         ]);
     }
 
@@ -486,14 +489,17 @@ class CheckoutController extends Controller
                 'shipping_country' => 'nullable|string|max:128',
                 'shipping_notes' => 'nullable|string',
                 'payment_method' => 'required|string|max:64',
-                'shipping_fee_tzs' => 'nullable|numeric|min:0',
                 'currency_id' => 'nullable|integer|exists:currencies,id',
                 'coupon_code' => 'nullable|string|max:64',
                 'notes' => 'nullable|string|max:500',
                 'privacy_policy_accepted' => 'sometimes|boolean',
-            ] + self::CHOSEN_RULES);
+            ] + self::CHOSEN_RULES + ShippingChoice::RULES);
 
-            $problems = DeliveryDetails::check($data);
+            $problems = ShippingChoice::check($data);
+            $problems += DeliveryDetails::check($data);
+            if ($data['shipping_by'] === ShippingChoice::OWN_AGENT && isset($problems['shipping_address_line1'])) {
+                $problems['shipping_address_line1'] = 'Enter the full address in China where your agent receives goods.';
+            }
             if ($problems !== []) {
                 return response()->json([
                     'error' => reset($problems),
@@ -560,8 +566,6 @@ class CheckoutController extends Controller
                 $subtotal += ((float) $line->price_tzs) * (int) $line->quantity;
             }
 
-            $shippingFee = (float) ($data['shipping_fee_tzs'] ?? 0);
-
             $coupon = null;
             $discountTzs = 0;
             if (! empty($data['coupon_code'])) {
@@ -586,13 +590,14 @@ class CheckoutController extends Controller
                 }
             }
 
-            $total = $subtotal + $shippingFee - $discountTzs;
+            // Shipping is never part of this: Alladin prices it after packing, or the customer's own agent ships.
+            $total = $subtotal - $discountTzs;
 
             $user = $request->user();
 
             $order = null;
 
-            DB::transaction(function () use ($data, $items, $currencyId, $user, $subtotal, $shippingFee, $discountTzs, $total, $coupon, &$order) {
+            DB::transaction(function () use ($data, $items, $currencyId, $user, $subtotal, $discountTzs, $total, $coupon, &$order) {
                 $orderNumber = 'ALL-'.strtoupper(Str::random(10));
 
                 $order = Order::create([
@@ -608,6 +613,10 @@ class CheckoutController extends Controller
                     'shipping_region' => $data['shipping_region'] ?? null,
                     'shipping_country' => $data['shipping_country'] ?? 'Tanzania',
                     'shipping_notes' => $data['shipping_notes'] ?? $data['notes'] ?? null,
+                    'shipping_by' => $data['shipping_by'],
+                    'agent_name' => $data['agent_name'],
+                    'agent_phone' => $data['agent_phone'],
+                    'agent_mark' => $data['agent_mark'],
                     'payment_method' => $data['payment_method'],
                     'payment_status' => 'pending',
                     'order_status' => 'pending_payment',
@@ -616,7 +625,6 @@ class CheckoutController extends Controller
                     'coupon_id' => $coupon?->id,
                     'coupon_code' => $coupon?->code,
                     'subtotal_tzs' => $subtotal,
-                    'shipping_fee_tzs' => $shippingFee,
                     'discount_tzs' => $discountTzs,
                     'total_tzs' => $total,
                 ]);

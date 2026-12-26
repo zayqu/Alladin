@@ -10,6 +10,8 @@ import OrderProblems from "@/components/shop/OrderProblems.jsx";
 import SupportContact from "@/components/shop/SupportContact.jsx";
 import CancelOrder from "@/components/shop/CancelOrder.jsx";
 import PendingPayment from "@/components/shop/PendingPayment.jsx";
+import ShippingQuote from "@/components/shop/ShippingQuote.jsx";
+import { OWN_AGENT, agentLines, shippingText, showsShippingQuote } from "@shared/shipping.js";
 
 const OrderDetailPage = () => {
   const { id } = useParams();
@@ -17,6 +19,7 @@ const OrderDetailPage = () => {
   const [lineItems, setLineItems] = React.useState([]);
   const [activities, setActivities] = React.useState([]);
   const [problems, setProblems] = React.useState([]);
+  const [quote, setQuote] = React.useState(null);
   const [loading, setLoading] = React.useState(true);
   const [version, setVersion] = React.useState(0);
 
@@ -28,6 +31,7 @@ const OrderDetailPage = () => {
         setLineItems(Array.isArray(r.data.items) ? r.data.items : []);
         setActivities(Array.isArray(r.data.activities) ? r.data.activities : []);
         setProblems(Array.isArray(r.data.problems) ? r.data.problems : []);
+        setQuote(r.data.shipping_quote ?? null);
       })
       .catch(() => {
         setOrder(null);
@@ -124,14 +128,10 @@ const OrderDetailPage = () => {
                   <span className="text-green-600 dark:text-green-400">− {formatMoneyTzs(order.discount_tzs)}</span>
                 </div>
               ) : null}
-              {(Number(order.shipping_fee_tzs) > 0 || Number(order.shipping_cost_tzs) > 0) && (
-                <div className="flex justify-between text-sm">
-                  <span style={{ color: "var(--text-muted)" }}>Shipping</span>
-                  <span style={{ color: "var(--text-primary)" }}>
-                    {formatMoneyTzs(order.shipping_fee_tzs ?? order.shipping_cost_tzs)}
-                  </span>
-                </div>
-              )}
+              <div className="flex justify-between text-sm">
+                <span style={{ color: "var(--text-muted)" }}>Shipping</span>
+                <span style={{ color: "var(--text-primary)" }}>{shippingText(order, quote, formatMoneyTzs)}</span>
+              </div>
               <div className="flex justify-between font-bold text-lg pt-2 border-t" style={{ borderColor: "var(--border)" }}>
                 <span style={{ color: "var(--text-primary)" }}>Total</span>
                 <span style={{ color: "var(--text-primary)" }}>{formatMoneyTzs(order.total_tzs)}</span>
@@ -159,13 +159,20 @@ const OrderDetailPage = () => {
         </div>
 
         <div className="space-y-4">
-          <StorePanel title="Delivery address">
+          {showsShippingQuote(order, quote) ? (
+            <StorePanel title="Shipping">
+              <ShippingQuote order={order} quote={quote} onChanged={() => setVersion((n) => n + 1)} />
+            </StorePanel>
+          ) : null}
+          <StorePanel title={order.shipping_by === OWN_AGENT ? "Your agent in China" : "Delivery address"}>
+            {order.shipping_by === OWN_AGENT ? agentLines(order).map((line, i) => <p key={line} className={`text-sm ${i ? "" : "font-semibold"}`}>{line}</p>) : <>
             <p className="font-semibold text-sm" style={{ color: "var(--text-primary)" }}>
               {order.customer_name ?? order.full_name ?? "—"}
             </p>
             <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
               {order.customer_phone ?? order.phone ?? ""}
             </p>
+            </>}
             <p className="text-sm mt-2" style={{ color: "var(--text-secondary)" }}>
               {order.shipping_address_line1 ?? order.address ?? ""}
               <br />

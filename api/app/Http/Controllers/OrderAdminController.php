@@ -8,6 +8,7 @@ use App\Models\Payment;
 use App\Services\OrderActivityService;
 use App\Services\OrderPaymentFulfillmentService;
 use App\Services\RefundRecorder;
+use App\Services\ShippingQuotes;
 use App\Support\ProductPhotos;
 use Exception;
 use Illuminate\Http\Request;
@@ -47,6 +48,13 @@ class OrderAdminController extends Controller
             if ($statusFilter) {
                 $query->where('o.order_status', $statusFilter);
             }
+
+            match ($request->input('shipping')) {
+                'needs_price' => ShippingQuotes::needingPrice($query),
+                'accepted' => ShippingQuotes::awaitingMoney($query),
+                'ready' => ShippingQuotes::readyToShip($query),
+                default => null,
+            };
 
             $orders = $query->orderBy('o.id', 'desc')->paginate(30);
 
@@ -110,6 +118,7 @@ class OrderAdminController extends Controller
                 'items' => $items,
                 'payments' => $payments,
                 'shipment_events' => $events,
+                'shipping_quote' => ShippingQuotes::current($id),
                 'activity_logs' => OrderActivityService::adminLogsForOrder($id),
             ], 200);
         } catch (Exception $e) {
