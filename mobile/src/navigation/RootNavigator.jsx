@@ -19,6 +19,9 @@ import ProductDetailScreen from "../screens/ProductDetailScreen";
 import ProductListScreen from "../screens/ProductListScreen";
 import LoginScreen from "../screens/auth/LoginScreen";
 import RegisterScreen from "../screens/auth/RegisterScreen";
+import ForgotPasswordScreen from "../screens/auth/ForgotPasswordScreen";
+import HelpScreen from "../screens/HelpScreen";
+import ReportProblemScreen from "../screens/ReportProblemScreen";
 import CheckoutScreen from "../screens/CheckoutScreen";
 import OrderConfirmScreen from "../screens/OrderConfirmScreen";
 import OrdersScreen from "../screens/OrdersScreen";
@@ -168,10 +171,13 @@ function MainStack() {
         component={RegisterScreen}
         options={{ title: "Create account", presentation: "modal" }}
       />
+      <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} options={{ title: "Reset password", presentation: "modal" }} />
       <Stack.Screen name="Checkout" component={CheckoutScreen} options={{ title: "Checkout" }} />
       <Stack.Screen name="OrderConfirm" component={OrderConfirmScreen} options={{ title: "Confirmation", headerBackVisible: false }} />
       <Stack.Screen name="Orders" component={OrdersScreen} options={{ title: "My orders" }} />
       <Stack.Screen name="AccountOrderDetail" component={AccountOrderDetailScreen} options={{ title: "Order" }} />
+      <Stack.Screen name="ReportProblem" component={ReportProblemScreen} options={{ title: "Report a problem" }} />
+      <Stack.Screen name="Help" component={HelpScreen} options={{ title: "Help" }} />
       <Stack.Screen name="Wishlist" component={WishlistScreen} options={{ title: "Wishlist" }} />
       <Stack.Screen name="Profile" component={ProfileScreen} options={{ title: "Profile" }} />
       <Stack.Screen name="DeleteAccount" component={DeleteAccountScreen} options={{ title: "Delete account" }} />

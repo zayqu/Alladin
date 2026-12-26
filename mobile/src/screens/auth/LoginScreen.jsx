@@ -47,14 +47,13 @@ export default function LoginScreen({ navigation, route }) {
         } else if (isWrongPassword(err)) {
           setErrorHint(
             <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 18 }}>
-              Forgot your password? Try the same password you used when you registered, or{" "}
+              Don’t remember it?{" "}
               <Text
-                onPress={() => navigation.navigate("Register", route.params)}
+                onPress={() => navigation.navigate("ForgotPassword")}
                 style={{ color: colors.text, fontWeight: "600", textDecorationLine: "underline" }}
               >
-                create a new account
-              </Text>{" "}
-              only if you do not already have one.
+                Reset your password
+              </Text>
             </Text>
           );
         }
@@ -129,8 +128,15 @@ export default function LoginScreen({ navigation, route }) {
         </TouchableOpacity>
 
         <TouchableOpacity
+          onPress={() => navigation.navigate("ForgotPassword")}
+          style={{ marginTop: 12, paddingVertical: 10 }}
+        >
+          <Text style={{ color: colors.muted, textAlign: "center", fontWeight: "600" }}>Forgot password?</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
           onPress={() => navigation.navigate("Register", route.params)}
-          style={{ marginTop: 16 }}
+          style={{ paddingVertical: 10 }}
         >
           <Text style={{ color: colors.text, textAlign: "center", fontWeight: "600" }}>Create an account</Text>
         </TouchableOpacity>

@@ -32,6 +32,8 @@ const config = {
     Profile: "account/profile",
     DeleteAccount: "account/delete",
     Brands: "brands",
+    Help: "help",
+    ForgotPassword: "auth/forgot-password",
   },
 };
 

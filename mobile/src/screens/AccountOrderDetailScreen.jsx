@@ -2,7 +2,8 @@ import React from "react";
 import { ActivityIndicator, ScrollView, View, StyleSheet } from "react-native";
 import ConnectionNotice from "../components/shop/ConnectionNotice";
 import EmptyState from "../components/shop/EmptyState";
-import { SummaryRow } from "../components/shop/Rows";
+import { ListRows, SummaryRow } from "../components/shop/Rows";
+import { canReportProblem, problemStatusLabel } from "@shared/orderProblems.js";
 import { Text } from "../components/Text";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -27,6 +28,7 @@ export default function AccountOrderDetailScreen({ navigation, route }) {
   const [order, setOrder] = React.useState(null);
   const [items, setItems] = React.useState([]);
   const [activities, setActivities] = React.useState([]);
+  const [problems, setProblems] = React.useState([]);
   const [loading, setLoading] = React.useState(true);
   const [version, setVersion] = React.useState(0);
   const [failed, setFailed] = React.useState(false);
@@ -45,10 +47,14 @@ export default function AccountOrderDetailScreen({ navigation, route }) {
         setOrder(r.data.order ?? null);
         setItems(Array.isArray(r.data.items) ? r.data.items : []);
         setActivities(Array.isArray(r.data.activities) ? r.data.activities : []);
+        setProblems(Array.isArray(r.data.problems) ? r.data.problems : []);
       })
       .catch((e) => setFailed(e?.response?.status !== 404))
       .finally(() => setLoading(false));
   }, [orderId, version]);
+
+  // Coming back from a report, show it.
+  React.useEffect(() => navigation.addListener("focus", () => setVersion((n) => n + 1)), [navigation]);
 
   if (loading) {
     return (
@@ -154,6 +160,41 @@ export default function AccountOrderDetailScreen({ navigation, route }) {
             <SummaryRow colors={colors} total label="Total" value={fmt(order.total_tzs)} />
           </View>
         </View>
+
+        {problems.length > 0 ? (
+          <>
+            <Text style={heading}>Your reports</Text>
+            <View style={panelStyle(colors, { padding: 16, gap: 16 })}>
+              {problems.map((p) => (
+                <View key={p.id}>
+                  <Text style={{ color: colors.text, fontSize: 15, fontWeight: "600" }}>{p.product_name}</Text>
+                  <Text style={{ color: colors.muted, marginTop: 2, fontSize: 14, lineHeight: 19 }}>{p.reason}</Text>
+                  <Text style={{ color: colors.text, marginTop: 4, fontSize: 14, fontWeight: "600" }}>{problemStatusLabel(p.status)}</Text>
+                </View>
+              ))}
+            </View>
+          </>
+        ) : null}
+
+        {canReportProblem(order) ? (
+          <ListRows
+            colors={colors}
+            style={{ marginTop: 20 }}
+            rows={[
+              {
+                icon: "alert-circle-outline",
+                title: "Report a problem",
+                hint: "Damaged, missing or wrong items",
+                onPress: () =>
+                  navigation.navigate("ReportProblem", {
+                    orderId: order.id,
+                    orderNumber: order.order_number,
+                    items: lineItems.map(({ id, product_name, quantity }) => ({ id, product_name, quantity: Number(quantity) })),
+                  }),
+              },
+            ]}
+          />
+        ) : null}
 
         <Text style={heading}>Delivery</Text>
         <View style={panelStyle(colors, { padding: 16, flexDirection: "row", gap: 14 })}>

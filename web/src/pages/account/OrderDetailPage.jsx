@@ -9,6 +9,7 @@ import PageSpinner from "@/components/shop/PageSpinner.jsx";
 import StorePanel from "@/components/shop/StorePanel.jsx";
 import { OrderStatusBadge, PaymentStatusBadge } from "@/components/shop/StatusBadge.jsx";
 import AccountNav from "@/pages/account/AccountNav.jsx";
+import OrderProblems from "@/components/shop/OrderProblems.jsx";
 import PendingPayment from "@/components/shop/PendingPayment.jsx";
 
 const OrderDetailPage = () => {
@@ -16,6 +17,7 @@ const OrderDetailPage = () => {
   const [order, setOrder] = React.useState(null);
   const [lineItems, setLineItems] = React.useState([]);
   const [activities, setActivities] = React.useState([]);
+  const [problems, setProblems] = React.useState([]);
   const [loading, setLoading] = React.useState(true);
   const [version, setVersion] = React.useState(0);
 
@@ -26,6 +28,7 @@ const OrderDetailPage = () => {
         setOrder(r.data.order ?? null);
         setLineItems(Array.isArray(r.data.items) ? r.data.items : []);
         setActivities(Array.isArray(r.data.activities) ? r.data.activities : []);
+        setProblems(Array.isArray(r.data.problems) ? r.data.problems : []);
       })
       .catch(() => {
         setOrder(null);
@@ -220,6 +223,8 @@ const OrderDetailPage = () => {
               </div>
             ) : null}
           </StorePanel>
+
+          <OrderProblems key={order.id} order={order} items={items} problems={problems} onReported={setProblems} />
         </div>
       </div>
     </div>

@@ -2,13 +2,12 @@
 
 namespace App\Http\Controllers;
 
-use App\Support\CheckoutGateways;
 use App\Models\Cart;
 use App\Models\ProductReview;
 use App\Models\StoreSetting;
-use App\Models\User;
 use App\Models\Wishlist;
 use App\Services\OrderActivityService;
+use App\Support\CheckoutGateways;
 use App\Support\MinimumOrderQuantity;
 use App\Support\MoneyConverter;
 use App\Support\PhoneNumber;
@@ -149,6 +148,7 @@ class CustomerController extends Controller
                 'payments' => $payments,
                 'shipment_events' => $shipmentEvents,
                 'activities' => OrderActivityService::customerActivitiesForOrder($id),
+                'problems' => OrderProblemController::forOrder($id),
             ], 200);
         } catch (Exception $e) {
             Log::error('getMyOrder: '.$e->getMessage());

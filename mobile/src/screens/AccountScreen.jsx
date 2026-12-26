@@ -16,6 +16,7 @@ import {
   navigateToDeleteAccount,
   navigateToProfile,
   navigateToRegister,
+  navigateToStack,
   navigateToWishlist,
 } from "../navigation/getRootNavigation";
 
@@ -110,6 +111,7 @@ export default function AccountScreen({ navigation }) {
           colors={colors}
           style={{ marginTop: 28 }}
           rows={[
+            { icon: "help-circle-outline", title: "Help", onPress: () => navigateToStack(navigation, "Help") },
             { icon: "document-text-outline", title: "Privacy policy", onPress: () => navigateToPrivacyPolicy(navigation) },
             ...(token ? [{ icon: "trash-outline", title: "Delete account", danger: true, onPress: () => navigateToDeleteAccount(navigation) }] : []),
           ]}
