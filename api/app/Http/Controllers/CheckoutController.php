@@ -66,10 +66,9 @@ class CheckoutController extends Controller
 
         $cart = Cart::where('guest_token', $token)->first();
         if (! $cart) {
-            $cart = Cart::create([
-                'guest_token' => $token,
-                'currency_id' => $currencyId,
-            ]);
+            // A closed cart may still hold this token (it moved to an account at sign-in): free it, or no new cart could be made.
+            Cart::onlyTrashed()->where('guest_token', $token)->update(['guest_token' => null]);
+            $cart = Cart::createOrFirst(['guest_token' => $token], ['currency_id' => $currencyId]);
         } elseif ($currencyId) {
             $cart->currency_id = $currencyId;
             $cart->save();
@@ -654,6 +653,8 @@ class CheckoutController extends Controller
                 $userCart->save();
             }
 
+            $guestCart->guest_token = null;
+            $guestCart->save();
             $guestCart->delete();
         });
     }

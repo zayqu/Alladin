@@ -50,6 +50,7 @@ Read this first, before any work. Update it after every job. Owner: Maziku.
 - App compared with Figma "Alladin Adaptive Design" (26 Dec, update 27): Shop page (title, search, country and currency line, banner, category buttons, one row per category, "Can't find what you need?"), results with one "Sort and filter" page (sort, colour, price, category, brand), product page header, orders with photos and groups. The camera in Figma's search box comes with search by image
 
 - Admin compared with Figma "Workspace · Administration" (27 Dec, update 28): the final gold and grey look, "Needs your action" on the dashboard, one set of status words on every page (`StatusBadge`), and a new order page with "Mark as paid" and "Message customer". The older "Admin · Light/Dark" pages in Figma use an old brown and are not followed
+- Cart fault fixed (27 Dec, update 29): after signing in and out, the same phone could never load a cart again. After every release, read the ERROR lines in the server log
 - Money (feedback FB-002, FB-003, FB-004): a refund needs the reference of the real transfer; confirmation pages only speak of a payment the server confirmed; the amount to pay is always given in exact shillings
 
 ## Finished, waiting to go live

@@ -21,5 +21,6 @@ class EmailSignInTest extends TestCase
         $this->postJson('/api/v1/signinCustomer', ['email' => 'asha@shop.test', 'password' => 'wrong'])->assertUnauthorized();
         $this->postJson('/api/v1/signinCustomer', ['email' => 'nobody@shop.test', 'password' => 'secret123'])->assertNotFound()
             ->assertJsonPath('error', 'No account found for this email. Create an account or check the address.');
+        $this->postJson('/api/v1/signinCustomer', ['email' => 'not an email', 'password' => 'secret123'])->assertUnprocessable()->assertJsonPath('error', 'The email field must be a valid email address.');
     }
 }

@@ -50,6 +50,28 @@ class CartOwnershipTest extends TestCase
         ])->assertOk()->assertJsonPath('items.0.quantity', 3);
     }
 
+    public function test_a_guest_can_shop_again_after_signing_in_and_out(): void
+    {
+        $this->seed(RoleSeeder::class);
+        $user = User::factory()->create();
+        $this->createLine(Cart::create(['user_id' => $user->id]));
+        $guest = ['X-Guest-Token' => 'same-phone'];
+        $productId = Product::value('id');
+
+        $this->postJson('/api/v1/addCartItem', ['product_id' => $productId, 'quantity' => 1], $guest)->assertOk();
+        Sanctum::actingAs($user);
+        $this->postJson('/api/v1/getCart', [], $guest)->assertOk()->assertJsonPath('items.0.quantity', 3);
+
+        $this->app['auth']->forgetGuards();
+        $this->postJson('/api/v1/getCart', [], $guest)->assertOk()->assertJsonCount(0, 'items');
+        $this->postJson('/api/v1/addCartItem', ['product_id' => $productId, 'quantity' => 1], $guest)->assertOk();
+
+        // Carts closed before this was fixed still hold their token.
+        Cart::where('guest_token', 'same-phone')->first()->delete();
+        $this->postJson('/api/v1/getCart', [], $guest)->assertOk()->assertJsonCount(0, 'items');
+        $this->assertSame(1, Cart::where('guest_token', 'same-phone')->count());
+    }
+
     private function createLine(Cart $cart): CartItem
     {
         $categoryId = DB::table('categories')->insertGetId(['name' => 'Chairs', 'slug' => 'chairs']);

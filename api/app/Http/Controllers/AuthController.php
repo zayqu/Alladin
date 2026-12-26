@@ -48,6 +48,8 @@ class AuthController extends Controller
                 'user' => $user,
                 'token' => $token,
             ], 200);
+        } catch (ValidationException $e) {
+            return response()->json(['error' => $e->validator->errors()->first(), 'errors' => $e->errors()], 422);
         } catch (Exception $e) {
             Log::error('Error during admin login: '.$e->getMessage());
 
@@ -117,6 +119,8 @@ class AuthController extends Controller
                 'user' => $user,
                 'token' => $token,
             ], 200);
+        } catch (ValidationException $e) {
+            return response()->json(['error' => $e->validator->errors()->first(), 'errors' => $e->errors()], 422);
         } catch (Exception $e) {
             Log::error('Error during customer login: '.$e->getMessage());
 
