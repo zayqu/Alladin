@@ -37,6 +37,11 @@ export const useRecentlyViewedStore = create(
       forget: (idOrSlug) =>
         set({ items: get().items.filter((i) => ![String(i.id), i.slug].includes(String(idOrSlug))) }),
     }),
-    { name: "alladin-recently-viewed" }
+    {
+      name: "alladin-recently-viewed",
+      // Version 1: products saved before this had no photo.
+      version: 1,
+      migrate: () => ({ items: [] }),
+    }
   )
 );

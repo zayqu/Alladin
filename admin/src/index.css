@@ -473,6 +473,115 @@ html:not(.dark) .text-brand {
     background: var(--surface-2);
   }
 
+  /* Phones: each row is a card, so nothing has to be dragged sideways (labels from useTableCards) */
+  @media (max-width: 639px) {
+    .admin-table,
+    .admin-table tbody {
+      display: block;
+    }
+
+    .admin-table thead,
+    .admin-table thead tr {
+      display: flex;
+    }
+
+    .admin-table thead th:not(:has(input)) {
+      display: none;
+    }
+
+    .admin-table thead th:has(input) {
+      display: flex;
+      align-items: center;
+      gap: 0.625rem;
+      padding: 0.75rem 1rem;
+    }
+
+    .admin-table thead th:has(input)::after {
+      content: "Select all";
+    }
+
+    .admin-table tbody tr {
+      display: grid;
+      grid-template-columns: auto auto minmax(0, 1fr) auto;
+      column-gap: 0.75rem;
+      padding: 0.875rem 1rem;
+      border-top: 1px solid var(--line);
+    }
+
+    .admin-table tbody td,
+    .admin-table tbody td:is(:first-child, :last-child) {
+      grid-column: 1 / -1;
+      min-width: 0;
+      max-width: none;
+      padding: 0.25rem 0 !important;
+      border: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .admin-table td[data-cell=""] {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 1rem;
+      text-align: right;
+      font-family: inherit !important;
+      font-size: 0.9375rem !important;
+    }
+
+    .admin-table td[data-cell=""]::before {
+      content: attr(data-label);
+      flex-shrink: 0;
+      font-weight: 400;
+      color: var(--ink-3);
+    }
+
+    .admin-table td[data-cell="number"],
+    .admin-table td[data-cell=""]:empty {
+      display: none;
+    }
+
+    .admin-table td[data-cell="check"],
+    .admin-table td[data-cell="image"],
+    .admin-table td[data-cell="title"],
+    .admin-table td[data-cell="actions"] {
+      grid-row: 1;
+      align-self: center;
+      padding-bottom: 0.5rem !important;
+    }
+
+    .admin-table tbody td[data-cell="check"] {
+      grid-column: 1;
+    }
+
+    .admin-table tbody td[data-cell="image"] {
+      grid-column: 2;
+    }
+
+    .admin-table tbody td[data-cell="title"] {
+      grid-column: 3;
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .admin-table tbody tr:not(:has([data-cell="image"])) td[data-cell="title"] {
+      grid-column: 2 / 4;
+    }
+
+    .admin-table tbody tr:not(:has([data-cell="image"], [data-cell="check"])) td[data-cell="title"] {
+      grid-column: 1 / 4;
+    }
+
+    .admin-table tbody td[data-cell="actions"] {
+      grid-column: 4;
+    }
+
+    .admin-table input[type="checkbox"] {
+      width: 1.25rem;
+      height: 1.25rem;
+    }
+  }
+
   /* Side menu */
   .admin-side {
     background: var(--surface);

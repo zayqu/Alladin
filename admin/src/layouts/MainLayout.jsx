@@ -8,6 +8,7 @@ import { useThemePreferences } from "@/hooks/useThemePreferences.js";
 import { usePermissionStore } from "@/stores/permissionStore.js";
 import { useLayoutStore } from "@/stores/layoutStore.js";
 import toast from "react-hot-toast";
+import { useTableCards } from "@/hooks/useTableCards.js";
 import { useAdminIdleTimeout } from "@/hooks/useAdminIdleTimeout.js";
 
 const MainLayout = () => {
@@ -19,6 +20,8 @@ const MainLayout = () => {
   const fetchMyPermissions = usePermissionStore((s) => s.fetchMyPermissions);
   const sidebarCollapsed = useLayoutStore((s) => s.sidebarCollapsed);
   const toggleSidebarCollapsed = useLayoutStore((s) => s.toggleSidebarCollapsed);
+  const mainRef = React.useRef(null);
+  useTableCards(mainRef);
   const [mobileSidebarOpen, setMobileSidebarOpen] = React.useState(false);
   const { darkMode, toggleDark: toggleDarkMode } = useThemePreferences();
 
@@ -112,7 +115,7 @@ const MainLayout = () => {
           darkMode={darkMode}
         />
 
-        <main className="flex-1 overflow-y-auto bg-neutral-100 focus:outline-none dark:bg-neutral-950">
+        <main ref={mainRef} className="flex-1 overflow-y-auto bg-neutral-100 focus:outline-none dark:bg-neutral-950">
           <div className="mx-auto max-w-[88rem] p-4 sm:p-6 lg:p-8">
             <Outlet />
           </div>

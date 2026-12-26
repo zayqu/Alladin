@@ -18,14 +18,14 @@ export const SHOP_QUICK_LINKS = [
 ];
 
 export const PRODUCT_SORT_OPTIONS = [
-  { value: "", label: "Default" },
+  { value: "", label: "Recommended" },
   { value: "new", label: "Newest" },
   { value: "price_asc", label: "Price: Low to High" },
   { value: "price_desc", label: "Price: High to Low" },
 ];
 
 export const SEARCH = {
-  placeholder: "Search products…",
+  placeholder: "Search products",
   trendingLabel: "Trending products",
   resultsLabel: "Search results",
   searching: "Searching…",
@@ -56,8 +56,8 @@ export const CART = {
   continueShopping: "Continue shopping",
   couponPlaceholder: "Coupon code",
   couponInvalid: "Invalid coupon",
-  estimatedTotal: "Estimated total",
-  proceedToCheckout: "Proceed to checkout",
+  estimatedTotal: "Total",
+  proceedToCheckout: "Check out",
   checkoutSignInRequired: "Sign in to proceed to checkout.",
   guestCheckoutSignIn: "Sign in",
 };

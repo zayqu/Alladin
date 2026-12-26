@@ -18,7 +18,7 @@ function useDebounced(value, ms) {
   return v;
 }
 
-export default function ShopSearchWithSuggestions({ variant = "desktop", className = "" }) {
+export default function ShopSearchWithSuggestions({ className = "" }) {
   const navigate = useNavigate();
   const selectedCurrencyId = useCurrencyStore((s) => s.selectedCurrencyId);
   const [query, setQuery] = React.useState("");
@@ -90,7 +90,6 @@ export default function ShopSearchWithSuggestions({ variant = "desktop", classNa
     navigate(`/products/${product.slug ?? product.id}`);
   };
 
-  const isMobile = variant === "mobile";
   const items = debounced.trim() ? suggestions : trending;
   const showLoading = open && !!debounced.trim() && resolvedQuery !== debounced.trim();
   const panelLabel = debounced.trim() ? SEARCH.resultsLabel : SEARCH.trendingLabel;
@@ -102,43 +101,29 @@ export default function ShopSearchWithSuggestions({ variant = "desktop", classNa
           e.preventDefault();
           submitSearch();
         }}
-        className={isMobile ? "relative" : "flex rounded-[10px] overflow-hidden border"}
-        style={isMobile ? undefined : { borderColor: "var(--border-strong)" }}
+        role="search"
+        className="relative"
       >
-        {isMobile && (
-          <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 z-10" style={{ color: "var(--text-muted)" }} />
-        )}
+        <MagnifyingGlassIcon className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2" style={{ color: "var(--text-secondary)" }} aria-hidden />
         <input
+          type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onFocus={() => setOpen(true)}
           placeholder={SEARCH.placeholder}
-          className={
-            isMobile
-              ? "w-full pl-9 pr-3 py-2.5 text-base border rounded-[10px] focus:outline-none"
-              : "flex-1 px-4 py-2.5 text-sm focus:outline-none min-w-0"
-          }
-          style={{ background: "var(--bg-muted)", borderColor: isMobile ? "var(--border)" : undefined, color: "var(--text-primary)" }}
+          aria-label="Search products"
+          className="h-11 w-full rounded-lg pl-10 pr-3 text-base"
+          style={{ background: "var(--bg-muted)", color: "var(--text-primary)" }}
           autoComplete="off"
           aria-expanded={open}
           aria-controls="shop-search-suggestions"
         />
-        {!isMobile && (
-          <button
-            type="submit"
-            className="px-5 flex items-center gap-2 text-sm font-semibold shrink-0"
-            style={{ background: "var(--brand-primary)", color: "var(--btn-on-primary)" }}
-          >
-            <MagnifyingGlassIcon className="w-4 h-4" />
-            Search
-          </button>
-        )}
       </form>
 
       {open && (items.length > 0 || showLoading || debounced.trim()) && (
         <div
           id="shop-search-suggestions"
-          className={`absolute left-0 right-0 z-50 mt-1 border rounded-lg shadow-lg overflow-hidden ${isMobile ? "top-full" : "top-full"}`}
+          className="absolute left-0 right-0 top-full z-50 mt-1 overflow-hidden rounded-lg border shadow-lg"
           style={{ background: "var(--bg-elevated)", borderColor: "var(--border)" }}
         >
           <div className="px-3 py-2 border-b text-xs font-semibold uppercase tracking-wide" style={{ borderColor: "var(--border)", color: "var(--text-muted)" }}>

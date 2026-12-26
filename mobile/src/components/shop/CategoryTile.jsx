@@ -1,72 +1,30 @@
 import React from "react";
-import { Image, TouchableOpacity, View } from "react-native";
+import { TouchableOpacity, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { Text } from "../Text";
+import RemoteImage from "../RemoteImage";
 import { categoryImageUrl } from "../../utils/catalogueMedia";
+import { RADIUS } from "../../theme/ui";
 
-const TILE_WIDTH = 108;
-const MEDIA_SIZE = 56;
-
-export default function CategoryTile({ category, colors, onPress, width = TILE_WIDTH }) {
-  const initialSrc = categoryImageUrl(category);
-  const [src, setSrc] = React.useState(initialSrc);
-
-  React.useEffect(() => {
-    setSrc(initialSrc);
-  }, [initialSrc]);
-
+/** Photo, name and how many products: the same look as a product card. */
+export default function CategoryTile({ category, colors, onPress, width }) {
+  const src = categoryImageUrl(category);
+  const count = Number(category.product_count) || 0;
   return (
-    <TouchableOpacity
-      onPress={onPress}
-      style={{
-        width,
-        height: 122,
-        paddingVertical: 12,
-        paddingHorizontal: 8,
-        borderRadius: 12,
-        backgroundColor: colors.bgElevated,
-        alignItems: "center",
-        justifyContent: "flex-start",
-      }}
-    >
-      <View
-        style={{
-          width: MEDIA_SIZE,
-          height: MEDIA_SIZE,
-          borderRadius: 28,
-          marginBottom: 8,
-          backgroundColor: colors.bgMuted ?? colors.surface,
-          alignItems: "center",
-          justifyContent: "center",
-          overflow: "hidden",
-        }}
-      >
+    <TouchableOpacity onPress={onPress} activeOpacity={0.85} accessibilityRole="button" accessibilityLabel={category.name} style={{ width }}>
+      <View style={{ aspectRatio: 1, borderRadius: RADIUS.md, overflow: "hidden", backgroundColor: colors.bgElevated }}>
         {src ? (
-          <Image
-            source={{ uri: src }}
-            style={{ width: "72%", height: "72%" }}
-            resizeMode="contain"
-            onError={() => setSrc(null)}
-          />
+          <RemoteImage uri={src} resizeMode="contain" containerStyle={{ flex: 1 }} />
         ) : (
-          <View
-            style={{
-              width: "100%",
-              height: "100%",
-              borderRadius: MEDIA_SIZE / 2,
-              backgroundColor: `${colors.accent}22`,
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Text style={{ color: colors.text, fontWeight: "600", fontSize: 16 }}>
-              {(category.name || "?").charAt(0)}
-            </Text>
+          <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
+            <Ionicons name="grid-outline" size={32} color={colors.muted} />
           </View>
         )}
       </View>
-      <Text style={{ color: colors.text, fontWeight: "600", fontSize: 13, textAlign: "center", minHeight: 34 }} numberOfLines={2}>
+      <Text style={{ marginTop: 8, color: colors.text, fontSize: 14, lineHeight: 19, fontWeight: "600" }} numberOfLines={2}>
         {category.name}
       </Text>
+      {count > 0 ? <Text style={{ marginTop: 1, color: colors.muted, fontSize: 12 }}>{count} {count === 1 ? "product" : "products"}</Text> : null}
     </TouchableOpacity>
   );
 }

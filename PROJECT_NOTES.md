@@ -22,9 +22,6 @@ Read this first, before any work. Update it after every job. Owner: Maziku.
 - Colour choice per product; the minimum order counts all colours together
 - Report a problem with an order; forgot password
 - Sourcing providers page (a list only, nothing connected)
-
-## Finished, waiting to go live
-
 - Support number for customers (Admin > General Settings > Support Phone)
 - Sign out in the shop
 - "Download from" store icons in the footer instead of the app message on the profile page; links in Admin > General Settings
@@ -33,12 +30,35 @@ Read this first, before any work. Update it after every job. Owner: Maziku.
 - Deleting a customer can no longer delete an admin or staff account
 - GitHub tests and builds every push to `maziku`
 
+## Finished, waiting to go live
+
+- Admin on phones: every list shows its rows as cards, nothing to drag sideways (`useTableCards.js`)
+- Big banner at the top of the home page (shop and app), text and photo from Admin > Marketing > Banners
+- The customer gets an invoice by email when they choose bank transfer: items, total, bank details, order number as reference. Then a receipt once it is marked Paid
+- Emails come from no-reply@alladinevents.com and show the support WhatsApp number. At the release, change MAIL_FROM_ADDRESS on the server
+- The owner gets an email for each bank transfer order (amount, reference, customer, link) and for each order paid online. It goes to every administrator account
+- A category or brand that still has products cannot be deleted
+- Product page (app and shop): a number for each colour, so one order can hold several colours in one go
+- Product photos are shown whole, never cut
+- Categories (app and shop): large photo, name and number of products; without its own picture a category shows one of its products
+- Recently viewed (app and shop) shows the product photos: the server now sends the main photo with each product
+- Shop in the Figma design ("Alladin Adaptive Design"): colours, header, Home with the banner, results with colour and price filters, product page, cart, sign-in, checkout, payment, order placed, orders, order tracking. Built from "Alladin Adaptive Design" and "Alladin-Customer-App-Import" (43 screens) together
+- The quantity can be typed; customers only see categories that have products
+
+## How an update goes live
+
+1. The change goes to `maziku`: through Zayqu in ChatGPT, or the GitHub website for small edits.
+2. GitHub tests, builds and makes the release `build-<commit>`.
+3. On the server: check the load, download the release, verify `SHA256SUMS`, back up, copy the files, check the shop.
+
 ## Next, in this order
+
+The design comes from ALL the Alladin Figma files together. "Alladin Adaptive Design" is not complete: where a screen is missing something, look in the other Alladin files. The banner stays at the top of the home page (owner, 26 Dec).
 
 One thing at a time. New small requests go at the end of "Small list", unless the owner says now. The design stays first.
 
-1. Finish the full 2.0 design: compare every live screen (shop, admin, app) with the Figma files and fix the differences
-2. Group the 29 categories under Chairs, Tables, Furniture sets, Decor and table styling, Lighting; join the two floral categories. Only after "main category" above is live.
+1. Finish the full 2.0 design: compare with the Figma file "Alladin Adaptive Design" and fix the differences. Done: see above. The shop is done. Left: the app, then the admin
+2. (Done 26 Dec, live) Only five main categories: Chairs, Tables, Furniture sets, Decor and table styling, Lighting, with all 427 products linked. The old state is saved on the server in `~/alladin-categories-backup-20261226.json`
 3. Search by image, running on the customer's own device, never on the server
 4. Supplier quotes: a customer sends a photo, Alladin finds it in China
 5. App update to the stores
@@ -50,7 +70,6 @@ One thing at a time. New small requests go at the end of "Small list", unless th
 - Guest checkout is not built
 - Admin switches that do nothing yet: guest checkout, maintenance mode, show out of stock
 - Terms of Service page is missing
-- Order emails go only to the customer, not to the owner
 - Photos for the draft products
 
 ## Waiting for the owner
@@ -60,3 +79,4 @@ One thing at a time. New small requests go at the end of "Small list", unless th
 - The $228 PayPal payment marked refunded: that label does not send money back, so check it in PayPal
 - Check the bank account number shown at checkout against the bank papers
 - App Store link for the footer (Admin > General Settings)
+- iPhone test build: needs an Apple developer account (owner is asking someone)

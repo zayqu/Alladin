@@ -146,8 +146,7 @@ class ExchangeRates
 
         Log::warning('Exchange rates held back', $lines);
         try {
-            $to = DB::table('users as u')->join('roles as r', 'r.id', '=', 'u.role_id')->whereNull('u.deleted_at')
-                ->where('r.name', PanelRoles::ADMINISTRATOR)->whereNotNull('u.email')->pluck('u.email')->all();
+            $to = PanelRoles::administratorEmails();
             if ($to) {
                 Mail::mailer(config('mail.default') === 'log' ? 'sendmail' : null)->raw(
                     "Some exchange rates changed more than usual, so Alladin is keeping the previous rate for now:\n\n".implode("\n", array_slice($lines, 0, 20))

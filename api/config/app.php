@@ -54,6 +54,8 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
+    'admin_url' => env('ADMIN_URL', 'https://admin.alladinevents.com'),
+
     'storefront_url' => env('STOREFRONT_URL', env('APP_URL', 'http://localhost')),
 
     /*

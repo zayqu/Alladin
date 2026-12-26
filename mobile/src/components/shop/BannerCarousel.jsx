@@ -10,7 +10,7 @@ const SCROLL_MS = 400;
 
 function CarouselSlide({ banner, colors, navigation, width, compact }) {
   const href = banner.link_url?.trim();
-  const height = compact ? 120 : Math.round(width * 0.38);
+  const height = compact ? 120 : Math.min(320, Math.round(width * 0.68));
 
   const inner = (
     <View
@@ -28,16 +28,16 @@ function CarouselSlide({ banner, colors, navigation, width, compact }) {
       <View
         style={{
           ...StyleSheet.absoluteFillObject,
-          backgroundColor: "rgba(0,0,0,0.5)",
+          backgroundColor: "rgba(0,0,0,0.45)",
           justifyContent: "center",
-          paddingHorizontal: 16,
+          paddingHorizontal: 20,
         }}
       >
-        <Text style={{ color: "#fff", fontWeight: "800", fontSize: compact ? 15 : 18 }} numberOfLines={1}>
+        <Text style={{ color: "#fff", fontWeight: "800", fontSize: compact ? 15 : 24, lineHeight: compact ? 20 : 29 }} numberOfLines={compact ? 1 : 3}>
           {banner.title || "Promotion"}
         </Text>
         {banner.subtitle?.trim() ? (
-          <Text style={{ color: "rgba(255,255,255,0.9)", marginTop: 2, fontSize: compact ? 11 : 13 }} numberOfLines={1}>
+          <Text style={{ color: "rgba(255,255,255,0.9)", marginTop: compact ? 2 : 8, fontSize: compact ? 12 : 15, lineHeight: compact ? 16 : 20 }} numberOfLines={compact ? 1 : 2}>
             {banner.subtitle.trim()}
           </Text>
         ) : null}
@@ -45,14 +45,14 @@ function CarouselSlide({ banner, colors, navigation, width, compact }) {
           <View
             style={{
               alignSelf: "flex-start",
-              marginTop: 10,
-              paddingHorizontal: 12,
-              paddingVertical: 7,
+              marginTop: compact ? 10 : 16,
+              paddingHorizontal: compact ? 12 : 18,
+              paddingVertical: compact ? 7 : 12,
               borderRadius: 10,
-              backgroundColor: "rgba(255,255,255,0.2)",
+              backgroundColor: compact ? "rgba(255,255,255,0.2)" : colors.accent,
             }}
           >
-            <Text style={{ color: "#fff", fontWeight: "700", fontSize: 12 }}>{banner.button_label.trim()}</Text>
+            <Text style={{ color: compact ? "#fff" : colors.btnOnPrimary, fontWeight: "700", fontSize: compact ? 12 : 15 }}>{banner.button_label.trim()}</Text>
           </View>
         ) : null}
       </View>

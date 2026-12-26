@@ -25,7 +25,7 @@ export function ListImageCell({ src, alt = "", className }) {
         <img
           src={resolved}
           alt={alt}
-          className="w-12 h-12 rounded-lg object-cover border border-zinc-200 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-800"
+          className="w-12 h-12 rounded-lg object-contain border border-zinc-200 dark:border-zinc-700 bg-white"
         />
       ) : (
         <div className="w-12 h-12 rounded-lg border border-dashed border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/50 flex items-center justify-center text-xs text-zinc-400">

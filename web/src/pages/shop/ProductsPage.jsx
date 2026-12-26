@@ -1,13 +1,12 @@
 import React from "react";
-import { useSearchParams, useParams, useNavigate, useLocation } from "react-router-dom";
-import { FunnelIcon } from "@heroicons/react/24/outline";
+import { Link, useSearchParams, useParams, useNavigate, useLocation } from "react-router-dom";
 import api from "@/api/http.js";
 import { useCurrencyStore } from "@/stores/currencyStore.js";
 import { asList, paginatorMeta } from "@/utils/apiList.js";
 import ProductCard from "@/components/shop/ProductCard.jsx";
 import PageSpinner from "@/components/shop/PageSpinner.jsx";
-import CatalogueFilterSidebar from "@/components/shop/CatalogueFilterSidebar.jsx";
-import BrandChipStrip from "@/components/shop/BrandChipStrip.jsx";
+import CatalogueFilters from "@/components/shop/CatalogueFilters.jsx";
+import CantFind from "@/components/shop/CantFind.jsx";
 import BannerPlacementStrip from "@/components/shop/BannerPlacementStrip.jsx";
 import { useBanners } from "@/hooks/useBanners.js";
 import { BANNER_PLACEMENTS } from "@/constants/bannerPlacements.js";
@@ -22,12 +21,14 @@ const ProductsPage = () => {
   const { idOrSlug } = useParams();
   const isBrandRoute = location.pathname.startsWith("/brands/");
   const selectedCurrencyId = useCurrencyStore((s) => s.selectedCurrencyId);
+  const currencyCode = useCurrencyStore((s) => s.list.find((c) => c.id === s.selectedCurrencyId)?.code);
   const { banners: sidebarBanners } = useBanners(BANNER_PLACEMENTS.SIDEBAR);
 
   const [products, setProducts] = React.useState([]);
   const [meta, setMeta] = React.useState(null);
   const [categories, setCategories] = React.useState([]);
   const [brands, setBrands] = React.useState([]);
+  const [colors, setColors] = React.useState([]);
   const [loading, setLoading] = React.useState(true);
   const [loadError, setLoadError] = React.useState(false);
   const [retryToken, setRetryToken] = React.useState(0);
@@ -35,6 +36,9 @@ const ProductsPage = () => {
 
   const search = searchParams.get("search") ?? "";
   const sort = searchParams.get("sort") ?? "";
+  const color = searchParams.get("color") ?? "";
+  const minPrice = searchParams.get("min") ?? "";
+  const maxPrice = searchParams.get("max") ?? "";
   const page = Number(searchParams.get("page") ?? 1);
   const categoryParam = isBrandRoute
     ? ""
@@ -45,7 +49,7 @@ const ProductsPage = () => {
 
   React.useEffect(() => {
     void Promise.all([
-      api.get("/api/v1/getCategoriesPublic"),
+      api.get("/api/v1/getCategoriesPublic", { params: { per_page: 100 } }),
       api.get("/api/v1/getBrandsPublic", { params: { per_page: 100 } }),
     ])
       .then(([catRes, brandRes]) => {
@@ -65,6 +69,9 @@ const ProductsPage = () => {
       const params = { page, per_page: 20, currency_id: selectedCurrencyId };
       if (search) params.search = search;
       if (sort) params.sort = sort;
+      if (color) params.color = color;
+      if (minPrice) params.min_price = minPrice;
+      if (maxPrice) params.max_price = maxPrice;
       if (categoryParam) params.category = categoryParam;
       if (brandParam) {
         const b = brands.find((x) => x.slug === brandParam || String(x.id) === brandParam);
@@ -77,6 +84,7 @@ const ProductsPage = () => {
         const rawProducts = r.data.products;
         setProducts(asList(rawProducts));
         setMeta(paginatorMeta(rawProducts));
+        setColors(r.data.colors ?? []);
       } catch {
         if (!cancelled) {
           setProducts([]);
@@ -90,7 +98,7 @@ const ProductsPage = () => {
     return () => {
       cancelled = true;
     };
-  }, [search, sort, page, categoryParam, brandParam, brands, selectedCurrencyId, retryToken]);
+  }, [search, sort, page, categoryParam, brandParam, color, minPrice, maxPrice, brands, selectedCurrencyId, retryToken]);
 
   const setParam = (key, val) => {
     const next = new URLSearchParams(searchParams);
@@ -104,6 +112,7 @@ const ProductsPage = () => {
     const next = new URLSearchParams(searchParams);
     next.delete("category");
     next.delete("brand");
+    next.delete("color");
     next.delete("page");
     const qs = next.toString();
     if (!slugOrId) {
@@ -111,13 +120,13 @@ const ProductsPage = () => {
       return;
     }
     navigate(`/categories/${slugOrId}${qs ? `?${qs}` : ""}`);
-    setShowFilters(false);
   };
 
   const goToBrandSlug = (slugOrId) => {
     const next = new URLSearchParams(searchParams);
     next.delete("category");
     next.delete("brand");
+    next.delete("color");
     next.delete("page");
     const qs = next.toString();
     if (!slugOrId) {
@@ -125,14 +134,16 @@ const ProductsPage = () => {
       return;
     }
     navigate(`/brands/${slugOrId}${qs ? `?${qs}` : ""}`);
-    setShowFilters(false);
   };
 
-  const setBrandFilter = (slugOrId) => {
+  const setPrice = ({ min, max }) => {
+    if (min === minPrice && max === maxPrice) return;
     const next = new URLSearchParams(searchParams);
+    for (const [key, value] of [["min", min], ["max", max]]) {
+      if (Number(value) > 0) next.set(key, value);
+      else next.delete(key);
+    }
     next.delete("page");
-    if (!slugOrId) next.delete("brand");
-    else next.set("brand", slugOrId);
     setSearchParams(next);
   };
 
@@ -148,127 +159,92 @@ const ProductsPage = () => {
   );
   const activeBrand = brands.find((b) => b.slug === brandParam || String(b.id) === String(brandParam));
 
+  const title = activeBrand?.name ?? activeCategory?.name ?? (search ? `Results for “${search}”` : "All products");
+  const active = [categoryParam, brandParam, color, minPrice || maxPrice].filter(Boolean).length;
+  const filters = (
+    <CatalogueFilters
+      categories={categories}
+      brands={brands}
+      colors={colors}
+      currencyCode={currencyCode}
+      values={{ category: activeCategory?.slug ?? categoryParam, brand: activeBrand?.slug ?? brandParam, color, min: minPrice, max: maxPrice }}
+      active={active}
+      onCategory={goToCategorySlug}
+      onBrand={goToBrandSlug}
+      onColor={(value) => setParam("color", value)}
+      onPrice={setPrice}
+      onClear={() => navigate(search ? `/products?search=${encodeURIComponent(search)}` : "/products")}
+    />
+  );
+
   return (
     <div className="min-w-0 w-full">
-      <div className="flex items-center justify-between mb-6 gap-4 flex-wrap">
-        <div>
-          <h1 className="store-page-title">
-            {activeBrand
-              ? activeBrand.name
-              : activeCategory
-                ? activeCategory.name
-                : search
-                  ? `Results for “${search}”`
-                  : "All Products"}
-          </h1>
-          {meta && (
-            <p className="text-sm mt-1" style={{ color: "var(--text-muted)" }}>
-              {meta.total} product{meta.total !== 1 ? "s" : ""}
-            </p>
-          )}
-        </div>
-        <div className="flex items-center gap-3">
-          <select value={sort} onChange={(e) => setParam("sort", e.target.value)} className="store-select">
-            {SORT_OPTIONS.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-          <button
-            type="button"
-            onClick={() => setShowFilters((v) => !v)}
-            className="btn-outline text-sm py-2 px-3 lg:hidden flex items-center gap-2"
-          >
-            <FunnelIcon className="w-4 h-4" />
-            Filters
-          </button>
-        </div>
-      </div>
+      <nav className="store-breadcrumb mb-3" aria-label="Breadcrumb">
+        <Link to="/">Shop</Link>
+        {activeCategory?.parent_name && <><span>/</span><Link to={`/categories/${categories.find((c) => c.id === activeCategory.parent_id)?.slug ?? activeCategory.parent_id}`}>{activeCategory.parent_name}</Link></>}
+        <span>/</span>
+        <span aria-current="page">{title}</span>
+      </nav>
+      <h1 className="store-page-title mb-4">{title}</h1>
 
-      {!categoryParam && !isBrandRoute && !search && brands.length > 0 && (
-        <BrandChipStrip
-          brands={brands}
-          brandParam={brandParam}
-          onSelectAll={() => setBrandFilter("")}
-          onSelectBrand={(b) => setBrandFilter(b.slug ?? String(b.id))}
-        />
-      )}
+      {sidebarBanners.length > 0 ? <BannerPlacementStrip banners={sidebarBanners} variant="wide" className="mb-6 lg:hidden" /> : null}
 
-      {sidebarBanners.length > 0 ? (
-        <BannerPlacementStrip banners={sidebarBanners} variant="wide" className="mb-6 lg:hidden" />
-      ) : null}
-
-      <div className="flex gap-6 items-start min-w-0 w-full">
-        <div className={showFilters ? "block w-full shrink-0 lg:w-auto" : "hidden lg:block"}>
-          <CatalogueFilterSidebar
-            brands={brands}
-            categories={categories}
-            brandParam={brandParam}
-            categoryParam={categoryParam}
-            onBrandSelect={goToBrandSlug}
-            onCategorySelect={goToCategorySlug}
-          />
+      <div className="gap-10 lg:grid lg:grid-cols-[16.5rem_minmax(0,1fr)] lg:items-start">
+        <aside className="hidden lg:block" aria-label="Filters">
+          {filters}
           <BannerPlacementStrip banners={sidebarBanners} variant="sidebar" />
-        </div>
+        </aside>
 
-        <div className="flex-1 min-w-0 w-full">
+        <div className="min-w-0">
+          <div className="mb-4 flex min-h-11 flex-wrap items-center justify-between gap-2">
+            <p role="status" style={{ color: "var(--text-secondary)" }}>{meta && !loading ? `${meta.total} product${meta.total !== 1 ? "s" : ""}` : ""}</p>
+            <div className="flex items-center gap-2">
+              <label className="flex items-center font-semibold">
+                <span className="hidden sm:inline">Sort:</span>
+                <select value={sort} onChange={(e) => setParam("sort", e.target.value)} aria-label="Sort" className="min-h-11 bg-transparent pl-1 font-semibold">
+                  {SORT_OPTIONS.map((o) => <option key={o.value} value={o.value} style={{ color: "#1a1a1a" }}>{o.label}</option>)}
+                </select>
+              </label>
+              <div className="lg:hidden">
+                <button type="button" aria-expanded={showFilters} onClick={() => setShowFilters((v) => !v)} className="btn-soft">
+                  Filters{active > 0 ? ` · ${active}` : ""}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {showFilters && (
+            <div className="mb-6 lg:hidden">
+              {filters}
+              <button type="button" onClick={() => setShowFilters(false)} className="btn-primary mt-4 w-full">
+                {meta && !loading ? `Show ${meta.total} product${meta.total !== 1 ? "s" : ""}` : "Show products"}
+              </button>
+            </div>
+          )}
+
           {loading ? (
             <PageSpinner />
           ) : products.length === 0 ? (
-            <div
-              className="text-center py-24 border"
-              style={{ borderColor: "var(--border)", borderRadius: "var(--radius-md)", color: "var(--text-muted)" }}
-            >
-              <p className="font-bold" style={{ color: "var(--text-primary)" }}>
-                {loadError ? CATALOG_LIST.loadErrorTitle : CATALOG_LIST.emptyTitle}
-              </p>
-              <p className="text-sm mt-2">
-                {loadError ? CATALOG_LIST.loadErrorBody : CATALOG_LIST.emptyBody}
-              </p>
-              {loadError ? (
-                <button
-                  type="button"
-                  onClick={() => setRetryToken((t) => t + 1)}
-                  className="btn-outline text-sm py-2 px-4 mt-4"
-                >
-                  {CATALOG_LIST.retry}
-                </button>
-              ) : null}
+            <div className="py-16 text-center">
+              <h2 className="store-section-title">{loadError ? CATALOG_LIST.loadErrorTitle : CATALOG_LIST.emptyTitle}</h2>
+              <p className="mt-2" style={{ color: "var(--text-secondary)" }}>{loadError ? CATALOG_LIST.loadErrorBody : CATALOG_LIST.emptyBody}</p>
+              {loadError && <button type="button" onClick={() => setRetryToken((t) => t + 1)} className="btn-outline mt-4">{CATALOG_LIST.retry}</button>}
             </div>
           ) : (
             <>
               <div className="product-listing-grid product-listing-grid--3">
-                {products.map((p) => (
-                  <ProductCard key={p.id} product={p} />
-                ))}
+                {products.map((p) => <ProductCard key={p.id} product={p} />)}
               </div>
-
               {meta && meta.last_page > 1 && (
-                <div className="flex items-center justify-center gap-3 mt-10">
-                  <button
-                    type="button"
-                    onClick={() => setPage(page - 1)}
-                    disabled={page <= 1}
-                    className="btn-outline text-sm py-2 px-4 disabled:opacity-40"
-                  >
-                    Previous
-                  </button>
-                  <span className="text-sm px-2" style={{ color: "var(--text-muted)" }}>
-                    Page {page} of {meta.last_page}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setPage(page + 1)}
-                    disabled={page >= meta.last_page}
-                    className="btn-outline text-sm py-2 px-4 disabled:opacity-40"
-                  >
-                    Next
-                  </button>
+                <div className="mt-10 flex items-center justify-center gap-3">
+                  <button type="button" onClick={() => setPage(page - 1)} disabled={page <= 1} className="btn-outline disabled:opacity-40">Previous</button>
+                  <span className="px-2 text-sm" style={{ color: "var(--text-secondary)" }}>Page {page} of {meta.last_page}</span>
+                  <button type="button" onClick={() => setPage(page + 1)} disabled={page >= meta.last_page} className="btn-outline disabled:opacity-40">Next</button>
                 </div>
               )}
             </>
           )}
+          {!loading && !loadError && <div className="mt-10"><CantFind /></div>}
         </div>
       </div>
     </div>

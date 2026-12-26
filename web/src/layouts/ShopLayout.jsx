@@ -5,6 +5,7 @@ import {
   ShoppingCartIcon,
   UserIcon,
   HeartIcon,
+  MapPinIcon,
 } from "@heroicons/react/24/outline";
 import { Toaster } from "react-hot-toast";
 import { useUserStore } from "@/stores/userStore.js";
@@ -15,7 +16,6 @@ import { useStoreThemeStore } from "@/stores/storeThemeStore.js";
 import ShopMobileNav from "@/components/shop/ShopMobileNav.jsx";
 import ThemeToggleButton from "@/components/shop/ThemeToggleButton.jsx";
 import NavCategoriesMenu from "@/components/shop/NavCategoriesMenu.jsx";
-import NavBrandsMenu from "@/components/shop/NavBrandsMenu.jsx";
 import ShopSearchWithSuggestions from "@/components/shop/ShopSearchWithSuggestions.jsx";
 import StoreLogo from "@/components/shop/StoreLogo.jsx";
 import AppLinks from "@/components/shop/AppLinks.jsx";
@@ -26,10 +26,14 @@ import PrivacyPolicyGate from "@/components/shop/PrivacyPolicyGate.jsx";
 import { useBanners } from "@/hooks/useBanners.js";
 import { BANNER_PLACEMENTS } from "@/constants/bannerPlacements.js";
 
-const NAV_LINKS = [
-  { to: "/products", label: "Shop" },
-  { to: "/products?sort=new", label: "New arrivals" },
-];
+function CountBadge({ count }) {
+  if (!count) return null;
+  return (
+    <span className="absolute right-0 top-0 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-semibold" style={{ background: "var(--brand-primary)", color: "var(--btn-on-primary)" }}>
+      {count > 99 ? "99+" : count}
+    </span>
+  );
+}
 
 const ShopLayout = () => {
   const isAuthenticated = useUserStore((s) => !!s.token);
@@ -78,92 +82,49 @@ const ShopLayout = () => {
 
       {/* Main header — compact on mobile */}
       <header className="border-b sticky top-0 z-50" style={{ background: "var(--bg-elevated)", borderColor: "var(--border)" }}>
-        <div className="store-container store-header-mobile flex items-center gap-2 md:gap-4 md:!py-3">
-          <Link to="/" className="flex items-center gap-2 shrink-0" aria-label={`${storeName} home`}>
-            <StoreLogo className="h-9 w-9 md:h-10 md:w-10 object-contain" />
-            <span className="font-bold text-lg md:text-xl tracking-tight hidden sm:block" style={{ color: "var(--text-primary)" }}>
-              {storeName}
-            </span>
+        <div className="store-container store-header-mobile flex items-center gap-2 md:gap-4">
+          <Link to="/" className="flex shrink-0 items-center gap-2" aria-label={`${storeName} home`}>
+            <StoreLogo className="h-9 w-9 object-contain" />
+            <span className="text-xl font-semibold tracking-tight" style={{ color: "var(--text-primary)" }}>{storeName}</span>
           </Link>
 
           <nav className="hidden lg:block" aria-label="Main">
             <ul className="flex items-center">
-              {NAV_LINKS.map((item) => (
-                <li key={item.to}>
-                  <Link to={item.to} className="store-nav-link">{item.label}</Link>
-                </li>
-              ))}
+              <li><Link to="/products" className="store-nav-link">Shop</Link></li>
               <NavCategoriesMenu />
-              <NavBrandsMenu />
+              <li><Link to={isAuthenticated ? "/account/orders" : "/auth/login"} className="store-nav-link">Orders</Link></li>
             </ul>
           </nav>
 
-          <ShopSearchWithSuggestions variant="desktop" className="flex-1 hidden md:block" />
+          <ShopSearchWithSuggestions className="hidden flex-1 md:block" />
 
-          <div className="flex items-center gap-0.5 sm:gap-2 ml-auto shrink-0">
+          <div className="ml-auto flex shrink-0 items-center">
             {currencies.length > 1 && (
-              <select
-                value={currencyPreference}
-                onChange={changeCurrency}
-                className="store-header-currency"
-                aria-label="Currency"
-              >
-                <option value="">{automaticLabel}</option>
-                {currencies.map((c) => (
-                  <option key={c.id} value={c.id}>{c.code}</option>
-                ))}
-              </select>
+              <label className="flex items-center" title="Currency">
+                <MapPinIcon className="h-5 w-5" aria-hidden />
+                <select value={currencyPreference} onChange={changeCurrency} className="store-header-currency" aria-label="Currency">
+                  <option value="">{automaticLabel}</option>
+                  {currencies.map((c) => <option key={c.id} value={c.id}>{c.code}</option>)}
+                </select>
+              </label>
             )}
-            <ThemeToggleButton className="inline-flex p-2 md:p-2.5" />
-
-            <Link
-              to={isAuthenticated ? "/account/wishlist" : "/auth/login"}
-              className="relative p-2.5 rounded transition-colors hover:opacity-80"
-              style={{ color: "var(--text-secondary)" }}
-              aria-label="Wishlist"
-            >
-              <HeartIcon className="w-6 h-6" />
-              {isAuthenticated && wishlistCount > 0 && (
-                <span
-                  className="absolute top-0.5 right-0.5 min-w-5 h-5 px-1 text-[10px] font-bold rounded-full flex items-center justify-center"
-                  style={{ background: "var(--brand-primary)", color: "var(--btn-on-primary)" }}
-                >
-                  {wishlistCount > 99 ? "99+" : wishlistCount}
-                </span>
-              )}
+            <Link to={isAuthenticated ? "/account/wishlist" : "/auth/login"} className="relative p-2.5 md:hidden" aria-label="Wishlist">
+              <HeartIcon className="h-6 w-6" />
+              <CountBadge count={isAuthenticated ? wishlistCount : 0} />
             </Link>
-
-            <Link
-              to={isAuthenticated ? "/account/orders" : "/auth/login"}
-              className="hidden sm:flex p-2.5 rounded transition-colors hover:opacity-80"
-              style={{ color: "var(--text-secondary)" }}
-              aria-label="Account"
-            >
-              <UserIcon className="w-6 h-6" />
+            <Link to={isAuthenticated ? "/account/profile" : "/auth/login"} className="hidden p-2.5 md:block" aria-label="Account">
+              <UserIcon className="h-6 w-6" />
             </Link>
-
-            <Link
-              to="/cart"
-              className="relative p-2.5 rounded transition-colors hover:opacity-80"
-              aria-label="Cart"
-            >
-              <ShoppingCartIcon className="w-6 h-6" style={{ color: "var(--text-primary)" }} />
-              {cartItemCount > 0 && (
-                <span
-                  className="absolute top-0.5 right-0.5 min-w-5 h-5 px-1 text-[10px] font-bold rounded-full flex items-center justify-center"
-                  style={{ background: "var(--brand-primary)", color: "var(--btn-on-primary)" }}
-                >
-                  {cartItemCount > 99 ? "99+" : cartItemCount}
-                </span>
-              )}
+            <Link to="/cart" className="relative hidden p-2.5 md:block" aria-label="Cart">
+              <ShoppingCartIcon className="h-6 w-6" />
+              <CountBadge count={cartItemCount} />
             </Link>
-
           </div>
         </div>
 
         {/* Mobile search only — hidden from md up */}
         <div className="store-container store-header-mobile-tools flex items-center gap-1.5 md:hidden">
-          <ShopSearchWithSuggestions variant="mobile" className="flex-1 min-w-0" />
+          <ShopSearchWithSuggestions className="flex-1 min-w-0" />
         </div>
       </header>
 
@@ -189,6 +150,7 @@ const ShopLayout = () => {
             <ul className="space-y-2">
               <li><Link to="/products">All Products</Link></li>
               <li><Link to="/categories">Categories</Link></li>
+              <li><Link to="/brands">Brands</Link></li>
               <li><Link to="/products?sort=new">New arrivals</Link></li>
             </ul>
           </div>
@@ -198,6 +160,7 @@ const ShopLayout = () => {
             </p>
             <ul className="space-y-2">
               <li><Link to="/account/orders">My Orders</Link></li>
+              <li><Link to={isAuthenticated ? "/account/wishlist" : "/auth/login"}>Wishlist</Link></li>
               <li><Link to="/cart">Cart</Link></li>
               <li>
                 <Link to={isAuthenticated ? "/account/profile" : "/auth/login"}>{isAuthenticated ? "Profile" : "Sign in"}</Link>
@@ -226,6 +189,7 @@ const ShopLayout = () => {
             className="store-container py-3 md:py-4 flex flex-col sm:flex-row items-center justify-between gap-2 md:gap-3 text-xs text-center md:text-left"
            
           >
+            <ThemeToggleButton className="p-2.5" />
             <p className="hidden md:block">© {new Date().getFullYear()} {storeName}. All rights reserved.</p>
             <SupportContact className="justify-center text-sm md:hidden" />
             <AppLinks className="justify-center text-sm md:hidden" />

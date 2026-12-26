@@ -10,6 +10,7 @@ use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Product;
 use App\Models\User;
+use App\Support\CheckoutGateways;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -55,13 +56,20 @@ class OrderPaymentFulfillmentService
         // correctly paid, and this never gets a second chance to double-send on retry.
         if ($justPaid) {
             $this->sendConfirmationEmail($order);
+            // A bank transfer is marked paid by the owner, who knows already.
+            if (! CheckoutGateways::needsInstructions((string) $order->payment_method)) {
+                OwnerOrderAlert::send($order);
+            }
         }
 
         return $justPaid;
     }
 
-    /** Best-effort — a mail hiccup must never undo or fail an already-confirmed payment. */
-    private function sendConfirmationEmail(Order $order): void
+    /**
+     * The receipt, or with bank details the invoice to pay.
+     * Best-effort — a mail hiccup must never undo or fail an order or an already-confirmed payment.
+     */
+    public function sendConfirmationEmail(Order $order, ?string $bankDetails = null): void
     {
         // customer_email is normally the account's own email (the checkout form pre-fills it), but
         // fall back to the account directly in case that field was ever cleared before submitting.
@@ -80,7 +88,8 @@ class OrderPaymentFulfillmentService
             Mail::to($to)->send(new OrderConfirmationMail(
                 $order,
                 $currency?->code ?? 'TZS',
-                $currency?->symbol ?? ''
+                $currency?->symbol ?: ($currency?->code ?? 'TZS'),
+                $bankDetails
             ));
         } catch (\Throwable $e) {
             Log::error('Order confirmation email failed: '.$e->getMessage(), ['order_id' => $order->id]);

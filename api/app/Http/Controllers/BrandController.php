@@ -139,6 +139,10 @@ class BrandController extends Controller
                 return response()->json(['error' => 'Brand not found'], 404);
             }
 
+            if ($count = DB::table('products')->whereNull('deleted_at')->where('brand_id', $id)->count()) {
+                return response()->json(['error' => "This brand has {$count} ".Str::plural('product', $count).'. Give them another brand first.'], 422);
+            }
+
             $brand->delete();
 
             return response()->json(['message' => 'Brand deleted successfully'], 200);
@@ -156,7 +160,9 @@ class BrandController extends Controller
             'brand_ids.*' => 'required|integer|min:1|distinct',
         ]);
 
-        $deleted = Brand::query()->whereKey($data['brand_ids'])->delete();
+        // Products of a deleted brand vanish from the shop, so a brand with products stays.
+        $withProducts = DB::table('products')->whereNull('deleted_at')->whereIn('brand_id', $data['brand_ids'])->distinct()->pluck('brand_id');
+        $deleted = Brand::query()->whereKey(array_diff($data['brand_ids'], $withProducts->all()))->delete();
 
         return response()->json([
             'deleted_count' => $deleted,

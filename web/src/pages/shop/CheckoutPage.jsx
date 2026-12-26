@@ -1,7 +1,6 @@
 import React from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { ChevronRightIcon } from "@heroicons/react/24/outline";
-import { HiOutlineCreditCard, HiOutlineCube } from "react-icons/hi2";
+import { HiOutlineCube } from "react-icons/hi2";
 import { useCartStore } from "@/stores/cartStore.js";
 import { useCurrencyStore } from "@/stores/currencyStore.js";
 import { useUserStore } from "@/stores/userStore.js";
@@ -15,13 +14,12 @@ import {
 } from "@/utils/checkoutDraft.js";
 import PageSpinner from "@/components/shop/PageSpinner.jsx";
 import StorePanel from "@/components/shop/StorePanel.jsx";
+import PaymentIcon from "@/components/shop/PaymentIcon.jsx";
 import PayPalButton from "@/components/shop/PayPalButton.jsx";
 import { CHECKOUT, PRIVACY, ORDER_CONFIRM } from "@shared/storefrontLabels.js";
 import { parseShippingQuote } from "@shared/shippingQuote.js";
 import { clearCheckoutForm, readCheckoutForm, saveCheckoutForm } from "@shared/checkoutForm.js";
 import { usePrivacyPolicyStore, userNeedsPolicyAcceptance } from "@/stores/privacyPolicyStore.js";
-
-const CheckoutPaymentIcon = HiOutlineCreditCard;
 
 const accountPhone = (user) => (user?.phone ? `${user.country_code ?? ""}${user.phone}` : "");
 
@@ -56,7 +54,6 @@ const CheckoutPage = () => {
   const [payPalClientId, setPayPalClientId] = React.useState(null);
   const formRef = React.useRef(null);
   const [paymentError, setPaymentError] = React.useState(false);
-  const [milestones, setMilestones] = React.useState([]);
   const [loading, setLoading] = React.useState(false);
   const [cartLoading, setCartLoading] = React.useState(true);
   // The cart empties once the order is placed; that must not send the customer back to it.
@@ -112,13 +109,6 @@ const CheckoutPage = () => {
   React.useEffect(() => {
     void loadPaymentMethods();
   }, [loadPaymentMethods]);
-
-  React.useEffect(() => {
-    api
-      .get("/api/v1/getShippingLocationsPublic")
-      .then((r) => setMilestones(r.data.shipping_locations ?? []))
-      .catch(() => setMilestones([]));
-  }, []);
 
   React.useEffect(() => {
     if (savedForm) return;
@@ -312,7 +302,7 @@ const CheckoutPage = () => {
       disabled={loading || !form.payment_method}
       className="btn-primary w-full py-3.5 disabled:opacity-50"
     >
-      {loading ? "Placing order…" : "Place order"}
+      {loading ? "Placing order…" : /transfer/.test(form.payment_method) ? "Place order" : `Pay ${formatMoneyTzs(totalTzs)}`}
     </button>
   );
 
@@ -320,26 +310,13 @@ const CheckoutPage = () => {
   if (items.length === 0) return null;
 
   return (
-    <div className="pb-16 max-w-6xl mx-auto">
-      <nav className="store-breadcrumb mb-6" aria-label="Breadcrumb">
-        <Link to="/cart">Cart</Link>
-        <ChevronRightIcon className="w-4 h-4 shrink-0" aria-hidden />
-        <span style={{ color: "var(--text-primary)" }}>Checkout</span>
-      </nav>
-
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-8">
-        <div>
-          <h1 className="store-page-title">Checkout</h1>
-          <p className="text-sm mt-1" style={{ color: "var(--text-muted)" }}>
-            Review your details and place your order.
-          </p>
-        </div>
-      </div>
+    <div className="pb-16">
+      <h1 className="store-page-title mb-6">Checkout</h1>
 
       <form ref={formRef} onSubmit={handleSubmit}>
-        <div className="grid lg:grid-cols-3 gap-8">
-          <div className="lg:col-span-2 space-y-6">
-            <StorePanel title="Contact details">
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_25rem] lg:gap-10">
+          <div className="space-y-6">
+            <StorePanel title="Delivery">
               <div className="grid sm:grid-cols-2 gap-4">
                 <div>
                   <label className="text-sm font-medium mb-1.5 block" style={{ color: "var(--text-secondary)" }}>
@@ -373,7 +350,7 @@ const CheckoutPage = () => {
               </div>
               <div>
                 <label className="text-sm font-medium mb-1.5 block" style={{ color: "var(--text-secondary)" }}>
-                  Email (optional)
+                  Email for the invoice and receipt
                 </label>
                 <input
                   value={form.customer_email}
@@ -383,9 +360,6 @@ const CheckoutPage = () => {
                   className="store-input"
                 />
               </div>
-            </StorePanel>
-
-            <StorePanel title="Delivery address">
               <div>
                 <label htmlFor="shipping_country" className="text-sm font-medium mb-1.5 block" style={{ color: "var(--text-secondary)" }}>
                   Country *
@@ -479,19 +453,14 @@ const CheckoutPage = () => {
                   className="store-input resize-none"
                 />
               </div>
-              <div
-                className="border px-4 py-3 text-sm space-y-2"
-                style={{ background: "var(--bg-muted)", borderColor: "var(--border)", borderRadius: "var(--radius-sm)" }}
-              >
-                <p style={{ color: "var(--text-secondary)" }}>
-                  <strong style={{ color: "var(--brand-ink)" }}>Shipping</strong>
-                  {" — "}
-                  {CHECKOUT.shippingInfoLead}
-                </p>
+            </StorePanel>
+
+            <StorePanel title="Shipping">
+              <div className="text-sm space-y-3">
+                <p style={{ color: "var(--text-secondary)" }}>{CHECKOUT.shippingInfoLead}</p>
                 <details className="group">
                   <summary
-                    className="cursor-pointer text-xs font-semibold list-none flex items-center gap-1"
-                    style={{ color: "var(--brand-ink)" }}
+                    className="cursor-pointer font-semibold list-none flex items-center gap-1"
                   >
                     <span className="group-open:rotate-90 transition-transform inline-block">▸</span>
                     {CHECKOUT.shippingQuoteToggle}
@@ -513,17 +482,7 @@ const CheckoutPage = () => {
               </div>
             </StorePanel>
 
-            {milestones.length > 0 ? (
-              <StorePanel title={CHECKOUT.shipmentMilestonesTitle}>
-                <ul className="space-y-1 text-sm" style={{ color: "var(--text-secondary)" }}>
-                  {milestones.map((m) => (
-                    <li key={m.id}>· {m.name}</li>
-                  ))}
-                </ul>
-              </StorePanel>
-            ) : null}
-
-            <StorePanel title="Payment">
+            <StorePanel title="Pay with">
               {paymentError ? (
                 <div className="text-sm space-y-2" style={{ color: "var(--text-muted)" }}>
                   <p>{CHECKOUT.paymentMethodsFailed}</p>
@@ -540,36 +499,32 @@ const CheckoutPage = () => {
                     return (
                       <label
                         key={method.value}
-                        className="flex items-start gap-4 p-4 border cursor-pointer"
+                        className="flex cursor-pointer items-center gap-4 border p-4"
                         style={{
-                          borderRadius: "var(--radius-sm)",
-                          borderColor: selected ? "var(--brand-primary)" : undefined,
-                          background: selected
-                            ? "color-mix(in srgb, var(--brand-primary) 8%, var(--bg-elevated))"
-                            : undefined,
+                          borderRadius: "var(--radius-md)",
+                          borderColor: selected ? "var(--brand-primary)" : "var(--border)",
+                          boxShadow: selected ? "inset 0 0 0 1px var(--brand-primary)" : undefined,
                         }}
                       >
+                        <PaymentIcon method={method.value} className="h-6 w-6 shrink-0" />
+                        <span className="flex-1 min-w-0">
+                          <span className="block font-semibold" style={{ color: "var(--text-primary)" }}>
+                            {method.label}
+                          </span>
+                          {method.hint ? (
+                            <span className="mt-0.5 block text-sm" style={{ color: "var(--text-muted)" }}>
+                              {method.hint}
+                            </span>
+                          ) : null}
+                        </span>
                         <input
                           type="radio"
                           name="payment_method"
                           value={method.value}
                           checked={selected}
                           onChange={() => set("payment_method", method.value)}
-                          className={paymentMethods.length > 1 ? "mt-1.5" : "sr-only"}
+                          className="h-5 w-5 shrink-0 accent-(--brand-primary)"
                         />
-                        <span className="inline-flex shrink-0 mt-0.5" style={{ color: "var(--brand-ink)" }}>
-                          <CheckoutPaymentIcon className="w-6 h-6" aria-hidden />
-                        </span>
-                        <span className="flex-1 min-w-0">
-                          <span className="block font-semibold text-sm" style={{ color: "var(--text-primary)" }}>
-                            {method.label}
-                          </span>
-                          {method.hint ? (
-                            <span className="block text-xs mt-1 leading-relaxed" style={{ color: "var(--text-muted)" }}>
-                              {method.hint}
-                            </span>
-                          ) : null}
-                        </span>
                       </label>
                     );
                   })}
@@ -580,7 +535,40 @@ const CheckoutPage = () => {
 
           <div>
             <StorePanel title="Order summary" className="sticky top-28">
-              <div className="flex gap-2 -mt-2">
+              <div className="space-y-3 max-h-72 overflow-y-auto text-sm">
+                {items.map((item) => (
+                  <div key={item.id} className="flex gap-3 items-center">
+                    {item.product_image ? (
+                      <img
+                        src={item.product_image}
+                        alt={item.product_name}
+                        className="h-14 w-14 shrink-0 border bg-white object-contain"
+                        style={{ borderRadius: "var(--radius-sm)", borderColor: "var(--border)" }}
+                      />
+                    ) : (
+                      <div
+                        className="w-12 h-12 shrink-0 flex items-center justify-center border"
+                        style={{ background: "var(--bg-muted)", borderColor: "var(--border)", borderRadius: "var(--radius-sm)" }}
+                      >
+                        <HiOutlineCube className="w-6 h-6" style={{ color: "var(--text-muted)" }} aria-hidden />
+                      </div>
+                    )}
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium line-clamp-2" style={{ color: "var(--text-primary)" }}>
+                        {item.product_name}
+                      </p>
+                      <p className="text-xs" style={{ color: "var(--text-muted)" }}>
+                        {item.quantity} {item.quantity === 1 ? "piece" : "pieces"}
+                      </p>
+                    </div>
+                    <p className="text-sm font-semibold shrink-0" style={{ color: "var(--text-primary)" }}>
+                      {formatMoneyTzs((item.price_tzs ?? 0) * item.quantity)}
+                    </p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex gap-2">
                 <input
                   value={couponCode}
                   onChange={(e) => {
@@ -595,45 +583,12 @@ const CheckoutPage = () => {
                   type="button"
                   onClick={() => void handleApplyCoupon()}
                   disabled={couponBusy || !couponCode.trim()}
-                  className="btn-primary !px-4 text-sm shrink-0 disabled:opacity-50"
+                  className="btn-outline !px-4 text-sm shrink-0 disabled:opacity-50"
                 >
                   {couponBusy ? "…" : "Apply"}
                 </button>
               </div>
               {couponError && <p className="text-xs text-red-600">{couponError}</p>}
-
-              <div className="space-y-3 max-h-52 overflow-y-auto text-sm">
-                {items.map((item) => (
-                  <div key={item.id} className="flex gap-3 items-center">
-                    {item.product_image ? (
-                      <img
-                        src={item.product_image}
-                        alt={item.product_name}
-                        className="w-12 h-12 object-cover shrink-0 border"
-                        style={{ borderRadius: "var(--radius-sm)", borderColor: "var(--border)" }}
-                      />
-                    ) : (
-                      <div
-                        className="w-12 h-12 shrink-0 flex items-center justify-center border"
-                        style={{ background: "var(--bg-muted)", borderColor: "var(--border)", borderRadius: "var(--radius-sm)" }}
-                      >
-                        <HiOutlineCube className="w-6 h-6" style={{ color: "var(--text-muted)" }} aria-hidden />
-                      </div>
-                    )}
-                    <div className="flex-1 min-w-0">
-                      <p className="text-xs font-medium line-clamp-2" style={{ color: "var(--text-primary)" }}>
-                        {item.product_name}
-                      </p>
-                      <p className="text-xs" style={{ color: "var(--text-muted)" }}>
-                        Qty {item.quantity}
-                      </p>
-                    </div>
-                    <p className="text-xs font-semibold shrink-0" style={{ color: "var(--text-primary)" }}>
-                      {formatMoneyTzs((item.price_tzs ?? 0) * item.quantity)}
-                    </p>
-                  </div>
-                ))}
-              </div>
 
               <div className="space-y-2 pt-3 border-t text-sm" style={{ borderColor: "var(--border)" }}>
                 <div className="flex justify-between">
@@ -647,15 +602,15 @@ const CheckoutPage = () => {
                   </div>
                 )}
                 <div className="flex justify-between">
-                  <span style={{ color: "var(--text-muted)" }}>Shipping (if quoted)</span>
-                  <span>{shippingFee > 0 ? formatMoneyTzs(shippingFee) : "—"}</span>
+                  <span style={{ color: "var(--text-muted)" }}>Shipping</span>
+                  <span>{shippingFee > 0 ? formatMoneyTzs(shippingFee) : "Quoted after packing"}</span>
                 </div>
                 <div
                   className="flex justify-between text-lg font-bold pt-2 border-t"
                   style={{ borderColor: "var(--border)" }}
                 >
                   <span>Total</span>
-                  <span style={{ color: "var(--brand-ink)" }}>{formatMoneyTzs(totalTzs)}</span>
+                  <span>{formatMoneyTzs(totalTzs)}</span>
                 </div>
               </div>
 

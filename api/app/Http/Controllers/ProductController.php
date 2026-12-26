@@ -6,6 +6,7 @@ use App\Models\Product;
 use App\Support\MinimumOrderQuantity;
 use App\Support\MoneyConverter;
 use App\Support\ProductImageSource;
+use App\Support\ProductPhotos;
 use App\Support\PublicMediaUrl;
 use Exception;
 use App\Support\UniqueSlug;
@@ -70,12 +71,30 @@ class ProductController extends Controller
                 });
             }
 
+            // The colours to offer as a filter: those of every product found so far, before one is picked.
+            $colors = DB::table('product_images')->whereNull('deleted_at')
+                ->whereIn('product_id', (clone $query)->select('p.id'))
+                ->whereNotNull('color')->where('color', '!=', '')
+                ->distinct()->orderBy('color')->pluck('color');
+
+            if ($request->filled('color')) {
+                $query->whereExists(fn ($q) => $q->selectRaw('1')->from('product_images as ci')
+                    ->whereColumn('ci.product_id', 'p.id')->whereNull('ci.deleted_at')->where('ci.color', $request->input('color')));
+            }
+
             $sort = $request->input('sort');
-            if (in_array($sort, ['price_asc', 'price_desc'], true)) {
+            $priceLimits = array_filter(['>=' => $request->input('min_price'), '<=' => $request->input('max_price')], 'is_numeric');
+            if ($priceLimits !== [] || in_array($sort, ['price_asc', 'price_desc'], true)) {
                 $query->leftJoin('currencies as price_cur', function ($join) {
                     $join->on(DB::raw('UPPER(price_cur.code)'), '=', DB::raw('UPPER(p.currency_code)'))
                         ->whereNull('price_cur.deleted_at');
                 });
+            }
+            // Limits are in the currency the customer sees, whose prices are rounded for display.
+            $shown = $priceLimits === [] ? null : DB::table('currencies')->whereNull('deleted_at')->find((int) $request->input('currency_id'));
+            foreach ($priceLimits as $operator => $limit) {
+                $rounding = 0.5 / (10 ** (int) ($shown->decimal_places ?? 0)) * ($operator === '>=' ? -1 : 1);
+                $query->whereRaw("(p.price * COALESCE(price_cur.rate_to_tzs, 1)) {$operator} (? + 0)", [((float) $limit + $rounding) * (float) ($shown->rate_to_tzs ?? 1)]);
             }
             match ($sort) {
                 'new' => $query->orderByDesc('p.id'),
@@ -94,6 +113,7 @@ class ProductController extends Controller
             return response()->json([
                 'message' => 'Products fetched successfully',
                 'products' => $products,
+                'colors' => $colors,
             ], 200);
         } catch (Exception $e) {
             Log::error('Error fetching public products: '.$e->getMessage());
@@ -119,6 +139,8 @@ class ProductController extends Controller
                 ->orderBy('sort_order')
                 ->get()
                 ->map(fn ($img) => $this->mapProductImageRow($img));
+
+            $product->primary_image = ProductPhotos::main([$productId])[$productId] ?? null;
 
             return response()->json([
                 'message' => 'Product fetched successfully',

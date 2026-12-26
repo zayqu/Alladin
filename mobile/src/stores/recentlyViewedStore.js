@@ -40,6 +40,9 @@ export const useRecentlyViewedStore = create(
     }),
     {
       name: "alladin-recently-viewed",
+      // Version 1: products saved before this had no photo.
+      version: 1,
+      migrate: () => ({ items: [] }),
       storage: createJSONStorage(() => AsyncStorage),
     }
   )

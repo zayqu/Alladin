@@ -51,7 +51,7 @@ export default function ProductImageGallery({ images = [], alt = "Product", clas
         <div
           ref={scrollRef}
           className="flex overflow-x-auto snap-x snap-mandatory scroll-smooth aspect-square border"
-          style={{ borderColor: "var(--border)", borderRadius: "var(--radius-md)", scrollbarWidth: "none" }}
+          style={{ background: "var(--bg-elevated)", borderColor: "var(--border)", borderRadius: "var(--radius-md)", scrollbarWidth: "none" }}
           onScroll={(e) => {
             const el = e.currentTarget;
             const slide = el.querySelector("[data-gallery-slide]");
@@ -67,7 +67,7 @@ export default function ProductImageGallery({ images = [], alt = "Product", clas
               className="w-full shrink-0 snap-center snap-always"
               style={{ minWidth: "100%" }}
             >
-              <img src={src} alt={alt} className="w-full h-full object-cover aspect-square" draggable={false} />
+              <img src={src} alt={alt} className="aspect-square h-full w-full object-contain" draggable={false} />
             </div>
           ))}
         </div>
@@ -123,7 +123,7 @@ export default function ProductImageGallery({ images = [], alt = "Product", clas
                 borderColor: i === index ? "var(--brand-primary)" : "var(--border)",
               }}
             >
-              <img src={src} alt="" className="w-full h-full object-cover" />
+              <img src={src} alt="" className="h-full w-full object-contain" />
             </button>
           ))}
         </div>

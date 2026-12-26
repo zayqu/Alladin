@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Order confirmed</title>
+<title>{{ $bankDetails ? 'Invoice' : 'Order confirmed' }}</title>
 </head>
 <body style="margin:0; padding:0; background:#f4f4f5; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color:#0A0A0A;">
   <div style="max-width:560px; margin:0 auto; padding:24px 16px;">
@@ -13,14 +13,27 @@
 
     <div style="background:#ffffff; border-radius:12px; overflow:hidden; border:1px solid #e5e5e5;">
       <div style="background:#0A0A0A; color:#ffffff; padding:20px 24px;">
-        <p style="margin:0; font-size:13px; color:#EAAE36; font-weight:600; text-transform:uppercase; letter-spacing:0.5px;">Order confirmed</p>
+        <p style="margin:0; font-size:13px; color:#EAAE36; font-weight:600; text-transform:uppercase; letter-spacing:0.5px;">{{ $bankDetails ? 'Invoice' : 'Order confirmed' }}</p>
         <h1 style="margin:6px 0 0; font-size:20px;">Thank you{{ $order->customer_name ? ', '.$order->customer_name : '' }}!</h1>
       </div>
 
       <div style="padding:24px;">
         <p style="margin:0 0 16px; font-size:14px; color:#52525b;">
+          @if ($bankDetails)
+          Your order is saved. Send {{ $format($order->total_tzs) }} to the bank account below. We prepare your order once the money arrives.
+          @else
           We've received your payment and your order is now being prepared.
+          @endif
         </p>
+
+        @if ($bankDetails)
+        <div style="background:#fdf5e4; border-radius:8px; padding:16px; margin-bottom:20px; font-size:14px; line-height:1.6;">
+          <p style="margin:0 0 8px; font-weight:700;">Send your payment to</p>
+          {!! nl2br(e($bankDetails)) !!}
+          <p style="margin:12px 0 0;">Payment reference: <strong style="font-size:16px;">{{ $order->order_number }}</strong></p>
+          <p style="margin:4px 0 0; color:#52525b;">Write this reference when you pay, so we can find your payment.</p>
+        </div>
+        @endif
 
         <table style="width:100%; border-collapse:collapse; font-size:14px; margin-bottom:16px;">
           <tr>
@@ -30,6 +43,14 @@
           <tr>
             <td style="padding:4px 0; color:#71717a;">Order date</td>
             <td style="padding:4px 0; text-align:right;">{{ optional($order->created_at)->format('d M Y') }}</td>
+          </tr>
+          <tr>
+            <td style="padding:4px 0; color:#71717a;">Payment</td>
+            <td style="padding:4px 0; text-align:right;">{{ $bankDetails ? 'Waiting for your transfer' : 'Paid' }}</td>
+          </tr>
+          <tr>
+            <td style="padding:4px 0; color:#71717a;">Customer</td>
+            <td style="padding:4px 0; text-align:right;">{{ $order->customer_name }}{{ $order->customer_phone ? ', '.$order->customer_phone : '' }}</td>
           </tr>
         </table>
 
@@ -44,9 +65,9 @@
           <tbody>
             @foreach ($items as $item)
             <tr>
-              <td style="padding:10px 0; border-bottom:1px solid #f4f4f5;">{{ $item->product_name }}</td>
+              <td style="padding:10px 0; border-bottom:1px solid #f4f4f5;">{{ $item->product_name }}<br><span style="color:#71717a; font-size:12px;">{{ $format($item->unit_price_tzs) }} each</span></td>
               <td style="padding:10px 0; border-bottom:1px solid #f4f4f5; text-align:center;">{{ $item->quantity }}</td>
-              <td style="padding:10px 0; border-bottom:1px solid #f4f4f5; text-align:right;">{{ $format($item->line_total_tzs) }}</td>
+              <td style="padding:10px 0; border-bottom:1px solid #f4f4f5; text-align:right; white-space:nowrap;">{{ $format($item->line_total_tzs) }}</td>
             </tr>
             @endforeach
           </tbody>
@@ -65,7 +86,7 @@
           @endif
           <tr>
             <td style="padding:3px 0; color:#71717a;">Shipping</td>
-            <td style="padding:3px 0; text-align:right;">{{ $format($order->shipping_fee_tzs) }}</td>
+            <td style="padding:3px 0; text-align:right;">{{ (float) $order->shipping_fee_tzs > 0 ? $format($order->shipping_fee_tzs) : 'Quoted after packing' }}</td>
           </tr>
           <tr>
             <td style="padding:10px 0 0; font-weight:700; border-top:1px solid #e5e5e5;">Total</td>
@@ -85,7 +106,8 @@
       Shipping to: {{ $order->shipping_address_line1 }}, {{ $order->shipping_city }}@if($order->shipping_region), {{ $order->shipping_region }}@endif, {{ $order->shipping_country }}
     </p>
     <p style="text-align:center; font-size:12px; color:#a1a1aa; margin-top:6px;">
-      Questions about your order? Just reply to this email.
+      This address cannot receive replies.@if ($support) Questions? WhatsApp us on <a href="{{ $support['whatsapp'] }}" style="color:#52525b; font-weight:600; white-space:nowrap;">{{ $support['number'] }}</a>@endif
+
     </p>
   </div>
 </body>

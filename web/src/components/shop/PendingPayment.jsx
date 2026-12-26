@@ -1,5 +1,6 @@
 import React from "react";
 import api from "@/api/http.js";
+import { formatMoneyTzs } from "@/hooks/formatMoney.js";
 import { useToast } from "@/hooks/toast.js";
 import PayPalButton from "@/components/shop/PayPalButton.jsx";
 import { CHECKOUT, ORDER_CONFIRM } from "@shared/storefrontLabels.js";
@@ -67,15 +68,16 @@ export default function PendingPayment({ order, onChanged }) {
     <div className="space-y-4 text-left">
       {instructions ? (
         <div
-          className="border p-4 space-y-3"
-          style={{ background: "var(--bg-surface)", borderColor: "var(--brand-primary)", borderRadius: "var(--radius-sm)" }}
+          className="p-4 space-y-3"
+          style={{ background: "var(--brand-primary-soft)", borderRadius: "var(--radius-md)" }}
         >
-          <p className="font-semibold text-sm" style={{ color: "var(--text-primary)" }}>{ORDER_CONFIRM.bankDetailsTitle}</p>
+          <p className="font-semibold" style={{ color: "var(--text-primary)" }}>{ORDER_CONFIRM.bankDetailsTitle}</p>
+          <p className="text-xl font-bold">{formatMoneyTzs(order.total_tzs)}</p>
           <p className="text-sm whitespace-pre-line break-words select-all" style={{ color: "var(--text-primary)" }}>{instructions}</p>
           <p className="text-sm" style={{ color: "var(--text-primary)" }}>
-            Reference: <strong className="font-mono">{order.order_number}</strong>
+            Reference: <strong className="break-all text-base select-all">{order.order_number}</strong>
           </p>
-          <p className="text-xs" style={{ color: "var(--text-muted)" }}>{ORDER_CONFIRM.bankDetailsNote}</p>
+          <p className="text-sm" style={{ color: "var(--text-secondary)" }}>{ORDER_CONFIRM.bankDetailsNote}</p>
         </div>
       ) : null}
 

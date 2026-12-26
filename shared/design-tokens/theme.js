@@ -25,19 +25,19 @@ export const DEFAULT_BRAND = {
  */
 export const SURFACE_TOKENS = {
   light: {
-    bgBase: "#f2f2f7",
-    bgMuted: "#e9e9ee",
+    bgBase: "#f5f5f5",
+    bgMuted: "#e5e5e5",
     bgElevated: "#ffffff",
     bgInverse: LOGO_SECONDARY,
-    textPrimary: "#1d1d1f",
-    textSecondary: "#5f5f64",
-    textMuted: "#737377",
+    textPrimary: "#1a1a1a",
+    textSecondary: "#525252",
+    textMuted: "#6b6b6b",
     textInverse: "#fafafa",
     onBrandText: ON_BRAND_TEXT,
     onBrandTextMuted: ON_BRAND_TEXT_MUTED,
-    border: "#e5e5ea",
-    borderStrong: "#d1d1d6",
-    shadow: "0 1px 3px rgba(0,0,0,0.08), 0 4px 12px rgba(0,0,0,0.04)",
+    border: "#e5e5e5",
+    borderStrong: "#8a8a8a",
+    shadow: "none",
     shadowLg: "0 8px 24px rgba(0,0,0,0.1)",
   },
   dark: {
@@ -53,16 +53,16 @@ export const SURFACE_TOKENS = {
     onBrandTextMuted: ON_BRAND_TEXT_MUTED,
     border: "#38383a",
     borderStrong: "#48484a",
-    shadow: "0 1px 3px rgba(0,0,0,0.4)",
+    shadow: "none",
     shadowLg: "0 8px 24px rgba(0,0,0,0.5)",
   },
 };
 
 export const RADIUS = {
-  sm: 4,
-  md: 8,
-  lg: 12,
-  xl: 16,
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 20,
 };
 
 /** Storefront layout — web CSS vars (not overridden by admin brand). */
@@ -157,15 +157,15 @@ export function buildMobileColors(isDark, brand = DEFAULT_BRAND) {
   return {
     btnOnPrimary: contrastOnPrimary(primary),
     // App screens: white cards on the iOS light grey; in the dark, the iOS system greys on true black.
-    bg: isDark ? "#000000" : "#f2f2f7",
-    bgMuted: isDark ? "#2c2c2e" : "#e9e9ee",
+    bg: isDark ? "#000000" : "#f5f5f5",
+    bgMuted: isDark ? "#2c2c2e" : "#e5e5e5",
     bgElevated: isDark ? "#1c1c1e" : "#ffffff",
     bgInverse: surfaces.bgInverse,
     surface: surfaces.bgMuted,
-    border: isDark ? "#38383a" : "#e5e5ea",
+    border: isDark ? "#38383a" : "#e5e5e5",
     borderStrong: isDark ? "#48484a" : "#d1d1d6",
-    text: isDark ? "#ffffff" : "#1d1d1f",
-    muted: isDark ? "#a1a1a6" : "#5f5f64",
+    text: isDark ? "#ffffff" : "#1a1a1a",
+    muted: isDark ? "#a1a1a6" : "#525252",
     caption: isDark ? "#b8b8b8" : surfaces.textSecondary,
     textInverse: surfaces.textInverse,
     onBrand: surfaces.onBrandText ?? ON_BRAND_TEXT,
@@ -200,7 +200,7 @@ export function buildCssVarMap(brand = DEFAULT_BRAND, isDark = false) {
   return {
     "--brand-primary": primary,
     "--brand-primary-hover": darken(primary, 0.1),
-    "--brand-primary-soft": mixWithWhite(primary, isDark ? 0.85 : 0.9),
+    "--brand-primary-soft": isDark ? "#2a2410" : mixWithWhite(primary, 0.88),
     "--brand-secondary": secondary,
     "--bg-base": surfaces.bgBase,
     "--bg-muted": surfaces.bgMuted,

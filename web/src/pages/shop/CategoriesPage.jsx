@@ -30,21 +30,16 @@ const CategoriesPage = () => {
       {categoryBanners.length > 0 ? (
         <BannerPlacementStrip banners={categoryBanners} variant="wide" className="mb-4" />
       ) : null}
-      <h1 className="store-page-title mb-2">All categories</h1>
-      <p className="text-sm mb-6" style={{ color: "var(--text-muted)" }}>
-        Pick a department to see its products
-      </p>
-      <p className="mb-8">
-        <Link to="/brands" className="text-sm font-semibold" style={{ color: "var(--brand-ink)" }}>
-          {CATALOG_CROSS_LINKS.browseBrands}
-        </Link>
-      </p>
+      <div className="mb-6 flex items-baseline justify-between gap-4">
+        <h1 className="store-page-title">Categories</h1>
+        <Link to="/brands" className="text-sm font-semibold">{CATALOG_CROSS_LINKS.browseBrands}</Link>
+      </div>
       {categories.length === 0 ? (
         <div className="text-center py-24" style={{ color: "var(--text-muted)" }}>
           {loadError ? CATALOG_LIST.loadErrorBody : "No categories found"}
         </div>
       ) : (
-        <div className="catalogue-browse-grid">
+        <div className="product-listing-grid">
           {categories.map((cat) => (
             <CategoryCard key={cat.id} category={cat} />
           ))}

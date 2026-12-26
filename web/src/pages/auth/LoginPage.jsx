@@ -3,7 +3,7 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useUserStore } from "@/stores/userStore.js";
 import { useCurrencyStore } from "@/stores/currencyStore.js";
 import AuthShell from "@/components/shop/AuthShell.jsx";
-import StorePanel from "@/components/shop/StorePanel.jsx";
+import { useStoreThemeStore } from "@/stores/storeThemeStore.js";
 import AuthFormAlert, { AuthFormAlertRegisterLink } from "@/components/shop/AuthFormAlert.jsx";
 import PhoneNumberField from "@/components/shop/PhoneNumberField.jsx";
 import { getAuthErrorMessage, isAccountNotFound, isWrongPassword } from "@/utils/authError.js";
@@ -15,6 +15,7 @@ const LoginPage = () => {
   const location = useLocation();
   const redirectTo = location.state?.from ?? "/account/orders";
   const signIn = useUserStore((s) => s.signIn);
+  const storeName = useStoreThemeStore((s) => s.brand.store_name) || "Alladin";
 
   const [form, setForm] = React.useState({ country_id: "", phone: "", password: "" });
   const localCountry = useCurrencyStore((s) => s.country);
@@ -22,6 +23,7 @@ const LoginPage = () => {
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState("");
   const [errorHint, setErrorHint] = React.useState(null);
+  const [open, setOpen] = React.useState(false);
 
   const set = (k, v) => {
     setForm((f) => ({ ...f, [k]: v }));
@@ -63,20 +65,20 @@ const LoginPage = () => {
     }
   };
 
+  if (!open) {
+    return (
+      <AuthShell title={`Sign in to ${storeName}`} subtitle={AUTH.loginSubtitle}>
+        <div className="space-y-3">
+          <button type="button" onClick={() => setOpen(true)} className="btn-outline w-full" style={{ background: "var(--bg-field)" }}>Continue with phone number</button>
+          <Link to="/auth/register" state={location.state} className="btn-outline w-full" style={{ background: "var(--bg-field)" }}>Create an account</Link>
+          <Link to="/" className="flex min-h-12 items-center justify-center font-semibold">Continue browsing</Link>
+        </div>
+      </AuthShell>
+    );
+  }
+
   return (
-    <AuthShell
-      title="Sign in"
-      subtitle={AUTH.loginSubtitle}
-      footer={
-        <p className="text-center text-sm" style={{ color: "var(--text-muted)" }}>
-          Don&apos;t have an account?{" "}
-          <Link to="/auth/register" state={location.state} className="font-semibold" style={{ color: "var(--brand-ink)" }}>
-            Create one
-          </Link>
-        </p>
-      }
-    >
-      <StorePanel className="auth-panel">
+    <AuthShell title={`Sign in to ${storeName}`}>
         <form onSubmit={handleSubmit} className="space-y-4">
           {error ? (
             <AuthFormAlert message={error}>
@@ -125,7 +127,7 @@ const LoginPage = () => {
             {loading ? "Signing in…" : "Sign in"}
           </button>
         </form>
-      </StorePanel>
+      <button type="button" onClick={() => setOpen(false)} className="mt-3 flex min-h-12 w-full items-center justify-center font-semibold">Back</button>
     </AuthShell>
   );
 };

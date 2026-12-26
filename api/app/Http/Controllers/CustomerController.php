@@ -76,9 +76,20 @@ class CustomerController extends Controller
                     'cur.code as currency_code',
                     'cur.symbol as currency_symbol',
                     'sl.name as current_location_name',
-                    DB::raw('(SELECT COUNT(*) FROM order_items oi WHERE oi.order_id = o.id) as item_count')
+                    DB::raw('(SELECT COUNT(*) FROM order_items oi WHERE oi.order_id = o.id) as item_count'),
+                    DB::raw('(SELECT oi.product_name FROM order_items oi WHERE oi.order_id = o.id ORDER BY oi.id LIMIT 1) as first_item')
                 )
                 ->orderByDesc('o.created_at');
+
+            $groups = [
+                'attention' => ['pending_payment'],
+                'progress' => ['awaiting_fulfillment', 'processing', 'shipped'],
+                'completed' => ['delivered'],
+                'cancelled' => ['cancelled', 'refunded'],
+            ];
+            if ($statuses = $groups[$request->input('group')] ?? null) {
+                $query->whereIn('o.order_status', $statuses);
+            }
 
             $orders = $query->paginate($request->per_page ?? 15);
 

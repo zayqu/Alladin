@@ -1,13 +1,17 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { HiOutlineCube, HiOutlineMapPin } from "react-icons/hi2";
+import { ChevronRightIcon } from "@heroicons/react/24/outline";
+import { HiOutlineCube } from "react-icons/hi2";
 import AccountShell from "@/components/shop/AccountShell.jsx";
 import PageSpinner from "@/components/shop/PageSpinner.jsx";
 import { OrderStatusBadge } from "@/components/shop/StatusBadge.jsx";
 import api from "@/api/http.js";
 import { formatMoneyTzs } from "@/hooks/formatMoney.js";
 
+const GROUPS = [["", "All"], ["attention", "Waiting for payment"], ["progress", "In progress"], ["completed", "Completed"], ["cancelled", "Cancelled"]];
+
 const OrdersPage = () => {
+  const [group, setGroup] = React.useState("");
   const [orders, setOrders] = React.useState([]);
   const [meta, setMeta] = React.useState(null);
   const [page, setPage] = React.useState(1);
@@ -23,7 +27,7 @@ const OrdersPage = () => {
       setLoading(true);
       setFailed(false);
       try {
-        const r = await api.get("/api/v1/customer/getMyOrders", { params: { page, per_page: 10 } });
+        const r = await api.get("/api/v1/customer/getMyOrders", { params: { page, per_page: 10, group: group || undefined } });
         if (cancelled) return;
         const paginator = r.data.orders;
         if (paginator?.data && Array.isArray(paginator.data)) {
@@ -50,10 +54,15 @@ const OrdersPage = () => {
     return () => {
       cancelled = true;
     };
-  }, [page, attempt]);
+  }, [page, group, attempt]);
 
   return (
-    <AccountShell>
+    <AccountShell title="Orders">
+      <div className="-mx-4 mb-5 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="Show orders">
+        {GROUPS.map(([value, label]) => (
+          <button key={value} type="button" className="store-chip shrink-0" aria-pressed={group === value} onClick={() => { setGroup(value); setPage(1); }}>{label}</button>
+        ))}
+      </div>
       {loading ? (
         <PageSpinner />
       ) : failed ? (
@@ -67,57 +76,33 @@ const OrdersPage = () => {
             <HiOutlineCube className="w-14 h-14" style={{ color: "var(--text-muted)" }} aria-hidden />
           </div>
           <p className="text-lg font-semibold" style={{ color: "var(--text-primary)" }}>
-            No orders yet
+            {group ? "No orders here" : "No orders yet"}
           </p>
           <Link to="/products" className="btn-primary inline-block text-sm">
             Start shopping
           </Link>
         </div>
       ) : (
-        <div className="space-y-3">
-          {orders.map((order) => (
-            <Link
-              key={order.id}
-              to={`/account/orders/${order.id}`}
-              className="flex gap-4 items-center justify-between border p-4 transition-colors hover:border-[var(--brand-primary)]"
-              style={{ background: "var(--bg-elevated)", borderColor: "var(--border)", borderRadius: "var(--radius-md)" }}
-            >
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-3 flex-wrap">
-                  <span className="font-semibold text-sm" style={{ color: "var(--text-primary)" }}>
-                    Order #{order.id}
+        <div>
+          <div className="store-group">
+            {orders.map((order) => (
+              <Link key={order.id} to={`/account/orders/${order.id}`} className="store-group__row !py-4">
+                <span className="min-w-0 flex-1">
+                  <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                    <span className="break-words font-semibold">{order.first_item ?? order.order_number}{order.item_count > 1 ? ` and ${order.item_count - 1} more` : ""}</span>
+                    <OrderStatusBadge status={order.order_status} />
                   </span>
-                  <OrderStatusBadge status={order.order_status} />
-                </div>
-                <p className="text-xs mt-1 flex items-center gap-1 flex-wrap" style={{ color: "var(--text-muted)" }}>
-                  <span>
-                    {new Date(order.created_at).toLocaleDateString(undefined, {
-                      year: "numeric",
-                      month: "short",
-                      day: "numeric",
-                    })}
+                  <span className="mt-1 block text-sm" style={{ color: "var(--text-muted)" }}>
+                    {order.order_number} · {new Date(order.created_at).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })}
+                    {order.current_location_name ? ` · ${order.current_location_name}` : ""}
                   </span>
-                  {order.current_location_name ? (
-                    <>
-                      <span aria-hidden>·</span>
-                      <span className="inline-flex items-center gap-1">
-                        <HiOutlineMapPin className="w-3.5 h-3.5 shrink-0" aria-hidden />
-                        {order.current_location_name}
-                      </span>
-                    </>
-                  ) : null}
-                </p>
-              </div>
-              <div className="text-right shrink-0">
-                <p className="font-bold" style={{ color: "var(--text-primary)" }}>
-                  {formatMoneyTzs(order.total_tzs)}
-                </p>
-                <p className="text-xs mt-0.5" style={{ color: "var(--text-muted)" }}>
-                  {order.item_count ?? "—"} item{order.item_count !== 1 ? "s" : ""}
-                </p>
-              </div>
-            </Link>
-          ))}
+                  <span className="mt-1 block font-semibold sm:hidden">{formatMoneyTzs(order.total_tzs)}</span>
+                </span>
+                <span className="hidden shrink-0 font-semibold sm:block">{formatMoneyTzs(order.total_tzs)}</span>
+                <ChevronRightIcon className="h-5 w-5 shrink-0" style={{ color: "var(--text-muted)" }} aria-hidden />
+              </Link>
+            ))}
+          </div>
 
           {meta && meta.last_page > 1 ? (
             <div className="flex items-center justify-center gap-3 pt-4">

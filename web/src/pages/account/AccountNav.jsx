@@ -3,7 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { useUserStore } from "@/stores/userStore.js";
 
 const LINKS = [
-  { to: "/account/orders", label: "My Orders" },
+  { to: "/account/orders", label: "Orders" },
   { to: "/account/wishlist", label: "Wishlist" },
   { to: "/account/profile", label: "Profile" },
 ];
@@ -32,7 +32,7 @@ const AccountNav = () => {
             to={link.to}
             className="text-sm font-semibold px-4 py-3 -mb-px border-b-2 transition-colors"
             style={{
-              color: active ? "var(--brand-ink)" : "var(--text-muted)",
+              color: active ? "var(--text-primary)" : "var(--text-muted)",
               borderColor: active ? "var(--brand-primary)" : "transparent",
             }}
           >

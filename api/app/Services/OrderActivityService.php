@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Order;
 use App\Models\OrderActivityLog;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class OrderActivityService
@@ -68,7 +69,8 @@ class OrderActivityService
                 'type' => $row->activity_type,
                 'title' => self::customerTitle($row),
                 'detail' => self::customerDetail($row),
-                'created_at' => $row->created_at,
+                // With its time zone, so every phone shows its own local time.
+                'created_at' => Carbon::parse($row->created_at)->toIso8601String(),
             ])
             ->values();
     }
@@ -76,8 +78,18 @@ class OrderActivityService
     public static function customerTitle(object $row): string
     {
         return match ($row->activity_type) {
-            'payment_status' => 'Payment '.self::label($row->new_value),
-            'order_status' => 'Order '.self::label($row->new_value),
+            'payment_status' => match ($row->new_value) {
+                'paid' => 'Payment received',
+                'refunded' => 'Payment refunded',
+                default => 'Waiting for payment',
+            },
+            'order_status' => match ($row->new_value) {
+                'pending_payment' => 'Waiting for payment',
+                'awaiting_fulfillment' => 'Order confirmed',
+                'processing' => 'Preparing your order',
+                'shipped' => 'On the way to you',
+                default => 'Order '.self::label($row->new_value),
+            },
             'shipment' => $row->location_name
                 ? 'At '.$row->location_name
                 : 'Shipment update',
@@ -87,19 +99,7 @@ class OrderActivityService
 
     public static function customerDetail(object $row): ?string
     {
-        if ($row->note) {
-            return $row->note;
-        }
-
-        if ($row->activity_type === 'payment_status' && $row->old_value && $row->new_value) {
-            return 'Changed from '.self::label($row->old_value).' to '.self::label($row->new_value);
-        }
-
-        if ($row->activity_type === 'order_status' && $row->old_value && $row->new_value) {
-            return 'Changed from '.self::label($row->old_value).' to '.self::label($row->new_value);
-        }
-
-        return null;
+        return $row->note ?: null;
     }
 
     private static function label(?string $value): string

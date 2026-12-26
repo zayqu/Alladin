@@ -1,6 +1,6 @@
 import React from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
-import { ShoppingCartIcon, HeartIcon, StarIcon, CheckIcon } from "@heroicons/react/24/outline";
+import { HeartIcon, StarIcon } from "@heroicons/react/24/outline";
 import { HeartIcon as HeartSolid, StarIcon as StarSolid } from "@heroicons/react/24/solid";
 import api from "@/api/http.js";
 import { useCartStore } from "@/stores/cartStore.js";
@@ -8,6 +8,8 @@ import { useUserStore } from "@/stores/userStore.js";
 import { useWishlistStore } from "@/stores/wishlistStore.js";
 import { useCurrencyStore } from "@/stores/currencyStore.js";
 import { ProductPrice } from "@/components/shop/ProductPrice.jsx";
+import QuantityStepper from "@/components/shop/QuantityStepper.jsx";
+import { formatProductPrice } from "@/utils/formatProductPrice.js";
 import { asList } from "@/utils/apiList.js";
 import { useRecentlyViewedStore } from "@/stores/recentlyViewedStore.js";
 import { useToast } from "@/hooks/toast.js";
@@ -18,7 +20,7 @@ import ProductImageGallery from "@/components/shop/ProductImageGallery.jsx";
 import { canOrderMinimum, minimumOrderQuantity, stockQuantity } from "@shared/productStock.js";
 import { imagesForColor, productColors, unitsInCart } from "@shared/productColors.js";
 import { CATALOG_LIST } from "@shared/storefrontLabels.js";
-import ColorPicker from "@/components/shop/ColorPicker.jsx";
+import ColorQuantities from "@/components/shop/ColorQuantities.jsx";
 
 const StarRating = ({ rating, size = "w-4 h-4" }) => (
   <div className="flex items-center gap-0.5">
@@ -32,120 +34,10 @@ const StarRating = ({ rating, size = "w-4 h-4" }) => (
   </div>
 );
 
-function QuantityPicker({ product, qty, setQty, inStock, mixing, inCart }) {
-  const availableQty = stockQuantity(product);
-  const minimum = minimumOrderQuantity(product);
-  const fewest = mixing ? 1 : minimum;
-  return (
-    <div className="space-y-3">
-      {minimum > 1 && (
-        <p className="text-sm">
-          Minimum order: {minimum} units{mixing ? " in total. Mix the colours as you like." : ""}
-          {mixing && inCart > 0 && inCart < minimum ? (
-            <strong className="block">You have {inCart} in your cart. Add {minimum - inCart} more in any colour.</strong>
-          ) : null}
-        </p>
-      )}
-
-      {inStock && (
-        <div className="flex items-center gap-3">
-          <span className="text-sm font-medium" style={{ color: "var(--text-secondary)" }}>
-            Quantity
-          </span>
-          <div
-            className="inline-flex items-center border"
-            style={{ borderColor: "var(--border-strong)", borderRadius: "var(--radius-sm)" }}
-          >
-            <button
-              type="button"
-              onClick={() => setQty(Math.max(fewest, qty - 1))}
-              disabled={qty <= fewest}
-              aria-label="Fewer"
-              className="w-10 h-10 text-lg font-medium hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-30"
-              style={{ color: "var(--text-primary)" }}
-            >
-              −
-            </button>
-            <span className="w-10 text-center font-semibold text-sm" style={{ color: "var(--text-primary)" }}>
-              {qty}
-            </span>
-            <button
-              type="button"
-              onClick={() => setQty(Math.min(availableQty ?? qty + 1, qty + 1))}
-              aria-label="More"
-              className="w-10 h-10 text-lg font-medium hover:bg-black/5 dark:hover:bg-white/5"
-              style={{ color: "var(--text-primary)" }}
-            >
-              +
-            </button>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function PurchaseActions({ product, qty, setQty, inStock, mixing, inCart, adding, wishlisted, onAddToCart, onBuyNow, onWishlist }) {
-  const availableQty = stockQuantity(product);
-  return (
-    <>
-      <div className="py-3 border-y" style={{ borderColor: "var(--border)" }}>
-        <div className="text-3xl font-bold" style={{ color: "var(--text-primary)" }}>
-          <ProductPrice product={product} />
-        </div>
-        <p
-          className="inline-flex items-center gap-1.5 mt-2 text-xs font-semibold px-2.5 py-1 rounded"
-          style={{
-            background: inStock ? "color-mix(in srgb, #16a34a 12%, transparent)" : "color-mix(in srgb, #dc2626 12%, transparent)",
-            color: inStock ? "#16a34a" : "#dc2626",
-          }}
-        >
-          {inStock ? (
-            <>
-              <CheckIcon className="w-3.5 h-3.5" /> In stock ({availableQty} available)
-            </>
-          ) : (
-            "Out of stock"
-          )}
-        </p>
-      </div>
-
-      <QuantityPicker {...{ product, qty, setQty, inStock, mixing, inCart }} />
-
-      <div className="flex gap-2">
-        <button
-          type="button"
-          onClick={onAddToCart}
-          disabled={adding || !inStock}
-          className="btn-primary flex-1 py-3 disabled:opacity-50"
-        >
-          <ShoppingCartIcon className="w-5 h-5" />
-          {adding ? "Adding…" : "Add to cart"}
-        </button>
-        <button
-          type="button"
-          onClick={onBuyNow}
-          disabled={!inStock}
-          className="btn-primary flex-1 py-3 disabled:opacity-50"
-          style={{ background: "var(--text-primary)", color: "var(--bg-base)" }}
-        >
-          Buy now
-        </button>
-        <button
-          type="button"
-          onClick={onWishlist}
-          className="btn-outline py-3 px-4 shrink-0"
-          aria-label={wishlisted ? "Remove from wishlist" : "Add to wishlist"}
-        >
-          {wishlisted ? (
-            <HeartSolid className="w-5 h-5 text-red-500" />
-          ) : (
-            <HeartIcon className="w-5 h-5" />
-          )}
-        </button>
-      </div>
-    </>
-  );
+function Fact({ label, value }) {
+  return value ? (
+    <div className="store-group__row"><dt>{label}</dt><dd className="text-right" style={{ color: "var(--text-secondary)" }}>{value}</dd></div>
+  ) : null;
 }
 
 const ProductDetailPage = () => {
@@ -170,16 +62,20 @@ const ProductDetailPage = () => {
   const [requestedQty, setQty] = React.useState(null);
   const inCart = useCartStore((s) => unitsInCart(s.items, product?.id));
   const [adding, setAdding] = React.useState(false);
-  const [picked, setPicked] = React.useState({ product: null, color: null });
+  const [picked, setPicked] = React.useState({ product: null, color: null, quantities: {} });
   const [colorMissing, setColorMissing] = React.useState(false);
   const colorRef = React.useRef(null);
   const colors = React.useMemo(() => productColors(images), [images]);
-  // One colour needs no question. A choice belongs to the product it was made on.
-  const color = colors.length === 1 ? colors[0].name : picked.product === product?.id ? picked.color : null;
-  // Several colours: any number of each, starting from what the minimum order still needs.
+  // Several colours: any number of each in one go. The numbers belong to the product they were set on.
   const mixing = colors.length > 1;
+  const own = picked.product === product?.id ? picked : { color: null, quantities: {} };
+  const color = mixing ? own.color : (colors[0]?.name ?? null);
   const minimum = minimumOrderQuantity(product);
-  const qty = mixing ? (requestedQty ?? Math.max(1, minimum - inCart)) : Math.max(minimum, requestedQty ?? 1);
+  const lines = mixing
+    ? colors.map(({ name }) => ({ color: name, quantity: own.quantities[name] ?? 0 })).filter((line) => line.quantity > 0)
+    : [{ color, quantity: Math.max(minimum, requestedQty ?? 1) }];
+  const qty = lines.reduce((sum, line) => sum + line.quantity, 0);
+  const needed = Math.max(0, minimum - inCart - qty);
   const shownImages = React.useMemo(() => imagesForColor(images, color), [images, color]);
 
   const wishlisted = React.useMemo(
@@ -212,11 +108,11 @@ const ProductDetailPage = () => {
         if (p.category_id) {
           api
             .get("/api/v1/getProductsPublic", {
-              params: { category_id: p.category_id, per_page: 9, currency_id: selectedCurrencyId },
+              params: { category_id: p.category_id, per_page: 5, currency_id: selectedCurrencyId },
             })
             .then((relRes) => {
               if (cancelled) return;
-              setRelatedProducts(asList(relRes.data.products).filter((row) => row.id !== p.id).slice(0, 8));
+              setRelatedProducts(asList(relRes.data.products).filter((row) => row.id !== p.id).slice(0, 4));
             })
             .catch(() => {
               if (!cancelled) setRelatedProducts([]);
@@ -238,14 +134,16 @@ const ProductDetailPage = () => {
     };
   }, [idOrSlug, selectedCurrencyId, trackView, attempt]);
 
-  const pickColor = (name) => {
-    setPicked({ product: product.id, color: name });
+  const showColor = (name) => setPicked({ ...own, product: product.id, color: name });
+  const setColorQuantity = (name, quantity) => {
+    setPicked({ product: product.id, color: name, quantities: { ...own.quantities, [name]: quantity } });
     setColorMissing(false);
   };
 
   /** Never guess a colour: ask, and bring the choices into view. */
-  const needsColor = () => {
-    if (!colors.length || color) return false;
+  const needsColor = (buying) => {
+    // Buying what is already in the cart needs no new number.
+    if (qty > 0 || (buying && inCart > 0)) return false;
     setColorMissing(true);
     colorRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
     return true;
@@ -254,15 +152,20 @@ const ProductDetailPage = () => {
   const handleAddToCart = async () => {
     if (!product || !canOrderMinimum(product) || qty > (stockQuantity(product) ?? qty) || needsColor()) return;
     setAdding(true);
-    const added = await addItem(product.id, qty, selectedCurrencyId, color);
-    if (added && mixing) setQty(null);
+    const left = { ...own.quantities };
+    for (const line of lines) {
+      if (!(await addItem(product.id, line.quantity, selectedCurrencyId, line.color))) break;
+      delete left[line.color];
+    }
+    if (mixing) setPicked({ ...own, product: product.id, quantities: left });
     setAdding(false);
   };
 
   const handleBuyNow = async () => {
-    if (!product || !canOrderMinimum(product) || qty > (stockQuantity(product) ?? qty) || needsColor()) return;
+    if (!product || !canOrderMinimum(product) || qty > (stockQuantity(product) ?? qty) || needsColor(true)) return;
     setAdding(true);
-    const ready = await ensureItem(product.id, qty, selectedCurrencyId, color);
+    let ready = true;
+    for (const line of lines) ready = ready && (await ensureItem(product.id, line.quantity, selectedCurrencyId, line.color));
     setAdding(false);
     // Not enough for the minimum yet: the cart says how many more.
     if (ready) navigate(unitsInCart(useCartStore.getState().items, product.id) < minimum ? "/cart" : "/checkout");
@@ -338,143 +241,107 @@ const ProductDetailPage = () => {
     : 0;
   const inStock = canOrderMinimum(product);
 
-  const purchaseProps = {
-    product,
-    qty,
-    setQty,
-    inStock,
-    mixing,
-    inCart,
-    adding,
-    wishlisted,
-    onAddToCart: handleAddToCart,
-    onBuyNow: handleBuyNow,
-    onWishlist: handleWishlist,
-  };
+  const stock = stockQuantity(product);
+  const unitPrice = formatProductPrice(product.price, product.currency_code ?? "TZS");
+  const orderPrice = formatProductPrice(Number(product.price) * qty, product.currency_code ?? "TZS");
+  const buttons = (
+    <>
+      <button type="button" onClick={handleAddToCart} disabled={adding || !inStock} className="btn-primary w-full disabled:opacity-50" style={{ minHeight: "3.125rem", fontSize: "1.0625rem" }}>
+        {!inStock ? "Out of stock" : adding ? "Adding…" : "Add to cart"}
+      </button>
+      {inStock && <button type="button" onClick={handleBuyNow} disabled={adding} className="btn-soft w-full disabled:opacity-50">Buy now</button>}
+    </>
+  );
 
   return (
-    <div className="space-y-10 pb-24 md:pb-0">
-      <nav className="store-breadcrumb" aria-label="Breadcrumb">
-        <Link to="/">Home</Link>
-        <span>/</span>
-        <Link to="/products">Shop</Link>
+    <div className="space-y-10 pb-28 md:pb-0">
+      <nav className="store-breadcrumb !mb-6" aria-label="Breadcrumb">
+        <Link to="/">Shop</Link>
         {product.category_name && (
           <>
             <span>/</span>
-            <Link to={`/categories/${product.category_slug ?? ""}`}>{product.category_name}</Link>
+            <Link to={`/categories/${product.category_slug ?? product.category_id}`}>{product.category_name}</Link>
           </>
         )}
-        <span>/</span>
-        <span className="line-clamp-1" style={{ color: "var(--text-primary)" }}>
-          {product.name}
-        </span>
       </nav>
 
-      <div className="grid lg:grid-cols-2 gap-8 lg:gap-12">
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1.28fr)_minmax(0,1fr)] lg:gap-16">
         <ProductImageGallery images={shownImages} alt={color ? `${product.name}, ${color}` : product.name} />
 
-        <div className="space-y-4">
-          {product.brand_name && (
-            <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>
-              {product.brand_name}
-            </p>
-          )}
-          <h1 className="text-xl md:text-3xl font-bold leading-tight" style={{ color: "var(--text-primary)" }}>
-            {product.name}
-          </h1>
-
-          {reviews.length > 0 && (
-            <div className="flex items-center gap-2">
-              <StarRating rating={avgRating} />
-              <span className="text-sm" style={{ color: "var(--text-muted)" }}>
-                {reviews.length} review{reviews.length !== 1 ? "s" : ""}
-              </span>
+        <div className="space-y-6">
+          <div>
+            {product.brand_name && <p className="mb-1 text-sm" style={{ color: "var(--text-secondary)" }}>{product.brand_name}</p>}
+            <div className="flex items-start justify-between gap-3">
+              <h1 className="store-page-title">{product.name}</h1>
+              <button type="button" onClick={handleWishlist} aria-pressed={wishlisted} aria-label={wishlisted ? "Remove from wishlist" : "Add to wishlist"} className="-mt-1 shrink-0 p-2.5">
+                {wishlisted ? <HeartSolid className="h-6 w-6 text-red-500" /> : <HeartIcon className="h-6 w-6" />}
+              </button>
             </div>
-          )}
-
-          {/* Mobile: price + stock above the fold — purchase via sticky bar */}
-          <div className="pdp-mobile-summary md:hidden">
-            <p className="pdp-mobile-summary__price"><ProductPrice product={product} /></p>
-            <p
-              className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded"
-              style={{
-                background: inStock ? "color-mix(in srgb, #16a34a 12%, transparent)" : "color-mix(in srgb, #dc2626 12%, transparent)",
-                color: inStock ? "#16a34a" : "#dc2626",
-              }}
-            >
-              {inStock ? (
-                <>
-                  <CheckIcon className="w-3 h-3" /> In stock
-                </>
-              ) : (
-                "Out of stock"
-              )}
-            </p>
-          </div>
-
-          {colors.length > 0 && (
-            <div ref={colorRef}>
-              <ColorPicker colors={colors} value={color} onChange={pickColor} missing={colorMissing} />
-            </div>
-          )}
-
-          <div className="md:hidden">
-            <QuantityPicker {...purchaseProps} />
-          </div>
-
-          {/* Desktop / tablet purchase block */}
-          <div className="hidden md:block">
-            <PurchaseActions {...purchaseProps} />
-          </div>
-
-          {product.description && (
-            <div className="pt-2">
-              <h2 className="text-sm font-bold uppercase tracking-wide mb-2" style={{ color: "var(--text-muted)" }}>
-                Description
-              </h2>
-              <p className="text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-                {product.description}
-              </p>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Sticky purchase bar — mobile only */}
-      <div className="pdp-sticky-actions md:hidden" aria-label="Quick purchase">
-        <p className="pdp-sticky-actions__price"><ProductPrice product={product} /></p>
-        <div className="pdp-sticky-actions__row">
-          <button
-            type="button"
-            onClick={handleAddToCart}
-            disabled={adding || !inStock}
-            className="btn-primary disabled:opacity-50"
-          >
-            {adding ? "Adding…" : "Add to cart"}
-          </button>
-          <button
-            type="button"
-            onClick={handleBuyNow}
-            disabled={!inStock}
-            className="btn-primary disabled:opacity-50"
-            style={{ background: "var(--text-primary)", color: "var(--bg-base)" }}
-          >
-            Buy now
-          </button>
-          <button
-            type="button"
-            onClick={handleWishlist}
-            className="btn-outline p-2.5 shrink-0"
-            aria-label={wishlisted ? "Remove from wishlist" : "Add to wishlist"}
-          >
-            {wishlisted ? (
-              <HeartSolid className="w-5 h-5 text-red-500" />
-            ) : (
-              <HeartIcon className="w-5 h-5" />
+            {product.description && <p className="mt-2 whitespace-pre-line text-[1.0625rem] leading-snug" style={{ color: "var(--text-secondary)" }}>{product.description}</p>}
+            {reviews.length > 0 && (
+              <div className="mt-3 flex items-center gap-2">
+                <StarRating rating={avgRating} />
+                <span className="text-sm" style={{ color: "var(--text-secondary)" }}>{reviews.length} review{reviews.length !== 1 ? "s" : ""}</span>
+              </div>
             )}
-          </button>
+          </div>
+
+          <div>
+            <div className="px-4 py-3" style={{ background: "var(--brand-primary-soft)", borderRadius: "var(--radius-md)" }}>
+              <p className="text-sm" style={{ color: "var(--text-secondary)" }}>{minimum > 1 ? `${minimum} or more` : "Price"}</p>
+              <p className="text-[1.0625rem] font-semibold"><ProductPrice product={product} /></p>
+            </div>
+            <p className="mt-2 text-sm" style={{ color: "var(--text-secondary)" }}>
+              {minimum > 1 ? `Minimum order ${minimum} pieces${mixing ? " in total. Mix the colours as you like" : ""}. ` : ""}Shipping is added at checkout.
+            </p>
+          </div>
+
+          {colors.length === 1 && <p><span style={{ color: "var(--text-secondary)" }}>Colour: </span>{color}</p>}
+
+          {inStock && mixing && (
+            <div ref={colorRef}>
+              <ColorQuantities colors={colors} quantities={own.quantities} max={stock ?? undefined} shown={color} onShow={showColor} onChange={setColorQuantity} missing={colorMissing} />
+              <div className="mt-4 flex items-baseline justify-between gap-4" aria-live="polite">
+                <span style={{ color: "var(--text-secondary)" }}>
+                  {qty} {qty === 1 ? "piece" : "pieces"}{inCart > 0 ? `, ${inCart} in your cart` : ""}
+                  {needed > 0 && <strong className="block text-sm" style={{ color: "var(--text-primary)" }}>Add {needed} more to reach the minimum, any colour</strong>}
+                </span>
+                <span className="text-[1.375rem] font-bold leading-tight">{orderPrice}</span>
+              </div>
+            </div>
+          )}
+
+          {inStock && !mixing && (
+            <div>
+              <p className="mb-2" style={{ color: "var(--text-secondary)" }}>Quantity</p>
+              <div className="flex flex-wrap items-center gap-4">
+                <QuantityStepper value={qty} min={minimum} max={stock ?? undefined} onChange={setQty} />
+                <div>
+                  <p className="text-[1.375rem] font-bold leading-tight" aria-live="polite">{orderPrice}</p>
+                  <p className="text-sm" style={{ color: "var(--text-secondary)" }}>{unitPrice} each</p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <div className="hidden space-y-3 md:block">{buttons}</div>
         </div>
       </div>
+
+      {/* Phones: always within reach, above the tab bar */}
+      <div className="pdp-sticky-actions md:hidden">
+        <div className="grid grid-cols-2 gap-2">{buttons}</div>
+      </div>
+
+      <section className="lg:max-w-[42rem]">
+        <h2 className="store-section-title mb-3">Specifications</h2>
+        <dl className="store-group">
+          <Fact label="Colours" value={colors.map((c) => c.name).join(", ")} />
+          <Fact label="Minimum order" value={`${minimum} ${minimum === 1 ? "piece" : "pieces"}`} />
+          <Fact label="Brand" value={product.brand_name} />
+          <Fact label="Availability" value={inStock ? "In stock" : "Out of stock"} />
+        </dl>
+      </section>
 
       <StorePanel
         title={`Customer reviews (${reviews.length})`}
@@ -577,10 +444,10 @@ const ProductDetailPage = () => {
 
       {relatedProducts.length > 0 && (
         <section>
-          <h2 className="text-lg font-bold tracking-tight mb-4" style={{ color: "var(--text-primary)" }}>
+          <h2 className="store-section-title mb-4">
             You may also like
           </h2>
-          <div className="product-listing-grid product-listing-grid--dense">
+          <div className="product-listing-grid">
             {relatedProducts.map((p) => (
               <ProductCard key={p.id} product={p} />
             ))}

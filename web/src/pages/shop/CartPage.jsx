@@ -1,8 +1,8 @@
-import { canOrderMinimum, minimumOrderQuantity } from "@shared/productStock.js";
+import { canOrderMinimum, minimumOrderQuantity, stockQuantity } from "@shared/productStock.js";
 import { unitsInCart } from "@shared/productColors.js";
 import React from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { TrashIcon, TagIcon } from "@heroicons/react/24/outline";
+import { CheckIcon, TagIcon } from "@heroicons/react/24/outline";
 import { HiOutlineCube, HiOutlineShoppingCart } from "react-icons/hi2";
 import { useCartStore } from "@/stores/cartStore.js";
 import { useCurrencyStore } from "@/stores/currencyStore.js";
@@ -13,6 +13,7 @@ import api from "@/api/http.js";
 import { saveCheckoutDraft } from "@/utils/checkoutDraft.js";
 import PageSpinner from "@/components/shop/PageSpinner.jsx";
 import StorePanel from "@/components/shop/StorePanel.jsx";
+import QuantityStepper from "@/components/shop/QuantityStepper.jsx";
 import { CART } from "@shared/storefrontLabels.js";
 
 const CartPage = () => {
@@ -97,14 +98,16 @@ const CartPage = () => {
   return (
     <div>
       <h1 className="store-page-title mb-6">
-        Shopping cart
-        <span className="text-base font-normal ml-2" style={{ color: "var(--text-muted)" }}>
-          ({items.length} item{items.length !== 1 ? "s" : ""})
-        </span>
+        Cart
       </h1>
 
       <div className="grid lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2">
+          {!belowMinimum && items.some((item) => minimumOrderQuantity(item) > 1) && (
+            <p className="mb-3 flex items-center gap-3 rounded-lg px-4 py-3 text-green-700 dark:text-green-400" style={{ background: "color-mix(in srgb, var(--color-green-600) 10%, var(--bg-elevated))" }}>
+              <CheckIcon className="h-5 w-5 shrink-0" aria-hidden /> Minimum order met.
+            </p>
+          )}
           <StorePanel className="!p-0 overflow-hidden">
             <ul className="divide-y" style={{ borderColor: "var(--border)" }}>
               {items.map((item) => (
@@ -118,12 +121,12 @@ const CartPage = () => {
                       <img
                         src={resolveMediaUrl(item.primary_image || item.product_image)}
                         alt={item.product_name}
-                        className="w-24 h-24 object-cover border"
+                        className="h-20 w-20 object-cover"
                         style={{ borderColor: "var(--border)", borderRadius: "var(--radius-sm)" }}
                       />
                     ) : (
                       <div
-                        className="w-24 h-24 flex items-center justify-center border"
+                        className="flex h-20 w-20 items-center justify-center"
                         style={{ background: "var(--bg-muted)", borderColor: "var(--border)", borderRadius: "var(--radius-sm)" }}
                       >
                         <HiOutlineCube className="w-10 h-10" style={{ color: "var(--text-muted)" }} aria-hidden />
@@ -133,16 +136,12 @@ const CartPage = () => {
 
                   <div className="flex-1 min-w-0 flex flex-col">
                     <Link to={`/products/${item.product_slug ?? item.product_id}`}>
-                      <h3 className="font-semibold text-sm leading-snug line-clamp-2 hover:underline" style={{ color: "var(--text-primary)" }}>
+                      <h3 className="font-semibold leading-snug line-clamp-2 hover:underline" style={{ color: "var(--text-primary)" }}>
                         {item.product_name}
                       </h3>
                     </Link>
-                    <p className="text-sm font-bold mt-1" style={{ color: "var(--text-primary)" }}>
-                      {formatMoneyTzs(item.price_tzs)}
-                      <span className="font-normal text-xs ml-1" style={{ color: "var(--text-muted)" }}>
-                        each
-                      </span>
-                    </p>
+                    <p className="mt-0.5 text-sm" style={{ color: "var(--text-secondary)" }}>{formatMoneyTzs(item.price_tzs)} each</p>
+                    <p className="mt-1 font-semibold sm:hidden">{formatMoneyTzs((item.price_tzs ?? 0) * item.quantity)}</p>
 
                     {Number(item.quantity) < minimumOrderQuantity(item) && (
                       <div className="mt-2 text-sm">
@@ -165,46 +164,21 @@ const CartPage = () => {
                         ) : <p>Remove this item to continue.</p>}
                       </div>
                     )}
-                    <div className="flex items-center justify-between mt-auto pt-3 gap-3">
-                      <div
-                        className="inline-flex items-center border text-sm"
-                        style={{ borderColor: "var(--border-strong)", borderRadius: "var(--radius-sm)" }}
-                      >
-                        <button
-                          type="button"
-                          onClick={() => updateItem(item.id, Number(item.quantity) - 1)}
-                          disabled={Number(item.quantity) <= (item.color ? 1 : minimumOrderQuantity(item))}
-                          aria-label="Fewer"
-                          className="w-9 h-9 font-medium hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-30"
-                        >
-                          −
-                        </button>
-                        <span className="w-9 text-center font-semibold">{item.quantity}</span>
-                        <button
-                          type="button"
-                          onClick={() => updateItem(item.id, Number(item.quantity) + 1)}
-                          aria-label="More"
-                          className="w-9 h-9 font-medium hover:bg-black/5 dark:hover:bg-white/5"
-                        >
-                          +
-                        </button>
-                      </div>
+                    <div className="-ml-24 mt-auto flex items-center justify-between gap-3 pt-4 sm:ml-0">
+                      <QuantityStepper value={Number(item.quantity)} min={item.color ? 1 : minimumOrderQuantity(item)} max={stockQuantity(item) ?? undefined}
+                        onChange={(next) => updateItem(item.id, next)} label={`Quantity of ${item.product_name}`} />
                       <button
                         type="button"
                         onClick={() => removeItem(item.id)}
-                        className="text-sm flex items-center gap-1 text-red-600 hover:underline"
+                        className="px-2 py-3 font-semibold hover:underline"
                       >
-                        <TrashIcon className="w-4 h-4" />
                         Remove
                       </button>
                     </div>
                   </div>
 
                   <div className="shrink-0 text-right hidden sm:block">
-                    <p className="text-xs mb-1" style={{ color: "var(--text-muted)" }}>
-                      Line total
-                    </p>
-                    <p className="font-bold" style={{ color: "var(--text-primary)" }}>
+                    <p className="font-semibold" style={{ color: "var(--text-primary)" }}>
                       {formatMoneyTzs((item.price_tzs ?? 0) * item.quantity)}
                     </p>
                   </div>
@@ -237,7 +211,7 @@ const CartPage = () => {
                   placeholder={CART.couponPlaceholder}
                   className="store-input flex-1 !py-2"
                 />
-                <button type="submit" disabled={applyingCoupon} className="btn-primary !px-4 text-sm shrink-0 disabled:opacity-50">
+                <button type="submit" disabled={applyingCoupon} className="btn-soft !min-h-11 !px-4 shrink-0 disabled:opacity-50">
                   {applyingCoupon ? "…" : "Apply"}
                 </button>
               </form>
@@ -266,7 +240,7 @@ const CartPage = () => {
                 style={{ borderColor: "var(--border)", color: "var(--text-primary)" }}
               >
                 <span>{CART.estimatedTotal}</span>
-                <span style={{ color: "var(--brand-ink)" }}>{formatMoneyTzs(totalTzs)}</span>
+                <span>{formatMoneyTzs(totalTzs)}</span>
               </div>
             </div>
 

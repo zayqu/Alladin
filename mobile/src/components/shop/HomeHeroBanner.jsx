@@ -9,7 +9,7 @@ export default function HomeHeroBanner({ banners, colors, navigation, screenWidt
       colors={colors}
       navigation={navigation}
       screenWidth={screenWidth}
-      style={{ marginTop: 8 }}
+      style={{ marginTop: 8, marginBottom: 24 }}
     />
   );
 }

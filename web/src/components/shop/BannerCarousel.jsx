@@ -49,7 +49,7 @@ function BannerSlideContent({ banner, compact = false }) {
       className={
         compact
           ? "relative w-full overflow-hidden h-28 sm:h-32"
-          : "relative w-full overflow-hidden aspect-[8/3] min-h-[140px] max-h-[280px]"
+          : "relative h-[21rem] w-full overflow-hidden sm:h-[24rem] lg:h-[29rem]"
       }
       style={{ background: "var(--bg-muted)" }}
     >
@@ -60,23 +60,23 @@ function BannerSlideContent({ banner, compact = false }) {
           className="absolute inset-0 w-full h-full object-cover"
         />
       ) : null}
-      <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/50 to-black/30" />
+      <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/35 to-transparent" />
       <div
-        className={`relative z-[1] h-full flex flex-col justify-center ${compact ? "px-4 sm:px-6 max-w-md" : "px-5 sm:px-8 max-w-xl"}`}
+        className={`relative z-[1] h-full flex flex-col justify-center ${compact ? "px-4 sm:px-6 max-w-md" : "max-w-2xl px-6 sm:px-12"}`}
       >
         <p
-          className={`text-white font-bold drop-shadow line-clamp-1 ${compact ? "text-base sm:text-lg" : "text-lg sm:text-2xl"}`}
+          className={`text-white font-bold drop-shadow ${compact ? "line-clamp-1 text-base sm:text-lg" : "line-clamp-3 text-[1.75rem] leading-tight sm:text-4xl lg:text-5xl"}`}
         >
           {banner.title || "Promotion"}
         </p>
         {banner.subtitle?.trim() ? (
-          <p className={`text-white/90 drop-shadow line-clamp-1 ${compact ? "text-xs sm:text-sm mt-0.5" : "text-sm sm:text-base mt-1"}`}>
+          <p className={`text-white/90 drop-shadow ${compact ? "mt-0.5 line-clamp-1 text-xs sm:text-sm" : "mt-3 line-clamp-3 text-base sm:text-lg"}`}>
             {banner.subtitle.trim()}
           </p>
         ) : null}
         {banner.button_label?.trim() && href ? (
           <span
-            className={`inline-flex self-start rounded-lg bg-white/20 backdrop-blur-sm text-white font-semibold ${compact ? "mt-1.5 px-3 py-1 text-xs" : "mt-3 px-4 py-2 text-sm"}`}
+            className={`inline-flex self-start rounded-lg font-semibold ${compact ? "mt-1.5 bg-white/20 px-3 py-1 text-xs text-white backdrop-blur-sm" : "mt-6 bg-(--brand-primary) px-6 py-3.5 text-base text-[#0a0a0a]"}`}
           >
             {banner.button_label.trim()}
           </span>

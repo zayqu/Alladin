@@ -1,5 +1,6 @@
 import React from "react";
 import { ArrowUpTrayIcon } from "@heroicons/react/24/outline";
+import { formatApiErrorMessage } from "@/utils/apiError.js";
 import api from "@/api/http";
 import { confirm } from "@/hooks/confirm.js";
 import toast from "react-hot-toast";
@@ -60,8 +61,8 @@ const BrandsPage = () => {
       toast.success("Brand deleted");
       removeId(id);
       refresh();
-    } catch {
-      toast.error("Failed to delete brand");
+    } catch (e) {
+      toast.error(formatApiErrorMessage(e, "Could not delete the brand"));
     }
   };
 
@@ -69,14 +70,14 @@ const BrandsPage = () => {
     const label = `${selected.length} ${selected.length === 1 ? "brand" : "brands"}`;
     const confirmed = await confirm({
       title: `Delete ${label}?`,
-      message: "This action cannot be undone.",
+      message: "Only brands without products are deleted. Any that still have products are kept.",
       confirmLabel: `Delete ${label}`,
     });
     if (!confirmed) return;
     setDeleting(true);
     try {
       const { data } = await api.post("/api/v1/admin/deleteBrandsBatch", { brand_ids: selected });
-      const unavailable = data.unavailable_count ? ` ${data.unavailable_count} already unavailable.` : "";
+      const unavailable = data.unavailable_count ? ` ${data.unavailable_count} kept, because they still have products.` : "";
       toast.success(`${data.deleted_count} deleted.${unavailable}`);
       clear();
       refresh();

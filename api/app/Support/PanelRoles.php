@@ -13,6 +13,13 @@ final class PanelRoles
 
     public const NAMES = ['admin', 'manager', 'staff'];
 
+    /** @return list<string> */
+    public static function administratorEmails(): array
+    {
+        return DB::table('users as u')->join('roles as r', 'r.id', '=', 'u.role_id')->whereNull('u.deleted_at')
+            ->where('r.name', self::ADMINISTRATOR)->whereNotNull('u.email')->pluck('u.email')->all();
+    }
+
     public static function isAdministrator(?int $userId): bool
     {
         return DB::table('users as u')->join('roles as r', 'r.id', '=', 'u.role_id')

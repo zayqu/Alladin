@@ -100,4 +100,21 @@ class WishlistTest extends TestCase
             'deleted_at' => null,
         ]);
     }
+
+    public function test_wishlist_and_product_page_both_give_the_main_photo(): void
+    {
+        $user = $this->seedCustomer();
+        $productId = $this->seedProduct();
+        foreach (['side.jpg' => false, 'main.jpg' => true] as $file => $primary) {
+            DB::table('product_images')->insert([
+                'product_id' => $productId, 'path' => 'products/'.$file, 'image_url' => 'https://cdn.example.com/'.$file,
+                'is_primary' => $primary, 'sort_order' => 0, 'created_at' => now(), 'updated_at' => now(),
+            ]);
+        }
+        Wishlist::create(['user_id' => $user->id, 'product_id' => $productId]);
+        Sanctum::actingAs($user);
+
+        $this->getJson('/api/v1/customer/getWishlist')->assertOk()->assertJsonPath('items.0.primary_image', 'https://cdn.example.com/main.jpg');
+        $this->getJson('/api/v1/getProductPublic/'.$productId)->assertOk()->assertJsonPath('product.primary_image', 'https://cdn.example.com/main.jpg');
+    }
 }

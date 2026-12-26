@@ -47,6 +47,12 @@ class OrderPaymentStarter
 
             if (! $service) {
                 $this->clearCart($order);
+                // Once per order, also when the customer opens the bank details again.
+                if (! ($payment->raw_payload['owner_told'] ?? false)) {
+                    app(OrderPaymentFulfillmentService::class)->sendConfirmationEmail($order, CheckoutGateways::instructions($code));
+                    OwnerOrderAlert::send($order);
+                    $payment->update(['raw_payload' => array_merge($payment->raw_payload ?? [], ['owner_told' => true])]);
+                }
             }
 
             return [

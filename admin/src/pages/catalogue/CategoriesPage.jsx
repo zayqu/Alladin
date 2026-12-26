@@ -1,6 +1,7 @@
 import React from "react";
 import { ArrowUpTrayIcon } from "@heroicons/react/24/outline";
 import { Link } from "react-router-dom";
+import { formatApiErrorMessage } from "@/utils/apiError.js";
 import api from "@/api/http";
 import { confirm } from "@/hooks/confirm.js";
 import toast from "react-hot-toast";
@@ -52,7 +53,7 @@ const CategoriesPage = () => {
   const handleDelete = async (id) => {
     const ok = await confirm({
       title: "Delete this category?",
-      message: "Products using this category may need to be reassigned first.",
+      message: "A category that still has products or sub-categories is kept.",
       confirmLabel: "Delete",
     });
     if (!ok) return;
@@ -61,8 +62,8 @@ const CategoriesPage = () => {
       toast.success("Category deleted");
       removeId(id);
       refresh();
-    } catch {
-      toast.error("Failed to delete category");
+    } catch (e) {
+      toast.error(formatApiErrorMessage(e, "Could not delete the category"));
     }
   };
 
@@ -70,14 +71,14 @@ const CategoriesPage = () => {
     const label = `${selected.length} ${selected.length === 1 ? "category" : "categories"}`;
     const confirmed = await confirm({
       title: `Delete ${label}?`,
-      message: "A parent category left behind without its sub-categories selected too won't be deleted, to avoid orphaning them.",
+      message: "Only empty categories are deleted. Any that still have products or sub-categories are kept.",
       confirmLabel: `Delete ${label}`,
     });
     if (!confirmed) return;
     setDeleting(true);
     try {
       const { data } = await api.post("/api/v1/admin/deleteCategoriesBatch", { category_ids: selected });
-      const skipped = data.unavailable_count ? ` ${data.unavailable_count} skipped (parent with sub-categories left outside the selection, or already gone).` : "";
+      const skipped = data.unavailable_count ? ` ${data.unavailable_count} kept, because they still have products or sub-categories.` : "";
       toast.success(`${data.deleted_count} deleted.${skipped}`);
       clear();
       refresh();

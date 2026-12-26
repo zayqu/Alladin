@@ -54,8 +54,8 @@ export default function ProductCardGallery({ product, width, accessibilityLabel 
         }}
       >
         {galleryUris.map((uri, i) => (
-          <View key={`${uri}-${i}`} style={{ width, aspectRatio: 1, backgroundColor: colors.bgMuted ?? colors.bg }}>
-            <RemoteImage uri={uri} containerStyle={{ flex: 1 }} accessibilityLabel={accessibilityLabel} />
+          <View key={`${uri}-${i}`} style={{ width, aspectRatio: 1, backgroundColor: colors.bgElevated }}>
+            <RemoteImage uri={uri} resizeMode="contain" containerStyle={{ flex: 1 }} accessibilityLabel={accessibilityLabel} />
           </View>
         ))}
       </ScrollView>

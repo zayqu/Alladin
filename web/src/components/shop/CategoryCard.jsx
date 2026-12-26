@@ -1,75 +1,26 @@
 import React from "react";
 import { Link } from "react-router-dom";
+import { HiOutlineSquares2X2 } from "react-icons/hi2";
 import { categoryImageUrl } from "@/utils/catalogueMedia.js";
 
-function CategoryInitial({ name }) {
+/** Photo, name and how many products: the same look as a product card. */
+export default function CategoryCard({ category }) {
+  const src = categoryImageUrl(category);
+  const [broken, setBroken] = React.useState(null);
+  const count = Number(category.product_count) || 0;
   return (
-    <div
-      className="w-full h-full rounded-full flex items-center justify-center text-2xl font-bold"
-      style={{ background: "color-mix(in srgb, var(--brand-primary) 14%, var(--bg-elevated))", color: "var(--brand-ink)" }}
-    >
-      {(name || "?").charAt(0)}
-    </div>
-  );
-}
-
-/**
- * @param {"tile" | "chip"} variant — tile for browse grids; chip for compact home row
- * @param {boolean} compact — deprecated alias for variant="chip"
- */
-export default function CategoryCard({ category, variant = "tile", compact = false }) {
-  const initialSrc = categoryImageUrl(category);
-  const [src, setSrc] = React.useState(initialSrc);
-  const to = `/categories/${category.slug ?? category.id}`;
-  const isChip = variant === "chip" || compact;
-
-  React.useEffect(() => {
-    setSrc(initialSrc);
-  }, [initialSrc]);
-
-  if (isChip) {
-    return (
-      <Link to={to} className="product-card catalogue-chip transition-transform hover:-translate-y-0.5">
-        <div className="catalogue-chip__media">
-          {src ? (
-            <img
-              src={src}
-              alt={category.name}
-              className="catalogue-chip__logo"
-              loading="lazy"
-              onError={() => setSrc(null)}
-            />
+    <article className="product-card">
+      <Link to={`/categories/${category.slug ?? category.id}`} className="block min-w-0">
+        <div className="product-card__image-wrap">
+          {src && broken !== src ? (
+            <img src={src} alt="" loading="lazy" className="h-full w-full object-contain" onError={() => setBroken(src)} />
           ) : (
-            <CategoryInitial name={category.name} />
+            <span className="flex h-full items-center justify-center"><HiOutlineSquares2X2 className="h-10 w-10" style={{ color: "var(--text-muted)" }} aria-hidden /></span>
           )}
         </div>
-        <span className="catalogue-chip__label">{category.name}</span>
+        <h2 className="product-card__title !font-semibold">{category.name}</h2>
+        {count > 0 && <p className="mt-0.5 text-sm" style={{ color: "var(--text-secondary)" }}>{count} {count === 1 ? "product" : "products"}</p>}
       </Link>
-    );
-  }
-
-  return (
-    <Link to={to} className="product-card catalogue-tile">
-      <div className="catalogue-tile__media">
-        {src ? (
-          <img
-            src={src}
-            alt={category.name}
-            className="catalogue-tile__logo"
-            loading="lazy"
-            onError={() => setSrc(null)}
-          />
-        ) : (
-          <div className="w-[72%] h-[72%]">
-            <CategoryInitial name={category.name} />
-          </div>
-        )}
-      </div>
-      <div className="catalogue-tile__body">
-        <h3 className="font-semibold text-sm leading-snug" style={{ color: "var(--text-primary)" }}>
-          {category.name}
-        </h3>
-      </div>
-    </Link>
+    </article>
   );
 }

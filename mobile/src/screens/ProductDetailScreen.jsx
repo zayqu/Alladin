@@ -42,89 +42,60 @@ function normalizeImageUrl(row) {
   return row.url ?? row.image_url ?? row.path ?? null;
 }
 
-function PurchasePanel({ product, qty, setQty, inStock, stockQty, minimum, mixing, inCart, colors }) {
-  // The box can be empty while typing; leaving it applies the minimum again.
+/** Minus, a number that can be typed, plus. The box can be empty while typing; leaving it puts the number back. */
+function Stepper({ value, min, max, onChange, label = "Quantity", colors }) {
   const [typed, setTyped] = React.useState(null);
-  const fewest = mixing ? 1 : minimum;
-  const limit = (n) => Math.min(stockQty ?? n, Math.max(fewest, n));
-
+  const limit = (n) => Math.min(max ?? n, Math.max(min, n));
   return (
-    <>
-      <View style={{ marginTop: 16, padding: 14, borderRadius: RADIUS.md, backgroundColor: colors.accentSoft }}>
-        <Text style={{ fontSize: 13, color: colors.muted, marginBottom: 2 }}>{minimum > 1 ? `${minimum} or more, each` : "Price"}</Text>
-        <ProductPrice product={product} size="lg" />
-      </View>
-      {!inStock ? (
-        <Text style={{ marginTop: 10, fontSize: 14, fontWeight: "600", color: colors.dangerText }}>
-          {stockQty === 0 ? "Out of stock" : "Not enough stock for the minimum order"}
-        </Text>
-      ) : (
-        <View style={{ marginTop: 18 }}>
-          <Text style={{ fontSize: 14, color: colors.muted, marginBottom: 8 }}>Quantity</Text>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
-            <View style={qtyControlStyle(colors)}>
-              <TouchableOpacity accessibilityLabel="Fewer" disabled={qty <= fewest} onPress={() => setQty(limit(qty - 1))} style={[qtyBtnStyle(), { opacity: qty <= fewest ? 0.3 : 1 }]}>
-                <Ionicons name="remove" size={18} color={colors.text} />
-              </TouchableOpacity>
-              <TextInput
-                accessibilityLabel="Quantity"
-                keyboardType="number-pad"
-                selectTextOnFocus
-                maxLength={6}
-                value={typed ?? String(qty)}
-                onChangeText={(t) => {
-                  const digits = t.replace(/\D/g, "");
-                  setTyped(digits);
-                  if (digits) setQty(limit(Number(digits)));
-                }}
-                onBlur={() => setTyped(null)}
-                style={{ width: 56, height: 44, padding: 0, textAlign: "center", fontSize: 16, fontWeight: "600", color: colors.text }}
-              />
-              <TouchableOpacity accessibilityLabel="More" onPress={() => setQty(limit(qty + 1))} style={qtyBtnStyle()}>
-                <Ionicons name="add" size={18} color={colors.text} />
-              </TouchableOpacity>
-            </View>
-            {minimum > 1 ? (
-              <Text style={{ flex: 1, fontSize: 13, color: colors.muted }}>
-                Minimum order {minimum}{mixing ? " in total, any mix of colours" : ""}
-                {mixing && inCart > 0 && inCart < minimum ? `. You have ${inCart}, add ${minimum - inCart} more.` : ""}
-              </Text>
-            ) : null}
-          </View>
-        </View>
-      )}
-    </>
+    <View style={qtyControlStyle(colors)}>
+      <TouchableOpacity accessibilityLabel={`Fewer, ${label}`} disabled={value <= min} onPress={() => onChange(limit(value - 1))} style={[qtyBtnStyle(), { opacity: value <= min ? 0.3 : 1 }]}>
+        <Ionicons name="remove" size={18} color={colors.text} />
+      </TouchableOpacity>
+      <TextInput
+        accessibilityLabel={label}
+        keyboardType="number-pad"
+        selectTextOnFocus
+        maxLength={6}
+        value={typed ?? String(value)}
+        onChangeText={(t) => {
+          const digits = t.replace(/\D/g, "");
+          setTyped(digits);
+          if (digits) onChange(limit(Number(digits)));
+        }}
+        onBlur={() => setTyped(null)}
+        style={{ width: 56, height: 44, padding: 0, textAlign: "center", fontSize: 16, fontWeight: "600", color: colors.text }}
+      />
+      <TouchableOpacity accessibilityLabel={`More, ${label}`} onPress={() => onChange(limit(value + 1))} style={qtyBtnStyle()}>
+        <Ionicons name="add" size={18} color={colors.text} />
+      </TouchableOpacity>
+    </View>
   );
 }
 
-/** Same product, different colours: each choice is a photo of it with the colour's name. */
-function ColorPicker({ options, value, onChange, missing, colors }) {
+/** One order, several colours: each colour has its own number. Its photo opens that colour in the gallery. */
+function ColorQuantities({ options, quantities, total, max, shown, onShow, onChange, missing, colors }) {
   return (
-    <View style={{ marginTop: 16 }} accessibilityRole="radiogroup">
-      <Text style={{ fontSize: 14, color: colors.muted, marginBottom: 8 }}>{value ? `Colour: ${value}` : "Colour"}</Text>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
-        {options.map(({ name, image }) => {
-          const selected = name === value;
+    <View style={{ marginTop: 18 }}>
+      <Text style={{ fontSize: 14, color: colors.muted, marginBottom: 8 }}>How many of each colour?</Text>
+      <View style={panelStyle(colors, { paddingHorizontal: 12 })}>
+        {options.map(({ name, image }, i) => {
+          const count = quantities[name] ?? 0;
           return (
-            <TouchableOpacity
-              key={name}
-              accessibilityRole="radio"
-              accessibilityLabel={name}
-              accessibilityState={{ checked: selected }}
-              onPress={() => onChange(name)}
-              style={{ width: 76, padding: 4, borderWidth: 2, borderRadius: RADIUS.md, borderColor: selected ? colors.accent : colors.border }}
-            >
-              <View style={{ aspectRatio: 1, borderRadius: RADIUS.sm, overflow: "hidden" }}>
-                <RemoteImage uri={normalizeImageUrl(image)} containerStyle={{ flex: 1 }} />
-              </View>
-              <Text style={{ marginTop: 4, fontSize: 12, textAlign: "center", color: colors.text, fontWeight: selected ? "700" : "400" }}>{name}</Text>
-            </TouchableOpacity>
+            <View key={name} style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 10, borderTopWidth: i ? StyleSheet.hairlineWidth : 0, borderTopColor: colors.border }}>
+              <TouchableOpacity onPress={() => onShow(name)} accessibilityRole="button" accessibilityLabel={`Show ${name}`} style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 10 }}>
+                <View style={{ width: 52, height: 52, borderRadius: RADIUS.sm, overflow: "hidden", borderWidth: 2, borderColor: shown === name ? colors.accent : colors.border }}>
+                  <RemoteImage uri={normalizeImageUrl(image)} resizeMode="contain" containerStyle={{ flex: 1 }} />
+                </View>
+                <Text style={{ flex: 1, fontSize: 15, fontWeight: "600", color: colors.text }}>{name}</Text>
+              </TouchableOpacity>
+              <Stepper label={`Quantity, ${name}`} value={count} min={0} max={max === null ? undefined : max - total + count} onChange={(n) => onChange(name, n)} colors={colors} />
+            </View>
           );
         })}
       </View>
       {missing ? (
         <Text accessibilityLiveRegion="polite" style={{ marginTop: 8, fontSize: 14, fontWeight: "600", color: colors.dangerText }}>
-          Choose a colour first
+          Set how many you want of at least one colour
         </Text>
       ) : null}
     </View>
@@ -183,12 +154,17 @@ export default function ProductDetailScreen({ route, navigation }) {
   const pageScrollRef = React.useRef(null);
   const colorTop = React.useRef(0);
   const [pickedColor, setPickedColor] = React.useState(null);
+  const [quantities, setQuantities] = React.useState({});
   const [colorMissing, setColorMissing] = React.useState(false);
   const colorOptions = React.useMemo(() => productColors(images), [images]);
-  const color = colorOptions.length === 1 ? colorOptions[0].name : pickedColor;
-  // Several colours: any number of each, starting from what the minimum order still needs.
+  // Several colours: any number of each in one go.
   const mixing = colorOptions.length > 1;
-  const qty = mixing ? (requestedQty ?? Math.max(1, minimum - inCart)) : Math.max(minimum, requestedQty ?? 1);
+  const color = mixing ? pickedColor : (colorOptions[0]?.name ?? null);
+  const lines = mixing
+    ? colorOptions.map(({ name }) => ({ color: name, quantity: quantities[name] ?? 0 })).filter((line) => line.quantity > 0)
+    : [{ color, quantity: Math.max(minimum, requestedQty ?? 1) }];
+  const qty = lines.reduce((sum, line) => sum + line.quantity, 0);
+  const needed = Math.max(0, minimum - inCart - qty);
   const addItem = useCartStore((s) => s.addItem);
   const ensureItem = useCartStore((s) => s.ensureItem);
   const selectedCurrencyId = useCurrencyStore((s) => s.selectedCurrencyId);
@@ -269,12 +245,18 @@ export default function ProductDetailScreen({ route, navigation }) {
     setQty(1);
     setShowReviewForm(false);
     setPickedColor(null);
+    setQuantities({});
     setColorMissing(false);
   }, [idOrSlug]);
 
-  const pickColor = (name) => {
-    setPickedColor(name);
+  const setColorQuantity = (name, quantity) => {
+    setQuantities((previous) => ({ ...previous, [name]: quantity }));
     setColorMissing(false);
+    if (name !== color) showColor(name);
+  };
+
+  const showColor = (name) => {
+    setPickedColor(name);
     setCarouselIndex(0);
     galleryScrollRef.current?.scrollTo({ x: 0, animated: false });
   };
@@ -335,17 +317,20 @@ export default function ProductDetailScreen({ route, navigation }) {
 
   const handleAdd = async (goCart) => {
     if (!product || !inStock || qty > (stockQuantity(product) ?? qty)) return;
-    if (colorOptions.length && !color) {
+    // Buying what is already in the cart needs no new number.
+    if (qty === 0 && !(goCart && inCart > 0)) {
       setColorMissing(true);
       pageScrollRef.current?.scrollTo({ y: Math.max(0, colorTop.current - 120), animated: true });
       return;
     }
     setAddBusy(true);
     try {
-      if (!(await (goCart ? ensureItem : addItem)(product.id, qty, selectedCurrencyId, color))) return;
+      for (const line of lines) {
+        if (!(await (goCart ? ensureItem : addItem)(product.id, line.quantity, selectedCurrencyId, line.color))) return;
+        if (mixing) setQuantities((previous) => ({ ...previous, [line.color]: 0 }));
+      }
       if (!goCart) useToastStore.getState().show("Added to cart");
       void hapticSuccess();
-      if (mixing) setQty(null);
       // Not enough for the minimum yet: the cart says how many more.
       if (goCart && unitsInCart(useCartStore.getState().items, product.id) < minimum) navigateToCart(navigation);
       else if (goCart) navigateToCheckout(navigation);
@@ -438,8 +423,8 @@ export default function ProductDetailScreen({ route, navigation }) {
                 }}
               >
                 {galleryUris.map((uri, imgIdx) => (
-                  <View key={`${String(uri)}-${imgIdx}`} style={{ width: slideWidth, height: 300, backgroundColor: colors.bgMuted ?? colors.bg }}>
-                    <RemoteImage uri={uri} containerStyle={{ flex: 1 }} accessibilityLabel={product.name} />
+                  <View key={`${String(uri)}-${imgIdx}`} style={{ width: slideWidth, height: Math.min(slideWidth, 440), backgroundColor: colors.bgElevated }}>
+                    <RemoteImage uri={uri} resizeMode="contain" containerStyle={{ flex: 1 }} accessibilityLabel={product.name} />
                   </View>
                 ))}
               </ScrollView>
@@ -462,7 +447,7 @@ export default function ProductDetailScreen({ route, navigation }) {
                           borderColor: i === carouselIndex ? colors.accent : colors.border,
                         }}
                       >
-                        <RemoteImage uri={uri} containerStyle={{ flex: 1 }} accessibilityLabel={`Image ${i + 1}`} />
+                        <RemoteImage uri={uri} resizeMode="contain" containerStyle={{ flex: 1 }} accessibilityLabel={`Image ${i + 1}`} />
                       </TouchableOpacity>
                     ))}
                   </ScrollView>
@@ -505,24 +490,32 @@ export default function ProductDetailScreen({ route, navigation }) {
           </View>
         ) : null}
 
-        {colorOptions.length ? (
-          <View onLayout={(e) => { colorTop.current = e.nativeEvent.layout.y; }}>
-            <ColorPicker options={colorOptions} value={color} onChange={pickColor} missing={colorMissing} colors={colors} />
-          </View>
+        <View style={{ marginTop: 16, padding: 14, borderRadius: RADIUS.md, backgroundColor: colors.accentSoft }}>
+          <Text style={{ fontSize: 13, color: colors.muted, marginBottom: 2 }}>{minimum > 1 ? `${minimum} or more, each` : "Price"}</Text>
+          <ProductPrice product={product} size="lg" />
+        </View>
+        {minimum > 1 ? (
+          <Text style={{ marginTop: 8, fontSize: 13, color: colors.muted }}>
+            Minimum order {minimum} pieces{mixing ? " in total. Mix the colours as you like." : "."}
+          </Text>
         ) : null}
 
-        {/* Purchase actions at top — before description */}
-        <PurchasePanel
-          product={product}
-          qty={qty}
-          setQty={setQty}
-          inStock={inStock}
-          stockQty={stockQty}
-          minimum={minimum}
-          mixing={mixing}
-          inCart={inCart}
-          colors={colors}
-        />
+        {colorOptions.length === 1 ? <Text style={{ marginTop: 14, fontSize: 15, color: colors.text }}>Colour: {color}</Text> : null}
+
+        {!inStock ? (
+          <Text style={{ marginTop: 10, fontSize: 14, fontWeight: "600", color: colors.dangerText }}>
+            {stockQty === 0 ? "Out of stock" : "Not enough stock for the minimum order"}
+          </Text>
+        ) : mixing ? (
+          <View onLayout={(e) => { colorTop.current = e.nativeEvent.layout.y; }}>
+            <ColorQuantities options={colorOptions} quantities={quantities} total={qty} max={stockQty} shown={color} onShow={showColor} onChange={setColorQuantity} missing={colorMissing} colors={colors} />
+          </View>
+        ) : (
+          <View style={{ marginTop: 18, alignItems: "flex-start" }}>
+            <Text style={{ fontSize: 14, color: colors.muted, marginBottom: 8 }}>Quantity</Text>
+            <Stepper value={qty} min={minimum} max={stockQty ?? undefined} onChange={setQty} colors={colors} />
+          </View>
+        )}
 
         {product.description ? (
           <View style={{ marginTop: 24 }}>
@@ -646,7 +639,9 @@ export default function ProductDetailScreen({ route, navigation }) {
           }}
         >
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-            <Text style={{ color: colors.muted, fontSize: 14 }}>{qty} {qty === 1 ? "piece" : "pieces"}</Text>
+            <Text accessibilityLiveRegion="polite" style={{ flex: 1, color: colors.muted, fontSize: 14 }}>
+              {qty} {qty === 1 ? "piece" : "pieces"}{mixing && inCart > 0 ? `, ${inCart} in your cart` : ""}{mixing && needed > 0 ? `\nAdd ${needed} more to reach the minimum` : ""}
+            </Text>
             <Text style={{ color: colors.text, fontSize: 17, fontWeight: "700" }}>
               {formatProductPrice(Number(product.price) * qty, product.currency_code)}
             </Text>

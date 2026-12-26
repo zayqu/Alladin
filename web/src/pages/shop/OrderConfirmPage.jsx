@@ -34,6 +34,16 @@ function cityLine(order) {
   return [city, region, country].filter(Boolean).join(", ");
 }
 
+function nextSteps({ paid, transfer }) {
+  return [
+    ...(paid ? [] : transfer
+      ? ["Send the payment to our bank account, with your order number as the reference.", "We confirm your order when the money arrives, and email you."]
+      : ["Finish the payment. We confirm your order as soon as it arrives."]),
+    "We pack your order and agree the shipping price with you.",
+    "Follow every step under Orders, until it is delivered.",
+  ];
+}
+
 const OrderConfirmPage = () => {
   const { orderId } = useParams();
   const token = useUserStore((s) => s.token);
@@ -101,108 +111,55 @@ const OrderConfirmPage = () => {
   const pending = !paymentConfirmed && order.order_status === "pending_payment";
 
   return (
-    <div className="max-w-xl mx-auto space-y-8 py-10">
-      <div className="text-center space-y-4">
-        <CheckCircleIcon className="w-16 h-16 mx-auto text-green-400" aria-hidden />
-        <h1 className="store-page-title text-2xl sm:text-3xl">
-          {ORDER_CONFIRM.thankYou}
-        </h1>
-        <p style={{ color: "var(--text-muted)" }}>
-          {pending ? ORDER_CONFIRM.pendingBody : ORDER_CONFIRM.receivedBody}
-        </p>
+    <div className="mx-auto max-w-2xl space-y-6 py-6">
+      <div className="space-y-3 text-center">
+        <CheckCircleIcon className="mx-auto h-16 w-16 text-green-600 dark:text-green-400" aria-hidden />
+        <h1 className="store-page-title">{pending ? "Order placed" : "Order confirmed"}</h1>
+        <p style={{ color: "var(--text-secondary)" }}>{pending ? ORDER_CONFIRM.pendingBody : ORDER_CONFIRM.receivedBody}</p>
       </div>
 
-      {pending ? (
-        <div className="space-y-4">
-          {token && apiOrder ? <PendingPayment key={attempt} order={apiOrder} onChanged={() => setAttempt((n) => n + 1)} /> : null}
-          {token ? (
-            <button type="button" className="btn-outline text-sm" onClick={() => setAttempt((n) => n + 1)} disabled={checkingPayment}>
-              {checkingPayment ? "Checking…" : "Check payment status"}
-            </button>
-          ) : null}
-        </div>
+      {pending && token && apiOrder ? (
+        <StorePanel>
+          <PendingPayment key={attempt} order={apiOrder} onChanged={() => setAttempt((n) => n + 1)} />
+          <button type="button" className="btn-soft w-full" onClick={() => setAttempt((n) => n + 1)} disabled={checkingPayment}>
+            {checkingPayment ? "Checking…" : "Check payment status"}
+          </button>
+        </StorePanel>
       ) : null}
 
-      <StorePanel className="!space-y-4 text-left">
-        {order.order_number ? (
-          <div className="flex justify-between items-center gap-4">
-            <p className="text-sm shrink-0" style={{ color: "var(--text-muted)" }}>
-              Order number
-            </p>
-            <p className="font-mono font-bold text-sm text-right break-all" style={{ color: "var(--text-primary)" }}>
-              {order.order_number}
-            </p>
-          </div>
-        ) : null}
-        <div className="flex justify-between items-center">
-          <p className="text-sm" style={{ color: "var(--text-muted)" }}>
-            Reference ID
-          </p>
-          <p className="font-bold" style={{ color: "var(--text-primary)" }}>
-            #{order.id}
-          </p>
-        </div>
-        <div className="flex justify-between items-center">
-          <p className="text-sm" style={{ color: "var(--text-muted)" }}>
-            Status
-          </p>
-          <span
-            className="text-xs font-bold px-3 py-1 rounded"
-            style={{ background: "color-mix(in srgb, var(--brand-primary) 15%, transparent)", color: "var(--brand-ink)" }}
-          >
-            {(apiOrder?.order_status ?? "").replace(/_/g, " ").toUpperCase() || "Awaiting verification"}
-          </span>
-        </div>
-        <div className="flex justify-between items-center">
-          <p className="text-sm" style={{ color: "var(--text-muted)" }}>
-            Payment
-          </p>
-          <span className="text-xs font-bold px-3 py-1 rounded-full bg-zinc-500/10" style={{ color: "var(--text-secondary)" }}>
-            {(order.payment_method ?? "").replace(/_/g, " ").toUpperCase()}
-          </span>
-        </div>
-        <div className="flex justify-between items-center">
-          <p className="text-sm" style={{ color: "var(--text-muted)" }}>Payment status</p>
-          <p className="text-sm font-semibold capitalize" style={{ color: "var(--text-primary)" }}>
-            {(apiOrder?.payment_status ?? "Unverified").replace(/_/g, " ")}
-          </p>
-        </div>
-        <div className="flex justify-between items-center">
-          <p className="text-sm" style={{ color: "var(--text-muted)" }}>
-            Total
-          </p>
-          <p className="font-bold text-lg" style={{ color: "var(--text-primary)" }}>
-            {formatMoneyTzs(order.total_tzs)}
-          </p>
-        </div>
-        <div className="pt-3 border-t" style={{ borderColor: "var(--border)" }}>
-          <p className="text-sm" style={{ color: "var(--text-muted)" }}>
-            Delivering to
-          </p>
-          <p className="font-medium text-sm mt-1" style={{ color: "var(--text-primary)" }}>
-            {displayName(order)} · {displayPhone(order)}
-          </p>
-          <p className="text-sm mt-1" style={{ color: "var(--text-secondary)" }}>
-            {addressLine(order)}
-            <br />
-            {cityLine(order)}
-          </p>
-        </div>
+      <StorePanel title="What happens next">
+        <ol className="space-y-3">
+          {nextSteps({ paid: paymentConfirmed, transfer: /transfer/.test(order.payment_method ?? "") }).map((step, i) => (
+            <li key={step} className="flex gap-3">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-sm font-semibold" style={{ background: "var(--brand-primary-soft)" }} aria-hidden>{i + 1}</span>
+              <span style={{ color: "var(--text-secondary)" }}>{step}</span>
+            </li>
+          ))}
+        </ol>
       </StorePanel>
 
-      <div className="flex flex-col sm:flex-row gap-3 justify-center">
-        {token ? (
-          <Link to={`/account/orders/${order.id}`} className="btn-primary text-sm text-center">
-            {ORDER_CONFIRM.viewOrderDetails}
-          </Link>
-        ) : (
-          <Link to="/auth/register" className="btn-outline text-sm text-center">
-            {ORDER_CONFIRM.createAccountCta}
-          </Link>
-        )}
-        <Link to="/products" className="btn-outline text-sm text-center">
-          {ORDER_CONFIRM.continueShopping}
+      <section>
+        <h2 className="mb-3 text-lg font-semibold">Summary</h2>
+        <dl className="store-group">
+          {[
+            ["Order number", order.order_number],
+            ["Total", formatMoneyTzs(order.total_tzs)],
+            ["Payment", paymentConfirmed ? "Paid" : "Waiting for payment"],
+            ["Deliver to", [displayName(order), displayPhone(order), addressLine(order), cityLine(order)].filter(Boolean).join(", ")],
+          ].filter(([, value]) => value).map(([label, value]) => (
+            <div key={label} className="store-group__row">
+              <dt className="shrink-0" style={{ color: "var(--text-secondary)" }}>{label}</dt>
+              <dd className="break-words text-right font-medium">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Link to={token ? `/account/orders/${order.id}` : "/auth/register"} className="btn-primary w-full">
+          {token ? "Track order" : ORDER_CONFIRM.createAccountCta}
         </Link>
+        <Link to="/products" className="btn-soft w-full">{ORDER_CONFIRM.continueShopping}</Link>
       </div>
     </div>
   );

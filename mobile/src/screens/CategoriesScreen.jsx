@@ -65,7 +65,7 @@ export default function CategoriesScreen({ navigation }) {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={["top", "left", "right"]}>
-      <ScreenHeader title="Shop by category" subtitle="Browse our product departments" />
+      <ScreenHeader title="Categories" />
 
       {loadError && rows.length === 0 ? (
         <ConnectionNotice reason={loadError} onRetry={() => void load()} style={{ marginHorizontal: 16, marginBottom: 12 }} />
@@ -76,9 +76,9 @@ export default function CategoriesScreen({ navigation }) {
         keyExtractor={(item) => String(item.id)}
         numColumns={2}
         columnWrapperStyle={{ gap: 12, paddingHorizontal: 16 }}
-        contentContainerStyle={{ paddingBottom: listBottomPad, gap: 12 }}
+        contentContainerStyle={{ paddingBottom: listBottomPad, gap: 20 }}
         ListHeaderComponent={
-          <View style={{ marginBottom: 12 }}>
+          <View>
             {categoryBanners.length > 0 ? (
               <BannerPlacementStrip
                 banners={categoryBanners}

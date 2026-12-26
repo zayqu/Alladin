@@ -1,14 +1,11 @@
 import React from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeftIcon } from "@heroicons/react/24/outline";
 import { HiOutlineCube } from "react-icons/hi2";
-import { CheckCircleIcon } from "@heroicons/react/24/solid";
 import api from "@/api/http.js";
 import { formatMoneyTzs } from "@/hooks/formatMoney.js";
 import PageSpinner from "@/components/shop/PageSpinner.jsx";
 import StorePanel from "@/components/shop/StorePanel.jsx";
 import { OrderStatusBadge, PaymentStatusBadge } from "@/components/shop/StatusBadge.jsx";
-import AccountNav from "@/pages/account/AccountNav.jsx";
 import OrderProblems from "@/components/shop/OrderProblems.jsx";
 import SupportContact from "@/components/shop/SupportContact.jsx";
 import PendingPayment from "@/components/shop/PendingPayment.jsx";
@@ -61,25 +58,15 @@ const OrderDetailPage = () => {
   const pending = order.payment_status !== "paid" && order.order_status === "pending_payment";
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
-      <div className="flex items-start gap-4 flex-wrap">
-        <Link
-          to="/account/orders"
-          className="p-2 border transition-colors hover:border-[var(--brand-primary)]"
-          style={{ borderColor: "var(--border)", borderRadius: "var(--radius-sm)", color: "var(--text-secondary)" }}
-          aria-label="Back to orders"
-        >
-          <ArrowLeftIcon className="w-5 h-5" />
-        </Link>
-        <div className="flex-1 min-w-48">
-          <h1 className="store-page-title">Order #{order.id}</h1>
-          <p className="text-sm mt-1" style={{ color: "var(--text-muted)" }}>
-            Placed{" "}
-            {new Date(order.created_at).toLocaleDateString(undefined, {
-              year: "numeric",
-              month: "long",
-              day: "numeric",
-            })}
+    <div className="space-y-6">
+      <nav className="store-breadcrumb !mb-0" aria-label="Breadcrumb">
+        <Link to="/account/orders">‹ Orders</Link>
+      </nav>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="store-page-title break-all">Order {order.order_number}</h1>
+          <p className="mt-1 text-sm" style={{ color: "var(--text-muted)" }}>
+            Placed {new Date(order.created_at).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" })}
           </p>
         </div>
         <div className="flex gap-2 flex-wrap">
@@ -88,11 +75,9 @@ const OrderDetailPage = () => {
         </div>
       </div>
 
-      <AccountNav />
-
       <div className="grid lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-6">
-          <StorePanel title="Items ordered">
+          <StorePanel title="Items">
             <div className="space-y-4">
               {items.map((item) => (
                 <div key={item.id} className="flex gap-4">
@@ -100,8 +85,8 @@ const OrderDetailPage = () => {
                     <img
                       src={item.product_image}
                       alt={item.product_name}
-                      className="w-16 h-16 object-cover shrink-0"
-                      style={{ borderRadius: "var(--radius-sm)" }}
+                      className="h-16 w-16 shrink-0 border bg-white object-contain"
+                      style={{ borderRadius: "var(--radius-sm)", borderColor: "var(--border)" }}
                     />
                   ) : (
                     <div
@@ -147,44 +132,26 @@ const OrderDetailPage = () => {
               )}
               <div className="flex justify-between font-bold text-lg pt-2 border-t" style={{ borderColor: "var(--border)" }}>
                 <span style={{ color: "var(--text-primary)" }}>Total</span>
-                <span style={{ color: "var(--brand-ink)" }}>{formatMoneyTzs(order.total_tzs)}</span>
+                <span style={{ color: "var(--text-primary)" }}>{formatMoneyTzs(order.total_tzs)}</span>
               </div>
             </div>
           </StorePanel>
 
           {timeline.length > 0 ? (
-            <StorePanel title="Order updates">
-              <div className="relative">
-                <div
-                  className="absolute left-3.5 top-4 bottom-4 w-0.5"
-                  style={{ background: "var(--border)" }}
-                />
-                <div className="space-y-6">
-                  {timeline.map((event, idx) => (
-                    <div key={event.id ?? idx} className="flex gap-4">
-                      <div className="relative z-10">
-                        <CheckCircleIcon
-                          className="w-7 h-7"
-                          style={{ color: idx === 0 ? "var(--brand-primary)" : "var(--text-muted)" }}
-                        />
-                      </div>
-                      <div className="flex-1 pb-1">
-                        <p className="font-semibold text-sm capitalize" style={{ color: "var(--text-primary)" }}>
-                          {event.title}
-                        </p>
-                        {event.detail ? (
-                          <p className="text-sm mt-0.5 capitalize" style={{ color: "var(--text-secondary)" }}>
-                            {event.detail}
-                          </p>
-                        ) : null}
-                        <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>
-                          {new Date(event.created_at).toLocaleString()}
-                        </p>
-                      </div>
+            <StorePanel title="Track your order">
+              <ol>
+                {timeline.map((event, idx) => (
+                  <li key={event.id ?? idx} className="relative flex gap-4 pb-5 last:pb-0">
+                    {idx < timeline.length - 1 && <span className="absolute bottom-0 left-[5px] top-4 w-0.5" style={{ background: "var(--border)" }} aria-hidden />}
+                    <span className="mt-1.5 h-3 w-3 shrink-0 rounded-full" style={{ background: idx === 0 ? "var(--brand-primary)" : "var(--border-strong)" }} aria-hidden />
+                    <div className="min-w-0">
+                      <p className="font-semibold">{event.title}</p>
+                      {event.detail ? <p className="mt-0.5 text-sm" style={{ color: "var(--text-secondary)" }}>{event.detail}</p> : null}
+                      <p className="mt-0.5 text-sm" style={{ color: "var(--text-muted)" }}>{new Date(event.created_at).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}</p>
                     </div>
-                  ))}
-                </div>
-              </div>
+                  </li>
+                ))}
+              </ol>
             </StorePanel>
           ) : null}
         </div>
@@ -213,7 +180,7 @@ const OrderDetailPage = () => {
 
           <StorePanel title="Payment">
             <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
-              {order.payment_method?.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase())}
+              {{ manual_transfer: "Bank transfer", paypal: "PayPal", azampay: "Mobile money or card" }[order.payment_method] ?? order.payment_method?.replace(/_/g, " ")}
             </p>
             <div className="mt-2">
               <PaymentStatusBadge status={order.payment_status} />

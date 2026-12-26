@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Category;
+use App\Support\ProductPhotos;
 use App\Support\PublicMediaUrl;
 use Exception;
 use App\Support\UniqueSlug;
@@ -35,6 +36,26 @@ class CategoryController extends Controller
         return $row;
     }
 
+    /** A category without its own picture shows one of its products, a different one from its neighbours when it can. */
+    private function useProductPhotos($categories): void
+    {
+        $bare = $categories->whereNull('image_url');
+        $products = DB::table('products as pr')->join('categories as own', 'pr.category_id', '=', 'own.id')
+            ->where('pr.status', 'active')->whereNull('pr.deleted_at')
+            ->where('own.is_active', true)->whereNull('own.deleted_at')
+            ->where(fn ($q) => $q->whereIn('own.id', $bare->pluck('id'))->orWhereIn('own.parent_id', $bare->pluck('id')))
+            ->orderBy('pr.sort_order')->orderBy('pr.name')->orderBy('pr.id')
+            ->get(['pr.id', 'own.id as category_id', 'own.parent_id']);
+        $photos = ProductPhotos::main($products->pluck('id'));
+        $used = [];
+        foreach ($bare as $category) {
+            $choices = $products->filter(fn ($p) => in_array($category->id, [$p->category_id, $p->parent_id]))
+                ->map(fn ($p) => $photos[$p->id] ?? null)->filter();
+            $photo = $choices->first(fn ($url) => ! in_array($url, $used, true)) ?? $choices->first();
+            $category->image_url = $category->image = $used[] = $photo;
+        }
+    }
+
     public function getCategoriesPublic(Request $request)
     {
         $request->merge(['active_only' => true]);
@@ -54,7 +75,13 @@ class CategoryController extends Controller
                 );
 
             if ($request->boolean('active_only')) {
-                $query->where('c.is_active', true);
+                // Customers only see categories that have something to buy, in them or in a sub-category.
+                $onSale = DB::table('products as pr')->join('categories as own', 'pr.category_id', '=', 'own.id')
+                    ->where('pr.status', 'active')->whereNull('pr.deleted_at')
+                    ->where('own.is_active', true)->whereNull('own.deleted_at')
+                    ->where(fn ($q) => $q->whereColumn('own.id', 'c.id')->orWhereColumn('own.parent_id', 'c.id'));
+                $query->where('c.is_active', true)->whereExists((clone $onSale)->selectRaw('1'))
+                    ->selectSub($onSale->selectRaw('COUNT(*)'), 'product_count');
             }
 
             if ($request->filled('search')) {
@@ -68,6 +95,9 @@ class CategoryController extends Controller
             $perPage = min(max((int) $request->input('per_page', 50), 1), 500);
             $categories = $query->orderBy('c.sort_order')->orderBy('c.name')->paginate($perPage);
             $categories->getCollection()->transform(fn ($row) => $this->enrichCategory($row));
+            if ($request->boolean('active_only')) {
+                $this->useProductPhotos($categories->getCollection());
+            }
 
             return response()->json([
                 'message' => 'Categories fetched successfully',
@@ -163,12 +193,25 @@ class CategoryController extends Controller
         }
     }
 
+    private function reasonToKeep(int $id): ?string
+    {
+        if ($count = DB::table('products')->whereNull('deleted_at')->where('category_id', $id)->count()) {
+            return "This category has {$count} ".Str::plural('product', $count).'. Move them to another category first.';
+        }
+
+        return Category::where('parent_id', $id)->exists() ? 'This category has sub-categories. Delete or move them first.' : null;
+    }
+
     public function deleteCategory(int $id)
     {
         try {
             $category = Category::find($id);
             if (! $category) {
                 return response()->json(['error' => 'Category not found'], 404);
+            }
+
+            if ($message = $this->reasonToKeep($id)) {
+                return response()->json(['error' => $message], 422);
             }
 
             $category->delete();
@@ -188,17 +231,13 @@ class CategoryController extends Controller
             'category_ids.*' => 'required|integer|min:1|distinct',
         ]);
 
-        // A parent category with sub-categories still selected in the same
-        // batch is fine (both go); left behind on its own it would orphan
-        // children, so it is skipped rather than deleted.
-        $hasChildrenOutsideBatch = Category::query()
-            ->whereIn('parent_id', $data['category_ids'])
-            ->whereNotIn('id', $data['category_ids'])
-            ->whereNull('deleted_at')
-            ->distinct()
-            ->pluck('parent_id');
+        // Products of a deleted category vanish from the shop and the admin, so a category with products stays.
+        $withProducts = DB::table('products')->whereNull('deleted_at')->whereIn('category_id', $data['category_ids'])->distinct()->pluck('category_id');
+        $empty = array_diff($data['category_ids'], $withProducts->all());
 
-        $toDelete = array_values(array_diff($data['category_ids'], $hasChildrenOutsideBatch->all()));
+        // A parent goes only together with all its sub-categories, never leaving one behind.
+        $parentsOfKept = Category::query()->whereIn('parent_id', $empty)->whereNotIn('id', $empty)->distinct()->pluck('parent_id');
+        $toDelete = array_values(array_diff($empty, $parentsOfKept->all()));
         $deleted = $toDelete === [] ? 0 : Category::query()->whereKey($toDelete)->delete();
 
         return response()->json([

@@ -24,7 +24,7 @@ export default function AuthShell({ title, subtitle, children, footer }) {
       </div>
 
       <main className="flex-1 flex flex-col items-center px-4 pt-4 pb-10 md:justify-center">
-        <div className="auth-shell-content">
+        <div className="auth-shell-content md:rounded-xl md:bg-[var(--bg-elevated)] md:p-10">
           <div className="mb-6 text-center">
             <Link to="/" aria-label={`${storeName} home`} className="inline-block">
               <StoreLogo className="h-16 w-16 object-contain" fallback="/icon01.png" />
