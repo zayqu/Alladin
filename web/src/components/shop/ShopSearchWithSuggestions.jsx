@@ -102,7 +102,7 @@ export default function ShopSearchWithSuggestions({ variant = "desktop", classNa
           e.preventDefault();
           submitSearch();
         }}
-        className={isMobile ? "relative" : "flex rounded overflow-hidden border"}
+        className={isMobile ? "relative" : "flex rounded-[10px] overflow-hidden border"}
         style={isMobile ? undefined : { borderColor: "var(--border-strong)" }}
       >
         {isMobile && (
@@ -115,7 +115,7 @@ export default function ShopSearchWithSuggestions({ variant = "desktop", classNa
           placeholder={SEARCH.placeholder}
           className={
             isMobile
-              ? "w-full pl-9 pr-3 py-2 text-sm border rounded focus:outline-none"
+              ? "w-full pl-9 pr-3 py-2.5 text-base border rounded-[10px] focus:outline-none"
               : "flex-1 px-4 py-2.5 text-sm focus:outline-none min-w-0"
           }
           style={{ background: "var(--bg-muted)", borderColor: isMobile ? "var(--border)" : undefined, color: "var(--text-primary)" }}
@@ -170,7 +170,7 @@ export default function ShopSearchWithSuggestions({ variant = "desktop", classNa
                       <span className="block text-sm font-medium line-clamp-1" style={{ color: "var(--text-primary)" }}>
                         {p.name}
                       </span>
-                      <span className="block text-xs font-bold mt-0.5" style={{ color: "var(--brand-primary)" }}>
+                      <span className="block text-xs font-bold mt-0.5" style={{ color: "var(--text-primary)" }}>
                         {formatProductPrice(p.price, p.currency_code)}
                       </span>
                     </span>
@@ -184,7 +184,7 @@ export default function ShopSearchWithSuggestions({ variant = "desktop", classNa
               type="button"
               onClick={() => submitSearch(debounced)}
               className="w-full px-3 py-2.5 text-xs font-semibold border-t text-left"
-              style={{ borderColor: "var(--border)", color: "var(--accent)" }}
+              style={{ borderColor: "var(--border)", color: "var(--brand-ink)" }}
             >
               {SEARCH.viewAllResults(debounced.trim())} →
             </button>

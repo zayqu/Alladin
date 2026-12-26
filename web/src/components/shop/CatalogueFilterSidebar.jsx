@@ -95,7 +95,7 @@ function FilterItem({ active, onClick, thumbSrc, thumbLabel, objectFit, children
           borderRadius: "var(--radius-sm)",
           cursor: "pointer",
           background: active ? "color-mix(in srgb, var(--brand-primary) 12%, transparent)" : "transparent",
-          color: active ? "var(--brand-primary)" : "var(--text-secondary)",
+          color: active ? "var(--brand-ink)" : "var(--text-secondary)",
           fontWeight: active ? 600 : 400,
         }}
       >

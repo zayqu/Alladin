@@ -10,7 +10,7 @@ function ThemeChip({ label, selected, onClick }) {
       style={{
         borderColor: selected ? "var(--brand-primary)" : "var(--border-subtle)",
         backgroundColor: selected ? "color-mix(in srgb, var(--brand-primary) 12%, transparent)" : "var(--surface-elevated)",
-        color: selected ? "var(--brand-primary)" : "var(--text-primary)",
+        color: selected ? "var(--brand-ink)" : "var(--text-primary)",
       }}
     >
       {label}

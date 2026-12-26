@@ -33,7 +33,7 @@ export default function NavCategoriesMenu() {
     >
       <Link
         to="/categories"
-        className="block px-5 py-3 text-sm font-medium text-white/90 hover:text-white hover:bg-white/10 transition-colors"
+        className="store-nav-link"
         aria-expanded={open}
         aria-haspopup="true"
       >
@@ -74,7 +74,7 @@ export default function NavCategoriesMenu() {
               })}
             </div>
             <div className="border-t px-3 py-2 text-center" style={{ borderColor: "var(--border)" }}>
-              <Link to="/categories" onClick={() => setOpen(false)} className="text-xs font-semibold" style={{ color: "var(--accent)" }}>
+              <Link to="/categories" onClick={() => setOpen(false)} className="text-xs font-semibold" style={{ color: "var(--brand-ink)" }}>
                 View all categories →
               </Link>
             </div>

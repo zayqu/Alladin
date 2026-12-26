@@ -19,7 +19,7 @@ export default function BrandChipStrip({ brands, brandParam, onSelectAll, onSele
           style={{
             borderColor: isAll ? "var(--accent)" : "var(--border)",
             background: isAll ? "color-mix(in srgb, var(--accent) 12%, transparent)" : "var(--bg-elevated)",
-            color: isAll ? "var(--accent)" : "var(--text-primary)",
+            color: isAll ? "var(--brand-ink)" : "var(--text-primary)",
           }}
         >
           All
@@ -36,7 +36,7 @@ export default function BrandChipStrip({ brands, brandParam, onSelectAll, onSele
               style={{
                 borderColor: active ? "var(--accent)" : "var(--border)",
                 background: active ? "color-mix(in srgb, var(--accent) 12%, transparent)" : "var(--bg-elevated)",
-                color: active ? "var(--accent)" : "var(--text-primary)",
+                color: active ? "var(--brand-ink)" : "var(--text-primary)",
               }}
             >
               {logo ? (
@@ -44,7 +44,7 @@ export default function BrandChipStrip({ brands, brandParam, onSelectAll, onSele
               ) : (
                 <span
                   className="w-4 h-4 rounded-full shrink-0 flex items-center justify-center text-[9px] font-bold"
-                  style={{ background: "var(--bg-muted)", color: "var(--accent)" }}
+                  style={{ background: "var(--bg-muted)", color: "var(--brand-ink)" }}
                 >
                   {b.name?.charAt(0) ?? "?"}
                 </span>
@@ -56,7 +56,7 @@ export default function BrandChipStrip({ brands, brandParam, onSelectAll, onSele
         <Link
           to="/brands"
           className="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold self-center"
-          style={{ color: "var(--accent)" }}
+          style={{ color: "var(--brand-ink)" }}
         >
           View all →
         </Link>

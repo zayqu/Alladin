@@ -108,8 +108,10 @@ export const useCartStore = create(
             { headers: { "X-Guest-Token": guestToken } }
           );
           if (mine === latest) applyCartPayload(set, data, guestToken);
+          return true;
         } catch {
           /* keep snapshot */
+          return false;
         } finally {
           if (!silent) set({ loading: false });
         }

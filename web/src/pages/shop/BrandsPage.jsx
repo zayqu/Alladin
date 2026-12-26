@@ -4,7 +4,6 @@ import api from "@/api/http.js";
 import { asList } from "@/utils/apiList.js";
 import PageSpinner from "@/components/shop/PageSpinner.jsx";
 import BrandCard from "@/components/shop/BrandCard.jsx";
-import ShopSearchWithSuggestions from "@/components/shop/ShopSearchWithSuggestions.jsx";
 import { CATALOG_CROSS_LINKS, CATALOG_LIST } from "@shared/storefrontLabels.js";
 
 const BrandsPage = () => {
@@ -28,9 +27,8 @@ const BrandsPage = () => {
       <p className="text-sm mb-6" style={{ color: "var(--text-muted)" }}>
         Browse event furniture and decor by brand
       </p>
-      <ShopSearchWithSuggestions variant="mobile" className="max-w-xl mb-4" />
       <p className="mb-8">
-        <Link to="/categories" className="text-sm font-semibold" style={{ color: "var(--accent)" }}>
+        <Link to="/categories" className="text-sm font-semibold" style={{ color: "var(--brand-ink)" }}>
           {CATALOG_CROSS_LINKS.browseCategories}
         </Link>
       </p>

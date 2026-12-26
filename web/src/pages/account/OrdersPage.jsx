@@ -79,7 +79,7 @@ const OrdersPage = () => {
             <Link
               key={order.id}
               to={`/account/orders/${order.id}`}
-              className="flex gap-4 items-center justify-between border p-4 transition-colors hover:border-[var(--brand-primary)] product-card"
+              className="flex gap-4 items-center justify-between border p-4 transition-colors hover:border-[var(--brand-primary)]"
               style={{ background: "var(--bg-elevated)", borderColor: "var(--border)", borderRadius: "var(--radius-md)" }}
             >
               <div className="flex-1 min-w-0">
@@ -109,7 +109,7 @@ const OrdersPage = () => {
                 </p>
               </div>
               <div className="text-right shrink-0">
-                <p className="font-bold" style={{ color: "var(--brand-primary)" }}>
+                <p className="font-bold" style={{ color: "var(--text-primary)" }}>
                   {formatMoneyTzs(order.total_tzs)}
                 </p>
                 <p className="text-xs mt-0.5" style={{ color: "var(--text-muted)" }}>

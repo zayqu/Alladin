@@ -29,7 +29,7 @@ export default function NavBrandsMenu() {
     <li className="relative" onMouseEnter={handleEnter} onMouseLeave={handleLeave}>
       <Link
         to="/brands"
-        className="block px-5 py-3 text-sm font-medium text-white/90 hover:text-white hover:bg-white/10 transition-colors"
+        className="store-nav-link"
         aria-expanded={open}
         aria-haspopup="true"
       >
@@ -70,7 +70,7 @@ export default function NavBrandsMenu() {
               })}
             </div>
             <div className="border-t px-3 py-2 text-center" style={{ borderColor: "var(--border)" }}>
-              <Link to="/brands" onClick={() => setOpen(false)} className="text-xs font-semibold" style={{ color: "var(--accent)" }}>
+              <Link to="/brands" onClick={() => setOpen(false)} className="text-xs font-semibold" style={{ color: "var(--brand-ink)" }}>
                 View all brands →
               </Link>
             </div>

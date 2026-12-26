@@ -86,11 +86,11 @@ const OrderConfirmPage = () => {
           </button>
         ) : null}
         {token ? (
-          <Link to="/account/orders" className="block text-sm font-semibold hover:underline" style={{ color: "var(--brand-primary)" }}>
+          <Link to="/account/orders" className="block text-sm font-semibold hover:underline" style={{ color: "var(--brand-ink)" }}>
             {ORDER_CONFIRM.myOrders}
           </Link>
         ) : (
-          <Link to="/auth/register" className="block text-sm font-semibold hover:underline" style={{ color: "var(--brand-primary)" }}>
+          <Link to="/auth/register" className="block text-sm font-semibold hover:underline" style={{ color: "var(--brand-ink)" }}>
             {ORDER_CONFIRM.createAccountCta}
           </Link>
         )}
@@ -148,7 +148,7 @@ const OrderConfirmPage = () => {
           </p>
           <span
             className="text-xs font-bold px-3 py-1 rounded"
-            style={{ background: "color-mix(in srgb, var(--brand-primary) 15%, transparent)", color: "var(--brand-primary)" }}
+            style={{ background: "color-mix(in srgb, var(--brand-primary) 15%, transparent)", color: "var(--brand-ink)" }}
           >
             {(apiOrder?.order_status ?? "").replace(/_/g, " ").toUpperCase() || "Awaiting verification"}
           </span>
@@ -171,7 +171,7 @@ const OrderConfirmPage = () => {
           <p className="text-sm" style={{ color: "var(--text-muted)" }}>
             Total
           </p>
-          <p className="font-bold text-lg" style={{ color: "var(--brand-primary)" }}>
+          <p className="font-bold text-lg" style={{ color: "var(--text-primary)" }}>
             {formatMoneyTzs(order.total_tzs)}
           </p>
         </div>

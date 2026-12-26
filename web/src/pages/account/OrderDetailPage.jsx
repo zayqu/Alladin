@@ -44,7 +44,7 @@ const OrderDetailPage = () => {
       <div className="max-w-5xl mx-auto text-center py-20" style={{ color: "var(--text-muted)" }}>
         Order not found
         <div className="mt-4">
-          <Link to="/account/orders" className="text-sm font-semibold" style={{ color: "var(--brand-primary)" }}>
+          <Link to="/account/orders" className="text-sm font-semibold" style={{ color: "var(--brand-ink)" }}>
             Back to orders
           </Link>
         </div>
@@ -67,8 +67,8 @@ const OrderDetailPage = () => {
         >
           <ArrowLeftIcon className="w-5 h-5" />
         </Link>
-        <div className="flex-1 min-w-0">
-          <h1 className="store-page-title text-xl">Order #{order.id}</h1>
+        <div className="flex-1 min-w-48">
+          <h1 className="store-page-title">Order #{order.id}</h1>
           <p className="text-sm mt-1" style={{ color: "var(--text-muted)" }}>
             Placed{" "}
             {new Date(order.created_at).toLocaleDateString(undefined, {
@@ -143,7 +143,7 @@ const OrderDetailPage = () => {
               )}
               <div className="flex justify-between font-bold text-lg pt-2 border-t" style={{ borderColor: "var(--border)" }}>
                 <span style={{ color: "var(--text-primary)" }}>Total</span>
-                <span style={{ color: "var(--brand-primary)" }}>{formatMoneyTzs(order.total_tzs)}</span>
+                <span style={{ color: "var(--brand-ink)" }}>{formatMoneyTzs(order.total_tzs)}</span>
               </div>
             </div>
           </StorePanel>

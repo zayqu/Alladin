@@ -74,7 +74,7 @@ export default function ProductQuickViewModal({ product, open, onClose }) {
           <h2 className="text-lg font-bold leading-snug pr-8" style={{ color: "var(--text-primary)" }}>
             {product.name}
           </h2>
-          <p className="text-2xl font-bold" style={{ color: "var(--brand-primary)" }}>
+          <p className="text-2xl font-bold" style={{ color: "var(--text-primary)" }}>
             <ProductPrice product={product} />
           </p>
           <p className="text-xs font-semibold" style={{ color: outOfStock ? "#dc2626" : "#16a34a" }}>
@@ -96,7 +96,7 @@ export default function ProductQuickViewModal({ product, open, onClose }) {
               onClick={() => void handleAdd(true)}
               disabled={adding || outOfStock}
               className="btn-primary flex-1 py-2.5 text-sm disabled:opacity-50"
-              style={{ background: "var(--brand-secondary)", color: "var(--text-on-brand)" }}
+              style={{ background: "var(--text-primary)", color: "var(--bg-base)" }}
             >
               Buy now
             </button>
@@ -106,7 +106,7 @@ export default function ProductQuickViewModal({ product, open, onClose }) {
             to={productPath}
             onClick={onClose}
             className="block text-center text-sm font-semibold pt-1"
-            style={{ color: "var(--accent)" }}
+            style={{ color: "var(--brand-ink)" }}
           >
             View full details →
           </Link>

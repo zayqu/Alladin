@@ -96,7 +96,7 @@ export default function ShopMobileNav() {
                 to={to}
                 className="relative flex flex-col items-center justify-center gap-0.5 h-full px-1"
                 style={{
-                  color: active ? "var(--brand-primary)" : "var(--text-muted)",
+                  color: active ? "var(--brand-ink)" : "var(--text-muted)",
                 }}
                 aria-current={active ? "page" : undefined}
               >
@@ -116,7 +116,7 @@ export default function ShopMobileNav() {
                 </span>
                 <span
                   className="text-[10px] font-semibold leading-none truncate max-w-full"
-                  style={{ color: active ? "var(--brand-primary)" : "var(--text-secondary)" }}
+                  style={{ color: active ? "var(--brand-ink)" : "var(--text-secondary)" }}
                 >
                   {tab.label}
                 </span>

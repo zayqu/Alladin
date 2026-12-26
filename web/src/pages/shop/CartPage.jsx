@@ -137,7 +137,7 @@ const CartPage = () => {
                         {item.product_name}
                       </h3>
                     </Link>
-                    <p className="text-sm font-bold mt-1" style={{ color: "var(--brand-primary)" }}>
+                    <p className="text-sm font-bold mt-1" style={{ color: "var(--text-primary)" }}>
                       {formatMoneyTzs(item.price_tzs)}
                       <span className="font-normal text-xs ml-1" style={{ color: "var(--text-muted)" }}>
                         each
@@ -266,7 +266,7 @@ const CartPage = () => {
                 style={{ borderColor: "var(--border)", color: "var(--text-primary)" }}
               >
                 <span>{CART.estimatedTotal}</span>
-                <span style={{ color: "var(--brand-primary)" }}>{formatMoneyTzs(totalTzs)}</span>
+                <span style={{ color: "var(--brand-ink)" }}>{formatMoneyTzs(totalTzs)}</span>
               </div>
             </div>
 
@@ -293,7 +293,7 @@ const CartPage = () => {
                   to="/auth/login"
                   state={{ from: "/checkout" }}
                   className="font-semibold hover:underline"
-                  style={{ color: "var(--brand-primary)" }}
+                  style={{ color: "var(--brand-ink)" }}
                 >
                   {CART.guestCheckoutSignIn}
                 </Link>

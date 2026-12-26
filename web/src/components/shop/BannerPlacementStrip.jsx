@@ -39,7 +39,7 @@ function SidebarBanner({ banner }) {
             {banner.title || "Promotion"}
           </p>
           {banner.button_label?.trim() && banner.link_url?.trim() ? (
-            <span className="text-[10px] font-semibold mt-0.5 inline-block" style={{ color: "var(--accent)" }}>
+            <span className="text-[10px] font-semibold mt-0.5 inline-block" style={{ color: "var(--brand-ink)" }}>
               {banner.button_label} →
             </span>
           ) : null}
@@ -67,7 +67,7 @@ function FooterBanner({ banner }) {
             {banner.title || "Promotion"}
           </p>
           {banner.button_label?.trim() && banner.link_url?.trim() ? (
-            <span className="text-[10px] font-semibold mt-1 inline-block" style={{ color: "var(--accent)" }}>
+            <span className="text-[10px] font-semibold mt-1 inline-block" style={{ color: "var(--brand-ink)" }}>
               {banner.button_label} →
             </span>
           ) : null}

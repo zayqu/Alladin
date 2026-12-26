@@ -15,10 +15,11 @@ const PAYMENT_STATUS = {
 };
 
 function Badge({ status, map, fallback = "bg-zinc-500/10 text-zinc-600 dark:text-zinc-400" }) {
-  const label = status?.replace(/_/g, " ").toUpperCase() ?? "—";
+  const words = status?.replace(/_/g, " ") ?? "—";
+  const label = words.charAt(0).toUpperCase() + words.slice(1);
   const cls = map[status] ?? fallback;
   return (
-    <span className={`text-xs font-semibold px-2.5 py-0.5 rounded ${cls}`}>
+    <span className={`text-xs font-semibold whitespace-nowrap px-2.5 py-1 rounded-full ${cls}`}>
       {label}
     </span>
   );

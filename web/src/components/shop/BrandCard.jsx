@@ -6,7 +6,7 @@ function BrandInitial({ name }) {
   return (
     <div
       className="w-full h-full rounded-full flex items-center justify-center text-2xl font-bold"
-      style={{ background: "var(--brand-primary-soft)", color: "var(--brand-primary)" }}
+      style={{ background: "color-mix(in srgb, var(--brand-primary) 14%, var(--bg-elevated))", color: "var(--brand-ink)" }}
     >
       {(name || "?").charAt(0)}
     </div>

@@ -4,7 +4,6 @@ import api from "@/api/http.js";
 import { asList } from "@/utils/apiList.js";
 import PageSpinner from "@/components/shop/PageSpinner.jsx";
 import CategoryCard from "@/components/shop/CategoryCard.jsx";
-import ShopSearchWithSuggestions from "@/components/shop/ShopSearchWithSuggestions.jsx";
 import BannerPlacementStrip from "@/components/shop/BannerPlacementStrip.jsx";
 import { useBanners } from "@/hooks/useBanners.js";
 import { BANNER_PLACEMENTS } from "@/constants/bannerPlacements.js";
@@ -33,14 +32,10 @@ const CategoriesPage = () => {
       ) : null}
       <h1 className="store-page-title mb-2">All categories</h1>
       <p className="text-sm mb-6" style={{ color: "var(--text-muted)" }}>
-        Browse products by department — photos help you jump in faster than icons alone
+        Pick a department to see its products
       </p>
-      <ShopSearchWithSuggestions
-        variant="mobile"
-        className="max-w-xl mb-4"
-      />
       <p className="mb-8">
-        <Link to="/brands" className="text-sm font-semibold" style={{ color: "var(--accent)" }}>
+        <Link to="/brands" className="text-sm font-semibold" style={{ color: "var(--brand-ink)" }}>
           {CATALOG_CROSS_LINKS.browseBrands}
         </Link>
       </p>

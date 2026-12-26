@@ -34,7 +34,7 @@ const ForgotPasswordPage = () => {
       footer={
         <p className="text-center text-sm" style={{ color: "var(--text-muted)" }}>
           Remembered it?{" "}
-          <Link to="/auth/login" className="font-semibold" style={{ color: "var(--brand-primary)" }}>
+          <Link to="/auth/login" className="font-semibold" style={{ color: "var(--brand-ink)" }}>
             Sign in
           </Link>
         </p>

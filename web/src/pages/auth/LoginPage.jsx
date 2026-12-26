@@ -70,7 +70,7 @@ const LoginPage = () => {
       footer={
         <p className="text-center text-sm" style={{ color: "var(--text-muted)" }}>
           Don&apos;t have an account?{" "}
-          <Link to="/auth/register" state={location.state} className="font-semibold" style={{ color: "var(--brand-primary)" }}>
+          <Link to="/auth/register" state={location.state} className="font-semibold" style={{ color: "var(--brand-ink)" }}>
             Create one
           </Link>
         </p>
@@ -105,7 +105,7 @@ const LoginPage = () => {
               <Link
                 to="/auth/forgot-password"
                 className="text-sm font-medium hover:underline"
-                style={{ color: "var(--brand-primary)" }}
+                style={{ color: "var(--brand-ink)" }}
               >
                 Forgot password?
               </Link>

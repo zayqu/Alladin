@@ -85,8 +85,11 @@ const CheckoutPage = () => {
   const mustAcceptPolicy = policyPublished && userNeedsPolicyAcceptance(policy, user);
 
   React.useEffect(() => {
-    fetchCart(selectedCurrencyId, { silent: true }).finally(() => setCartLoading(false));
-  }, [fetchCart, selectedCurrencyId]);
+    void fetchCart(selectedCurrencyId, { silent: true }).then((loaded) => {
+      setCartLoading(false);
+      if (!loaded && !useCartStore.getState().cart) navigate("/cart", { replace: true });
+    });
+  }, [fetchCart, selectedCurrencyId, navigate]);
 
   const loadPaymentMethods = React.useCallback(
     () =>
@@ -135,9 +138,10 @@ const CheckoutPage = () => {
   }, [user, savedForm]);
 
   React.useEffect(() => {
-    if (orderPlaced.current || cartLoading || items.length > 0) return;
+    // Only an answer that says the cart is empty sends the customer away, not one still on its way.
+    if (orderPlaced.current || cartLoading || !cart || items.length > 0) return;
     navigate("/cart", { replace: true });
-  }, [cartLoading, items.length, navigate]);
+  }, [cartLoading, cart, items.length, navigate]);
 
   const [fieldErrors, setFieldErrors] = React.useState({});
   const [delivery, setDelivery] = React.useState({ countries: ["Tanzania"], regions: {} });
@@ -480,14 +484,14 @@ const CheckoutPage = () => {
                 style={{ background: "var(--bg-muted)", borderColor: "var(--border)", borderRadius: "var(--radius-sm)" }}
               >
                 <p style={{ color: "var(--text-secondary)" }}>
-                  <strong style={{ color: "var(--brand-primary)" }}>Shipping</strong>
+                  <strong style={{ color: "var(--brand-ink)" }}>Shipping</strong>
                   {" — "}
                   {CHECKOUT.shippingInfoLead}
                 </p>
                 <details className="group">
                   <summary
                     className="cursor-pointer text-xs font-semibold list-none flex items-center gap-1"
-                    style={{ color: "var(--brand-primary)" }}
+                    style={{ color: "var(--brand-ink)" }}
                   >
                     <span className="group-open:rotate-90 transition-transform inline-block">▸</span>
                     {CHECKOUT.shippingQuoteToggle}
@@ -553,7 +557,7 @@ const CheckoutPage = () => {
                           onChange={() => set("payment_method", method.value)}
                           className={paymentMethods.length > 1 ? "mt-1.5" : "sr-only"}
                         />
-                        <span className="inline-flex shrink-0 mt-0.5" style={{ color: "var(--brand-primary)" }}>
+                        <span className="inline-flex shrink-0 mt-0.5" style={{ color: "var(--brand-ink)" }}>
                           <CheckoutPaymentIcon className="w-6 h-6" aria-hidden />
                         </span>
                         <span className="flex-1 min-w-0">
@@ -651,7 +655,7 @@ const CheckoutPage = () => {
                   style={{ borderColor: "var(--border)" }}
                 >
                   <span>Total</span>
-                  <span style={{ color: "var(--brand-primary)" }}>{formatMoneyTzs(totalTzs)}</span>
+                  <span style={{ color: "var(--brand-ink)" }}>{formatMoneyTzs(totalTzs)}</span>
                 </div>
               </div>
 
@@ -675,7 +679,7 @@ const CheckoutPage = () => {
                       target="_blank"
                       rel="noopener"
                       className="font-semibold underline underline-offset-2"
-                      style={{ color: "var(--brand-primary)" }}
+                      style={{ color: "var(--brand-ink)" }}
                     >
                       {PRIVACY.policyLinkLabel}
                     </Link>

@@ -25,11 +25,14 @@
   --border-strong: #d1d1d6;
   --accent: var(--brand-primary);
   --accent-hover: var(--brand-primary-hover);
-  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.08), 0 4px 12px rgba(0, 0, 0, 0.04);
-  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.1);
-  --radius-sm: 4px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
+  --shadow-card: none;
+  --shadow-lg: 0 6px 20px rgba(0, 0, 0, 0.08);
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  /* Gold for text: deep enough to read on white. Follows the brand colour set in the admin. */
+  --brand-ink: color-mix(in srgb, var(--brand-primary) 58%, #1d1005);
+  --bg-field: #ffffff;
 }
 
 .dark {
@@ -49,7 +52,9 @@
   --btn-on-primary: #0a0a0a;
   --border: #38383a;
   --border-strong: #48484a;
-  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.4);
+  --shadow-card: none;
+  --brand-ink: var(--brand-primary);
+  --bg-field: #2c2c2e;
   --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.5);
 }
 
@@ -139,17 +144,35 @@ body {
   }
 }
 
-.store-brand-band {
-  background: var(--brand-secondary);
-  color: var(--text-on-brand);
+.store-footer {
+  background: var(--bg-elevated);
+  border-top: 1px solid var(--border);
+  color: var(--text-secondary);
 }
 
-.store-brand-band a {
-  color: var(--text-on-brand);
+.store-footer a:hover {
+  color: var(--text-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
-.store-brand-band a:hover {
-  color: var(--brand-primary);
+.store-nav-link {
+  display: block;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--text-primary);
+  border-radius: var(--radius-sm);
+}
+
+.store-nav-link:hover {
+  background: var(--bg-muted);
+}
+
+:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 2px;
 }
 
 .store-surface-card {
@@ -165,7 +188,7 @@ body {
   --store-filter-list-max-height: 12.5rem;
   --store-filter-item-min-height: 2.5rem;
   --store-filter-thumb-size: 1.75rem;
-  --store-sticky-offset: 7rem;
+  --store-sticky-offset: 5.5rem;
   --store-filter-panel-padding: 1rem;
   --store-filter-section-gap: 0.75rem;
   --store-mobile-nav-height: 4.25rem;
@@ -194,7 +217,7 @@ body {
 @media (min-width: 768px) {
   .store-main-with-mobile-nav {
     padding-top: 2rem;
-    padding-bottom: 0;
+    padding-bottom: 3rem;
   }
 
   .store-footer-with-mobile-nav {
@@ -324,14 +347,14 @@ body {
   grid-column: 1 / -1;
   font-size: 1rem;
   font-weight: 700;
-  color: var(--brand-primary);
+  color: var(--text-primary);
   margin-bottom: 0.125rem;
 }
 
 .pdp-sticky-actions .btn-primary,
 .pdp-sticky-actions .btn-outline {
   padding: 0.625rem 0.5rem;
-  font-size: 0.75rem;
+  font-size: 0.9375rem;
   min-width: 0;
 }
 
@@ -345,7 +368,7 @@ body {
 .pdp-mobile-summary__price {
   font-size: 1.5rem;
   font-weight: 700;
-  color: var(--brand-primary);
+  color: var(--text-primary);
 }
 
 @media (min-width: 768px) {
@@ -506,8 +529,9 @@ body {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  padding: 0.625rem 1.25rem;
-  font-size: 0.875rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.25rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   color: var(--btn-on-primary);
   background: var(--brand-primary);
@@ -524,8 +548,9 @@ body {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  padding: 0.625rem 1.25rem;
-  font-size: 0.875rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.25rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   color: var(--text-primary);
   background: transparent;
@@ -535,8 +560,7 @@ body {
 }
 
 .btn-outline:hover {
-  border-color: var(--brand-primary);
-  color: var(--brand-primary);
+  border-color: var(--text-muted);
 }
 
 .product-card {
@@ -575,11 +599,9 @@ body {
 .product-card__category {
   flex-shrink: 0;
   margin: 0 0 0.25rem;
-  font-size: 0.625rem;
+  font-size: 0.75rem;
   font-weight: 500;
   line-height: 1.25;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--text-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -593,7 +615,7 @@ body {
   overflow: hidden;
   min-height: calc(1.375em * 2);
   margin: 0;
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   font-weight: 600;
   line-height: 1.375;
   color: var(--text-primary);
@@ -610,7 +632,7 @@ body {
   font-size: 0.875rem;
   font-weight: 700;
   line-height: 1.25;
-  color: var(--brand-primary);
+  color: var(--text-primary);
 }
 
 @media (min-width: 640px) {
@@ -622,12 +644,8 @@ body {
     min-height: 5.75rem;
   }
 
-  .product-card__category {
-    font-size: 0.6875rem;
-  }
-
   .product-card__title {
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
   }
 
   .product-card__price {
@@ -761,9 +779,9 @@ body {
   align-items: center;
   justify-content: center;
   min-width: 0;
-  min-height: 2rem;
+  min-height: 2.5rem;
   padding: 0.4375rem 0.25rem;
-  font-size: 0.625rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   line-height: 1.2;
   border-radius: var(--radius-sm);
@@ -777,16 +795,15 @@ body {
 
 @media (min-width: 640px) {
   .product-card__footer-btn {
-    min-height: 2.25rem;
+    min-height: 2.5rem;
     padding: 0.5rem 0.625rem;
-    font-size: 0.75rem;
+    font-size: 0.875rem;
     font-weight: 600;
   }
 }
 
 .product-card__footer-btn:hover:not(:disabled) {
-  border-color: var(--brand-primary);
-  color: var(--brand-primary);
+  border-color: var(--text-muted);
 }
 
 .product-card__footer-btn--primary {
@@ -807,32 +824,45 @@ body {
 
 .store-input {
   width: 100%;
-  padding: 0.625rem 1rem;
-  font-size: 0.875rem;
+  min-height: 2.75rem;
+  padding: 0.625rem 0.875rem;
+  /* 16px on phones, so iPhone does not zoom into the field */
+  font-size: 1rem;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
-  background: var(--bg-muted);
+  background: var(--bg-field);
   color: var(--text-primary);
-  transition: border-color 0.15s ease;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.store-input:focus {
-  outline: none;
-  border-color: var(--brand-primary);
+.store-input::placeholder {
+  color: var(--text-muted);
 }
 
-.store-select {
-  font-size: 0.875rem;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  padding: 0.5rem 0.75rem;
-  background: var(--bg-elevated);
-  color: var(--text-secondary);
-}
-
+.store-input:focus,
 .store-select:focus {
   outline: none;
   border-color: var(--brand-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-primary) 22%, transparent);
+}
+
+@media (min-width: 768px) {
+  .store-input {
+    font-size: 0.9375rem;
+  }
+}
+
+.store-select {
+  min-height: 2.75rem;
+  font-size: 0.9375rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 0.5rem 2.25rem 0.5rem 0.875rem;
+  appearance: none;
+  background: var(--bg-field)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%238e8e93' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+    no-repeat right 0.75rem center / 1rem;
+  color: var(--text-primary);
 }
 
 /* Auth / checkout phone row — country code + number */
@@ -846,13 +876,10 @@ body {
 
 .auth-phone-country {
   flex: 0 0 auto;
-  width: 5.75rem;
-  max-width: 38%;
-  padding-left: 0.5rem;
+  width: 7.25rem;
+  padding-left: 0.625rem;
   padding-right: 1.75rem;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  background-color: var(--bg-muted);
+  background-position: right 0.5rem center;
 }
 
 .auth-phone-input {
@@ -905,11 +932,12 @@ body {
 }
 
 .store-breadcrumb a:hover {
-  color: var(--brand-primary);
+  color: var(--text-primary);
 }
 
 .store-page-title {
-  font-size: 1.5rem;
+  font-size: 1.625rem;
+  line-height: 1.2;
   font-weight: 700;
   letter-spacing: -0.02em;
   color: var(--text-primary);
@@ -919,4 +947,22 @@ body {
   font-size: 1rem;
   font-weight: 700;
   color: var(--text-primary);
+}
+
+.store-header-currency {
+  max-width: 6.5rem;
+  padding: 0.5rem 0.25rem;
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+  background: transparent;
+}
+
+.store-header-currency option {
+  color: #1d1d1f;
+}
+
+@media (min-width: 768px) {
+  .store-header-currency {
+    max-width: none;
+  }
 }

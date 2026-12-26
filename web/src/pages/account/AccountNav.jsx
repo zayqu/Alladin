@@ -23,7 +23,7 @@ const AccountNav = () => {
             to={link.to}
             className="text-sm font-semibold px-4 py-3 -mb-px border-b-2 transition-colors"
             style={{
-              color: active ? "var(--brand-primary)" : "var(--text-muted)",
+              color: active ? "var(--brand-ink)" : "var(--text-muted)",
               borderColor: active ? "var(--brand-primary)" : "transparent",
             }}
           >

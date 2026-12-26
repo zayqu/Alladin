@@ -108,7 +108,7 @@ export default function ProductCard({ product }) {
           {outOfStock && (
             <span
               className="absolute top-2 left-2 text-[10px] font-bold uppercase px-2 py-0.5 rounded"
-              style={{ background: "var(--brand-secondary)", color: "var(--text-on-brand)" }}
+              style={{ background: "var(--text-primary)", color: "var(--bg-base)" }}
             >
               Sold out
             </span>

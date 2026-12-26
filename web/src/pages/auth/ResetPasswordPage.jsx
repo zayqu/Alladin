@@ -53,7 +53,7 @@ const ResetPasswordPage = () => {
       subtitle={linkLooksValid ? "Choose a new password for your account." : undefined}
       footer={
         <p className="text-center text-sm" style={{ color: "var(--text-muted)" }}>
-          <Link to="/auth/login" className="font-semibold" style={{ color: "var(--brand-primary)" }}>
+          <Link to="/auth/login" className="font-semibold" style={{ color: "var(--brand-ink)" }}>
             Back to sign in
           </Link>
         </p>

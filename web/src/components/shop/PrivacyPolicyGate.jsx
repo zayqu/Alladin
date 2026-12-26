@@ -58,7 +58,7 @@ export default function PrivacyPolicyGate() {
         <Link
           to="/privacy-policy"
           className="text-sm font-semibold underline underline-offset-2"
-          style={{ color: "var(--brand-primary)" }}
+          style={{ color: "var(--brand-ink)" }}
         >
           {PRIVACY.readPolicy}
         </Link>

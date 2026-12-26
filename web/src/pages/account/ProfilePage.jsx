@@ -272,7 +272,7 @@ const ProfilePage = () => {
       <p className="text-xs mt-8" style={{ color: "var(--text-muted)" }}>
         {ACCOUNT.profileCrossPlatformWeb}
       </p>
-      <Link to="/" className="text-xs font-medium mt-2 inline-block" style={{ color: "var(--brand-primary)" }}>
+      <Link to="/" className="text-xs font-medium mt-2 inline-block" style={{ color: "var(--brand-ink)" }}>
         Back to storefront
       </Link>
     </AccountShell>

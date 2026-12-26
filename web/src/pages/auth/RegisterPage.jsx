@@ -111,7 +111,7 @@ const RegisterPage = () => {
       footer={
         <p className="text-center text-sm" style={{ color: "var(--text-muted)" }}>
           Already have an account?{" "}
-          <Link to="/auth/login" state={location.state} className="font-semibold" style={{ color: "var(--brand-primary)" }}>
+          <Link to="/auth/login" state={location.state} className="font-semibold" style={{ color: "var(--brand-ink)" }}>
             Sign in
           </Link>
         </p>
@@ -217,7 +217,7 @@ const RegisterPage = () => {
                   target="_blank"
                   rel="noopener"
                   className="font-semibold underline underline-offset-2"
-                  style={{ color: "var(--brand-primary)" }}
+                  style={{ color: "var(--brand-ink)" }}
                 >
                   {PRIVACY.policyLinkLabel}
                 </Link>

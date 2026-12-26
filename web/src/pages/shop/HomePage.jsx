@@ -108,7 +108,7 @@ const HomePage = () => {
             <h2 className="text-lg font-bold tracking-tight" style={{ color: "var(--text-primary)" }}>
               {HOME_SECTIONS.featured}
             </h2>
-            <Link to="/products" className="flex items-center gap-1 text-sm font-medium" style={{ color: "var(--accent)" }}>
+            <Link to="/products" className="flex items-center gap-1 text-sm font-medium" style={{ color: "var(--brand-ink)" }}>
               {HOME_SECTIONS.viewAll} <ArrowRightIcon className="w-4 h-4" />
             </Link>
           </div>
@@ -126,7 +126,7 @@ const HomePage = () => {
             <h2 className="text-lg font-bold tracking-tight" style={{ color: "var(--text-primary)" }}>
               {HOME_SECTIONS.newArrivals}
             </h2>
-            <Link to="/products?sort=new" className="flex items-center gap-1 text-sm font-medium" style={{ color: "var(--accent)" }}>
+            <Link to="/products?sort=new" className="flex items-center gap-1 text-sm font-medium" style={{ color: "var(--brand-ink)" }}>
               {HOME_SECTIONS.viewAll} <ArrowRightIcon className="w-4 h-4" />
             </Link>
           </div>
@@ -146,7 +146,7 @@ const HomePage = () => {
             <h2 className="text-lg font-bold tracking-tight" style={{ color: "var(--text-primary)" }}>
               {HOME_SECTIONS.savedItems}
             </h2>
-            <Link to="/account/wishlist" className="flex items-center gap-1 text-sm font-medium" style={{ color: "var(--accent)" }}>
+            <Link to="/account/wishlist" className="flex items-center gap-1 text-sm font-medium" style={{ color: "var(--brand-ink)" }}>
               {HOME_SECTIONS.viewWishlist} <ArrowRightIcon className="w-4 h-4" />
             </Link>
           </div>
@@ -180,7 +180,7 @@ const HomePage = () => {
             <h2 className="text-sm font-bold uppercase tracking-wide" style={{ color: "var(--text-muted)" }}>
               {HOME_SECTIONS.categories}
             </h2>
-            <Link to="/categories" className="text-xs font-semibold" style={{ color: "var(--accent)" }}>
+            <Link to="/categories" className="text-xs font-semibold" style={{ color: "var(--brand-ink)" }}>
               {HOME_SECTIONS.viewAll}
             </Link>
           </div>
@@ -201,7 +201,7 @@ const HomePage = () => {
             <h2 className="text-sm font-bold uppercase tracking-wide" style={{ color: "var(--text-muted)" }}>
               {HOME_SECTIONS.brands}
             </h2>
-            <Link to="/brands" className="text-xs font-semibold" style={{ color: "var(--accent)" }}>
+            <Link to="/brands" className="text-xs font-semibold" style={{ color: "var(--brand-ink)" }}>
               {HOME_SECTIONS.viewAll}
             </Link>
           </div>

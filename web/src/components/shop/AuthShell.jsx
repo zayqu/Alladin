@@ -17,55 +17,31 @@ export default function AuthShell({ title, subtitle, children, footer }) {
   const storeName = brand.store_name || "Alladin";
 
   return (
-    <div className="min-h-screen grid lg:grid-cols-2">
-      <div className="hidden lg:flex flex-col justify-between p-10 xl:p-14 store-brand-band">
-        <div>
-          <Link to="/" className="inline-flex items-center gap-3">
-            <StoreLogo className="h-11 w-11 object-contain" fallback="/icon01.png" />
-            <span className="text-xl font-bold">{storeName}</span>
-          </Link>
-          <p className="mt-10 text-3xl font-bold leading-tight max-w-md">
-            Your account for orders, wishlist, and checkout across web and mobile.
-          </p>
-          <p className="mt-4 text-sm max-w-sm leading-relaxed" style={{ color: "var(--text-on-brand-muted)" }}>
-            {brand.tagline}
-          </p>
-        </div>
-        <p className="text-xs" style={{ color: "var(--text-on-brand-muted)" }}>
-          {brand.welcome_message}
-        </p>
+    <div className="min-h-screen flex flex-col" style={{ background: "var(--bg-base)" }}>
+      <div className="flex items-center justify-between px-4 py-3 md:px-8">
+        <Link to="/" className="store-nav-link">← Back to shop</Link>
+        <ThemeToggleButton className="p-2.5" />
       </div>
 
-      <div className="flex flex-col min-h-screen" style={{ background: "var(--bg-base)" }}>
-        <div
-          className="flex items-center justify-between px-4 py-4 lg:px-8 border-b lg:border-0"
-          style={{ borderColor: "var(--border)" }}
-        >
-          <Link to="/" className="lg:hidden flex items-center gap-2">
-            <StoreLogo className="h-9 w-9 object-contain" fallback="/icon01.png" />
-            <span className="font-bold">{storeName}</span>
-          </Link>
-          <Link to="/" className="hidden lg:inline text-sm hover:underline" style={{ color: "var(--text-muted)" }}>
-            ← Back to shop
-          </Link>
-          <ThemeToggleButton className="btn-outline p-2.5" iconClassName="w-5 h-5" />
-        </div>
-
-        <div className="flex-1 flex items-center justify-center px-4 py-6 sm:py-8 lg:py-12">
-          <div className="auth-shell-content">
-            <div className="mb-6 sm:mb-8">
-              <h1 className="store-page-title text-xl sm:text-2xl">{title}</h1>
-              {subtitle ? (
-                <p className="text-sm mt-2" style={{ color: "var(--text-muted)" }}>
-                  {subtitle}
-                </p>
-              ) : null}
-            </div>
-            {children}
-            {footer ? <div className="mt-6">{footer}</div> : null}
+      <main className="flex-1 flex flex-col items-center px-4 pt-4 pb-10 md:justify-center">
+        <div className="auth-shell-content">
+          <div className="mb-6 text-center">
+            <Link to="/" aria-label={`${storeName} home`} className="inline-block">
+              <StoreLogo className="h-16 w-16 object-contain" fallback="/icon01.png" />
+            </Link>
+            <h1 className="store-page-title mt-4">{title}</h1>
+            {subtitle ? (
+              <p className="mt-2" style={{ color: "var(--text-muted)" }}>{subtitle}</p>
+            ) : null}
           </div>
+          {children}
+          {footer ? <div className="mt-6">{footer}</div> : null}
         </div>
-      </div>
+      </main>
+
+      <p className="pb-6 text-center text-sm">
+        <Link to="/privacy-policy" className="hover:underline" style={{ color: "var(--text-muted)" }}>Privacy policy</Link>
+      </p>
     </div>
   );
 }

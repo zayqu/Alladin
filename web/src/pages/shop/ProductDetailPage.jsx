@@ -24,7 +24,7 @@ const StarRating = ({ rating, size = "w-4 h-4" }) => (
   <div className="flex items-center gap-0.5">
     {[1, 2, 3, 4, 5].map((n) =>
       n <= rating ? (
-        <StarSolid key={n} className={`${size}`} style={{ color: "var(--brand-primary)" }} />
+        <StarSolid key={n} className={`${size}`} style={{ color: "var(--brand-ink)" }} />
       ) : (
         <StarIcon key={n} className={`${size}`} style={{ color: "var(--border-strong)" }} />
       )
@@ -90,7 +90,7 @@ function PurchaseActions({ product, qty, setQty, inStock, mixing, inCart, adding
   return (
     <>
       <div className="py-3 border-y" style={{ borderColor: "var(--border)" }}>
-        <div className="text-3xl font-bold" style={{ color: "var(--brand-primary)" }}>
+        <div className="text-3xl font-bold" style={{ color: "var(--text-primary)" }}>
           <ProductPrice product={product} />
         </div>
         <p
@@ -127,7 +127,7 @@ function PurchaseActions({ product, qty, setQty, inStock, mixing, inCart, adding
           onClick={onBuyNow}
           disabled={!inStock}
           className="btn-primary flex-1 py-3 disabled:opacity-50"
-          style={{ background: "var(--brand-secondary)", color: "var(--text-on-brand)" }}
+          style={{ background: "var(--text-primary)", color: "var(--bg-base)" }}
         >
           Buy now
         </button>
@@ -448,7 +448,7 @@ const ProductDetailPage = () => {
             type="button"
             onClick={handleAddToCart}
             disabled={adding || !inStock}
-            className="btn-primary py-2.5 text-xs disabled:opacity-50"
+            className="btn-primary disabled:opacity-50"
           >
             {adding ? "Adding…" : "Add to cart"}
           </button>
@@ -456,8 +456,8 @@ const ProductDetailPage = () => {
             type="button"
             onClick={handleBuyNow}
             disabled={!inStock}
-            className="btn-primary py-2.5 text-xs disabled:opacity-50"
-            style={{ background: "var(--brand-secondary)", color: "var(--text-on-brand)" }}
+            className="btn-primary disabled:opacity-50"
+            style={{ background: "var(--text-primary)", color: "var(--bg-base)" }}
           >
             Buy now
           </button>
@@ -502,7 +502,7 @@ const ProductDetailPage = () => {
                 {[1, 2, 3, 4, 5].map((n) => (
                   <button key={n} type="button" onClick={() => setReviewForm((f) => ({ ...f, rating: n }))}>
                     {n <= reviewForm.rating ? (
-                      <StarSolid className="w-6 h-6" style={{ color: "var(--brand-primary)" }} />
+                      <StarSolid className="w-6 h-6" style={{ color: "var(--brand-ink)" }} />
                     ) : (
                       <StarIcon className="w-6 h-6" style={{ color: "var(--border-strong)" }} />
                     )}
