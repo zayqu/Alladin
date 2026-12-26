@@ -6,6 +6,7 @@ import { fetchCatalogPage } from "../../api/catalog";
 import { useCurrencyStore } from "../../stores/currencyStore";
 import { inputStyle, panelStyle } from "../../theme/ui";
 import RemoteImage from "../RemoteImage";
+import { PHOTO_SURFACE } from "@shared/design-tokens/theme.js";
 import { formatProductPrice } from "../../utils/formatProductPrice";
 import { SEARCH } from "@shared/storefrontLabels.js";
 
@@ -148,7 +149,7 @@ export default function ShopSearchBar({
                 }}
               >
                 <View style={{ width: 40, height: 40, borderRadius: 6, overflow: "hidden", backgroundColor: colors.bgMuted ?? colors.bg }}>
-                  <RemoteImage uri={p.primary_image} containerStyle={{ flex: 1 }} accessibilityLabel={p.name} />
+                  <RemoteImage uri={p.primary_image} resizeMode="contain" containerStyle={{ flex: 1, backgroundColor: PHOTO_SURFACE.bg }} accessibilityLabel={p.name} />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={{ color: colors.text, fontWeight: "600", fontSize: 13 }} numberOfLines={1}>

@@ -121,7 +121,7 @@ const CartPage = () => {
                       <img
                         src={resolveMediaUrl(item.primary_image || item.product_image)}
                         alt={item.product_name}
-                        className="h-20 w-20 object-cover"
+                        className="h-20 w-20 bg-white object-contain"
                         style={{ borderColor: "var(--border)", borderRadius: "var(--radius-sm)" }}
                       />
                     ) : (

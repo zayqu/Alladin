@@ -9,10 +9,12 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import http from "../api/http";
 import RemoteImage from "../components/RemoteImage";
+import { PHOTO_SURFACE } from "@shared/design-tokens/theme.js";
 import { useAppTheme } from "../hooks/useAppTheme";
 import { useFormatMoney } from "../hooks/useFormatMoney";
 import { OrderStatusBadge, PaymentStatusBadge } from "../components/shop/StatusBadge";
 import { panelStyle, screenSubtitleStyle, screenTitleStyle, sectionTitleStyle, RADIUS } from "../theme/ui";
+import CancelOrder from "../components/shop/CancelOrder";
 import PendingPayment from "../components/shop/PendingPayment";
 
 function formatPaymentMethod(method) {
@@ -81,6 +83,7 @@ export default function AccountOrderDetailScreen({ navigation, route }) {
   const timeline = activities.length ? activities : [];
   const shippingFee = Number(order.shipping_fee_tzs ?? order.shipping_cost_tzs ?? 0);
   const pending = order.payment_status !== "paid" && order.order_status === "pending_payment";
+  const cancelledUnpaid = order.order_status === "cancelled" && !["paid", "refunded"].includes(order.payment_status);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={["bottom", "left", "right"]}>
@@ -95,7 +98,7 @@ export default function AccountOrderDetailScreen({ navigation, route }) {
         <Text style={heading}>Status</Text>
         <View style={panelStyle(colors, { paddingHorizontal: 16 })}>
           {[
-            ["Payment", `${fmt(order.total_tzs)} · ${formatPaymentMethod(order.payment_method)}`, <PaymentStatusBadge key="p" status={order.payment_status} isDark={isDark} />],
+            ["Payment", `${fmt(order.total_tzs)} · ${formatPaymentMethod(order.payment_method)}`, cancelledUnpaid ? <Text key="p" style={{ color: colors.muted }}>Nothing to pay</Text> : <PaymentStatusBadge key="p" status={order.payment_status} isDark={isDark} />],
             ["Order", order.current_location_name, <OrderStatusBadge key="o" status={order.order_status} isDark={isDark} />],
           ].map(([label, hint, badge], i) => (
             <View
@@ -142,7 +145,7 @@ export default function AccountOrderDetailScreen({ navigation, route }) {
           {lineItems.map((line, i) => (
             <View key={line.id} style={{ flexDirection: "row", marginTop: i ? 14 : 0, gap: 12, alignItems: "center" }}>
               <View style={{ width: 60, height: 60, borderRadius: RADIUS.sm, overflow: "hidden", backgroundColor: colors.bgMuted }}>
-                <RemoteImage uri={line.product_image} containerStyle={{ flex: 1 }} accessibilityLabel={line.product_name} />
+                <RemoteImage uri={line.product_image} resizeMode="contain" containerStyle={{ flex: 1, backgroundColor: PHOTO_SURFACE.bg }} accessibilityLabel={line.product_name} />
               </View>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={{ color: colors.text, fontSize: 15, lineHeight: 20 }} numberOfLines={2}>{line.product_name}</Text>
@@ -213,6 +216,7 @@ export default function AccountOrderDetailScreen({ navigation, route }) {
             ) : null}
           </View>
         </View>
+        {pending ? <CancelOrder orderId={order.id} colors={colors} onCancelled={() => setVersion((n) => n + 1)} /> : null}
       </ScrollView>
     </SafeAreaView>
   );

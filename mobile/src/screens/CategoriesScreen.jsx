@@ -26,7 +26,6 @@ export default function CategoriesScreen({ navigation }) {
   const { colors } = useAppTheme();
   const { width } = useWindowDimensions();
   const listBottomPad = useTabScreenPadding(20);
-  const tileWidth = Math.floor((width - 32 - 12) / 2);
 
   const load = React.useCallback(async ({ silent } = {}) => {
     if (!silent) setLoading(true);
@@ -74,9 +73,7 @@ export default function CategoriesScreen({ navigation }) {
       <FlatList
         data={rows}
         keyExtractor={(item) => String(item.id)}
-        numColumns={2}
-        columnWrapperStyle={{ gap: 12, paddingHorizontal: 16 }}
-        contentContainerStyle={{ paddingBottom: listBottomPad, gap: 20 }}
+        contentContainerStyle={{ paddingBottom: listBottomPad, gap: 12 }}
         ListHeaderComponent={
           <View>
             {categoryBanners.length > 0 ? (
@@ -116,10 +113,10 @@ export default function CategoriesScreen({ navigation }) {
           </Text>
         }
         renderItem={({ item }) => (
-          <CategoryTile
+          <View style={{ alignItems: "center" }}><CategoryTile
             category={item}
             colors={colors}
-            width={tileWidth}
+            width={width - 32}
             onPress={() =>
               navigateToProductList(navigation, {
                 categoryId: item.id,
@@ -127,7 +124,7 @@ export default function CategoriesScreen({ navigation }) {
                 title: item.name,
               })
             }
-          />
+          /></View>
         )}
       />
     </SafeAreaView>

@@ -5,12 +5,14 @@ namespace App\Http\Controllers;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Services\AzamPayGateway;
+use App\Services\OrderActivityService;
 use App\Services\OrderPaymentFulfillmentService;
 use App\Services\OrderPaymentStarter;
 use App\Services\PayPalGateway;
 use App\Support\CheckoutGateways;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class OrderPaymentController extends Controller
@@ -41,6 +43,26 @@ class OrderPaymentController extends Controller
         } catch (\Throwable $e) {
             return response()->json(['error' => $e->getMessage()], 502);
         }
+    }
+
+    /** Customer changes their mind before paying. Stock and coupons only move on payment, so there is nothing to give back. */
+    public function cancel(Request $request, int $orderId): JsonResponse
+    {
+        return DB::transaction(function () use ($request, $orderId) {
+            $order = Order::query()->whereNull('deleted_at')->where('user_id', $request->user()->id)->lockForUpdate()->find($orderId);
+            if (! $order) {
+                return response()->json(['error' => 'Order not found'], 404);
+            }
+
+            if (! in_array($order->payment_status, ['pending', 'unpaid', 'failed'], true) || $order->order_status !== 'pending_payment') {
+                return response()->json(['error' => 'This order can no longer be cancelled here. Please contact us.'], 422);
+            }
+
+            $order->update(['order_status' => 'cancelled']);
+            OrderActivityService::log($order, 'order_status', 'pending_payment', 'cancelled', null, 'Cancelled by the customer', $request->user()->id);
+
+            return response()->json(['message' => 'Order cancelled']);
+        });
     }
 
     /** PayPal sends the customer back here after they approve; only then is the money taken. */
@@ -89,7 +111,8 @@ class OrderPaymentController extends Controller
 
     private function takePayPalPayment(Order $order, Payment $payment, PayPalGateway $payPal, OrderPaymentFulfillmentService $fulfillment): void
     {
-        if ($order->payment_status === 'pending') {
+        // Nothing is taken for an order the customer has cancelled.
+        if ($order->payment_status === 'pending' && $order->order_status !== 'cancelled') {
             try {
                 $result = $payPal->capture((string) $payment->external_reference);
                 $expected = (string) ($payment->raw_payload['session']['usd'] ?? '');

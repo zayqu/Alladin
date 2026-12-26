@@ -7,6 +7,7 @@ import http from "../api/http";
 import { Ionicons } from "@expo/vector-icons";
 import { SummaryRow } from "../components/shop/Rows";
 import RemoteImage from "../components/RemoteImage";
+import { PHOTO_SURFACE } from "@shared/design-tokens/theme.js";
 import ListPicker from "../components/shop/ListPicker";
 import { useCartStore } from "../stores/cartStore";
 import { useCurrencyStore } from "../stores/currencyStore";
@@ -463,7 +464,7 @@ export default function CheckoutScreen({ navigation, route }) {
                       backgroundColor: colors.bgMuted ?? colors.surface,
                     }}
                   >
-                    <RemoteImage uri={item.primary_image ?? item.product_image} containerStyle={{ flex: 1 }} accessibilityLabel={item.product_name} />
+                    <RemoteImage uri={item.primary_image ?? item.product_image} resizeMode="contain" containerStyle={{ flex: 1, backgroundColor: PHOTO_SURFACE.bg }} accessibilityLabel={item.product_name} />
                   </View>
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <Text style={{ fontSize: 14, fontWeight: "500", color: colors.text }} numberOfLines={2}>

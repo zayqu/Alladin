@@ -8,6 +8,7 @@ import StorePanel from "@/components/shop/StorePanel.jsx";
 import { OrderStatusBadge, PaymentStatusBadge } from "@/components/shop/StatusBadge.jsx";
 import OrderProblems from "@/components/shop/OrderProblems.jsx";
 import SupportContact from "@/components/shop/SupportContact.jsx";
+import CancelOrder from "@/components/shop/CancelOrder.jsx";
 import PendingPayment from "@/components/shop/PendingPayment.jsx";
 
 const OrderDetailPage = () => {
@@ -56,6 +57,7 @@ const OrderDetailPage = () => {
   const items = lineItems.length ? lineItems : order.items ?? [];
   const timeline = activities.length ? activities : [];
   const pending = order.payment_status !== "paid" && order.order_status === "pending_payment";
+  const cancelledUnpaid = order.order_status === "cancelled" && !["paid", "refunded"].includes(order.payment_status);
 
   return (
     <div className="space-y-6">
@@ -71,7 +73,7 @@ const OrderDetailPage = () => {
         </div>
         <div className="flex gap-2 flex-wrap">
           <OrderStatusBadge status={order.order_status} />
-          <PaymentStatusBadge status={order.payment_status} />
+          {cancelledUnpaid ? null : <PaymentStatusBadge status={order.payment_status} />}
         </div>
       </div>
 
@@ -183,11 +185,12 @@ const OrderDetailPage = () => {
               {{ manual_transfer: "Bank transfer", paypal: "PayPal", azampay: "Mobile money or card" }[order.payment_method] ?? order.payment_method?.replace(/_/g, " ")}
             </p>
             <div className="mt-2">
-              <PaymentStatusBadge status={order.payment_status} />
+              {cancelledUnpaid ? <p className="text-sm">Nothing to pay</p> : <PaymentStatusBadge status={order.payment_status} />}
             </div>
             {pending ? (
               <div className="mt-4">
                 <PendingPayment key={version} order={order} onChanged={() => setVersion((n) => n + 1)} />
+                <CancelOrder orderId={order.id} onCancelled={() => setVersion((n) => n + 1)} />
               </div>
             ) : null}
           </StorePanel>

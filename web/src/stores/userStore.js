@@ -18,11 +18,11 @@ export const useUserStore = create(
       user: null,
       token: null,
 
-      signIn: async ({ country_code, phone, password, navigate, redirectTo }) => {
-        const normalized = normalizePhonePair(country_code, phone);
+      signIn: async ({ email, country_code, phone, password, navigate, redirectTo }) => {
+        const account = email ? { email: email.trim() } : normalizePhonePair(country_code, phone);
         try {
           const { data } = await api.post("/api/v1/signinCustomer", {
-            ...normalized,
+            ...account,
             password,
           });
           applySession(set, data);

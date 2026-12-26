@@ -10,11 +10,16 @@ import { useAppTheme } from "../hooks/useAppTheme";
 import { useFormatMoney } from "../hooks/useFormatMoney";
 import { useRequireAuth } from "../navigation/useRequireAuth";
 import { OrderStatusBadge } from "../components/shop/StatusBadge";
-import { navigateToAccountOrderDetail, navigateToHomeTab } from "../navigation/getRootNavigation";
+import { useFocusEffect } from "@react-navigation/native";
+import ScreenHeader from "../components/shop/ScreenHeader";
+import { navigateToAccountOrderDetail, navigateToHomeTab, navigateToLogin } from "../navigation/getRootNavigation";
 import { panelStyle } from "../theme/ui";
 
-export default function OrdersScreen({ navigation }) {
-  const authed = useRequireAuth(navigation, { nextScreen: "Orders" });
+export default function OrdersScreen({ navigation, route }) {
+  // In the menu the page stays and offers to sign in; opened from elsewhere it goes to the sign-in page.
+  const tabMode = route.params?.tabMode === true;
+  const authed = useRequireAuth(navigation, { nextScreen: "Orders", redirect: !tabMode });
+  const edges = tabMode ? ["top", "left", "right"] : ["bottom", "left", "right"];
   const [orders, setOrders] = React.useState([]);
   const [meta, setMeta] = React.useState(null);
   const [page, setPage] = React.useState(1);
@@ -55,15 +60,26 @@ export default function OrdersScreen({ navigation }) {
     [page]
   );
 
-  React.useEffect(() => {
-    void load({});
-  }, [load]);
+  useFocusEffect(
+    React.useCallback(() => {
+      if (authed) void load({});
+    }, [authed, load])
+  );
 
   const onRefresh = React.useCallback(() => load({ pull: true }), [load]);
 
+  if (!authed && tabMode) {
+    return (
+      <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={edges}>
+        <ScreenHeader title="Orders" />
+        <EmptyState icon="cube-outline" title="Sign in to see your orders" body="Follow every order here until it is delivered." action="Sign in" onAction={() => navigateToLogin(navigation)} />
+      </SafeAreaView>
+    );
+  }
+
   if (!authed) {
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg, justifyContent: "center" }} edges={["bottom", "left", "right"]}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg, justifyContent: "center" }} edges={edges}>
         <ActivityIndicator color={colors.accent} />
       </SafeAreaView>
     );
@@ -71,14 +87,14 @@ export default function OrdersScreen({ navigation }) {
 
   if (busy && orders.length === 0 && !refreshing) {
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg, justifyContent: "center" }} edges={["bottom", "left", "right"]}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg, justifyContent: "center" }} edges={edges}>
         <ActivityIndicator color={colors.accent} />
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={["bottom", "left", "right"]}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={edges}>
       <FlatList
         data={orders}
         keyExtractor={(o) => String(o.id)}
@@ -86,11 +102,7 @@ export default function OrdersScreen({ navigation }) {
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} colors={[colors.accent]} />
         }
         ListHeaderComponent={
-          busy && orders.length > 0 && !refreshing ? (
-            <View style={{ paddingVertical: 10, alignItems: "center" }}>
-              <ActivityIndicator color={colors.accent} />
-            </View>
-          ) : null
+          tabMode ? <View style={{ marginHorizontal: -16 }}><ScreenHeader title="Orders" /></View> : null
         }
         contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
         ItemSeparatorComponent={() => <View style={{ height: 12 }} />}

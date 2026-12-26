@@ -12,7 +12,7 @@ export const HOME_SECTIONS = {
 };
 
 export const SHOP_QUICK_LINKS = [
-  { label: "Shop", path: "/products" },
+  { label: "All products", path: "/products" },
   { label: "Brands", path: "/brands" },
   { label: "New arrivals", path: "/products?sort=new" },
 ];
@@ -98,6 +98,15 @@ export const ORDER_CONFIRM = {
   createAccount: "Create account",
   createAccountCta: "Create account to track orders",
   viewOrderDetails: "View order details",
+};
+
+export const CANCEL_ORDER = {
+  action: "Cancel order",
+  question: "Cancel this order? If you have already sent the money, keep the order and message us instead.",
+  confirm: "Yes, cancel order",
+  keep: "Keep order",
+  done: "Order cancelled",
+  error: "We couldn't cancel this order. Please try again or contact us.",
 };
 
 export const ACCOUNT_GUEST = {

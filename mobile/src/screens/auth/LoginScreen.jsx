@@ -10,7 +10,7 @@ import Field from "../../components/shop/Field";
 import AuthShell from "../../components/shop/AuthShell";
 import CountryCodePicker from "../../components/shop/CountryCodePicker";
 import AuthFormAlert, { AuthAlertRegisterLink } from "../../components/shop/AuthFormAlert";
-import { primaryButtonStyle, primaryButtonTextStyle } from "../../theme/ui";
+import { outlineButtonStyle, outlineButtonTextStyle, primaryButtonStyle, primaryButtonTextStyle } from "../../theme/ui";
 import { getAuthErrorMessage, isAccountNotFound, isWrongPassword } from "../../utils/authError";
 import { AUTH } from "@shared/storefrontLabels.js";
 
@@ -20,7 +20,10 @@ export default function LoginScreen({ navigation, route }) {
   const [chosenCode, setCc] = React.useState("");
   const localCountry = useCurrencyStore((s) => s.country);
   const country_code = chosenCode || dialCodeFromCountryId(localCountry ?? "TZ");
+  const [email, setEmail] = React.useState("");
   const [phone, setPhone] = React.useState("");
+  const [open, setOpen] = React.useState(false);
+  const [byPhone, setByPhone] = React.useState(false);
   const [password, setPassword] = React.useState("");
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState("");
@@ -36,7 +39,7 @@ export default function LoginScreen({ navigation, route }) {
     clearError();
     setBusy(true);
     try {
-      const result = await signInSync({ country_code, phone, password });
+      const result = await signInSync({ ...(byPhone ? { country_code, phone } : { email }), password });
       if (!result.ok) {
         const err = result.error;
         setError(getAuthErrorMessage(err, "Sign in failed. Please try again."));
@@ -76,19 +79,56 @@ export default function LoginScreen({ navigation, route }) {
     }
   };
 
+  if (!open) {
+    const outline = outlineButtonStyle(colors, { backgroundColor: colors.bgElevated });
+    return (
+      <AuthShell title="Sign in to Alladin" subtitle={AUTH.loginSubtitle}>
+        <TouchableOpacity accessibilityRole="button" onPress={() => setOpen(true)} style={outline}>
+          <Text style={outlineButtonTextStyle(colors)}>Continue with email</Text>
+        </TouchableOpacity>
+        <TouchableOpacity accessibilityRole="button" onPress={() => navigation.navigate("Register", route.params)} style={[outline, { marginTop: 12 }]}>
+          <Text style={outlineButtonTextStyle(colors)}>Create an account</Text>
+        </TouchableOpacity>
+        <TouchableOpacity accessibilityRole="button" onPress={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate("Tabs"))} style={{ marginTop: 8, paddingVertical: 14 }}>
+          <Text style={{ color: colors.text, textAlign: "center", fontWeight: "600", fontSize: 16 }}>Continue browsing</Text>
+        </TouchableOpacity>
+        <TouchableOpacity accessibilityRole="link" onPress={() => navigation.navigate("PrivacyPolicy")} style={{ marginTop: "auto", paddingVertical: 14 }}>
+          <Text style={{ color: colors.muted, textAlign: "center", fontSize: 13, textDecorationLine: "underline" }}>Privacy Policy</Text>
+        </TouchableOpacity>
+      </AuthShell>
+    );
+  }
+
   return (
     <KeyboardAvoidingView
       style={{ flex: 1 }}
       behavior={Platform.OS === "ios" ? "padding" : "height"}
       keyboardVerticalOffset={Platform.OS === "ios" ? headerHeight : 0}
     >
-      <AuthShell title="Sign in" subtitle={AUTH.loginSubtitle}>
+      <AuthShell title="Sign in to Alladin">
         {error || errorHint ? (
           <AuthFormAlert message={error} colors={colors}>
             {errorHint}
           </AuthFormAlert>
         ) : null}
 
+        {!byPhone ? (
+          <Field
+            label="Email"
+            colors={colors}
+            value={email}
+            onChangeText={(v) => {
+              clearError();
+              setEmail(v);
+            }}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="email"
+            autoFocus
+          />
+        ) : (
+          <>
         <Text style={{ color: colors.muted, fontSize: 14, marginTop: 14, marginBottom: 6 }}>Country</Text>
         <CountryCodePicker
           value={country_code}
@@ -108,6 +148,8 @@ export default function LoginScreen({ navigation, route }) {
           }}
           keyboardType="phone-pad"
         />
+          </>
+        )}
         <Field
           label="Password"
           colors={colors}
@@ -135,10 +177,13 @@ export default function LoginScreen({ navigation, route }) {
         </TouchableOpacity>
 
         <TouchableOpacity
-          onPress={() => navigation.navigate("Register", route.params)}
+          onPress={() => {
+            clearError();
+            setByPhone(!byPhone);
+          }}
           style={{ paddingVertical: 10 }}
         >
-          <Text style={{ color: colors.text, textAlign: "center", fontWeight: "600" }}>Create an account</Text>
+          <Text style={{ color: colors.text, textAlign: "center", fontWeight: "600" }}>{byPhone ? "Use email instead" : "Use phone number instead"}</Text>
         </TouchableOpacity>
       </AuthShell>
     </KeyboardAvoidingView>

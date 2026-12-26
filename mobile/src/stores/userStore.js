@@ -11,11 +11,11 @@ export const useUserStore = create(
       user: null,
       token: null,
 
-      signIn: async ({ country_code, phone, password }) => {
-        const normalized = normalizePhonePair(country_code, phone);
+      signIn: async ({ email, country_code, phone, password }) => {
+        const account = email ? { email: email.trim() } : normalizePhonePair(country_code, phone);
         try {
           const { data } = await http.post("/v1/signinCustomer", {
-            ...normalized,
+            ...account,
             password,
           });
           set({ user: data.user ?? null, token: data.token ?? null });

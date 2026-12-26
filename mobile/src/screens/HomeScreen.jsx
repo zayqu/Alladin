@@ -407,7 +407,7 @@ export default function HomeScreen({ navigation }) {
                   key={cat.id}
                   category={cat}
                   colors={colors}
-                  width={132}
+                  width={categories.length === 1 ? screenWidth - 32 : 292}
                   onPress={() =>
                     navigateToProductList(navigation, {
                       categoryId: cat.id,

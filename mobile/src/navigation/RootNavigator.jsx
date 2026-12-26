@@ -6,8 +6,7 @@ import {
   useNavigation,
 } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import { Platform, StyleSheet, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { Image, Platform, StyleSheet, View } from "react-native";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import HomeScreen from "../screens/HomeScreen";
@@ -46,8 +45,16 @@ import PrivacyPolicyGate from "../components/shop/PrivacyPolicyGate";
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
 
-function tabIcon(name, focused, color, size) {
-  return <Ionicons name={focused ? name : `${name}-outline`} size={size} color={color} />;
+const TAB_ICONS = {
+  shop: require("../../assets/tabs/shop.png"),
+  categories: require("../../assets/tabs/categories.png"),
+  cart: require("../../assets/tabs/cart.png"),
+  orders: require("../../assets/tabs/orders.png"),
+  account: require("../../assets/tabs/account.png"),
+};
+
+function tabIcon(name, color) {
+  return <Image source={TAB_ICONS[name]} style={{ width: 24, height: 24, tintColor: color }} accessibilityIgnoresInvertColors />;
 }
 
 function cartTabBadge(itemCount) {
@@ -92,17 +99,19 @@ function MainTabs() {
         name="HomeTab"
         component={HomeScreen}
         options={{
-          title: "Home",
-          tabBarIcon: ({ focused, color, size }) => tabIcon("home", focused, color, size),
+          title: "Shop",
+          tabBarIcon: ({ color }) => tabIcon("shop", color),
         }}
       />
       <Tab.Screen
         name="ShopTab"
         component={ProductListScreen}
-        initialParams={{ title: "Shop", tabMode: true }}
+        initialParams={{ title: "All products", tabMode: true }}
         options={{
-          title: "Shop",
-          tabBarIcon: ({ focused, color, size }) => tabIcon("bag", focused, color, size),
+          // The full product list: opened from the Shop page, not from the menu.
+          title: "All products",
+          tabBarButton: () => null,
+          tabBarItemStyle: { display: "none" },
         }}
       />
       <Tab.Screen
@@ -110,7 +119,7 @@ function MainTabs() {
         component={CategoriesScreen}
         options={{
           title: "Categories",
-          tabBarIcon: ({ focused, color, size }) => tabIcon("grid", focused, color, size),
+          tabBarIcon: ({ color }) => tabIcon("categories", color),
         }}
       />
       <Tab.Screen
@@ -125,7 +134,16 @@ function MainTabs() {
             fontSize: 10,
             fontWeight: "700",
           },
-          tabBarIcon: ({ focused, color, size }) => tabIcon("cart", focused, color, size),
+          tabBarIcon: ({ color }) => tabIcon("cart", color),
+        }}
+      />
+      <Tab.Screen
+        name="OrdersTab"
+        component={OrdersScreen}
+        initialParams={{ tabMode: true }}
+        options={{
+          title: "Orders",
+          tabBarIcon: ({ color }) => tabIcon("orders", color),
         }}
       />
       <Tab.Screen
@@ -133,7 +151,7 @@ function MainTabs() {
         component={AccountScreen}
         options={{
           title: "Account",
-          tabBarIcon: ({ focused, color, size }) => tabIcon("person", focused, color, size),
+          tabBarIcon: ({ color }) => tabIcon("account", color),
         }}
       />
     </Tab.Navigator>

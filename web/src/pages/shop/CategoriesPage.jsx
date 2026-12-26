@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import api from "@/api/http.js";
 import { asList } from "@/utils/apiList.js";
 import PageSpinner from "@/components/shop/PageSpinner.jsx";
+import CantFind from "@/components/shop/CantFind.jsx";
 import CategoryCard from "@/components/shop/CategoryCard.jsx";
 import BannerPlacementStrip from "@/components/shop/BannerPlacementStrip.jsx";
 import { useBanners } from "@/hooks/useBanners.js";
@@ -39,12 +40,13 @@ const CategoriesPage = () => {
           {loadError ? CATALOG_LIST.loadErrorBody : "No categories found"}
         </div>
       ) : (
-        <div className="product-listing-grid">
+        <div className="category-cards">
           {categories.map((cat) => (
             <CategoryCard key={cat.id} category={cat} />
           ))}
         </div>
       )}
+      <div className="mt-10"><CantFind /></div>
     </div>
   );
 };

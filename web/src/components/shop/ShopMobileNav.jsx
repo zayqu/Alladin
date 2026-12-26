@@ -1,68 +1,29 @@
 import { Link, useLocation } from "react-router-dom";
-import {
-  HomeIcon,
-  Squares2X2Icon,
-  ShoppingBagIcon,
-  ShoppingCartIcon,
-  UserIcon,
-} from "@heroicons/react/24/outline";
-import {
-  HomeIcon as HomeIconSolid,
-  Squares2X2Icon as Squares2X2IconSolid,
-  ShoppingBagIcon as ShoppingBagIconSolid,
-  ShoppingCartIcon as ShoppingCartIconSolid,
-  UserIcon as UserIconSolid,
-} from "@heroicons/react/24/solid";
+import { MENU_ICONS } from "@shared/menuIcons.js";
 import { STORE_CSS } from "@shared/design-tokens/theme.js";
 import { useCartStore, selectCartItemCount } from "@/stores/cartStore.js";
-import { useUserStore } from "@/stores/userStore.js";
 
 const v = (name) => `var(${name})`;
 
 const TABS = [
-  {
-    to: "/",
-    label: "Home",
-    isActive: (path) => path === "/",
-    Icon: HomeIcon,
-    IconActive: HomeIconSolid,
-  },
-  {
-    to: "/products",
-    label: "Shop",
-    isActive: (path) => path === "/products" || path.startsWith("/products?"),
-    Icon: ShoppingBagIcon,
-    IconActive: ShoppingBagIconSolid,
-  },
-  {
-    to: "/categories",
-    label: "Categories",
-    isActive: (path) => path === "/categories" || path.startsWith("/categories/"),
-    Icon: Squares2X2Icon,
-    IconActive: Squares2X2IconSolid,
-  },
-  {
-    to: "/cart",
-    label: "Cart",
-    isActive: (path) => path === "/cart" || path === "/checkout",
-    Icon: ShoppingCartIcon,
-    IconActive: ShoppingCartIconSolid,
-    showBadge: true,
-  },
-  {
-    to: "/account",
-    label: "Account",
-    isActive: (path) => path.startsWith("/account"),
-    Icon: UserIcon,
-    IconActive: UserIconSolid,
-    authAware: true,
-  },
+  { to: "/", label: "Shop", icon: "shop", isActive: (path) => path === "/" || path.startsWith("/products") || path.startsWith("/brands") },
+  { to: "/categories", label: "Categories", icon: "categories", isActive: (path) => path.startsWith("/categories") },
+  { to: "/cart", label: "Cart", icon: "cart", isActive: (path) => path === "/cart" || path === "/checkout", showBadge: true },
+  { to: "/account/orders", label: "Orders", icon: "orders", isActive: (path) => path.startsWith("/account/orders") || path.startsWith("/order-confirm") },
+  { to: "/account/profile", label: "Account", icon: "account", isActive: (path) => /^\/(account\/(profile|wishlist)|auth)/.test(path) },
 ];
+
+function MenuIcon({ name }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className="h-6 w-6" aria-hidden>
+      {MENU_ICONS[name].map((d) => <path key={d} d={d} />)}
+    </svg>
+  );
+}
 
 export default function ShopMobileNav() {
   const { pathname } = useLocation();
   const cartCount = useCartStore(selectCartItemCount);
-  const isAuthenticated = useUserStore((s) => !!s.token);
 
   return (
     <nav
@@ -73,7 +34,6 @@ export default function ShopMobileNav() {
         paddingBottom: "env(safe-area-inset-bottom, 0px)",
         background: "var(--bg-elevated)",
         borderTop: "1px solid var(--border)",
-        boxShadow: "0 -4px 16px rgba(0,0,0,0.08)",
       }}
     >
       <ul
@@ -85,23 +45,20 @@ export default function ShopMobileNav() {
       >
         {TABS.map((tab) => {
           const active = tab.isActive(pathname);
-          const Icon = active ? tab.IconActive : tab.Icon;
-          const to =
-            tab.authAware && !isAuthenticated ? "/auth/login" : tab.to;
           const badge = tab.showBadge && cartCount > 0;
 
           return (
             <li key={tab.label}>
               <Link
-                to={to}
-                className="relative flex flex-col items-center justify-center gap-0.5 h-full px-1"
+                to={tab.to}
+                className="relative flex flex-col items-center justify-center gap-1 h-full px-1"
                 style={{
-                  color: active ? "var(--brand-ink)" : "var(--text-muted)",
+                  color: active ? "var(--text-primary)" : "var(--text-secondary)",
                 }}
                 aria-current={active ? "page" : undefined}
               >
                 <span className="relative inline-flex">
-                  <Icon className="w-6 h-6" aria-hidden />
+                  <MenuIcon name={tab.icon} />
                   {badge ? (
                     <span
                       className="absolute -top-1.5 -right-2 min-w-[18px] h-[18px] px-1 text-[9px] font-bold rounded-full flex items-center justify-center"
@@ -115,8 +72,7 @@ export default function ShopMobileNav() {
                   ) : null}
                 </span>
                 <span
-                  className="text-[10px] font-semibold leading-none truncate max-w-full"
-                  style={{ color: active ? "var(--brand-ink)" : "var(--text-secondary)" }}
+                  className={`max-w-full truncate text-xs leading-none ${active ? "font-semibold" : ""}`}
                 >
                   {tab.label}
                 </span>

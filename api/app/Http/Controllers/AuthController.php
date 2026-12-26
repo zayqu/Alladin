@@ -97,7 +97,9 @@ class AuthController extends Controller
 
             if (! $row) {
                 return response()->json([
-                    'error' => 'No account found for this phone number. Create an account or check the number.',
+                    'error' => empty($data['email'])
+                        ? 'No account found for this phone number. Create an account or check the number.'
+                        : 'No account found for this email. Create an account or check the address.',
                 ], 404);
             }
 

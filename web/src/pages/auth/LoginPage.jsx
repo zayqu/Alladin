@@ -17,13 +17,14 @@ const LoginPage = () => {
   const signIn = useUserStore((s) => s.signIn);
   const storeName = useStoreThemeStore((s) => s.brand.store_name) || "Alladin";
 
-  const [form, setForm] = React.useState({ country_id: "", phone: "", password: "" });
+  const [form, setForm] = React.useState({ email: "", country_id: "", phone: "", password: "" });
   const localCountry = useCurrencyStore((s) => s.country);
   const countryId = form.country_id || localCountry || "TZ";
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState("");
   const [errorHint, setErrorHint] = React.useState(null);
   const [open, setOpen] = React.useState(false);
+  const [byPhone, setByPhone] = React.useState(false);
 
   const set = (k, v) => {
     setForm((f) => ({ ...f, [k]: v }));
@@ -38,8 +39,7 @@ const LoginPage = () => {
     setLoading(true);
     try {
       const result = await signIn({
-        country_code: dialCodeFromCountryId(countryId),
-        phone: form.phone,
+        ...(byPhone ? { country_code: dialCodeFromCountryId(countryId), phone: form.phone } : { email: form.email }),
         password: form.password,
         navigate,
         redirectTo,
@@ -69,7 +69,7 @@ const LoginPage = () => {
     return (
       <AuthShell title={`Sign in to ${storeName}`} subtitle={AUTH.loginSubtitle}>
         <div className="space-y-3">
-          <button type="button" onClick={() => setOpen(true)} className="btn-outline w-full" style={{ background: "var(--bg-field)" }}>Continue with phone number</button>
+          <button type="button" onClick={() => setOpen(true)} className="btn-outline w-full" style={{ background: "var(--bg-field)" }}>Continue with email</button>
           <Link to="/auth/register" state={location.state} className="btn-outline w-full" style={{ background: "var(--bg-field)" }}>Create an account</Link>
           <Link to="/" className="flex min-h-12 items-center justify-center font-semibold">Continue browsing</Link>
         </div>
@@ -86,7 +86,7 @@ const LoginPage = () => {
             </AuthFormAlert>
           ) : null}
 
-          <div>
+          {byPhone ? <div>
             <label className="block text-sm font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>
               Phone number
             </label>
@@ -97,7 +97,22 @@ const LoginPage = () => {
               onPhoneChange={(v) => set("phone", v)}
               invalid={!!error}
             />
-          </div>
+          </div> : <div>
+            <label htmlFor="sign-in-email" className="block text-sm font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>
+              Email
+            </label>
+            <input
+              id="sign-in-email"
+              type="email"
+              autoComplete="email"
+              autoFocus
+              required
+              value={form.email}
+              onChange={(e) => set("email", e.target.value)}
+              className="store-input w-full"
+              aria-invalid={!!error}
+            />
+          </div>}
 
           <div>
             <div className="flex items-center justify-between mb-1.5">
@@ -114,6 +129,8 @@ const LoginPage = () => {
             </div>
             <input
               type="password"
+              autoComplete="current-password"
+              aria-label="Password"
               value={form.password}
               onChange={(e) => set("password", e.target.value)}
               placeholder="••••••••"
@@ -127,7 +144,8 @@ const LoginPage = () => {
             {loading ? "Signing in…" : "Sign in"}
           </button>
         </form>
-      <button type="button" onClick={() => setOpen(false)} className="mt-3 flex min-h-12 w-full items-center justify-center font-semibold">Back</button>
+      <button type="button" onClick={() => { setByPhone(!byPhone); setError(""); setErrorHint(null); }} className="mt-3 flex min-h-12 w-full items-center justify-center font-semibold">{byPhone ? "Use email instead" : "Use phone number instead"}</button>
+      <button type="button" onClick={() => setOpen(false)} className="flex min-h-12 w-full items-center justify-center font-semibold">Back</button>
     </AuthShell>
   );
 };

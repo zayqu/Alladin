@@ -251,3 +251,6 @@ export function normalizeBrandFromApi(settings) {
     ios_app_url: settings.ios_app_url,
   };
 }
+
+/** Behind product photos in light and dark mode: they are shot on white, so any other colour shows as strips. */
+export const PHOTO_SURFACE = { bg: "#ffffff", text: "#1a1a1a", muted: "#6b6b6b" };

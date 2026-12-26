@@ -1,6 +1,7 @@
 import React from "react";
 import { ScrollView, View, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { PHOTO_SURFACE } from "@shared/design-tokens/theme.js";
 import RemoteImage from "../RemoteImage";
 import { useAppTheme } from "../../hooks/useAppTheme";
 
@@ -54,7 +55,7 @@ export default function ProductCardGallery({ product, width, accessibilityLabel 
         }}
       >
         {galleryUris.map((uri, i) => (
-          <View key={`${uri}-${i}`} style={{ width, aspectRatio: 1, backgroundColor: colors.bgElevated }}>
+          <View key={`${uri}-${i}`} style={{ width, aspectRatio: 1, backgroundColor: PHOTO_SURFACE.bg }}>
             <RemoteImage uri={uri} resizeMode="contain" containerStyle={{ flex: 1 }} accessibilityLabel={accessibilityLabel} />
           </View>
         ))}

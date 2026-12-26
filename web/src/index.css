@@ -4,6 +4,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
+  --photo-bg: #ffffff;
   --brand-primary: #eaae36;
   --brand-primary-hover: #d49a2e;
   --brand-primary-soft: #fdf6e8;
@@ -310,6 +311,7 @@ body {
 /* Sticky purchase bar on product detail — sits above mobile tab nav */
 .pdp-sticky-actions {
   position: fixed;
+  margin: 0 !important;
   left: 0;
   right: 0;
   bottom: calc(var(--store-mobile-nav-height) + env(safe-area-inset-bottom, 0px));
@@ -558,7 +560,12 @@ body {
   aspect-ratio: 1;
   overflow: hidden;
   border-radius: var(--radius-md);
-  background: var(--bg-elevated);
+  background: var(--photo-bg);
+}
+
+/* The whole product is in view without scrolling, also on a small laptop */
+.product-photo {
+  height: min(100vw - 2rem, max(18rem, 100svh - 15rem), 40rem);
 }
 
 .product-card__title {
@@ -608,6 +615,68 @@ body {
   border-radius: 9999px;
   background: var(--bg-elevated);
   color: var(--text-primary);
+}
+
+/* Categories: wide cards that always fill the row, one or many */
+.category-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.category-card {
+  display: grid;
+  flex: 1 1 21rem;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  height: 11rem;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--photo-bg);
+  color: #1a1a1a;
+}
+
+@media (min-width: 768px) {
+  .category-card {
+    height: 15rem;
+  }
+}
+
+.category-card__text {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 1.25rem 0 1.25rem 1.25rem;
+}
+
+@media (min-width: 768px) {
+  .category-card__text {
+    padding: 1.75rem 0 1.75rem 1.75rem;
+  }
+}
+
+.category-card__go {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 999px;
+  background: var(--brand-primary);
+  color: #0a0a0a;
+  transition: transform 0.2s ease;
+}
+
+.category-card:hover .category-card__go {
+  transform: translateX(4px);
+}
+
+.category-card img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 0.75rem;
+  object-fit: contain;
+  object-position: right center;
 }
 
 .store-chip {

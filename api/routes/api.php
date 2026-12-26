@@ -111,6 +111,7 @@ Route::prefix('v1')->group(function () {
         Route::get('getDeliveryOptions', [CheckoutController::class, 'getDeliveryOptions']);
         Route::post('checkout', [CheckoutController::class, 'checkout']);
         Route::post('orders/{orderId}/pay', [OrderPaymentController::class, 'pay']);
+        Route::post('orders/{orderId}/cancel', [OrderPaymentController::class, 'cancel'])->whereNumber('orderId');
         Route::post('orders/{orderId}/paypal/capture', [OrderPaymentController::class, 'capturePayPal']);
     });
 

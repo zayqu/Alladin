@@ -29,9 +29,6 @@ Read this first, before any work. Update it after every job. Owner: Maziku.
 - Tick and delete many: customers, customer groups, warehouses, purchase orders
 - Deleting a customer can no longer delete an admin or staff account
 - GitHub tests and builds every push to `maziku`
-
-## Finished, waiting to go live
-
 - Admin on phones: every list shows its rows as cards, nothing to drag sideways (`useTableCards.js`)
 - Big banner at the top of the home page (shop and app), text and photo from Admin > Marketing > Banners
 - The customer gets an invoice by email when they choose bank transfer: items, total, bank details, order number as reference. Then a receipt once it is marked Paid
@@ -45,9 +42,16 @@ Read this first, before any work. Update it after every job. Owner: Maziku.
 - Shop in the Figma design ("Alladin Adaptive Design"): colours, header, Home with the banner, results with colour and price filters, product page, cart, sign-in, checkout, payment, order placed, orders, order tracking. Built from "Alladin Adaptive Design" and "Alladin-Customer-App-Import" (43 screens) together
 - The quantity can be typed; customers only see categories that have products
 
+## Finished, waiting to go live
+
+- Update 26: sign-in as in Figma: "Continue with email" first, phone number as a second choice (app and shop)
+- Bottom menu as in Figma: Shop, Categories, Cart, Orders, Account, with Figma's own icons (`shared/menuIcons.js`, `mobile/assets/tabs`)
+- A customer can cancel an order that is not paid yet. A paid order: the customer contacts us
+- Categories as wide cards; the whole product photo fits the screen on every phone and laptop; small photos in cart, checkout, orders and search are whole too
+
 ## How an update goes live
 
-1. The change goes to `maziku`: through Zayqu in ChatGPT, or the GitHub website for small edits.
+1. The change goes to `maziku`: straight on the GitHub website in the owner's signed-in Chrome (github.com/zayqu/Alladin/upload/maziku takes many files with their folders in one commit). ChatGPT is not needed.
 2. GitHub tests, builds and makes the release `build-<commit>`.
 3. On the server: check the load, download the release, verify `SHA256SUMS`, back up, copy the files, check the shop.
 
@@ -60,7 +64,7 @@ One thing at a time. New small requests go at the end of "Small list", unless th
 1. Finish the full 2.0 design: compare with the Figma file "Alladin Adaptive Design" and fix the differences. Done: see above. The shop is done. Left: the app, then the admin
 2. (Done 26 Dec, live) Only five main categories: Chairs, Tables, Furniture sets, Decor and table styling, Lighting, with all 427 products linked. The old state is saved on the server in `~/alladin-categories-backup-20261226.json`
 3. Search by image, running on the customer's own device, never on the server
-4. Supplier quotes: a customer sends a photo, Alladin finds it in China
+4. Supplier quotes: a customer sends a photo, Alladin finds it in China. CJdropshipping is a candidate (owner sent https://developers.cjdropshipping.com, 26 Dec): it has products, stock, freight, orders, tracking and an image search. Free points: 50,000 a day; one image search costs 1,000, so about 50 image searches a day. No purchase on CJ for 30 days suspends the access until it is reactivated by hand. Needs the owner's CJ account and API key, entered by him
 5. App update to the stores
 6. Later: messages, warehouses for customers, logistics
 

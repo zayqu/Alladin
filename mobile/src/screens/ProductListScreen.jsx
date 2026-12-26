@@ -224,8 +224,7 @@ export default function ProductListScreen({ route, navigation }) {
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={tabMode ? ["top", "left", "right"] : ["bottom", "left", "right"]}>
       {tabMode ? (
         <ScreenHeader
-          title="Shop"
-          subtitle="Browse all products"
+          title="All products"
           rightSlot={<WishlistHeaderButton navigation={navigation} colors={colors} />}
         />
       ) : null}

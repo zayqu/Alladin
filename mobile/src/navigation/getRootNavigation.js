@@ -1,4 +1,4 @@
-const TAB_ROUTE_MARKERS = ["HomeTab", "ShopTab", "CategoriesTab", "CartTab", "AccountTab"];
+const TAB_ROUTE_MARKERS = ["HomeTab", "ShopTab", "CategoriesTab", "CartTab", "OrdersTab", "AccountTab"];
 const STACK_ROUTE_MARKERS = [
   "Tabs",
   "ProductList",

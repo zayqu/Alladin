@@ -4,6 +4,7 @@ import ConnectionNotice from "../components/shop/ConnectionNotice";
 import { Text, TextInput } from "../components/Text";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
+import { PHOTO_SURFACE } from "@shared/design-tokens/theme.js";
 import RemoteImage from "../components/RemoteImage";
 import ProductBreadcrumb from "../components/shop/ProductBreadcrumb";
 import { SHOP_WEB_URL } from "../constants/config";
@@ -126,7 +127,7 @@ function Specifications({ rows, colors }) {
 }
 
 export default function ProductDetailScreen({ route, navigation }) {
-  const { width: windowWidth } = useWindowDimensions();
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const slideWidth = Math.max(260, windowWidth - 32);
   const relatedCardWidth = productGridCardWidth(windowWidth);
@@ -423,7 +424,7 @@ export default function ProductDetailScreen({ route, navigation }) {
                 }}
               >
                 {galleryUris.map((uri, imgIdx) => (
-                  <View key={`${String(uri)}-${imgIdx}`} style={{ width: slideWidth, height: Math.min(slideWidth, 440), backgroundColor: colors.bgElevated }}>
+                  <View key={`${String(uri)}-${imgIdx}`} style={{ width: slideWidth, height: Math.min(slideWidth, 440, Math.round(windowHeight * 0.45)), backgroundColor: PHOTO_SURFACE.bg }}>
                     <RemoteImage uri={uri} resizeMode="contain" containerStyle={{ flex: 1 }} accessibilityLabel={product.name} />
                   </View>
                 ))}

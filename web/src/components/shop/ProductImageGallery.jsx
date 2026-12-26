@@ -50,8 +50,8 @@ export default function ProductImageGallery({ images = [], alt = "Product", clas
       <div className="relative group">
         <div
           ref={scrollRef}
-          className="flex overflow-x-auto snap-x snap-mandatory scroll-smooth aspect-square border"
-          style={{ background: "var(--bg-elevated)", borderColor: "var(--border)", borderRadius: "var(--radius-md)", scrollbarWidth: "none" }}
+          className="product-photo flex snap-x snap-mandatory overflow-x-auto scroll-smooth border"
+          style={{ background: "var(--photo-bg)", borderColor: "var(--border)", borderRadius: "var(--radius-md)", scrollbarWidth: "none" }}
           onScroll={(e) => {
             const el = e.currentTarget;
             const slide = el.querySelector("[data-gallery-slide]");
@@ -67,7 +67,7 @@ export default function ProductImageGallery({ images = [], alt = "Product", clas
               className="w-full shrink-0 snap-center snap-always"
               style={{ minWidth: "100%" }}
             >
-              <img src={src} alt={alt} className="aspect-square h-full w-full object-contain" draggable={false} />
+              <img src={src} alt={alt} className="h-full w-full object-contain" draggable={false} />
             </div>
           ))}
         </div>
@@ -117,7 +117,7 @@ export default function ProductImageGallery({ images = [], alt = "Product", clas
               key={`thumb-${src}-${i}`}
               type="button"
               onClick={() => goTo(i)}
-              className="shrink-0 w-16 h-16 overflow-hidden border-2 transition-colors"
+              className="h-16 w-16 shrink-0 overflow-hidden border-2 bg-white transition-colors"
               style={{
                 borderRadius: "var(--radius-sm)",
                 borderColor: i === index ? "var(--brand-primary)" : "var(--border)",

@@ -5,6 +5,7 @@ import { Text, TextInput } from "../components/Text";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import RemoteImage from "../components/RemoteImage";
+import { PHOTO_SURFACE } from "@shared/design-tokens/theme.js";
 import http from "../api/http";
 import { useCartStore, selectCartItemCount } from "../stores/cartStore";
 import { useCurrencyStore } from "../stores/currencyStore";
@@ -171,7 +172,8 @@ export default function CartScreen({ navigation }) {
                 <View style={{ width: 72, height: 72, borderRadius: RADIUS.sm, overflow: "hidden", backgroundColor: colors.bgMuted }}>
                   <RemoteImage
                     uri={item.primary_image ?? item.product_image}
-                    containerStyle={{ flex: 1 }}
+                    resizeMode="contain"
+                    containerStyle={{ flex: 1, backgroundColor: PHOTO_SURFACE.bg }}
                     accessibilityLabel={item.product_name}
                   />
                 </View>

@@ -144,7 +144,7 @@ export default function ShopSearchWithSuggestions({ className = "" }) {
                   >
                     <div className="w-10 h-10 shrink-0 rounded overflow-hidden border" style={{ borderColor: "var(--border)", background: "var(--bg-muted)" }}>
                       {p.primary_image ? (
-                        <img src={resolveMediaUrl(p.primary_image)} alt="" className="w-full h-full object-cover" />
+                        <img src={resolveMediaUrl(p.primary_image)} alt="" className="w-full h-full bg-white object-contain" />
                       ) : (
                         <span className="w-full h-full flex items-center justify-center">
                           <HiOutlineCube className="w-5 h-5" style={{ color: "var(--text-muted)" }} />
