@@ -144,4 +144,23 @@ class AdminCustomerGroupController extends Controller
             return response()->json(['error' => 'Error deleting group'], 500);
         }
     }
+
+    public function deleteCustomerGroupsBatch(Request $request)
+    {
+        $data = $request->validate([
+            'group_ids' => 'required|array|list|max:500',
+            'group_ids.*' => 'required|integer|min:1|distinct',
+        ]);
+
+        $deleted = DB::transaction(function () use ($data) {
+            User::query()->whereIn('customer_group_id', $data['group_ids'])->update(['customer_group_id' => null]);
+
+            return CustomerGroup::query()->whereKey($data['group_ids'])->delete();
+        });
+
+        return response()->json([
+            'deleted_count' => $deleted,
+            'unavailable_count' => count($data['group_ids']) - $deleted,
+        ]);
+    }
 }

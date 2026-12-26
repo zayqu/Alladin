@@ -132,4 +132,19 @@ class AdminCampaignController extends Controller
             return response()->json(['error' => 'Error deleting campaign'], 500);
         }
     }
+
+    public function deleteCampaignsBatch(Request $request)
+    {
+        $data = $request->validate([
+            'campaign_ids' => 'required|array|list|max:500',
+            'campaign_ids.*' => 'required|integer|min:1|distinct',
+        ]);
+
+        $deleted = Campaign::query()->whereKey($data['campaign_ids'])->delete();
+
+        return response()->json([
+            'deleted_count' => $deleted,
+            'unavailable_count' => count($data['campaign_ids']) - $deleted,
+        ]);
+    }
 }

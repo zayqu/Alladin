@@ -5,10 +5,12 @@ import { confirm } from "@/hooks/confirm.js";
 import { formatApiErrorMessage } from "@/utils/apiError.js";
 import toast from "react-hot-toast";
 import { useInfiniteList } from "@/hooks/useInfiniteList.js";
+import { useBulkSelection } from "@/hooks/useBulkSelection.js";
 import InfiniteScrollFooter, { ListSerialCell, ListSerialHeader } from "@/components/InfiniteScrollFooter.jsx";
 import { paginatedPayload } from "@/utils/infiniteApi.js";
 import BulkImportModal from "@/components/BulkImportModal.jsx";
 import { AddSubmenuButton, PermissionActionButton, RowSubmenuActions } from "@/components/SubmenuActions.jsx";
+import { usePermissionStore } from "@/stores/permissionStore.js";
 import {
   downloadCouponImportTemplate,
   parseCouponImportFile,
@@ -19,6 +21,8 @@ const SUBMENU = "mkt-coupons";
 
 const CouponsPage = () => {
   const [importOpen, setImportOpen] = React.useState(false);
+  const [deleting, setDeleting] = React.useState(false);
+  const canDelete = usePermissionStore((state) => state.can(SUBMENU, "delete"));
 
   const fetchPage = React.useCallback(async (page) => {
     const { data } = await api.get("/api/v1/admin/getCoupons", { params: { page, per_page: 30 } });
@@ -30,6 +34,9 @@ const CouponsPage = () => {
     deps: [],
   });
 
+  const { selected, loadedIds, allLoadedSelected, toggleAll, toggleOne, isMaxed, clear, removeId } =
+    useBulkSelection(coupons);
+
   const handleDelete = async (id) => {
     const ok = await confirm({
       title: "Delete this coupon?",
@@ -40,9 +47,32 @@ const CouponsPage = () => {
     try {
       await api.delete(`/api/v1/admin/deleteCoupon/${id}`);
       toast.success("Coupon deleted");
+      removeId(id);
       refresh();
     } catch (e) {
       toast.error(formatApiErrorMessage(e, "Failed to delete coupon"));
+    }
+  };
+
+  const handleBulkDelete = async () => {
+    const label = `${selected.length} ${selected.length === 1 ? "coupon" : "coupons"}`;
+    const confirmed = await confirm({
+      title: `Delete ${label}?`,
+      message: "Customers will no longer be able to apply these codes.",
+      confirmLabel: `Delete ${label}`,
+    });
+    if (!confirmed) return;
+    setDeleting(true);
+    try {
+      const { data } = await api.post("/api/v1/admin/deleteCouponsBatch", { coupon_ids: selected });
+      const unavailable = data.unavailable_count ? ` ${data.unavailable_count} already unavailable.` : "";
+      toast.success(`${data.deleted_count} deleted.${unavailable}`);
+      clear();
+      refresh();
+    } catch {
+      toast.error("Could not delete the selected coupons. Refresh the list before trying again.");
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -79,6 +109,17 @@ const CouponsPage = () => {
         uploadRows={(rows, opts) => uploadCouponImportRows(rows, { api, ...opts })}
       />
 
+      {canDelete && selected.length > 0 && (
+        <button
+          type="button"
+          onClick={handleBulkDelete}
+          disabled={deleting || loading}
+          className="rounded-lg border border-red-300 px-4 py-2 text-sm font-medium text-red-600 disabled:opacity-50 dark:border-red-800 dark:text-red-400"
+        >
+          Delete selected ({selected.length})
+        </button>
+      )}
+
       <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden">
         {loading ? (
           <div className="flex items-center justify-center h-48">
@@ -89,6 +130,17 @@ const CouponsPage = () => {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/50">
+                  {canDelete && (
+                    <th scope="col" className="px-4 py-3">
+                      <input
+                        type="checkbox"
+                        aria-label={`Select ${loadedIds.length} loaded coupons`}
+                        checked={allLoadedSelected}
+                        onChange={(event) => toggleAll(event.target.checked)}
+                        disabled={deleting || loadedIds.length === 0}
+                      />
+                    </th>
+                  )}
                   <ListSerialHeader />
                   <th className="text-left px-4 py-3 text-zinc-500 font-medium">Code</th>
                   <th className="text-left px-4 py-3 text-zinc-500 font-medium">Type</th>
@@ -102,6 +154,17 @@ const CouponsPage = () => {
               <tbody>
                 {coupons.map((c, i) => (
                   <tr key={c.id} className="border-b border-zinc-100 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/40">
+                    {canDelete && (
+                      <td className="px-4 py-3">
+                        <input
+                          type="checkbox"
+                          aria-label={`Select ${c.code}`}
+                          checked={selected.includes(c.id)}
+                          disabled={deleting || isMaxed(c.id)}
+                          onChange={(event) => toggleOne(c.id, event.target.checked)}
+                        />
+                      </td>
+                    )}
                     <ListSerialCell index={i} />
                     <td className="px-4 py-3 font-mono font-bold text-brand">{c.code}</td>
                     <td className="px-4 py-3 text-zinc-600 dark:text-zinc-300 capitalize">{c.type}</td>
@@ -123,7 +186,7 @@ const CouponsPage = () => {
                       <RowSubmenuActions
                         submenu={SUBMENU}
                         editTo={`/marketing/coupons/edit/${c.id}`}
-                        onDelete={() => handleDelete(c.id)}
+                        onDelete={deleting ? undefined : () => handleDelete(c.id)}
                       />
                     </td>
                   </tr>

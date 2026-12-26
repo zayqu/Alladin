@@ -149,4 +149,19 @@ class AdminBannerController extends Controller
             return response()->json(['error' => 'Error deleting banner'], 500);
         }
     }
+
+    public function deleteBannersBatch(Request $request)
+    {
+        $data = $request->validate([
+            'banner_ids' => 'required|array|list|max:500',
+            'banner_ids.*' => 'required|integer|min:1|distinct',
+        ]);
+
+        $deleted = Banner::query()->whereKey($data['banner_ids'])->delete();
+
+        return response()->json([
+            'deleted_count' => $deleted,
+            'unavailable_count' => count($data['banner_ids']) - $deleted,
+        ]);
+    }
 }

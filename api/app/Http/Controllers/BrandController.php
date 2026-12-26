@@ -148,4 +148,19 @@ class BrandController extends Controller
             return response()->json(['error' => 'Error deleting brand'], 500);
         }
     }
+
+    public function deleteBrandsBatch(Request $request)
+    {
+        $data = $request->validate([
+            'brand_ids' => 'required|array|list|max:500',
+            'brand_ids.*' => 'required|integer|min:1|distinct',
+        ]);
+
+        $deleted = Brand::query()->whereKey($data['brand_ids'])->delete();
+
+        return response()->json([
+            'deleted_count' => $deleted,
+            'unavailable_count' => count($data['brand_ids']) - $deleted,
+        ]);
+    }
 }

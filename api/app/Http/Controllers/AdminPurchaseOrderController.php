@@ -264,4 +264,23 @@ class AdminPurchaseOrderController extends Controller
             return response()->json(['error' => 'Error deleting purchase order'], 500);
         }
     }
+
+    public function deletePurchaseOrdersBatch(Request $request)
+    {
+        $data = $request->validate([
+            'purchase_order_ids' => 'required|array|list|max:500',
+            'purchase_order_ids.*' => 'required|integer|min:1|distinct',
+        ]);
+
+        $deleted = DB::transaction(function () use ($data) {
+            PurchaseOrderItem::query()->whereIn('purchase_order_id', $data['purchase_order_ids'])->delete();
+
+            return PurchaseOrder::query()->whereKey($data['purchase_order_ids'])->delete();
+        });
+
+        return response()->json([
+            'deleted_count' => $deleted,
+            'unavailable_count' => count($data['purchase_order_ids']) - $deleted,
+        ]);
+    }
 }

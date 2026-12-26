@@ -6,14 +6,18 @@ import api from "@/api/http";
 import { confirm } from "@/hooks/confirm.js";
 import toast from "react-hot-toast";
 import { useInfiniteList } from "@/hooks/useInfiniteList.js";
+import { useBulkSelection } from "@/hooks/useBulkSelection.js";
 import InfiniteScrollFooter from "@/components/InfiniteScrollFooter.jsx";
 import { paginatedPayload } from "@/utils/infiniteApi.js";
 import PermissionGate from "@/components/PermissionGate.jsx";
+import { usePermissionStore } from "@/stores/permissionStore.js";
 
 const SUBMENU = "cus-reviews";
 
 const ReviewsPage = () => {
   const [filter, setFilter] = React.useState("all");
+  const [deleting, setDeleting] = React.useState(false);
+  const canDelete = usePermissionStore((state) => state.can(SUBMENU, "delete"));
 
   const fetchPage = React.useCallback(
     async (page) => {
@@ -30,6 +34,9 @@ const ReviewsPage = () => {
     fetchPage,
     deps: [filter],
   });
+
+  const { selected, loadedIds, allLoadedSelected, toggleAll, toggleOne, isMaxed, clear, removeId } =
+    useBulkSelection(reviews);
 
   const handleApprove = async (id) => {
     try {
@@ -51,9 +58,32 @@ const ReviewsPage = () => {
     try {
       await api.delete(`/api/v1/admin/deleteReview/${id}`);
       toast.success("Review deleted");
+      removeId(id);
       refresh();
     } catch {
       toast.error("Failed to delete review");
+    }
+  };
+
+  const handleBulkDelete = async () => {
+    const label = `${selected.length} ${selected.length === 1 ? "review" : "reviews"}`;
+    const confirmed = await confirm({
+      title: `Delete ${label}?`,
+      message: "This removes the reviews from the storefront permanently.",
+      confirmLabel: `Delete ${label}`,
+    });
+    if (!confirmed) return;
+    setDeleting(true);
+    try {
+      const { data } = await api.post("/api/v1/admin/deleteReviewsBatch", { review_ids: selected });
+      const unavailable = data.unavailable_count ? ` ${data.unavailable_count} already unavailable.` : "";
+      toast.success(`${data.deleted_count} deleted.${unavailable}`);
+      clear();
+      refresh();
+    } catch {
+      toast.error("Could not delete the selected reviews. Refresh the list before trying again.");
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -86,6 +116,17 @@ const ReviewsPage = () => {
         </div>
       </div>
 
+      {canDelete && selected.length > 0 && (
+        <button
+          type="button"
+          onClick={handleBulkDelete}
+          disabled={deleting || loading}
+          className="rounded-lg border border-red-300 px-4 py-2 text-sm font-medium text-red-600 disabled:opacity-50 dark:border-red-800 dark:text-red-400"
+        >
+          Delete selected ({selected.length})
+        </button>
+      )}
+
       <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden">
         {loading ? (
           <div className="flex items-center justify-center h-48">
@@ -93,12 +134,35 @@ const ReviewsPage = () => {
           </div>
         ) : (
           <>
+            {canDelete && reviews.length > 0 && (
+              <label className="flex items-center gap-2 px-5 pt-4 text-xs text-zinc-500">
+                <input
+                  type="checkbox"
+                  aria-label={`Select ${loadedIds.length} loaded reviews`}
+                  checked={allLoadedSelected}
+                  onChange={(event) => toggleAll(event.target.checked)}
+                  disabled={deleting || loadedIds.length === 0}
+                />
+                Select all loaded
+              </label>
+            )}
             <div className="space-y-4 p-4">
               {reviews.map((r, i) => (
                 <div key={r.id} className="relative bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-5">
-                  <span className="absolute top-3 left-3 z-10 w-6 h-6 rounded-full bg-zinc-900/70 text-white text-xs flex items-center justify-center tabular-nums">
-                    {i + 1}
-                  </span>
+                  {canDelete ? (
+                    <input
+                      type="checkbox"
+                      aria-label={`Select review by ${r.customer_name}`}
+                      checked={selected.includes(r.id)}
+                      disabled={deleting || isMaxed(r.id)}
+                      onChange={(event) => toggleOne(r.id, event.target.checked)}
+                      className="absolute top-3 left-3 z-10"
+                    />
+                  ) : (
+                    <span className="absolute top-3 left-3 z-10 w-6 h-6 rounded-full bg-zinc-900/70 text-white text-xs flex items-center justify-center tabular-nums">
+                      {i + 1}
+                    </span>
+                  )}
                   <div className="flex items-start justify-between pl-6">
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
@@ -138,8 +202,9 @@ const ReviewsPage = () => {
                       <PermissionGate submenu={SUBMENU} action="delete">
                         <button
                           type="button"
-                          onClick={() => handleDelete(r.id)}
-                          className="p-1.5 rounded-lg hover:bg-red-500/15 text-zinc-400 hover:text-red-400 transition-colors"
+                          onClick={deleting ? undefined : () => handleDelete(r.id)}
+                          disabled={deleting}
+                          className="p-1.5 rounded-lg hover:bg-red-500/15 text-zinc-400 hover:text-red-400 transition-colors disabled:opacity-50"
                         >
                           <TrashIcon className="w-4 h-4" />
                         </button>

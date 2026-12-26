@@ -133,4 +133,19 @@ class AdminCouponController extends Controller
             return response()->json(['error' => 'Error deleting coupon'], 500);
         }
     }
+
+    public function deleteCouponsBatch(Request $request)
+    {
+        $data = $request->validate([
+            'coupon_ids' => 'required|array|list|max:500',
+            'coupon_ids.*' => 'required|integer|min:1|distinct',
+        ]);
+
+        $deleted = Coupon::query()->whereKey($data['coupon_ids'])->delete();
+
+        return response()->json([
+            'deleted_count' => $deleted,
+            'unavailable_count' => count($data['coupon_ids']) - $deleted,
+        ]);
+    }
 }

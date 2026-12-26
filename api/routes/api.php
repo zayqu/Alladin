@@ -157,6 +157,7 @@ Route::prefix('v1')->group(function () {
         Route::post('importCategoriesBatch', [AdminCategoryImportController::class, 'importBatch']);
         Route::put('updateCategory/{id}', [CategoryController::class, 'updateCategory']);
         Route::delete('deleteCategory/{id}', [CategoryController::class, 'deleteCategory']);
+        Route::post('deleteCategoriesBatch', [CategoryController::class, 'deleteCategoriesBatch']);
 
         // Brands
         Route::get('getBrands', [BrandController::class, 'getBrands']);
@@ -164,6 +165,7 @@ Route::prefix('v1')->group(function () {
         Route::post('importBrandsBatch', [AdminBrandImportController::class, 'importBatch']);
         Route::put('updateBrand/{id}', [BrandController::class, 'updateBrand']);
         Route::delete('deleteBrand/{id}', [BrandController::class, 'deleteBrand']);
+        Route::post('deleteBrandsBatch', [BrandController::class, 'deleteBrandsBatch']);
 
         // Products
         Route::get('getProducts', [ProductController::class, 'getProducts']);
@@ -202,6 +204,7 @@ Route::prefix('v1')->group(function () {
         Route::post('importWarehousesBatch', [AdminWarehouseImportController::class, 'importBatch']);
         Route::put('updateWarehouse/{id}', [AdminWarehouseController::class, 'updateWarehouse']);
         Route::delete('deleteWarehouse/{id}', [AdminWarehouseController::class, 'deleteWarehouse']);
+        Route::post('deleteWarehousesBatch', [AdminWarehouseController::class, 'deleteWarehousesBatch']);
         Route::get('getWarehouseStock/{warehouseId}', [AdminWarehouseController::class, 'getWarehouseStock']);
         Route::put('putWarehouseStock', [AdminWarehouseController::class, 'putWarehouseStock']);
 
@@ -211,12 +214,14 @@ Route::prefix('v1')->group(function () {
         Route::post('importSuppliersBatch', [AdminSupplierImportController::class, 'importBatch']);
         Route::put('updateSupplier/{id}', [AdminSupplierController::class, 'updateSupplier']);
         Route::delete('deleteSupplier/{id}', [AdminSupplierController::class, 'deleteSupplier']);
+        Route::post('deleteSuppliersBatch', [AdminSupplierController::class, 'deleteSuppliersBatch']);
 
         Route::get('getPurchaseOrders', [AdminPurchaseOrderController::class, 'getPurchaseOrders']);
         Route::get('getPurchaseOrder/{id}', [AdminPurchaseOrderController::class, 'getPurchaseOrder']);
         Route::post('addPurchaseOrder', [AdminPurchaseOrderController::class, 'addPurchaseOrder']);
         Route::put('updatePurchaseOrder/{id}', [AdminPurchaseOrderController::class, 'updatePurchaseOrder']);
         Route::delete('deletePurchaseOrder/{id}', [AdminPurchaseOrderController::class, 'deletePurchaseOrder']);
+        Route::post('deletePurchaseOrdersBatch', [AdminPurchaseOrderController::class, 'deletePurchaseOrdersBatch']);
 
         // Orders
         Route::get('getOrders', [OrderAdminController::class, 'getOrders']);
@@ -241,6 +246,7 @@ Route::prefix('v1')->group(function () {
         Route::post('importCustomerGroupsBatch', [AdminCustomerGroupImportController::class, 'importBatch']);
         Route::put('updateCustomerGroup/{id}', [AdminCustomerGroupController::class, 'updateGroup']);
         Route::delete('deleteCustomerGroup/{id}', [AdminCustomerGroupController::class, 'deleteGroup']);
+        Route::post('deleteCustomerGroupsBatch', [AdminCustomerGroupController::class, 'deleteCustomerGroupsBatch']);
 
         // Coupons
         Route::get('getCoupons', [AdminCouponController::class, 'getCoupons']);
@@ -248,6 +254,7 @@ Route::prefix('v1')->group(function () {
         Route::post('importCouponsBatch', [AdminCouponImportController::class, 'importBatch']);
         Route::put('updateCoupon/{id}', [AdminCouponController::class, 'updateCoupon']);
         Route::delete('deleteCoupon/{id}', [AdminCouponController::class, 'deleteCoupon']);
+        Route::post('deleteCouponsBatch', [AdminCouponController::class, 'deleteCouponsBatch']);
 
         // Marketing — stackable discounts, banners, campaigns
         Route::get('getMarketingDiscounts', [AdminMarketingDiscountController::class, 'getDiscounts']);
@@ -256,6 +263,7 @@ Route::prefix('v1')->group(function () {
         Route::post('importMarketingDiscountsBatch', [AdminMarketingDiscountImportController::class, 'importBatch']);
         Route::put('updateMarketingDiscount/{id}', [AdminMarketingDiscountController::class, 'updateDiscount']);
         Route::delete('deleteMarketingDiscount/{id}', [AdminMarketingDiscountController::class, 'deleteDiscount']);
+        Route::post('deleteMarketingDiscountsBatch', [AdminMarketingDiscountController::class, 'deleteDiscountsBatch']);
 
         Route::get('getBanners', [AdminBannerController::class, 'getBanners']);
         Route::get('getBanner/{id}', [AdminBannerController::class, 'getBanner']);
@@ -264,12 +272,14 @@ Route::prefix('v1')->group(function () {
         Route::post('uploadBannerImage', [AdminBannerController::class, 'uploadBannerImage']);
         Route::put('updateBanner/{id}', [AdminBannerController::class, 'updateBanner']);
         Route::delete('deleteBanner/{id}', [AdminBannerController::class, 'deleteBanner']);
+        Route::post('deleteBannersBatch', [AdminBannerController::class, 'deleteBannersBatch']);
 
         Route::get('getCampaigns', [AdminCampaignController::class, 'getCampaigns']);
         Route::get('getCampaign/{id}', [AdminCampaignController::class, 'getCampaign']);
         Route::post('addCampaign', [AdminCampaignController::class, 'addCampaign']);
         Route::put('updateCampaign/{id}', [AdminCampaignController::class, 'updateCampaign']);
         Route::delete('deleteCampaign/{id}', [AdminCampaignController::class, 'deleteCampaign']);
+        Route::post('deleteCampaignsBatch', [AdminCampaignController::class, 'deleteCampaignsBatch']);
 
         // Tax rules (jurisdictions / rates)
         Route::get('getTaxRules', [AdminTaxRuleController::class, 'getTaxRules']);
@@ -284,6 +294,7 @@ Route::prefix('v1')->group(function () {
         Route::put('updateReview/{id}', [AdminReviewController::class, 'updateReview']);
         Route::post('approveReview/{id}', [AdminReviewController::class, 'approveReview']);
         Route::delete('deleteReview/{id}', [AdminReviewController::class, 'deleteReview']);
+        Route::post('deleteReviewsBatch', [AdminReviewController::class, 'deleteReviewsBatch']);
 
         // Admin panel users (staff / managers)
         Route::get('getPanelRoles', [AdminUserController::class, 'getPanelRoles']);

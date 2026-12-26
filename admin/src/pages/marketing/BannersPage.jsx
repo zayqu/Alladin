@@ -10,12 +10,14 @@ import { confirm } from "@/hooks/confirm.js";
 import toast from "react-hot-toast";
 import { formatApiErrorMessage } from "@/utils/apiError.js";
 import { useInfiniteList } from "@/hooks/useInfiniteList.js";
+import { useBulkSelection } from "@/hooks/useBulkSelection.js";
 import InfiniteScrollFooter from "@/components/InfiniteScrollFooter.jsx";
 import { paginatedPayload } from "@/utils/infiniteApi.js";
 import { resolveMediaUrl } from "@/utils/mediaUrl.js";
 import BulkImportModal from "@/components/BulkImportModal.jsx";
 import { AddSubmenuButton, PermissionActionButton, RowSubmenuActions } from "@/components/SubmenuActions.jsx";
 import PermissionGate from "@/components/PermissionGate.jsx";
+import { usePermissionStore } from "@/stores/permissionStore.js";
 import {
   downloadBannerImportTemplate,
   parseBannerImportFile,
@@ -26,6 +28,8 @@ const SUBMENU = "mkt-banners";
 
 export default function BannersPage() {
   const [importOpen, setImportOpen] = React.useState(false);
+  const [deleting, setDeleting] = React.useState(false);
+  const canDelete = usePermissionStore((state) => state.can(SUBMENU, "delete"));
 
   const fetchPage = React.useCallback(async (page) => {
     const { data } = await api.get("/api/v1/admin/getBanners", { params: { page, per_page: 30 } });
@@ -36,6 +40,9 @@ export default function BannersPage() {
     fetchPage,
     deps: [],
   });
+
+  const { selected, loadedIds, allLoadedSelected, toggleAll, toggleOne, isMaxed, clear, removeId } =
+    useBulkSelection(rows);
 
   const toggle = async (b) => {
     try {
@@ -56,9 +63,28 @@ export default function BannersPage() {
     try {
       await api.delete(`/api/v1/admin/deleteBanner/${id}`);
       toast.success("Banner deleted");
+      removeId(id);
       refresh();
     } catch (e) {
       toast.error(formatApiErrorMessage(e, "Could not delete banner"));
+    }
+  };
+
+  const handleBulkDelete = async () => {
+    const label = `${selected.length} ${selected.length === 1 ? "banner" : "banners"}`;
+    const confirmed = await confirm({ title: `Delete ${label}?`, confirmLabel: `Delete ${label}` });
+    if (!confirmed) return;
+    setDeleting(true);
+    try {
+      const { data } = await api.post("/api/v1/admin/deleteBannersBatch", { banner_ids: selected });
+      const unavailable = data.unavailable_count ? ` ${data.unavailable_count} already unavailable.` : "";
+      toast.success(`${data.deleted_count} deleted.${unavailable}`);
+      clear();
+      refresh();
+    } catch {
+      toast.error("Could not delete the selected banners. Refresh the list before trying again.");
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -95,6 +121,17 @@ export default function BannersPage() {
         uploadRows={(rows, opts) => uploadBannerImportRows(rows, { api, ...opts })}
       />
 
+      {canDelete && selected.length > 0 && (
+        <button
+          type="button"
+          onClick={handleBulkDelete}
+          disabled={deleting || loading}
+          className="rounded-lg border border-red-300 px-4 py-2 text-sm font-medium text-red-600 disabled:opacity-50 dark:border-red-800 dark:text-red-400"
+        >
+          Delete selected ({selected.length})
+        </button>
+      )}
+
       <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden">
         {loading ? (
           <div className="flex items-center justify-center h-40">
@@ -102,6 +139,18 @@ export default function BannersPage() {
           </div>
         ) : (
           <>
+            {canDelete && rows.length > 0 && (
+              <label className="flex items-center gap-2 px-5 pt-4 text-xs text-zinc-500">
+                <input
+                  type="checkbox"
+                  aria-label={`Select ${loadedIds.length} loaded banners`}
+                  checked={allLoadedSelected}
+                  onChange={(event) => toggleAll(event.target.checked)}
+                  disabled={deleting || loadedIds.length === 0}
+                />
+                Select all loaded
+              </label>
+            )}
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 p-5">
               {rows.map((b, i) => (
                 <div
@@ -123,9 +172,20 @@ export default function BannersPage() {
                       <p className="text-white font-bold text-lg drop-shadow">{b.title}</p>
                       {b.subtitle ? <p className="text-white/80 text-sm mt-1 drop-shadow">{b.subtitle}</p> : null}
                     </div>
-                    <span className="absolute top-3 left-3 z-10 w-6 h-6 rounded-full bg-zinc-900/70 text-white text-xs flex items-center justify-center tabular-nums">
-                      {i + 1}
-                    </span>
+                    {canDelete ? (
+                      <input
+                        type="checkbox"
+                        aria-label={`Select ${b.title}`}
+                        checked={selected.includes(b.id)}
+                        disabled={deleting || isMaxed(b.id)}
+                        onChange={(event) => toggleOne(b.id, event.target.checked)}
+                        className="absolute top-3 left-3 z-10"
+                      />
+                    ) : (
+                      <span className="absolute top-3 left-3 z-10 w-6 h-6 rounded-full bg-zinc-900/70 text-white text-xs flex items-center justify-center tabular-nums">
+                        {i + 1}
+                      </span>
+                    )}
                     <div className="absolute top-3 right-3">
                       <span
                         className={`px-2 py-1 rounded-full text-xs font-medium backdrop-blur-sm ${
@@ -161,7 +221,7 @@ export default function BannersPage() {
                         <RowSubmenuActions
                           submenu={SUBMENU}
                           editTo={`/marketing/banners/edit/${b.id}`}
-                          onDelete={() => void deleteBanner(b.id)}
+                          onDelete={deleting ? undefined : () => void deleteBanner(b.id)}
                           editClassName="p-1.5 rounded-lg hover:bg-brand/15 text-zinc-500 dark:text-zinc-400 hover:text-brand transition-colors"
                         />
                       </div>

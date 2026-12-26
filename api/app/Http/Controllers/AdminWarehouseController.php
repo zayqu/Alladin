@@ -205,4 +205,23 @@ class AdminWarehouseController extends Controller
             return response()->json(['error' => 'Error saving stock'], 500);
         }
     }
+
+    public function deleteWarehousesBatch(Request $request)
+    {
+        $data = $request->validate([
+            'warehouse_ids' => 'required|array|list|max:500',
+            'warehouse_ids.*' => 'required|integer|min:1|distinct',
+        ]);
+
+        $deleted = DB::transaction(function () use ($data) {
+            DB::table('warehouse_product')->whereIn('warehouse_id', $data['warehouse_ids'])->delete();
+
+            return Warehouse::query()->whereKey($data['warehouse_ids'])->delete();
+        });
+
+        return response()->json([
+            'deleted_count' => $deleted,
+            'unavailable_count' => count($data['warehouse_ids']) - $deleted,
+        ]);
+    }
 }

@@ -148,4 +148,19 @@ class AdminMarketingDiscountController extends Controller
             return response()->json(['error' => 'Error deleting discount'], 500);
         }
     }
+
+    public function deleteDiscountsBatch(Request $request)
+    {
+        $data = $request->validate([
+            'discount_ids' => 'required|array|list|max:500',
+            'discount_ids.*' => 'required|integer|min:1|distinct',
+        ]);
+
+        $deleted = MarketingDiscount::query()->whereKey($data['discount_ids'])->delete();
+
+        return response()->json([
+            'deleted_count' => $deleted,
+            'unavailable_count' => count($data['discount_ids']) - $deleted,
+        ]);
+    }
 }

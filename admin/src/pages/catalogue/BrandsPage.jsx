@@ -4,6 +4,7 @@ import api from "@/api/http";
 import { confirm } from "@/hooks/confirm.js";
 import toast from "react-hot-toast";
 import { useInfiniteList } from "@/hooks/useInfiniteList.js";
+import { useBulkSelection } from "@/hooks/useBulkSelection.js";
 import InfiniteScrollFooter, {
   ListImageCell,
   ListImageHeader,
@@ -13,6 +14,7 @@ import InfiniteScrollFooter, {
 import { paginatedPayload } from "@/utils/infiniteApi.js";
 import BulkImportModal from "@/components/BulkImportModal.jsx";
 import { AddSubmenuButton, PermissionActionButton, RowSubmenuActions } from "@/components/SubmenuActions.jsx";
+import { usePermissionStore } from "@/stores/permissionStore.js";
 import {
   downloadBrandImportTemplate,
   parseBrandImportFile,
@@ -24,6 +26,8 @@ const SUBMENU = "cat-brands";
 const BrandsPage = () => {
   const [search, setSearch] = React.useState("");
   const [importOpen, setImportOpen] = React.useState(false);
+  const [deleting, setDeleting] = React.useState(false);
+  const canDelete = usePermissionStore((state) => state.can(SUBMENU, "delete"));
 
   const fetchPage = React.useCallback(
     async (page) => {
@@ -41,6 +45,9 @@ const BrandsPage = () => {
     debounceMs: search ? 350 : 0,
   });
 
+  const { selected, loadedIds, allLoadedSelected, toggleAll, toggleOne, isMaxed, clear, removeId } =
+    useBulkSelection(brands);
+
   const handleDelete = async (id) => {
     const ok = await confirm({
       title: "Delete this brand?",
@@ -51,9 +58,32 @@ const BrandsPage = () => {
     try {
       await api.delete(`/api/v1/admin/deleteBrand/${id}`);
       toast.success("Brand deleted");
+      removeId(id);
       refresh();
     } catch {
       toast.error("Failed to delete brand");
+    }
+  };
+
+  const handleBulkDelete = async () => {
+    const label = `${selected.length} ${selected.length === 1 ? "brand" : "brands"}`;
+    const confirmed = await confirm({
+      title: `Delete ${label}?`,
+      message: "This action cannot be undone.",
+      confirmLabel: `Delete ${label}`,
+    });
+    if (!confirmed) return;
+    setDeleting(true);
+    try {
+      const { data } = await api.post("/api/v1/admin/deleteBrandsBatch", { brand_ids: selected });
+      const unavailable = data.unavailable_count ? ` ${data.unavailable_count} already unavailable.` : "";
+      toast.success(`${data.deleted_count} deleted.${unavailable}`);
+      clear();
+      refresh();
+    } catch {
+      toast.error("Could not delete the selected brands. Refresh the list before trying again.");
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -90,9 +120,22 @@ const BrandsPage = () => {
         uploadRows={(rows, opts) => uploadBrandImportRows(rows, { api, ...opts })}
       />
 
-      <input value={search} onChange={(e) => setSearch(e.target.value)}
-        placeholder="Search brands..."
-        className="px-4 py-2 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 text-sm focus:outline-none focus:border-brand w-64" />
+      <div className="flex flex-wrap items-center gap-3">
+        <input value={search} onChange={(e) => setSearch(e.target.value)}
+          disabled={deleting}
+          placeholder="Search brands..."
+          className="px-4 py-2 bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 text-sm focus:outline-none focus:border-brand w-64" />
+        {canDelete && selected.length > 0 && (
+          <button
+            type="button"
+            onClick={handleBulkDelete}
+            disabled={deleting || loading}
+            className="rounded-lg border border-red-300 px-4 py-2 text-sm font-medium text-red-600 disabled:opacity-50 dark:border-red-800 dark:text-red-400"
+          >
+            Delete selected ({selected.length})
+          </button>
+        )}
+      </div>
 
       <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden">
         {loading ? (
@@ -104,6 +147,17 @@ const BrandsPage = () => {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/50">
+                  {canDelete && (
+                    <th scope="col" className="px-4 py-3">
+                      <input
+                        type="checkbox"
+                        aria-label={`Select ${loadedIds.length} loaded brands`}
+                        checked={allLoadedSelected}
+                        onChange={(event) => toggleAll(event.target.checked)}
+                        disabled={deleting || loadedIds.length === 0}
+                      />
+                    </th>
+                  )}
                   <ListSerialHeader />
                   <ListImageHeader label="Logo" />
                   <th className="text-left px-4 py-3 text-zinc-500 font-medium">Brand</th>
@@ -115,6 +169,17 @@ const BrandsPage = () => {
               <tbody>
                 {brands.map((b, i) => (
                   <tr key={b.id} className="border-b border-zinc-100 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/40">
+                    {canDelete && (
+                      <td className="px-4 py-3">
+                        <input
+                          type="checkbox"
+                          aria-label={`Select ${b.name}`}
+                          checked={selected.includes(b.id)}
+                          disabled={deleting || isMaxed(b.id)}
+                          onChange={(event) => toggleOne(b.id, event.target.checked)}
+                        />
+                      </td>
+                    )}
                     <ListSerialCell index={i} />
                     <ListImageCell src={b.logo_url} alt={b.name} />
                     <td className="px-4 py-3 font-medium text-zinc-900 dark:text-zinc-100">{b.name}</td>
@@ -128,7 +193,7 @@ const BrandsPage = () => {
                       <RowSubmenuActions
                         submenu={SUBMENU}
                         editTo={`/catalogue/brands/edit/${b.id}`}
-                        onDelete={() => handleDelete(b.id)}
+                        onDelete={deleting ? undefined : () => handleDelete(b.id)}
                       />
                     </td>
                   </tr>

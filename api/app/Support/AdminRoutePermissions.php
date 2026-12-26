@@ -29,6 +29,7 @@ final class AdminRoutePermissions
         'importCategoriesBatch' => ['cat-categories', 'add'],
         'updateCategory' => ['cat-categories', 'edit'],
         'deleteCategory' => ['cat-categories', 'delete'],
+        'deleteCategoriesBatch' => ['cat-categories', 'delete'],
 
         // Brands
         'getBrands' => ['cat-brands', 'view'],
@@ -36,6 +37,7 @@ final class AdminRoutePermissions
         'importBrandsBatch' => ['cat-brands', 'add'],
         'updateBrand' => ['cat-brands', 'edit'],
         'deleteBrand' => ['cat-brands', 'delete'],
+        'deleteBrandsBatch' => ['cat-brands', 'delete'],
 
         // Products
         'getProducts' => ['cat-products', 'view'],
@@ -72,6 +74,7 @@ final class AdminRoutePermissions
         'importWarehousesBatch' => ['inv-warehouses', 'add'],
         'updateWarehouse' => ['inv-warehouses', 'edit'],
         'deleteWarehouse' => ['inv-warehouses', 'delete'],
+        'deleteWarehousesBatch' => ['inv-warehouses', 'delete'],
         'getWarehouseStock' => ['inv-stock', 'view'],
         'putWarehouseStock' => ['inv-stock', 'edit'],
 
@@ -82,6 +85,7 @@ final class AdminRoutePermissions
         'importSuppliersBatch' => ['inv-suppliers', 'add'],
         'updateSupplier' => ['inv-suppliers', 'edit'],
         'deleteSupplier' => ['inv-suppliers', 'delete'],
+        'deleteSuppliersBatch' => ['inv-suppliers', 'delete'],
 
         // Purchase orders
         'getPurchaseOrders' => ['inv-purchase', 'view'],
@@ -89,6 +93,7 @@ final class AdminRoutePermissions
         'addPurchaseOrder' => ['inv-purchase', 'add'],
         'updatePurchaseOrder' => ['inv-purchase', 'edit'],
         'deletePurchaseOrder' => ['inv-purchase', 'delete'],
+        'deletePurchaseOrdersBatch' => ['inv-purchase', 'delete'],
 
         // Orders
         'getOrders' => ['ord-all', 'view'],
@@ -113,6 +118,7 @@ final class AdminRoutePermissions
         'importCustomerGroupsBatch' => ['cus-groups', 'add'],
         'updateCustomerGroup' => ['cus-groups', 'edit'],
         'deleteCustomerGroup' => ['cus-groups', 'delete'],
+        'deleteCustomerGroupsBatch' => ['cus-groups', 'delete'],
 
         // Coupons
         'getCoupons' => ['mkt-coupons', 'view'],
@@ -120,6 +126,7 @@ final class AdminRoutePermissions
         'importCouponsBatch' => ['mkt-coupons', 'add'],
         'updateCoupon' => ['mkt-coupons', 'edit'],
         'deleteCoupon' => ['mkt-coupons', 'delete'],
+        'deleteCouponsBatch' => ['mkt-coupons', 'delete'],
 
         // Marketing discounts / banners / campaigns
         'getMarketingDiscounts' => ['mkt-discounts', 'view'],
@@ -128,6 +135,7 @@ final class AdminRoutePermissions
         'importMarketingDiscountsBatch' => ['mkt-discounts', 'add'],
         'updateMarketingDiscount' => ['mkt-discounts', 'edit'],
         'deleteMarketingDiscount' => ['mkt-discounts', 'delete'],
+        'deleteMarketingDiscountsBatch' => ['mkt-discounts', 'delete'],
         'getBanners' => ['mkt-banners', 'view'],
         'getBanner' => ['mkt-banners', 'view'],
         'addBanner' => ['mkt-banners', 'add'],
@@ -135,11 +143,13 @@ final class AdminRoutePermissions
         'uploadBannerImage' => ['mkt-banners', 'edit'],
         'updateBanner' => ['mkt-banners', 'edit'],
         'deleteBanner' => ['mkt-banners', 'delete'],
+        'deleteBannersBatch' => ['mkt-banners', 'delete'],
         'getCampaigns' => ['mkt-campaigns', 'view'],
         'getCampaign' => ['mkt-campaigns', 'view'],
         'addCampaign' => ['mkt-campaigns', 'add'],
         'updateCampaign' => ['mkt-campaigns', 'edit'],
         'deleteCampaign' => ['mkt-campaigns', 'delete'],
+        'deleteCampaignsBatch' => ['mkt-campaigns', 'delete'],
 
         // Tax
         'getTaxRules' => ['set-tax', 'view'],
@@ -154,6 +164,7 @@ final class AdminRoutePermissions
         'updateReview' => ['cus-reviews', 'edit'],
         'approveReview' => ['cus-reviews', 'edit'],
         'deleteReview' => ['cus-reviews', 'delete'],
+        'deleteReviewsBatch' => ['cus-reviews', 'delete'],
 
         // Panel users
         'getPanelRoles' => ['set-users', 'view'],

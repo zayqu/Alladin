@@ -10,10 +10,22 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class CategoryController extends Controller
 {
+    /** Keeps categories two levels deep: a parent must itself have no parent. */
+    private function parentIdRule(?int $ignoreId = null): array
+    {
+        return [
+            'nullable',
+            'integer',
+            Rule::exists('categories', 'id')->whereNull('deleted_at')->whereNull('parent_id'),
+            $ignoreId ? Rule::notIn([$ignoreId]) : 'nullable',
+        ];
+    }
+
     private function enrichCategory(object $row): object
     {
         $url = PublicMediaUrl::resolve($row->image_path ?? null);
@@ -72,7 +84,7 @@ class CategoryController extends Controller
     {
         try {
             $data = $request->validate([
-                'parent_id' => 'nullable|integer|exists:categories,id',
+                'parent_id' => $this->parentIdRule(),
                 'name' => 'required|string|max:191',
                 'slug' => 'nullable|string|max:191',
                 'description' => 'nullable|string',
@@ -118,7 +130,7 @@ class CategoryController extends Controller
             }
 
             $data = $request->validate([
-                'parent_id' => 'nullable|integer|exists:categories,id',
+                'parent_id' => $this->parentIdRule($id),
                 'name' => 'sometimes|string|max:191',
                 'slug' => 'nullable|string|max:191',
                 'description' => 'nullable|string',
@@ -167,5 +179,31 @@ class CategoryController extends Controller
 
             return response()->json(['error' => 'Error deleting category'], 500);
         }
+    }
+
+    public function deleteCategoriesBatch(Request $request)
+    {
+        $data = $request->validate([
+            'category_ids' => 'required|array|list|max:500',
+            'category_ids.*' => 'required|integer|min:1|distinct',
+        ]);
+
+        // A parent category with sub-categories still selected in the same
+        // batch is fine (both go); left behind on its own it would orphan
+        // children, so it is skipped rather than deleted.
+        $hasChildrenOutsideBatch = Category::query()
+            ->whereIn('parent_id', $data['category_ids'])
+            ->whereNotIn('id', $data['category_ids'])
+            ->whereNull('deleted_at')
+            ->distinct()
+            ->pluck('parent_id');
+
+        $toDelete = array_values(array_diff($data['category_ids'], $hasChildrenOutsideBatch->all()));
+        $deleted = $toDelete === [] ? 0 : Category::query()->whereKey($toDelete)->delete();
+
+        return response()->json([
+            'deleted_count' => $deleted,
+            'unavailable_count' => count($data['category_ids']) - $deleted,
+        ]);
     }
 }

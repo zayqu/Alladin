@@ -129,4 +129,19 @@ class AdminSupplierController extends Controller
             return response()->json(['error' => 'Error deleting supplier'], 500);
         }
     }
+
+    public function deleteSuppliersBatch(Request $request)
+    {
+        $data = $request->validate([
+            'supplier_ids' => 'required|array|list|max:500',
+            'supplier_ids.*' => 'required|integer|min:1|distinct',
+        ]);
+
+        $deleted = Supplier::query()->whereKey($data['supplier_ids'])->delete();
+
+        return response()->json([
+            'deleted_count' => $deleted,
+            'unavailable_count' => count($data['supplier_ids']) - $deleted,
+        ]);
+    }
 }

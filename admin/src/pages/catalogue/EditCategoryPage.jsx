@@ -14,17 +14,20 @@ const EditCategoryPage = () => {
   const [loading, setLoading] = React.useState(true);
   const [saving, setSaving] = React.useState(false);
   const [imagePreview, setImagePreview] = React.useState("");
-  const [form, setForm] = React.useState({ name: "", description: "", image_path: "", sort_order: "0", is_active: true });
+  const [parentOptions, setParentOptions] = React.useState([]);
+  const [form, setForm] = React.useState({ parent_id: "", name: "", description: "", image_path: "", sort_order: "0", is_active: true });
 
   const setField = (field, value) => setForm((f) => ({ ...f, [field]: value }));
 
   React.useEffect(() => {
     api.get("/api/v1/admin/getCategories", { params: { per_page: 500 } })
       .then(({ data }) => {
-        const c = asList(data.categories).find((x) => String(x.id) === String(id));
+        const all = asList(data.categories);
+        const c = all.find((x) => String(x.id) === String(id));
         if (c) {
           const path = c.image_path ?? "";
           setForm({
+            parent_id: c.parent_id ? String(c.parent_id) : "",
             name: c.name ?? "",
             description: c.description ?? "",
             image_path: path,
@@ -32,6 +35,8 @@ const EditCategoryPage = () => {
             is_active: !!c.is_active,
           });
           setImagePreview(resolveMediaUrl(c.image_url ?? c.image ?? path));
+          // Only top-level categories can be a parent, and a category can't be its own parent.
+          setParentOptions(all.filter((x) => !x.parent_id && String(x.id) !== String(id)));
         } else {
           toast.error("Category not found");
           navigate("/catalogue/categories");
@@ -44,7 +49,11 @@ const EditCategoryPage = () => {
   const handleSave = async () => {
     setSaving(true);
     try {
-      await api.put(`/api/v1/admin/updateCategory/${id}`, { ...form, sort_order: Number(form.sort_order) });
+      await api.put(`/api/v1/admin/updateCategory/${id}`, {
+        ...form,
+        parent_id: form.parent_id ? Number(form.parent_id) : null,
+        sort_order: Number(form.sort_order),
+      });
       toast.success("Category updated");
       navigate("/catalogue/categories");
     } catch (e) {
@@ -70,6 +79,16 @@ const EditCategoryPage = () => {
           <label className="text-sm text-zinc-600 dark:text-zinc-400">Name</label>
           <input value={form.name} onChange={(e) => setField("name", e.target.value)}
             className="w-full px-4 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand" />
+        </div>
+        <div className="space-y-1">
+          <label className="text-sm text-zinc-600 dark:text-zinc-400">Parent category</label>
+          <select value={form.parent_id} onChange={(e) => setField("parent_id", e.target.value)}
+            className="w-full px-4 py-2.5 bg-zinc-50 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 text-sm focus:outline-none focus:border-brand">
+            <option value="">None — this is a top-level category</option>
+            {parentOptions.map((c) => (
+              <option key={c.id} value={c.id}>{c.name}</option>
+            ))}
+          </select>
         </div>
         <div className="space-y-1">
           <label className="text-sm text-zinc-600 dark:text-zinc-400">Description</label>

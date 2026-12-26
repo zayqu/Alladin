@@ -152,4 +152,19 @@ class AdminReviewController extends Controller
             return response()->json(['error' => 'Error deleting review'], 500);
         }
     }
+
+    public function deleteReviewsBatch(Request $request)
+    {
+        $data = $request->validate([
+            'review_ids' => 'required|array|list|max:500',
+            'review_ids.*' => 'required|integer|min:1|distinct',
+        ]);
+
+        $deleted = ProductReview::query()->whereKey($data['review_ids'])->delete();
+
+        return response()->json([
+            'deleted_count' => $deleted,
+            'unavailable_count' => count($data['review_ids']) - $deleted,
+        ]);
+    }
 }
