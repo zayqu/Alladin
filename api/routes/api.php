@@ -103,6 +103,7 @@ Route::prefix('v1')->group(function () {
 
     // ── Cart & Checkout — optional Bearer for logged-in customers ────────────
     Route::middleware(MaybeAuthenticateSanctum::class)->group(function () {
+        Route::post('getBuyNow', [CheckoutController::class, 'getBuyNow']);
         Route::post('getCart', [CheckoutController::class, 'getOrCreateCart']);
         Route::post('addCartItem', [CheckoutController::class, 'addCartItem']);
         Route::post('updateCartItem', [CheckoutController::class, 'updateCartItem']);

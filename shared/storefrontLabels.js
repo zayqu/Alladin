@@ -186,3 +186,9 @@ export const PHOTO_SEARCH = {
   failed: "Photo search didn’t work. Check your connection and try again.",
   retry: "Try again",
 };
+
+export const BUY_NOW = {
+  tooFew: (minimum, chosen) => `Buy now needs at least ${minimum} pieces. You chose ${chosen}, add ${minimum - chosen} more.`,
+  cartStays: "Only this product. What is in your cart stays there.",
+  failed: "Couldn’t open checkout. Check your connection and try again.",
+};

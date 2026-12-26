@@ -54,6 +54,7 @@ Read this first, before any work. Update it after every job. Owner: Maziku.
 - Cart fault fixed (27 Dec, update 29): after signing in and out, the same phone could never load a cart again. After every release, read the ERROR lines in the server log
 - Money (feedback FB-002, FB-003, FB-004): a refund needs the reference of the real transfer; confirmation pages only speak of a payment the server confirmed; the amount to pay is always given in exact shillings
 
+- "Buy now" (27 Dec, update 32, FB-007 and FB-008): checks out only what is chosen on the product page and never touches the cart (`/checkout?buy=now`, `getBuyNow`, `items` in `checkout`). An order takes only its own lines out of the cart (`OrderedCartLines`). Totals are always the price shown times the quantity (`CartPrice`)
 - Search by photo (27 Dec, update 31), website first. How it works:
   - The camera in the search box opens "Search with a photo", then a frame to drag around the product, then the results. If nothing is close enough it says so
   - All reading happens on the customer's own device (`shared/photo/engine.js`, a 2.3 MB file, loaded only when someone uses it). The photo is never sent to us and the server does no image work
@@ -90,7 +91,7 @@ One thing at a time. New small requests go at the end of "Small list", unless th
 
 Read `feedback.md` at the start of every session. Write the answer under each number there.
 
-1. FB-008 "Buy now" also takes what is already in the cart; FB-007 totals differ by one shilling
+1. FB-008 and FB-007: done (update 32)
 2. FB-006 shipping choice: Alladin or the customer's own agent, and when it is priced
 3. FB-017 tablets show no menu between 768 and 1024 pixels; the banner says nothing about chairs
 4. FB-009 a price filter changes meaning when the currency changes; FB-011 Kiswahili search words

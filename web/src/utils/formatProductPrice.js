@@ -1,5 +1,5 @@
 import { useCurrencyStore } from "@/stores/currencyStore.js";
-import { convertWithRates, formatWithRates } from "@shared/productPriceMath.js";
+import { convertWithRates, formatWithRates, lineAmount } from "@shared/productPriceMath.js";
 
 export function convertProductAmount(amount, fromCurrencyCode, targetCurrency = null, ratesList = null) {
   const currency =
@@ -19,4 +19,12 @@ export function formatProductPrice(amount, fromCurrencyCode, currencyOverride = 
 
 export function formatMoneyTzs(amountTzs, currencyOverride = null, ratesList = null) {
   return formatProductPrice(amountTzs, "TZS", currencyOverride, ratesList);
+}
+
+/** Price for several pieces: exactly the shown price of one, times the quantity. */
+export function formatLinePrice(unitAmount, quantity, fromCurrencyCode) {
+  const { getSelectedCurrency, list } = useCurrencyStore.getState();
+  const currency = getSelectedCurrency();
+  const total = lineAmount(unitAmount, quantity, fromCurrencyCode, currency, list ?? []);
+  return total == null ? formatProductPrice(Number(unitAmount) * quantity, fromCurrencyCode) : formatProductPrice(total, currency?.code ?? "TZS");
 }

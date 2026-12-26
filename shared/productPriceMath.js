@@ -23,6 +23,13 @@ export function convertWithRates(amount, fromCurrencyCode, targetCurrency, rates
   return (value * fromRate) / toRate;
 }
 
+/** The price of one piece as the customer sees it, times the quantity: the same rule as the server (CartPrice). */
+export function lineAmount(unitAmount, quantity, fromCurrencyCode, targetCurrency, ratesList) {
+  const unit = convertWithRates(unitAmount, fromCurrencyCode, targetCurrency, ratesList);
+  if (unit == null) return null;
+  return Number(unit.toFixed(Number(targetCurrency?.decimal_places ?? 2))) * quantity;
+}
+
 export function formatWithRates(amount, fromCurrencyCode, targetCurrency, ratesList) {
   const converted = convertWithRates(amount, fromCurrencyCode, targetCurrency, ratesList);
   if (converted == null) {

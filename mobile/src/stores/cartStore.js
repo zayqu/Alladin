@@ -144,12 +144,6 @@ export const useCartStore = create(
 
       fetchCart: async (currencyId, options) => get().refresh(currencyId, options),
 
-      /** Buy now: make sure the cart holds this many, without adding again when it already does. */
-      ensureItem: async (productId, quantity, currencyId, color) => {
-        const inCart = Number(get().items.find((i) => isCartLine(i, productId, color))?.quantity) || 0;
-        return inCart >= quantity || get().addItem(productId, quantity - inCart, currencyId, color);
-      },
-
       updateItem: async (cartItemId, quantity) => {
         latest += 1;
         const guest = await resolveGuestToken(get);

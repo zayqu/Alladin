@@ -30,7 +30,7 @@ import {
   sectionTitleStyle,
   RADIUS,
 } from "../theme/ui";
-import { CHECKOUT, PRIVACY, ORDER_CONFIRM } from "@shared/storefrontLabels.js";
+import { BUY_NOW, CHECKOUT, PRIVACY, ORDER_CONFIRM } from "@shared/storefrontLabels.js";
 import { parseShippingQuote } from "@shared/shippingQuote.js";
 import { clearCheckoutForm, readCheckoutForm, saveCheckoutForm } from "@shared/checkoutForm.js";
 import { usePrivacyPolicyStore, userNeedsPolicyAcceptance } from "../stores/privacyPolicyStore";
@@ -54,11 +54,15 @@ export default function CheckoutScreen({ navigation, route }) {
   const headerHeight = useHeaderHeight();
   const authed = useRequireAuth(navigation, { nextScreen: "Checkout", nextParams: route.params });
   const user = useUserStore((s) => s.user);
-  const { items, cart, fetchCart, guestToken } = useCartStore();
+  const { items: cartItems, fetchCart, guestToken } = useCartStore();
   const selectedCurrencyId = useCurrencyStore((s) => s.selectedCurrencyId);
   const { colors } = useAppTheme();
 
   const state = route.params ?? {};
+  // "Buy now" brings its own products; otherwise the cart is what is bought.
+  const buyNow = state.buyNow;
+  const [buyNowItems, setBuyNowItems] = React.useState([]);
+  const items = buyNow ? buyNowItems : cartItems;
 
   const [savedForm] = React.useState(() => readCheckoutForm(user?.id));
   const [form, setForm] = React.useState(savedForm ?? {
@@ -106,15 +110,33 @@ export default function CheckoutScreen({ navigation, route }) {
   React.useEffect(() => {
     void (async () => {
       const draft = await readCheckoutDraft();
-      if (draft?.couponCode && !state.couponCode) {
+      if (draft?.couponCode && !state.couponCode && !buyNow) {
         setCouponCode(draft.couponCode);
       }
     })();
-  }, [state.couponCode]);
+  }, [state.couponCode, buyNow]);
 
   React.useEffect(() => {
-    void fetchCart(selectedCurrencyId, { silent: true }).finally(() => setCartLoading(false));
-  }, [fetchCart, selectedCurrencyId]);
+    if (!authed) return;
+    if (!buyNow) {
+      void fetchCart(selectedCurrencyId, { silent: true }).finally(() => setCartLoading(false));
+      return;
+    }
+    let current = true;
+    http
+      .post("/v1/getBuyNow", { items: buyNow, currency_id: selectedCurrencyId ?? undefined })
+      .then(({ data }) => {
+        if (!current) return;
+        setBuyNowItems(data.items);
+        setCartLoading(false);
+      })
+      .catch((e) => {
+        if (!current) return;
+        useToastStore.getState().show(e?.response?.data?.error ?? e?.response?.data?.message ?? BUY_NOW.failed);
+        navigation.goBack();
+      });
+    return () => { current = false; };
+  }, [authed, buyNow, fetchCart, selectedCurrencyId, navigation]);
 
   const loadPaymentMethods = React.useCallback(
     () =>
@@ -174,8 +196,7 @@ export default function CheckoutScreen({ navigation, route }) {
     setFieldErrors((e) => ({ ...e, [k]: undefined }));
   };
 
-  const subtotalTzs =
-    cart?.subtotal_tzs ?? items.reduce((s, i) => s + (i.price_tzs ?? 0) * i.quantity, 0);
+  const subtotalTzs = items.reduce((s, i) => s + (i.price_tzs ?? 0) * i.quantity, 0);
   const discountTzs = couponDiscountTzs;
   const shippingFee = parseShippingQuote(form.shipping_fee_tzs);
   const totalTzs = Math.max(0, subtotalTzs + (shippingFee ?? 0) - discountTzs);
@@ -251,7 +272,7 @@ export default function CheckoutScreen({ navigation, route }) {
     }
     setLoading(true);
     try {
-      await fetchCart(selectedCurrencyId, { silent: true });
+      if (!buyNow) await fetchCart(selectedCurrencyId, { silent: true });
       const { data } = await http.post(
         "/v1/checkout",
         {
@@ -268,6 +289,7 @@ export default function CheckoutScreen({ navigation, route }) {
           from_app: true,
           shipping_fee_tzs: shippingFee,
           currency_id: selectedCurrencyId,
+          items: buyNow,
           coupon_code: couponCode.trim() ? couponCode.trim().toUpperCase() : undefined,
           privacy_policy_accepted: mustAcceptPolicy ? policyAccepted : undefined,
         }
@@ -275,7 +297,7 @@ export default function CheckoutScreen({ navigation, route }) {
       orderPlaced.current = true;
       clearCheckoutForm();
       await saveOrderReceipt(data.order);
-      await clearCheckoutDraft();
+      if (!buyNow) await clearCheckoutDraft();
       const payment = data.payment ?? {};
       if (payment.switched_from) {
         useToastStore.getState().show(payment.checkout_url ? ORDER_CONFIRM.switchedMethod : ORDER_CONFIRM.switchedToManual);
@@ -304,11 +326,11 @@ export default function CheckoutScreen({ navigation, route }) {
   };
 
   React.useEffect(() => {
-    if (orderPlaced.current || cartLoading) return;
+    if (buyNow || orderPlaced.current || cartLoading) return;
     if (items.length === 0) {
       navigation.replace("Tabs", { screen: "CartTab" });
     }
-  }, [cartLoading, items.length, navigation]);
+  }, [buyNow, cartLoading, items.length, navigation]);
 
   if (!authed || cartLoading) {
     return (
@@ -435,6 +457,7 @@ export default function CheckoutScreen({ navigation, route }) {
 
             <View style={panelStyle(colors, { padding: 16 })}>
               <Text style={sectionTitleStyle(colors, { marginBottom: 12 })}>Summary</Text>
+              {buyNow && cartItems.length > 0 ? <Text style={{ color: colors.muted, fontSize: 14, lineHeight: 20, marginBottom: 12 }}>{BUY_NOW.cartStays}</Text> : null}
               {items.map((item) => (
                 <View key={item.id} style={{ flexDirection: "row", gap: 10, alignItems: "center", marginBottom: 10 }}>
                   <View

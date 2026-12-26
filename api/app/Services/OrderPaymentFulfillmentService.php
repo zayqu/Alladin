@@ -3,14 +3,13 @@
 namespace App\Services;
 
 use App\Mail\OrderConfirmationMail;
-use App\Models\Cart;
-use App\Models\CartItem;
 use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Product;
 use App\Models\User;
 use App\Support\CheckoutGateways;
+use App\Support\OrderedCartLines;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -46,7 +45,7 @@ class OrderPaymentFulfillmentService
             }
 
             if ($clearCart) {
-                $this->clearCartForOrder($order);
+                OrderedCartLines::remove(Payment::query()->where('order_id', $order->id)->first());
             }
 
             return true;
@@ -93,33 +92,6 @@ class OrderPaymentFulfillmentService
             ));
         } catch (\Throwable $e) {
             Log::error('Order confirmation email failed: '.$e->getMessage(), ['order_id' => $order->id]);
-        }
-    }
-
-    private function clearCartForOrder(Order $order): void
-    {
-        if ($order->user_id) {
-            $cart = Cart::where('user_id', $order->user_id)->first();
-            if ($cart) {
-                CartItem::where('cart_id', $cart->id)->delete();
-            }
-
-            return;
-        }
-
-        $payment = Payment::query()
-            ->where('order_id', $order->id)
-            ->whereNull('deleted_at')
-            ->first();
-
-        $token = $payment?->raw_payload['guest_cart_token'] ?? null;
-        if (! $token) {
-            return;
-        }
-
-        $cart = Cart::where('guest_token', $token)->first();
-        if ($cart) {
-            CartItem::where('cart_id', $cart->id)->delete();
         }
     }
 }

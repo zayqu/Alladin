@@ -9,7 +9,7 @@ import { useWishlistStore } from "@/stores/wishlistStore.js";
 import { useCurrencyStore } from "@/stores/currencyStore.js";
 import { ProductPrice } from "@/components/shop/ProductPrice.jsx";
 import QuantityStepper from "@/components/shop/QuantityStepper.jsx";
-import { formatProductPrice } from "@/utils/formatProductPrice.js";
+import { formatLinePrice, formatProductPrice } from "@/utils/formatProductPrice.js";
 import { asList } from "@/utils/apiList.js";
 import { useRecentlyViewedStore } from "@/stores/recentlyViewedStore.js";
 import { useToast } from "@/hooks/toast.js";
@@ -19,7 +19,8 @@ import ProductCard from "@/components/shop/ProductCard.jsx";
 import ProductImageGallery from "@/components/shop/ProductImageGallery.jsx";
 import { canOrderMinimum, minimumOrderQuantity, stockQuantity } from "@shared/productStock.js";
 import { imagesForColor, productColors, unitsInCart } from "@shared/productColors.js";
-import { CATALOG_LIST } from "@shared/storefrontLabels.js";
+import { saveBuyNow } from "@/utils/buyNow.js";
+import { BUY_NOW, CATALOG_LIST } from "@shared/storefrontLabels.js";
 import ColorQuantities from "@/components/shop/ColorQuantities.jsx";
 
 const StarRating = ({ rating, size = "w-4 h-4" }) => (
@@ -45,7 +46,6 @@ const ProductDetailPage = () => {
   const navigate = useNavigate();
   const { showToast } = useToast();
   const addItem = useCartStore((s) => s.addItem);
-  const ensureItem = useCartStore((s) => s.ensureItem);
   const isAuthenticated = useUserStore((s) => !!s.token);
   const wishlistItems = useWishlistStore((s) => s.items);
   const notifyWishlistToggle = useWishlistStore((s) => s.notifyToggle);
@@ -140,12 +140,12 @@ const ProductDetailPage = () => {
     setColorMissing(false);
   };
 
+  const showColorChoice = () => colorRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
   /** Never guess a colour: ask, and bring the choices into view. */
-  const needsColor = (buying) => {
-    // Buying what is already in the cart needs no new number.
-    if (qty > 0 || (buying && inCart > 0)) return false;
+  const needsColor = () => {
+    if (qty > 0) return false;
     setColorMissing(true);
-    colorRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+    showColorChoice();
     return true;
   };
 
@@ -161,14 +161,17 @@ const ProductDetailPage = () => {
     setAdding(false);
   };
 
-  const handleBuyNow = async () => {
-    if (!product || !canOrderMinimum(product) || qty > (stockQuantity(product) ?? qty) || needsColor(true)) return;
-    setAdding(true);
-    let ready = true;
-    for (const line of lines) ready = ready && (await ensureItem(product.id, line.quantity, selectedCurrencyId, line.color));
-    setAdding(false);
-    // Not enough for the minimum yet: the cart says how many more.
-    if (ready) navigate(unitsInCart(useCartStore.getState().items, product.id) < minimum ? "/cart" : "/checkout");
+  /** Only what is chosen here goes to checkout. The cart is not used and not changed. */
+  const handleBuyNow = () => {
+    if (!product || !canOrderMinimum(product) || qty > (stockQuantity(product) ?? qty) || needsColor()) return;
+    if (qty < minimum) {
+      showToast(BUY_NOW.tooFew(minimum, qty), "error");
+      showColorChoice();
+      return;
+    }
+    const items = lines.map((line) => ({ product_id: product.id, color: line.color ?? undefined, quantity: line.quantity }));
+    if (saveBuyNow({ items, from: `/products/${product.slug ?? product.id}` })) navigate("/checkout?buy=now");
+    else showToast(BUY_NOW.failed, "error");
   };
 
   const handleWishlist = async () => {
@@ -243,7 +246,7 @@ const ProductDetailPage = () => {
 
   const stock = stockQuantity(product);
   const unitPrice = formatProductPrice(product.price, product.currency_code ?? "TZS");
-  const orderPrice = formatProductPrice(Number(product.price) * qty, product.currency_code ?? "TZS");
+  const orderPrice = formatLinePrice(product.price, qty, product.currency_code ?? "TZS");
   const buttons = (
     <>
       <button type="button" onClick={handleAddToCart} disabled={adding || !inStock} className="btn-primary w-full disabled:opacity-50" style={{ minHeight: "3.125rem", fontSize: "1.0625rem" }}>

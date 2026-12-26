@@ -71,7 +71,7 @@ const LoginPage = () => {
         <div className="space-y-3">
           <button type="button" onClick={() => setOpen(true)} className="btn-outline w-full" style={{ background: "var(--bg-field)" }}>Continue with email</button>
           <Link to="/auth/register" state={location.state} className="btn-outline w-full" style={{ background: "var(--bg-field)" }}>Create an account</Link>
-          <Link to="/" className="flex min-h-12 items-center justify-center font-semibold">Continue browsing</Link>
+          <Link to="/" className="btn-soft w-full">Continue browsing</Link>
         </div>
       </AuthShell>
     );

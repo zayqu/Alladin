@@ -15,13 +15,14 @@ import { useUserStore } from "../stores/userStore";
 import { useWishlistStore } from "../stores/wishlistStore";
 import { useRecentlyViewedStore } from "../stores/recentlyViewedStore";
 import ProductPrice from "../components/shop/ProductPrice";
-import { formatProductPrice } from "../utils/formatProductPrice";
+import { formatLinePrice, formatProductPrice } from "../utils/formatProductPrice";
+import { BUY_NOW } from "@shared/storefrontLabels.js";
 import { useAppTheme } from "../hooks/useAppTheme";
 import { useToastStore } from "../stores/toastStore";
 import { hapticSuccess } from "../utils/haptics";
 import ProductCard from "../components/shop/ProductCard";
 import { navigateToProductDetail } from "../navigation/navigateProductDetail";
-import { navigateToCart, navigateToCheckout, navigateToLogin } from "../navigation/getRootNavigation";
+import { navigateToCheckout, navigateToLogin } from "../navigation/getRootNavigation";
 import { imagesForColor, productColors, unitsInCart } from "@shared/productColors.js";
 import { canOrderMinimum, minimumOrderQuantity, stockQuantity } from "@shared/productStock.js";
 import {
@@ -166,7 +167,6 @@ export default function ProductDetailScreen({ route, navigation }) {
   const qty = lines.reduce((sum, line) => sum + line.quantity, 0);
   const needed = Math.max(0, minimum - inCart - qty);
   const addItem = useCartStore((s) => s.addItem);
-  const ensureItem = useCartStore((s) => s.ensureItem);
   const selectedCurrencyId = useCurrencyStore((s) => s.selectedCurrencyId);
   const token = useUserStore((s) => s.token);
   const wishlistItems = useWishlistStore((s) => s.items);
@@ -315,30 +315,40 @@ export default function ProductDetailScreen({ route, navigation }) {
     }
   };
 
-  const handleAdd = async (goCart) => {
-    if (!product || !inStock || qty > (stockQuantity(product) ?? qty)) return;
-    // Buying what is already in the cart needs no new number.
-    if (qty === 0 && !(goCart && inCart > 0)) {
-      setColorMissing(true);
-      pageScrollRef.current?.scrollTo({ y: Math.max(0, colorTop.current - 120), animated: true });
-      return;
-    }
+  const showColorChoice = () => pageScrollRef.current?.scrollTo({ y: Math.max(0, colorTop.current - 120), animated: true });
+  const needsColor = () => {
+    if (qty > 0) return false;
+    setColorMissing(true);
+    showColorChoice();
+    return true;
+  };
+
+  const handleAdd = async () => {
+    if (!product || !inStock || qty > (stockQuantity(product) ?? qty) || needsColor()) return;
     setAddBusy(true);
     try {
       for (const line of lines) {
-        if (!(await (goCart ? ensureItem : addItem)(product.id, line.quantity, selectedCurrencyId, line.color))) return;
+        if (!(await addItem(product.id, line.quantity, selectedCurrencyId, line.color))) return;
         if (mixing) setQuantities((previous) => ({ ...previous, [line.color]: 0 }));
       }
-      if (!goCart) useToastStore.getState().show("Added to cart");
+      useToastStore.getState().show("Added to cart");
       void hapticSuccess();
-      // Not enough for the minimum yet: the cart says how many more.
-      if (goCart && unitsInCart(useCartStore.getState().items, product.id) < minimum) navigateToCart(navigation);
-      else if (goCart) navigateToCheckout(navigation);
     } catch {
       Alert.alert("Cart", "Could not add to cart.");
     } finally {
       setAddBusy(false);
     }
+  };
+
+  /** Only what is chosen here goes to checkout. The cart is not used and not changed. */
+  const handleBuyNow = () => {
+    if (!product || !inStock || qty > (stockQuantity(product) ?? qty) || needsColor()) return;
+    if (qty < minimum) {
+      useToastStore.getState().show(BUY_NOW.tooFew(minimum, qty));
+      showColorChoice();
+      return;
+    }
+    navigateToCheckout(navigation, { buyNow: lines.map((line) => ({ product_id: product.id, color: line.color ?? undefined, quantity: line.quantity })) });
   };
 
   const headerActions = React.useRef({});
@@ -646,19 +656,19 @@ export default function ProductDetailScreen({ route, navigation }) {
               {qty} {qty === 1 ? "piece" : "pieces"}{mixing && inCart > 0 ? `, ${inCart} in your cart` : ""}{mixing && needed > 0 ? `\nAdd ${needed} more to reach the minimum` : ""}
             </Text>
             <Text style={{ color: colors.text, fontSize: 17, fontWeight: "700" }}>
-              {formatProductPrice(Number(product.price) * qty, product.currency_code)}
+              {formatLinePrice(product.price, qty, product.currency_code)}
             </Text>
           </View>
           <View style={{ flexDirection: "row", gap: 10 }}>
             <TouchableOpacity
-              onPress={() => void handleAdd(false)}
+              onPress={() => void handleAdd()}
               disabled={addBusy}
               style={tintButtonStyle(colors, { flex: 1, paddingHorizontal: 8, opacity: addBusy ? 0.5 : 1 })}
             >
               <Text numberOfLines={1} style={[primaryButtonTextStyle(colors), { color: colors.text }]}>Add to cart</Text>
             </TouchableOpacity>
             <TouchableOpacity
-              onPress={() => void handleAdd(true)}
+              onPress={handleBuyNow}
               disabled={addBusy}
               style={primaryButtonStyle(colors, { flex: 1, paddingHorizontal: 8, opacity: addBusy ? 0.5 : 1 })}
             >

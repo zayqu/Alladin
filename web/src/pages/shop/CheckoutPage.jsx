@@ -1,5 +1,5 @@
 import React from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import { HiOutlineCube } from "react-icons/hi2";
 import { useCartStore } from "@/stores/cartStore.js";
 import { useCurrencyStore } from "@/stores/currencyStore.js";
@@ -12,11 +12,12 @@ import {
   clearCheckoutDraft,
   saveOrderReceipt,
 } from "@/utils/checkoutDraft.js";
+import { clearBuyNow, readBuyNow } from "@/utils/buyNow.js";
 import PageSpinner from "@/components/shop/PageSpinner.jsx";
 import StorePanel from "@/components/shop/StorePanel.jsx";
 import PaymentIcon from "@/components/shop/PaymentIcon.jsx";
 import PayPalButton from "@/components/shop/PayPalButton.jsx";
-import { CHECKOUT, PRIVACY, ORDER_CONFIRM } from "@shared/storefrontLabels.js";
+import { BUY_NOW, CHECKOUT, PRIVACY, ORDER_CONFIRM } from "@shared/storefrontLabels.js";
 import { parseShippingQuote } from "@shared/shippingQuote.js";
 import { chargeNote, exactTzs } from "@shared/settlement.js";
 import { clearCheckoutForm, readCheckoutForm, saveCheckoutForm } from "@shared/checkoutForm.js";
@@ -35,7 +36,12 @@ const CheckoutPage = () => {
   const navigate = useNavigate();
   const user = useUserStore((s) => s.user);
   const token = useUserStore((s) => s.token);
-  const { items, cart, guestToken, getGuestToken, fetchCart } = useCartStore();
+  const { items: cartItems, cart, guestToken, getGuestToken, fetchCart } = useCartStore();
+  // "Buy now" brings its own products; otherwise the cart is what is bought.
+  const buying = useSearchParams()[0].get("buy") === "now";
+  const [buyNow] = React.useState(() => (buying ? readBuyNow() : null));
+  const [buyNowItems, setBuyNowItems] = React.useState([]);
+  const items = buying ? buyNowItems : cartItems;
   const selectedCurrencyId = useCurrencyStore((s) => s.selectedCurrencyId);
   const displayCode = useCurrencyStore((s) => s.getSelectedCurrency)()?.code;
 
@@ -66,7 +72,7 @@ const CheckoutPage = () => {
   React.useEffect(() => {
     if (edited.current && !orderPlaced.current) saveCheckoutForm(user?.id, form);
   }, [form, user?.id]);
-  const [couponCode, setCouponCode] = React.useState(() => readCheckoutDraft()?.couponCode ?? "");
+  const [couponCode, setCouponCode] = React.useState(() => (buying ? "" : readCheckoutDraft()?.couponCode ?? ""));
   const [couponDiscountTzs, setCouponDiscountTzs] = React.useState(0);
   const [couponError, setCouponError] = React.useState("");
   const [couponBusy, setCouponBusy] = React.useState(false);
@@ -84,11 +90,34 @@ const CheckoutPage = () => {
   const mustAcceptPolicy = policyPublished && userNeedsPolicyAcceptance(policy, user);
 
   React.useEffect(() => {
+    if (!buying) return;
+    if (!buyNow) {
+      navigate("/cart", { replace: true });
+      return;
+    }
+    let current = true;
+    api
+      .post("/api/v1/getBuyNow", { items: buyNow.items, currency_id: selectedCurrencyId ?? undefined })
+      .then(({ data }) => {
+        if (!current) return;
+        setBuyNowItems(data.items);
+        setCartLoading(false);
+      })
+      .catch((err) => {
+        if (!current) return;
+        toast.error(err?.response?.data?.error ?? (err?.response ? err.response.data?.message : null) ?? BUY_NOW.failed);
+        navigate(buyNow.from, { replace: true });
+      });
+    return () => { current = false; };
+  }, [buying, buyNow, selectedCurrencyId, navigate]);
+
+  React.useEffect(() => {
+    if (buying) return;
     void fetchCart(selectedCurrencyId, { silent: true }).then((loaded) => {
       setCartLoading(false);
       if (!loaded && !useCartStore.getState().cart) navigate("/cart", { replace: true });
     });
-  }, [fetchCart, selectedCurrencyId, navigate]);
+  }, [buying, fetchCart, selectedCurrencyId, navigate]);
 
   const loadPaymentMethods = React.useCallback(
     () =>
@@ -131,9 +160,9 @@ const CheckoutPage = () => {
 
   React.useEffect(() => {
     // Only an answer that says the cart is empty sends the customer away, not one still on its way.
-    if (orderPlaced.current || cartLoading || !cart || items.length > 0) return;
+    if (buying || orderPlaced.current || cartLoading || !cart || items.length > 0) return;
     navigate("/cart", { replace: true });
-  }, [cartLoading, cart, items.length, navigate]);
+  }, [buying, cartLoading, cart, items.length, navigate]);
 
   const [fieldErrors, setFieldErrors] = React.useState({});
   const [delivery, setDelivery] = React.useState({ countries: ["Tanzania"], regions: {} });
@@ -162,7 +191,7 @@ const CheckoutPage = () => {
   };
   const invalid = (k) => (fieldErrors[k] ? { "aria-invalid": true, "aria-describedby": `${k}-error`, style: { borderColor: "#dc2626" } } : {});
 
-  const subtotalTzs = cart?.subtotal_tzs ?? items.reduce((s, i) => s + (i.price_tzs ?? 0) * i.quantity, 0);
+  const subtotalTzs = items.reduce((s, i) => s + (i.price_tzs ?? 0) * i.quantity, 0);
   const shippingFee = parseShippingQuote(quotedShippingTzs);
   const discountTzs = couponDiscountTzs;
   const totalTzs = Math.max(0, subtotalTzs + (shippingFee ?? 0) - discountTzs);
@@ -251,6 +280,7 @@ const CheckoutPage = () => {
           payment_method: form.payment_method,
           shipping_fee_tzs: shippingFee,
           currency_id: selectedCurrencyId,
+          items: buying ? buyNow.items : undefined,
           coupon_code: couponCode.trim() ? couponCode.trim().toUpperCase() : undefined,
           privacy_policy_accepted: mustAcceptPolicy ? policyAccepted : undefined,
         },
@@ -259,7 +289,8 @@ const CheckoutPage = () => {
       orderPlaced.current = true;
       clearCheckoutForm();
       saveOrderReceipt(data.order);
-      clearCheckoutDraft();
+      if (buying) clearBuyNow();
+      else clearCheckoutDraft();
       const payment = data.payment ?? {};
       if (inWindow && payment.paypal_order_id) return { orderId: data.order.id, paypalOrderId: payment.paypal_order_id };
       if (payment.checkout_url) {
@@ -284,6 +315,7 @@ const CheckoutPage = () => {
       // The order was saved: continue from there instead of creating a second one.
       const savedOrder = err?.response?.data?.order;
       if (savedOrder?.id) {
+        if (buying) clearBuyNow();
         saveOrderReceipt(savedOrder);
         navigate(`/order-confirm/${savedOrder.id}`, { replace: true });
       }
@@ -539,6 +571,7 @@ const CheckoutPage = () => {
 
           <div>
             <StorePanel title="Order summary" className="sticky top-28">
+              {buying && cartItems.length > 0 ? <p className="text-sm" style={{ color: "var(--text-secondary)" }}>{BUY_NOW.cartStays}</p> : null}
               <div className="space-y-3 max-h-72 overflow-y-auto text-sm">
                 {items.map((item) => (
                   <div key={item.id} className="flex gap-3 items-center">
@@ -661,8 +694,8 @@ const CheckoutPage = () => {
                 placeOrderButton
               )}
 
-              <Link to="/cart" className="block text-center text-sm hover:underline" style={{ color: "var(--text-muted)" }}>
-                Back to cart
+              <Link to={buying ? buyNow.from : "/cart"} className="block text-center text-sm hover:underline" style={{ color: "var(--text-muted)" }}>
+                {buying ? "Back to product" : "Back to cart"}
               </Link>
             </StorePanel>
           </div>

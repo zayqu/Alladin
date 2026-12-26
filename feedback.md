@@ -85,6 +85,8 @@
 - **Recommendation.** Agree one rounding policy with Finance. Preserve precision internally, show “approx. each” when applicable, and show the calculated minimum lot total with freight excluded. Allocate rounding consistently across colour lines.
 - **Accept when** single-colour and 6+4 splits for the same SKU reconcile to the same total. Cards, cart, provider, invoice and refunds agree to the settlement unit, including after coupons and FX changes. Test 1, 9, 10 and 100 units with both zero- and two-decimal currencies.
 
+**Answer (27 December 2026, update 32): done.** One rule everywhere: the price of one piece is rounded the way the customer sees it (whole shillings, cents for dollars, by the decimals set for the currency), and every total is that price times the quantity (`CartPrice`, `lineAmount` in `shared/productPriceMath.js`). Orders store the same unit price. Tested with 1, 9, 10, 6+4 and 100 units in shillings, dollars and Kenyan shillings, in the cart and in "Buy now" (`BuyNowTest`). Still open: freight-excluded lot price on cards; a percentage coupon can still leave part of a shilling, which is rounded once in the amount to pay.
+
 ### FB-008 — “Buy now” can include unrelated cart items
 
 **Cart · P1 · NEW** — Web `ProductDetailPage.jsx:164–171`, `web/src/stores/cartStore.js:155–158`, `CheckoutPage.jsx:85`, mobile `ProductDetailScreen.jsx:318–336`.
@@ -93,6 +95,8 @@
 - **Impact.** A planner with a saved item or a larger existing quantity can reach review with more goods than intended.
 - **Recommendation.** Carry an explicit direct-purchase selection through sign-in, pricing and completion. Keep other cart lines intact. Until available, label the action “Review cart” when additional lines would be included.
 - **Accept when** “Buy now” for B shows only B and its colours even with A already saved. A survives completion or cancellation. Also test B already present in a greater quantity, a below-minimum mix, sign-in merge and a repeated tap. Normal cart checkout still covers all intended lines.
+
+**Answer (27 December 2026, update 32): done.** "Buy now" sends its own lines (product, colours, quantities) through sign-in, refresh, pricing (`getBuyNow`) and the order. The cart is neither used nor changed, and checkout says so. Below the minimum it says how many more are needed. Tested on the website and in the app with another product already in the cart, and in `BuyNowTest` with a larger quantity of the same product, 6+4 colours, too few, sold out and drafts. Found and fixed with it: placing or paying an order emptied the whole cart, also things added later; now only the ordered lines leave it. A product whose brand was removed was hidden in the cart but still charged; both now use one rule.
 
 ### FB-009 — A display currency change silently reinterprets filters
 

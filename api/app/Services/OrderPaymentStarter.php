@@ -2,11 +2,10 @@
 
 namespace App\Services;
 
-use App\Models\Cart;
-use App\Models\CartItem;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Support\CheckoutGateways;
+use App\Support\OrderedCartLines;
 use Illuminate\Support\Facades\Log;
 
 /** Starts payment for a pending order, moving on to the next available method when one fails. */
@@ -46,7 +45,8 @@ class OrderPaymentStarter
             ]);
 
             if (! $service) {
-                $this->clearCart($order);
+                // With no payment page to come back from, the order itself completes checkout.
+                OrderedCartLines::remove($payment);
                 // Once per order, also when the customer opens the bank details again.
                 if (! ($payment->raw_payload['owner_told'] ?? false)) {
                     app(OrderPaymentFulfillmentService::class)->sendConfirmationEmail($order, CheckoutGateways::instructions($code));
@@ -65,14 +65,5 @@ class OrderPaymentStarter
         }
 
         throw new \RuntimeException('We could not start payment. Your order is saved — please try again later or contact us with your order number.');
-    }
-
-    /** With no payment page to come back from, the order itself completes checkout. */
-    private function clearCart(Order $order): void
-    {
-        $cart = $order->user_id ? Cart::where('user_id', $order->user_id)->first() : null;
-        if ($cart) {
-            CartItem::where('cart_id', $cart->id)->delete();
-        }
     }
 }

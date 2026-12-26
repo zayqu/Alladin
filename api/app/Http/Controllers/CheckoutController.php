@@ -15,10 +15,13 @@ use App\Support\CartPrice;
 use App\Support\CheckoutGateways;
 use App\Support\DeliveryDetails;
 use App\Support\MinimumOrderQuantity;
+use App\Support\OrderedCartLines;
 use App\Support\ProductColors;
 use App\Support\ProductPhotos;
 use Exception;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -27,6 +30,14 @@ use Illuminate\Validation\ValidationException;
 class CheckoutController extends Controller
 {
     private const COLOR_NOT_CHOSEN = 'colour not chosen';
+
+    /** "Buy now": what the customer chose on the product page, instead of the cart. */
+    private const CHOSEN_RULES = [
+        'items' => 'nullable|array|max:50',
+        'items.*.product_id' => 'required|integer',
+        'items.*.color' => 'nullable|string|max:40',
+        'items.*.quantity' => 'required|integer|min:1|max:1000000',
+    ];
 
     /** The product's stock is shared by all its colours. */
     private function otherColors(Cart $cart, int $productId, string $color): int
@@ -92,36 +103,126 @@ class CheckoutController extends Controller
         return null;
     }
 
+    /** Only what is on sale: the same rule for the cart page, "Buy now" and placing the order. */
+    private function onSale(Builder $query): Builder
+    {
+        return $query->leftJoin('brands as b', 'p.brand_id', '=', 'b.id')
+            ->whereNull('p.deleted_at')
+            ->where('p.status', 'active')
+            ->where(fn ($q) => $q->whereNull('p.brand_id')->orWhereNull('b.deleted_at'))
+            ->addSelect([
+                'p.name as product_name', 'p.slug as product_slug', 'p.price', 'p.currency_code', 'p.original_price',
+                'p.original_price_currency', 'p.stock_quantity', 'p.minimum_order_quantity', 'p.description', 'b.name as brand_name',
+            ]);
+    }
+
+    private function savedLines(Cart $cart): Collection
+    {
+        return $this->onSale(DB::table('cart_items as ci')->join('products as p', 'ci.product_id', '=', 'p.id')->select('ci.*'))
+            ->where('ci.cart_id', $cart->id)
+            ->whereNull('ci.deleted_at')
+            ->get();
+    }
+
+    /** Lines chosen on a product page. They look like cart lines, but nothing is saved. */
+    private function chosenLines(array $chosen): Collection
+    {
+        $products = $this->onSale(DB::table('products as p')->select('p.id as product_id'))
+            ->whereIn('p.id', array_column($chosen, 'product_id'))->get()->keyBy('product_id');
+
+        $lines = collect();
+        foreach ($chosen as $line) {
+            $product = $products[$line['product_id']] ?? null;
+            if (! $product) {
+                throw ValidationException::withMessages(['items' => 'This product is no longer available.']);
+            }
+            $color = $this->colorFor((int) $product->product_id, $line['color'] ?? null);
+            if ($color === null) {
+                throw ValidationException::withMessages(['items' => 'This colour is no longer available. Please choose another.']);
+            }
+            $key = $product->product_id.'|'.$color;
+            $lines[$key] ??= (object) ((array) $product + ['id' => null, 'color' => $color, 'quantity' => 0]);
+            $lines[$key]->quantity += (int) $line['quantity'];
+        }
+
+        return $lines->values();
+    }
+
+    /** The product's own spelling, empty for a product without colours, null when it does not come in this colour. */
+    private function colorFor(int $productId, ?string $wanted): ?string
+    {
+        if (filled($wanted)) {
+            return ProductColors::match($productId, $wanted);
+        }
+
+        // Left out by older app versions; the line then says the colour still has to be chosen.
+        return ProductColors::of($productId) === [] ? '' : self::COLOR_NOT_CHOSEN;
+    }
+
+    private function priced(Collection $lines, CartPrice $prices): Collection
+    {
+        return $lines->map(function ($line) use ($prices) {
+            $line->price_tzs = $prices->tzs($line);
+            $line->plain_name = $line->product_name;
+            $line->product_name = ProductColors::label($line->product_name, $line->color);
+
+            return $line;
+        });
+    }
+
+    /** @return array<string, mixed>|null why these lines cannot be ordered */
+    private function orderProblem(Collection $items): ?array
+    {
+        foreach ($items as $line) {
+            $minimum = MinimumOrderQuantity::forProduct($line);
+            $units = $items->where('product_id', $line->product_id)->sum('quantity');
+            if ($units < $minimum) {
+                return [
+                    'error' => 'Minimum order for '.$line->plain_name.' is '.$minimum.' units'.($line->color === '' ? '.' : ', all colours together.'),
+                    'code' => 'minimum_order_quantity',
+                    'product_id' => $line->product_id,
+                    'minimum_order_quantity' => $minimum,
+                ];
+            }
+            if ($line->stock_quantity < $units) {
+                return ['error' => 'Insufficient stock for '.$line->product_name];
+            }
+            if ($line->color !== '' && $line->color !== self::COLOR_NOT_CHOSEN && ProductColors::match($line->product_id, $line->color) === null) {
+                return [
+                    'error' => $line->product_name.' is no longer available in this colour. Remove it and choose another.',
+                    'code' => 'color_unavailable',
+                    'product_id' => $line->product_id,
+                ];
+            }
+        }
+
+        return null;
+    }
+
+    /** POST /getBuyNow: what "Buy now" would order, with prices. Saves nothing and leaves the cart alone. */
+    public function getBuyNow(Request $request)
+    {
+        $data = $request->validate(['items' => 'required|array|max:50', 'currency_id' => 'nullable|integer|exists:currencies,id'] + self::CHOSEN_RULES);
+        $items = $this->priced($this->chosenLines($data['items']), CartPrice::forCurrency(isset($data['currency_id']) ? (int) $data['currency_id'] : null));
+        if ($problem = $this->orderProblem($items)) {
+            return response()->json($problem, 422);
+        }
+        $items->each(function ($line) {
+            $line->id = $line->product_id.'|'.$line->color;
+            unset($line->description);
+        });
+        ProductPhotos::onLines($items, 'primary_image', 'product_image');
+
+        return response()->json(['items' => $items]);
+    }
+
     public function getOrCreateCart(Request $request)
     {
         try {
             $cart = $this->resolveOrCreateCart($request);
             $prices = CartPrice::forCurrency($cart->currency_id);
 
-            $items = DB::table('cart_items as ci')
-                ->join('products as p', 'ci.product_id', '=', 'p.id')
-                ->leftJoin('brands as b', 'p.brand_id', '=', 'b.id')
-                ->where('ci.cart_id', $cart->id)
-                ->whereNull('ci.deleted_at')
-                ->whereNull('p.deleted_at')
-                ->where('p.status', 'active')
-                ->where(function ($q) {
-                    $q->whereNull('p.brand_id')->orWhereNull('b.deleted_at');
-                })
-                ->select(
-                    'ci.*',
-                    'p.name as product_name',
-                    'p.slug as product_slug',
-                    'p.price',
-                    'p.currency_code',
-                    'p.original_price',
-                    'p.original_price_currency',
-                    'p.stock_quantity',
-                    'p.minimum_order_quantity',
-                    'p.description',
-                    'b.name as brand_name'
-                )
-                ->get();
+            $items = $this->savedLines($cart);
             $units = $items->groupBy('product_id')->map->sum('quantity');
             $items = $items->map(function ($line) use ($prices, $units) {
                 // The minimum counts all colours together, so each line only has to add what the others leave open.
@@ -169,15 +270,9 @@ class CheckoutController extends Controller
                 return response()->json(['error' => 'Product not available'], 422);
             }
 
-            // Left out by older app versions; the line then says the colour still has to be chosen.
-            $color = '';
-            if (filled($data['color'] ?? null)) {
-                $color = ProductColors::match($product->id, $data['color']);
-                if ($color === null) {
-                    return response()->json(['error' => 'This colour is no longer available. Please choose another.'], 422);
-                }
-            } elseif (ProductColors::of($product->id) !== []) {
-                $color = self::COLOR_NOT_CHOSEN;
+            $color = $this->colorFor($product->id, $data['color'] ?? null);
+            if ($color === null) {
+                return response()->json(['error' => 'This colour is no longer available. Please choose another.'], 422);
             }
 
             $minimum = MinimumOrderQuantity::forProduct($product);
@@ -396,7 +491,7 @@ class CheckoutController extends Controller
                 'coupon_code' => 'nullable|string|max:64',
                 'notes' => 'nullable|string|max:500',
                 'privacy_policy_accepted' => 'sometimes|boolean',
-            ]);
+            ] + self::CHOSEN_RULES);
 
             $problems = DeliveryDetails::check($data);
             if ($problems !== []) {
@@ -443,55 +538,21 @@ class CheckoutController extends Controller
                 }
             }
 
-            $cart = $this->resolveCart($request);
-            if (! $cart) {
+            $direct = ! empty($data['items']);
+            $cart = $direct ? null : $this->resolveCart($request);
+            if (! $direct && ! $cart) {
                 return response()->json(['error' => 'Cart not found. Call getCart or addCartItem first.'], 404);
             }
 
-            $prices = CartPrice::forCurrency(isset($data['currency_id']) ? (int) $data['currency_id'] : $cart->currency_id);
-            $items = DB::table('cart_items as ci')
-                ->join('products as p', 'ci.product_id', '=', 'p.id')
-                ->where('ci.cart_id', $cart->id)
-                ->whereNull('ci.deleted_at')
-                ->whereNull('p.deleted_at')
-                ->where('p.status', 'active')
-                ->select('ci.*', 'p.name as product_name', 'p.price', 'p.currency_code', 'p.stock_quantity', 'p.minimum_order_quantity', 'p.description')
-                ->get()
-                ->map(function ($line) use ($prices) {
-                    $line->price_tzs = $prices->tzs($line);
-                    $line->plain_name = $line->product_name;
-                    $line->product_name = ProductColors::label($line->product_name, $line->color);
-
-                    return $line;
-                });
+            $currencyId = $data['currency_id'] ?? $cart?->currency_id;
+            $prices = CartPrice::forCurrency($currencyId === null ? null : (int) $currencyId);
+            $items = $this->priced($direct ? $this->chosenLines($data['items']) : $this->savedLines($cart), $prices);
 
             if ($items->isEmpty()) {
                 return response()->json(['error' => 'Cart is empty'], 422);
             }
-
-            foreach ($items as $line) {
-                $minimum = MinimumOrderQuantity::forProduct($line);
-                $units = $items->where('product_id', $line->product_id)->sum('quantity');
-                if ($units < $minimum) {
-                    return response()->json([
-                        'error' => 'Minimum order for '.$line->plain_name.' is '.$minimum.' units'.($line->color === '' ? '.' : ', all colours together.'),
-                        'code' => 'minimum_order_quantity',
-                        'product_id' => $line->product_id,
-                        'minimum_order_quantity' => $minimum,
-                    ], 422);
-                }
-                if ($line->stock_quantity < $units) {
-                    return response()->json([
-                        'error' => 'Insufficient stock for '.$line->product_name,
-                    ], 422);
-                }
-                if ($line->color !== '' && $line->color !== self::COLOR_NOT_CHOSEN && ProductColors::match($line->product_id, $line->color) === null) {
-                    return response()->json([
-                        'error' => $line->product_name.' is no longer available in this colour. Remove it and choose another.',
-                        'code' => 'color_unavailable',
-                        'product_id' => $line->product_id,
-                    ], 422);
-                }
+            if ($problem = $this->orderProblem($items)) {
+                return response()->json($problem, 422);
             }
 
             $subtotal = 0;
@@ -531,10 +592,8 @@ class CheckoutController extends Controller
 
             $order = null;
 
-            DB::transaction(function () use ($request, $data, $items, $cart, $user, $subtotal, $shippingFee, $discountTzs, $total, $coupon, &$order) {
+            DB::transaction(function () use ($data, $items, $currencyId, $user, $subtotal, $shippingFee, $discountTzs, $total, $coupon, &$order) {
                 $orderNumber = 'ALL-'.strtoupper(Str::random(10));
-
-                $currencyId = $data['currency_id'] ?? $cart->currency_id;
 
                 $order = Order::create([
                     'order_number' => $orderNumber,
@@ -577,13 +636,12 @@ class CheckoutController extends Controller
                     ]);
                 }
 
-                $guestCartToken = $request->header('X-Guest-Token') ?? $request->input('guest_token');
                 Payment::create([
                     'order_id' => $order->id,
                     'provider' => $data['payment_method'],
                     'amount_tzs' => $total,
                     'status' => 'pending',
-                    'raw_payload' => $guestCartToken ? ['guest_cart_token' => $guestCartToken] : null,
+                    'raw_payload' => OrderedCartLines::remember($items->pluck('id')),
                 ]);
             });
 
