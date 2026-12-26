@@ -1,5 +1,5 @@
 # Tests and builds Alladin on GitHub. The hosting server must never build (see SERVER_RULES.md there):
-# download "alladin-web" and "alladin-admin" from the finished run and upload those files.
+# it downloads the release "build-<commit>" that a finished run makes.
 name: Test and build
 
 on:
@@ -61,3 +61,29 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 30
+
+  # Finished files as a release named after the commit, so the server only downloads them.
+  release:
+    needs: site
+    if: github.ref == 'refs/heads/maziku'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: files
+      - run: |
+          cd files
+          for app in web admin; do
+            test -s "alladin-$app/index.html"
+            tar -czf "alladin-$app.tar.gz" -C "alladin-$app" .
+          done
+          sha256sum alladin-*.tar.gz > SHA256SUMS
+          tag="build-${GITHUB_SHA::7}"
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --prerelease --target "$GITHUB_SHA" --title "$tag" --notes "Tested files for the shop and the admin."
+          gh release upload "$tag" alladin-*.tar.gz SHA256SUMS --clobber
