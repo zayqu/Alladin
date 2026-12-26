@@ -7,8 +7,7 @@ import PageSpinner from "@/components/shop/PageSpinner.jsx";
 import { OrderStatusBadge } from "@/components/shop/StatusBadge.jsx";
 import api from "@/api/http.js";
 import { formatMoneyTzs } from "@/hooks/formatMoney.js";
-
-const GROUPS = [["", "All"], ["attention", "Waiting for payment"], ["progress", "In progress"], ["completed", "Completed"], ["cancelled", "Cancelled"]];
+import { ORDER_GROUPS } from "@shared/storefrontLabels.js";
 
 const OrdersPage = () => {
   const [group, setGroup] = React.useState("");
@@ -59,7 +58,7 @@ const OrdersPage = () => {
   return (
     <AccountShell title="Orders">
       <div className="-mx-4 mb-5 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="Show orders">
-        {GROUPS.map(([value, label]) => (
+        {ORDER_GROUPS.map(([value, label]) => (
           <button key={value} type="button" className="store-chip shrink-0" aria-pressed={group === value} onClick={() => { setGroup(value); setPage(1); }}>{label}</button>
         ))}
       </div>
@@ -86,7 +85,8 @@ const OrdersPage = () => {
         <div>
           <div className="store-group">
             {orders.map((order) => (
-              <Link key={order.id} to={`/account/orders/${order.id}`} className="store-group__row !py-4">
+              <Link key={order.id} to={`/account/orders/${order.id}`} className="store-group__row !items-start !py-4">
+                {order.photo ? <img src={order.photo} alt="" className="h-16 w-16 shrink-0 rounded-lg bg-white object-contain" loading="lazy" /> : null}
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
                     <span className="break-words font-semibold">{order.first_item ?? order.order_number}{order.item_count > 1 ? ` and ${order.item_count - 1} more` : ""}</span>

@@ -11,12 +11,6 @@ export const HOME_SECTIONS = {
   viewWishlist: "View wishlist",
 };
 
-export const SHOP_QUICK_LINKS = [
-  { label: "All products", path: "/products" },
-  { label: "Brands", path: "/brands" },
-  { label: "New arrivals", path: "/products?sort=new" },
-];
-
 export const PRODUCT_SORT_OPTIONS = [
   { value: "", label: "Recommended" },
   { value: "new", label: "Newest" },
@@ -70,7 +64,6 @@ export const WISHLIST = {
 export const CHECKOUT = {
   paymentMethodsUnavailable: "Online payment is not available right now. Please try again later.",
   paymentMethodsFailed: "We could not load the payment options. Check your connection and try again.",
-  shipmentMilestonesTitle: "Shipment milestones",
   shippingInfoLead:
     "International delivery is finalized after your order is packed. Product totals are charged first; any shipping balance is coordinated before shipment.",
   shippingQuoteToggle: "Already received a shipping quote (TZS)?",
@@ -99,6 +92,12 @@ export const ORDER_CONFIRM = {
   createAccountCta: "Create account to track orders",
   viewOrderDetails: "View order details",
 };
+
+/** Order and payment words that read better than the stored value. */
+export const STATUS_LABELS = { pending_payment: "Waiting for payment", awaiting_fulfillment: "Preparing", processing: "Preparing", unpaid: "Not paid" };
+
+/** Customer order list: [group sent to the server, label]. */
+export const ORDER_GROUPS = [["", "All"], ["attention", "Waiting for payment"], ["progress", "In progress"], ["completed", "Completed"], ["cancelled", "Cancelled"]];
 
 export const CANCEL_ORDER = {
   action: "Cancel order",

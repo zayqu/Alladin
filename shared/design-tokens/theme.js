@@ -172,7 +172,7 @@ export function buildMobileColors(isDark, brand = DEFAULT_BRAND) {
     onBrandMuted: surfaces.onBrandTextMuted ?? ON_BRAND_TEXT_MUTED,
     accent: primary,
     accentHover: darken(primary, 0.1),
-    accentSoft: rgbaFromHex(primary, isDark ? 0.28 : 0.14),
+    accentSoft: isDark ? rgbaFromHex(primary, 0.28) : mixWithWhite(primary, 0.88),
     primary: primary,
     secondary: brand.secondary_color || DEFAULT_BRAND.secondary_color,
     tabBarBg: isDark ? "#000000" : "#ffffff",

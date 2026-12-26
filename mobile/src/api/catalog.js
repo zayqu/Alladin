@@ -6,8 +6,8 @@ import { asList, paginatorMeta } from "../utils/apiList";
 const CACHE_MAX_AGE = 30 * 24 * 60 * 60 * 1000;
 export const CATALOG_PAGE_SIZE = 20;
 
-function cacheKey({ page, per_page, currency_id, sort, search, category, category_id, brand, brand_id }) {
-  if (page !== 1 || per_page !== CATALOG_PAGE_SIZE || search || category || category_id || brand || brand_id) return null;
+function cacheKey({ page, per_page, currency_id, sort, search, category, category_id, brand, brand_id, color, min_price, max_price }) {
+  if (page !== 1 || per_page !== CATALOG_PAGE_SIZE || search || category || category_id || brand || brand_id || color || min_price || max_price) return null;
   if (sort && sort !== "new") return null;
   return `alladin-catalog-v1:${sort || "default"}:${currency_id ?? "default"}`;
 }
@@ -46,5 +46,5 @@ export async function fetchCatalogPage(params) {
       : AsyncStorage.removeItem(key);
     void save.catch(() => {});
   }
-  return { rows, meta: paginatorMeta(products) };
+  return { rows, meta: paginatorMeta(products), colors: asList(response.data.colors) };
 }

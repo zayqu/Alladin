@@ -35,7 +35,7 @@ import { parseShippingQuote } from "@shared/shippingQuote.js";
 import { clearCheckoutForm, readCheckoutForm, saveCheckoutForm } from "@shared/checkoutForm.js";
 import { usePrivacyPolicyStore, userNeedsPolicyAcceptance } from "../stores/privacyPolicyStore";
 
-const fmt = (amount) => formatMoney(amount, { code: "TZS" });
+const fmt = (amount) => formatMoney(amount, { code: "TZS", decimal_places: 0 });
 
 const accountPhone = (user) => (user?.phone ? `${user.country_code ?? ""}${user.phone}` : "");
 
@@ -85,7 +85,6 @@ export default function CheckoutScreen({ navigation, route }) {
   }, [form, user?.id]);
   const [paymentMethods, setPaymentMethods] = React.useState(null);
   const [paymentError, setPaymentError] = React.useState(false);
-  const [milestones, setMilestones] = React.useState([]);
   const [couponCode, setCouponCode] = React.useState(state.couponCode ?? "");
   const [couponDiscountTzs, setCouponDiscountTzs] = React.useState(state.discountTzs ?? 0);
   const [couponError, setCouponError] = React.useState("");
@@ -137,13 +136,6 @@ export default function CheckoutScreen({ navigation, route }) {
   React.useEffect(() => {
     void loadPaymentMethods();
   }, [loadPaymentMethods]);
-
-  React.useEffect(() => {
-    http
-      .get("/v1/getShippingLocationsPublic")
-      .then((r) => setMilestones(r.data.shipping_locations ?? []))
-      .catch(() => setMilestones([]));
-  }, []);
 
   React.useEffect(() => {
     if (savedForm) return;
@@ -398,16 +390,6 @@ export default function CheckoutScreen({ navigation, route }) {
               {field("shipping_fee_tzs", "Shipping quote (TZS), if we gave you one", { keyboardType: "decimal-pad" })}
               <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 18, marginTop: 8 }}>{CHECKOUT.shippingQuoteHintMobile}</Text>
             </Section>
-
-            {milestones.length > 0 ? (
-              <Section title={CHECKOUT.shipmentMilestonesTitle} colors={colors}>
-                {milestones.map((m) => (
-                  <Text key={m.id} style={{ color: colors.muted, marginTop: 4, fontSize: 13 }}>
-                    · {m.name}
-                  </Text>
-                ))}
-              </Section>
-            ) : null}
 
             <Section title="Pay with" colors={colors}>
               {paymentError ? (

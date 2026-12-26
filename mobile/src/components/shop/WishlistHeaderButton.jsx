@@ -18,7 +18,7 @@ export default function WishlistHeaderButton({ navigation, colors }) {
         style={{ padding: 8 }}
         accessibilityLabel="Sign in to view wishlist"
       >
-        <Ionicons name="heart-outline" size={22} color={colors.accent} />
+        <Ionicons name="heart-outline" size={22} color={colors.text} />
       </TouchableOpacity>
     );
   }
@@ -30,7 +30,7 @@ export default function WishlistHeaderButton({ navigation, colors }) {
       accessibilityLabel="Wishlist"
     >
       <View>
-        <Ionicons name="heart-outline" size={22} color={colors.accent} />
+        <Ionicons name="heart-outline" size={22} color={colors.text} />
         {count > 0 ? (
           <View
             style={{

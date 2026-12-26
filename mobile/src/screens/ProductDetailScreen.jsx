@@ -6,7 +6,6 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import { Ionicons } from "@expo/vector-icons";
 import { PHOTO_SURFACE } from "@shared/design-tokens/theme.js";
 import RemoteImage from "../components/RemoteImage";
-import ProductBreadcrumb from "../components/shop/ProductBreadcrumb";
 import { SHOP_WEB_URL } from "../constants/config";
 import http, { publicHttp } from "../api/http";
 import { fetchCatalogPage } from "../api/catalog";
@@ -342,6 +341,25 @@ export default function ProductDetailScreen({ route, navigation }) {
     }
   };
 
+  const headerActions = React.useRef({});
+  headerActions.current = { handleWishlist, shareProduct };
+  const ready = !!product;
+  React.useLayoutEffect(() => {
+    navigation.setOptions({
+      title: "",
+      headerRight: ready ? () => (
+        <View style={{ flexDirection: "row", marginRight: 4 }}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Share" onPress={() => void headerActions.current.shareProduct()} style={{ padding: 10 }}>
+            <Ionicons name="share-outline" size={22} color={colors.text} />
+          </TouchableOpacity>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={wishlisted ? "Remove from wishlist" : "Add to wishlist"} onPress={() => void headerActions.current.handleWishlist()} style={{ padding: 10 }}>
+            <Ionicons name={wishlisted ? "heart" : "heart-outline"} size={22} color={wishlisted ? colors.sale : colors.text} />
+          </TouchableOpacity>
+        </View>
+      ) : undefined,
+    });
+  }, [navigation, ready, wishlisted, colors.text, colors.sale]);
+
   if (loading) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg, justifyContent: "center" }} edges={["bottom", "left", "right"]}>
@@ -392,22 +410,6 @@ export default function ProductDetailScreen({ route, navigation }) {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <ProductBreadcrumb product={product} navigation={navigation} colors={colors} />
-
-        <View style={{ flexDirection: "row", justifyContent: "flex-end", alignItems: "center", gap: 4, marginBottom: 8 }}>
-          <TouchableOpacity
-            onPress={() => void handleWishlist()}
-            style={{ padding: 8 }}
-            accessibilityLabel={wishlisted ? "Remove from wishlist" : "Add to wishlist"}
-          >
-            <Ionicons name={wishlisted ? "heart" : "heart-outline"} size={22} color={wishlisted ? colors.sale : colors.text} />
-          </TouchableOpacity>
-          <TouchableOpacity onPress={() => void shareProduct()} style={{ flexDirection: "row", alignItems: "center", gap: 6, padding: 8 }}>
-            <Ionicons name="share-outline" size={20} color={colors.text} />
-            <Text style={{ color: colors.text, fontWeight: "600", fontSize: 13 }}>Share</Text>
-          </TouchableOpacity>
-        </View>
-
         <View style={panelStyle(colors, { overflow: "hidden", alignSelf: "center", width: slideWidth, marginBottom: 16 })}>
           {galleryUris.length > 0 ? (
             <>

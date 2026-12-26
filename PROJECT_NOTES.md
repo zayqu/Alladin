@@ -41,13 +41,16 @@ Read this first, before any work. Update it after every job. Owner: Maziku.
 - Recently viewed (app and shop) shows the product photos: the server now sends the main photo with each product
 - Shop in the Figma design ("Alladin Adaptive Design"): colours, header, Home with the banner, results with colour and price filters, product page, cart, sign-in, checkout, payment, order placed, orders, order tracking. Built from "Alladin Adaptive Design" and "Alladin-Customer-App-Import" (43 screens) together
 - The quantity can be typed; customers only see categories that have products
-
-## Finished, waiting to go live
-
-- Update 26: sign-in as in Figma: "Continue with email" first, phone number as a second choice (app and shop)
+- Sign-in as in Figma: "Continue with email" first, phone number as a second choice (app and shop)
 - Bottom menu as in Figma: Shop, Categories, Cart, Orders, Account, with Figma's own icons (`shared/menuIcons.js`, `mobile/assets/tabs`)
 - A customer can cancel an order that is not paid yet. A paid order: the customer contacts us
 - Categories as wide cards; the whole product photo fits the screen on every phone and laptop; small photos in cart, checkout, orders and search are whole too
+
+- App compared with Figma "Alladin Adaptive Design" (26 Dec, update 27): Shop page (title, search, country and currency line, banner, category buttons, one row per category, "Can't find what you need?"), results with one "Sort and filter" page (sort, colour, price, category, brand), product page header, orders with photos and groups. The camera in Figma's search box comes with search by image
+
+## Finished, waiting to go live
+
+- Nothing
 
 ## How an update goes live
 
@@ -61,7 +64,7 @@ The design comes from ALL the Alladin Figma files together. "Alladin Adaptive De
 
 One thing at a time. New small requests go at the end of "Small list", unless the owner says now. The design stays first.
 
-1. Finish the full 2.0 design: compare with the Figma file "Alladin Adaptive Design" and fix the differences. Done: see above. The shop is done. Left: the app, then the admin
+1. Finish the full 2.0 design: compare with the Figma file "Alladin Adaptive Design" and fix the differences. Done: see above. The shop and the app are done. Left: the admin
 2. (Done 26 Dec, live) Only five main categories: Chairs, Tables, Furniture sets, Decor and table styling, Lighting, with all 427 products linked. The old state is saved on the server in `~/alladin-categories-backup-20261226.json`
 3. Search by image, running on the customer's own device, never on the server
 4. Supplier quotes: a customer sends a photo, Alladin finds it in China. CJdropshipping is a candidate (owner sent https://developers.cjdropshipping.com, 26 Dec): it has products, stock, freight, orders, tracking and an image search. Free points: 50,000 a day; one image search costs 1,000, so about 50 image searches a day. No purchase on CJ for 30 days suspends the access until it is reactivated by hand. Needs the owner's CJ account and API key, entered by him
@@ -75,6 +78,7 @@ One thing at a time. New small requests go at the end of "Small list", unless th
 - Admin switches that do nothing yet: guest checkout, maintenance mode, show out of stock
 - Terms of Service page is missing
 - Photos for the draft products
+- Shop pages wait 4 to 7 seconds for some answers from the server (categories, currencies): find out why
 
 ## Waiting for the owner
 
@@ -82,5 +86,5 @@ One thing at a time. New small requests go at the end of "Small list", unless th
 - Two products named "Open Oval Ring Chair" at different prices: which name and price is right
 - The $228 PayPal payment marked refunded: that label does not send money back, so check it in PayPal
 - Check the bank account number shown at checkout against the bank papers
-- App Store link for the footer (Admin > General Settings)
+- App Store page text still says phones, chargers and power banks: write a new text for event furniture with the next app update
 - iPhone test build: needs an Apple developer account (owner is asking someone)

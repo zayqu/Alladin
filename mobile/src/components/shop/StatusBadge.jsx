@@ -1,5 +1,6 @@
 import { View } from "react-native";
 import { Text } from "../Text";
+import { STATUS_LABELS } from "@shared/storefrontLabels.js";
 
 /** Status colours carry meaning only; [text on light, text on dark, tint]. */
 const TONES = {
@@ -23,7 +24,7 @@ const PAYMENT = { unpaid: "warning", pending: "warning", paid: "success", failed
 
 function Badge({ status, tone = "neutral", isDark }) {
   if (!status) return null;
-  const label = status.replace(/_/g, " ");
+  const label = STATUS_LABELS[status] ?? status.replace(/_/g, " ");
   const [light, dark, tint] = TONES[tone];
   return (
     <View style={{ alignSelf: "flex-start", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: `rgba(${tint}, ${isDark ? 0.2 : 0.12})` }}>

@@ -92,5 +92,6 @@ class CheckoutOrderOwnershipTest extends TestCase
 
         $orders->assertOk();
         $orders->assertJsonPath('orders.data.0.id', $orderId);
+        $orders->assertJsonStructure(['orders' => ['data' => [['first_item', 'photo']]]]);
     }
 }

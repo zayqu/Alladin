@@ -4,7 +4,7 @@ import { Text, TextInput } from "../Text";
 import { Ionicons } from "@expo/vector-icons";
 import { fetchCatalogPage } from "../../api/catalog";
 import { useCurrencyStore } from "../../stores/currencyStore";
-import { inputStyle, panelStyle } from "../../theme/ui";
+import { RADIUS, inputStyle, panelStyle } from "../../theme/ui";
 import RemoteImage from "../RemoteImage";
 import { PHOTO_SURFACE } from "@shared/design-tokens/theme.js";
 import { formatProductPrice } from "../../utils/formatProductPrice";
@@ -86,32 +86,24 @@ export default function ShopSearchBar({
 
   return (
     <View style={[{ zIndex: 20 }, style]}>
-      <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
-        <View style={{ flex: 1, position: "relative" }}>
-          <Ionicons name="search" size={18} color={colors.muted} style={{ position: "absolute", left: 12, top: 14, zIndex: 1 }} />
-          <TextInput
-            value={query}
-            onChangeText={setQuery}
-            onFocus={() => setOpen(true)}
-            placeholder={placeholder}
-            placeholderTextColor={colors.muted}
-            returnKeyType="search"
-            onSubmitEditing={() => submit()}
-            style={inputStyle(colors, { paddingLeft: 38, flex: 1 })}
-          />
-        </View>
-        <TouchableOpacity
-          onPress={() => submit()}
-          style={{
-            backgroundColor: colors.accent,
-            paddingHorizontal: 14,
-            paddingVertical: 12,
-            borderRadius: 8,
-          }}
-          accessibilityLabel="Search"
-        >
-          <Ionicons name="arrow-forward" size={18} color={colors.btnOnPrimary ?? "#fff"} />
-        </TouchableOpacity>
+      <View>
+        <Ionicons name="search" size={20} color={colors.muted} style={{ position: "absolute", left: 14, top: 12, zIndex: 1 }} />
+        <TextInput
+          value={query}
+          onChangeText={setQuery}
+          onFocus={() => setOpen(true)}
+          placeholder={placeholder}
+          placeholderTextColor={colors.muted}
+          accessibilityLabel="Search products"
+          returnKeyType="search"
+          onSubmitEditing={() => submit()}
+          style={inputStyle(colors, { borderWidth: 0, borderRadius: RADIUS.md, minHeight: 44, paddingVertical: 10, paddingLeft: 44, paddingRight: query ? 44 : 14, backgroundColor: colors.bgMuted })}
+        />
+        {query ? (
+          <TouchableOpacity onPress={() => setQuery("")} accessibilityRole="button" accessibilityLabel="Clear search" style={{ position: "absolute", right: 0, top: 0, width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
+            <Ionicons name="close-circle" size={20} color={colors.muted} />
+          </TouchableOpacity>
+        ) : null}
       </View>
 
       {open && (items.length > 0 || loading || debounced.trim()) ? (

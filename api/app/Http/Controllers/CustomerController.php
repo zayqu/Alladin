@@ -77,7 +77,9 @@ class CustomerController extends Controller
                     'cur.symbol as currency_symbol',
                     'sl.name as current_location_name',
                     DB::raw('(SELECT COUNT(*) FROM order_items oi WHERE oi.order_id = o.id) as item_count'),
-                    DB::raw('(SELECT oi.product_name FROM order_items oi WHERE oi.order_id = o.id ORDER BY oi.id LIMIT 1) as first_item')
+                    DB::raw('(SELECT oi.product_name FROM order_items oi WHERE oi.order_id = o.id ORDER BY oi.id LIMIT 1) as first_item'),
+                    DB::raw('(SELECT oi.product_id FROM order_items oi WHERE oi.order_id = o.id ORDER BY oi.id LIMIT 1) as product_id'),
+                    DB::raw('(SELECT oi.color FROM order_items oi WHERE oi.order_id = o.id ORDER BY oi.id LIMIT 1) as color')
                 )
                 ->orderByDesc('o.created_at');
 
@@ -92,6 +94,7 @@ class CustomerController extends Controller
             }
 
             $orders = $query->paginate($request->per_page ?? 15);
+            ProductPhotos::onLines($orders->items(), 'photo');
 
             return response()->json([
                 'message' => 'Orders fetched successfully',

@@ -1,5 +1,5 @@
 import React from "react";
-import { ActivityIndicator, FlatList, RefreshControl, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, FlatList, RefreshControl, ScrollView, TouchableOpacity, View } from "react-native";
 import ConnectionNotice from "../components/shop/ConnectionNotice";
 import EmptyState from "../components/shop/EmptyState";
 import { Text } from "../components/Text";
@@ -13,7 +13,12 @@ import { OrderStatusBadge } from "../components/shop/StatusBadge";
 import { useFocusEffect } from "@react-navigation/native";
 import ScreenHeader from "../components/shop/ScreenHeader";
 import { navigateToAccountOrderDetail, navigateToHomeTab, navigateToLogin } from "../navigation/getRootNavigation";
-import { panelStyle } from "../theme/ui";
+import { RADIUS, panelStyle } from "../theme/ui";
+import { useTabScreenPadding } from "../hooks/useTabScreenPadding";
+import Chip from "../components/shop/Chip";
+import RemoteImage from "../components/RemoteImage";
+import { PHOTO_SURFACE } from "@shared/design-tokens/theme.js";
+import { ORDER_GROUPS } from "@shared/storefrontLabels.js";
 
 export default function OrdersScreen({ navigation, route }) {
   // In the menu the page stays and offers to sign in; opened from elsewhere it goes to the sign-in page.
@@ -23,11 +28,13 @@ export default function OrdersScreen({ navigation, route }) {
   const [orders, setOrders] = React.useState([]);
   const [meta, setMeta] = React.useState(null);
   const [page, setPage] = React.useState(1);
+  const [group, setGroup] = React.useState("");
   const [busy, setBusy] = React.useState(true);
   const [refreshing, setRefreshing] = React.useState(false);
   const [failed, setFailed] = React.useState(false);
   const { colors, isDark } = useAppTheme();
   const fmt = useFormatMoney();
+  const tabBottomPad = useTabScreenPadding(16);
 
   const load = React.useCallback(
     async ({ pull } = {}) => {
@@ -35,7 +42,7 @@ export default function OrdersScreen({ navigation, route }) {
       else setBusy(true);
       try {
         setFailed(false);
-        const r = await http.get("/v1/customer/getMyOrders", { params: { page, per_page: 10 } });
+        const r = await http.get("/v1/customer/getMyOrders", { params: { page, per_page: 10, group: group || undefined } });
         const paginator = r.data.orders;
         if (paginator?.data && Array.isArray(paginator.data)) {
           setOrders(paginator.data);
@@ -57,7 +64,7 @@ export default function OrdersScreen({ navigation, route }) {
         setRefreshing(false);
       }
     },
-    [page]
+    [page, group]
   );
 
   useFocusEffect(
@@ -85,7 +92,7 @@ export default function OrdersScreen({ navigation, route }) {
     );
   }
 
-  if (busy && orders.length === 0 && !refreshing) {
+  if (busy && orders.length === 0 && !refreshing && !group) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg, justifyContent: "center" }} edges={edges}>
         <ActivityIndicator color={colors.accent} />
@@ -102,18 +109,29 @@ export default function OrdersScreen({ navigation, route }) {
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} colors={[colors.accent]} />
         }
         ListHeaderComponent={
-          tabMode ? <View style={{ marginHorizontal: -16 }}><ScreenHeader title="Orders" /></View> : null
+          <View style={{ marginHorizontal: -16, marginBottom: 16 }}>
+            {tabMode ? <ScreenHeader title="Orders" /> : null}
+            {orders.length > 0 || group ? (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
+                {ORDER_GROUPS.map(([value, label]) => (
+                  <Chip key={value} label={label} active={group === value} onPress={() => { setGroup(value); setPage(1); }} />
+                ))}
+              </ScrollView>
+            ) : null}
+          </View>
         }
-        contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
+        contentContainerStyle={{ padding: 16, paddingTop: tabMode ? 0 : 16, paddingBottom: tabMode ? tabBottomPad : 32 }}
         ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
         ListEmptyComponent={
-          failed ? (
+          busy ? (
+            <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />
+          ) : failed ? (
             <ConnectionNotice onRetry={() => void load({})} />
           ) : (
             <EmptyState
               icon="cube-outline"
-              title="No orders yet"
-              body="Your orders and their delivery updates will show here."
+              title={group ? "No orders here" : "No orders yet"}
+              body={group ? undefined : "Your orders and their delivery updates will show here."}
               action="Start shopping"
               onAction={() => navigateToHomeTab(navigation)}
             />
@@ -123,21 +141,23 @@ export default function OrdersScreen({ navigation, route }) {
           <TouchableOpacity
             accessibilityRole="button"
             onPress={() => navigateToAccountOrderDetail(navigation, item.id)}
-            style={panelStyle(colors, { padding: 16 })}
+            style={panelStyle(colors, { padding: 14, flexDirection: "row", gap: 14 })}
           >
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-              <Text style={{ flex: 1, fontWeight: "600", color: colors.text, fontSize: 16 }} numberOfLines={1}>{item.order_number ?? `Order ${item.id}`}</Text>
-              <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+            <RemoteImage uri={item.photo} resizeMode="contain" containerStyle={{ width: 64, height: 64, borderRadius: RADIUS.sm, backgroundColor: PHOTO_SURFACE.bg }} />
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={{ fontWeight: "600", color: colors.text, fontSize: 16, lineHeight: 21 }} numberOfLines={2}>
+                {item.first_item ?? item.order_number}{item.item_count > 1 ? ` and ${item.item_count - 1} more` : ""}
+              </Text>
+              <Text style={{ color: colors.muted, marginTop: 3, fontSize: 13, lineHeight: 18 }}>
+                {item.order_number} · {new Date(item.created_at).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })}
+                {item.current_location_name ? ` · ${item.current_location_name}` : ""}
+              </Text>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: 10 }}>
+                <Text style={{ fontWeight: "700", fontSize: 16, color: colors.text }}>{fmt(item.total_tzs)}</Text>
+                <OrderStatusBadge status={item.order_status} isDark={isDark} />
+              </View>
             </View>
-            <Text style={{ color: colors.muted, marginTop: 3, fontSize: 13 }}>
-              {new Date(item.created_at).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })}
-              {item.item_count != null ? ` · ${item.item_count} item${item.item_count !== 1 ? "s" : ""}` : ""}
-              {item.current_location_name ? ` · ${item.current_location_name}` : ""}
-            </Text>
-            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 14 }}>
-              <OrderStatusBadge status={item.order_status} isDark={isDark} />
-              <Text style={{ fontWeight: "700", fontSize: 16, color: colors.text }}>{fmt(item.total_tzs)}</Text>
-            </View>
+            <Ionicons name="chevron-forward" size={18} color={colors.muted} style={{ alignSelf: "center" }} />
           </TouchableOpacity>
         )}
       />

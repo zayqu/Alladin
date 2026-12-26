@@ -1,6 +1,7 @@
 import React from "react";
-import { ActivityIndicator, FlatList, Platform, RefreshControl, TouchableOpacity, View, useWindowDimensions } from "react-native";
+import { ActivityIndicator, FlatList, Platform, RefreshControl, ScrollView, TouchableOpacity, View, useWindowDimensions } from "react-native";
 import ConnectionNotice from "../components/shop/ConnectionNotice";
+import { Ionicons } from "@expo/vector-icons";
 import { Text } from "../components/Text";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { publicHttp } from "../api/http";
@@ -11,18 +12,17 @@ import { asList } from "../utils/apiList";
 import ProductCard from "../components/shop/ProductCard";
 import CatalogueFilterModal from "../components/shop/CatalogueFilterModal";
 import ScreenHeader from "../components/shop/ScreenHeader";
-import BrandChipRow from "../components/shop/BrandChipRow";
+import CantFind from "../components/shop/CantFind";
+import Chip from "../components/shop/Chip";
 import ShopSearchBar from "../components/shop/ShopSearchBar";
 import WishlistHeaderButton from "../components/shop/WishlistHeaderButton";
 import { navigateToProductDetail } from "../navigation/navigateProductDetail";
-import { panelStyle, productGridCardWidth } from "../theme/ui";
+import { RADIUS, panelStyle, productGridCardWidth } from "../theme/ui";
 import BannerPlacementStrip from "../components/shop/BannerPlacementStrip";
 import { useBanners } from "../hooks/useBanners";
 import { BANNER_PLACEMENTS } from "../constants/bannerPlacements";
 import { PRODUCT_SORT_OPTIONS, CATALOG_LIST } from "@shared/storefrontLabels.js";
 import { useTabScreenPadding } from "../hooks/useTabScreenPadding";
-
-const SORT_OPTIONS = PRODUCT_SORT_OPTIONS;
 
 function useDebounced(value, ms) {
   const [v, setV] = React.useState(value);
@@ -40,29 +40,23 @@ export default function ProductListScreen({ route, navigation }) {
   const selectedCurrencyId = useCurrencyStore((s) => s.selectedCurrencyId);
   const listBottomPad = useTabScreenPadding(tabMode ? 20 : 24, { forTabScreen: tabMode });
 
-  const [activeCategoryId, setActiveCategoryId] = React.useState(routeCategoryId ?? null);
-  const [activeCategorySlug, setActiveCategorySlug] = React.useState(routeCategorySlug ?? null);
-  const [activeBrandId, setActiveBrandId] = React.useState(routeBrandId ?? null);
-  const [activeBrandSlug, setActiveBrandSlug] = React.useState(routeBrandSlug ?? null);
+  const [category, setCategory] = React.useState(null);
+  const [brand, setBrand] = React.useState(null);
   const [filterOpen, setFilterOpen] = React.useState(false);
-  const [brands, setBrands] = React.useState([]);
+  const [color, setColor] = React.useState("");
+  const [minPrice, setMinPrice] = React.useState("");
+  const [maxPrice, setMaxPrice] = React.useState("");
+  const [colorOptions, setColorOptions] = React.useState([]);
 
   React.useEffect(() => {
-    setActiveCategoryId(routeCategoryId ?? null);
-    setActiveCategorySlug(routeCategorySlug ?? null);
-    setActiveBrandId(routeBrandId ?? null);
-    setActiveBrandSlug(routeBrandSlug ?? null);
-  }, [routeCategoryId, routeCategorySlug, routeBrandId, routeBrandSlug]);
-
-  const categoryId = activeCategoryId;
-  const categorySlug = activeCategorySlug;
-  const brandId = activeBrandId;
-  const brandSlug = activeBrandSlug;
+    const named = title === "Category" || title === "Brand" ? undefined : title;
+    setCategory(routeCategoryId || routeCategorySlug ? { id: routeCategoryId, slug: routeCategorySlug, name: named } : null);
+    setBrand(routeBrandId || routeBrandSlug ? { id: routeBrandId, slug: routeBrandSlug, name: named } : null);
+  }, [routeCategoryId, routeCategorySlug, routeBrandId, routeBrandSlug, title]);
 
   const [searchInput, setSearchInput] = React.useState(initialSearch);
   const debouncedSearch = useDebounced(searchInput, 350);
   const [sort, setSort] = React.useState(initialSort);
-  const [sortMenuOpen, setSortMenuOpen] = React.useState(false);
   const [list, setList] = React.useState(null);
   const firstPageRequest = React.useRef(0);
   const pendingPage = React.useRef(null);
@@ -71,58 +65,37 @@ export default function ProductListScreen({ route, navigation }) {
   const [refreshing, setRefreshing] = React.useState(false);
   const [loadError, setLoadError] = React.useState(false);
   const [pageError, setPageError] = React.useState(false);
-  const hasActiveFilters = !!(categoryId || categorySlug || brandId || brandSlug);
-  const showBrandChips = !hasActiveFilters && !debouncedSearch.trim();
-
   const { colors } = useAppTheme();
+  const currencyCode = useCurrencyStore((s) => s.getSelectedCurrency)()?.code;
   const { banners: sidebarBanners } = useBanners(BANNER_PLACEMENTS.SIDEBAR);
 
+  const heading = category?.name || brand?.name || (category || brand ? "" : title) || "Products";
+
+  // Opened from a link, only the short name of the category or brand is known.
   React.useEffect(() => {
-    if (!showBrandChips) {
-      setBrands([]);
-      return;
+    if (category?.slug && !category.name) {
+      publicHttp.get("/v1/getCategoriesPublic")
+        .then((res) => setCategory((c) => asList(res.data.categories).find((x) => x.slug === c?.slug) ?? c))
+        .catch(() => {});
     }
-    publicHttp
-      .get("/v1/getBrandsPublic", { params: { per_page: 24 } })
-      .then((r) => setBrands(asList(r.data.brands)))
-      .catch(() => setBrands([]));
-  }, [showBrandChips]);
+    if (brand?.slug && !brand.name) {
+      publicHttp.get("/v1/getBrandsPublic", { params: { per_page: 100 } })
+        .then((res) => setBrand((b) => asList(res.data.brands).find((x) => x.slug === b?.slug) ?? b))
+        .catch(() => {});
+    }
+  }, [category, brand]);
 
   React.useLayoutEffect(() => {
     if (tabMode) return;
-    if (title) navigation.setOptions({ title });
     navigation.setOptions({
+      title: "",
       headerRight: () => (
         <View style={{ marginRight: 4 }}>
           <WishlistHeaderButton navigation={navigation} colors={colors} />
         </View>
       ),
     });
-  }, [navigation, title, tabMode, colors]);
-
-  React.useEffect(() => {
-    const genericTitle = !title || title === "Category" || title === "Brand";
-    if (!genericTitle || tabMode) return;
-    if (categorySlug) {
-      publicHttp
-        .get("/v1/getCategoriesPublic")
-        .then((r) => {
-          const match = asList(r.data.categories).find((c) => c.slug === categorySlug);
-          if (match?.name) navigation.setOptions({ title: match.name });
-        })
-        .catch(() => {});
-      return;
-    }
-    if (brandSlug) {
-      publicHttp
-        .get("/v1/getBrandsPublic", { params: { per_page: 100 } })
-        .then((r) => {
-          const match = asList(r.data.brands).find((b) => b.slug === brandSlug);
-          if (match?.name) navigation.setOptions({ title: match.name });
-        })
-        .catch(() => {});
-    }
-  }, [navigation, title, categorySlug, brandSlug, tabMode]);
+  }, [navigation, tabMode, colors]);
 
   React.useEffect(() => {
     setSort(initialSort ?? "");
@@ -137,9 +110,12 @@ export default function ProductListScreen({ route, navigation }) {
     currency_id: selectedCurrencyId ?? undefined,
     search: debouncedSearch.trim() || undefined,
     sort: sort || undefined,
-    ...(categoryId != null && categoryId !== "" ? { category_id: categoryId } : { category: categorySlug || undefined }),
-    ...(brandId != null && brandId !== "" ? { brand_id: brandId } : { brand: brandSlug || undefined }),
-  }), [categoryId, categorySlug, brandId, brandSlug, debouncedSearch, sort, selectedCurrencyId]);
+    color: color || undefined,
+    min_price: minPrice || undefined,
+    max_price: maxPrice || undefined,
+    ...(category?.id ? { category_id: category.id } : { category: category?.slug || undefined }),
+    ...(brand?.id ? { brand_id: brand.id } : { brand: brand?.slug || undefined }),
+  }), [category?.id, category?.slug, brand?.id, brand?.slug, color, minPrice, maxPrice, debouncedSearch, sort, selectedCurrencyId]);
   const filterKey = JSON.stringify(params);
   const currentList = list?.key === filterKey ? list : null;
   const rows = currentList?.rows ?? [];
@@ -168,7 +144,8 @@ export default function ProductListScreen({ route, navigation }) {
     try {
       const result = await fetchCatalogPage(firstPage);
       if (isCurrent()) {
-        setList({ key: filterKey, ...result, saved: false });
+        setList({ key: filterKey, rows: result.rows, meta: result.meta, saved: false });
+        setColorOptions(result.colors);
         setLoadError(false);
       }
     } catch (error) {
@@ -189,7 +166,15 @@ export default function ProductListScreen({ route, navigation }) {
     return () => { firstPageRequest.current += 1; };
   }, [loadFirstPage]);
 
-  const sortLabel = SORT_OPTIONS.find((o) => o.value === sort)?.label ?? "Sort";
+  const money = (value) => Number(value).toLocaleString("en-US");
+  const priceLabel = minPrice && maxPrice ? `${money(minPrice)} to ${money(maxPrice)}` : minPrice ? `From ${money(minPrice)}` : `Up to ${money(maxPrice)}`;
+  const chosen = [
+    category?.name && !routeCategoryId && !routeCategorySlug ? [category.name, () => setCategory(null)] : null,
+    brand?.name && !routeBrandId && !routeBrandSlug ? [brand.name, () => setBrand(null)] : null,
+    color ? [color, () => setColor("")] : null,
+    minPrice || maxPrice ? [`${priceLabel} ${currencyCode ?? ""}`.trim(), () => { setMinPrice(""); setMaxPrice(""); }] : null,
+    sort ? [PRODUCT_SORT_OPTIONS.find((o) => o.value === sort)?.label ?? "Sorted", () => setSort("")] : null,
+  ].filter(Boolean);
   const searchPending = searchInput !== debouncedSearch;
   const onRefresh = () => loadFirstPage(true);
 
@@ -222,25 +207,24 @@ export default function ProductListScreen({ route, navigation }) {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={tabMode ? ["top", "left", "right"] : ["bottom", "left", "right"]}>
-      {tabMode ? (
-        <ScreenHeader
-          title="All products"
-          rightSlot={<WishlistHeaderButton navigation={navigation} colors={colors} />}
-        />
-      ) : null}
+      <ScreenHeader
+        title={heading}
+        rightSlot={tabMode ? <WishlistHeaderButton navigation={navigation} colors={colors} /> : null}
+      />
       <CatalogueFilterModal
         visible={filterOpen}
         onClose={() => setFilterOpen(false)}
         colors={colors}
-        categoryId={categoryId}
-        categorySlug={categorySlug}
-        brandId={brandId}
-        brandSlug={brandSlug}
-        onApply={({ categoryId: cId, categorySlug: cSlug, brandId: bId, brandSlug: bSlug }) => {
-          setActiveCategoryId(cId);
-          setActiveCategorySlug(cSlug);
-          setActiveBrandId(bId);
-          setActiveBrandSlug(bSlug);
+        values={{ sort, color, minPrice, maxPrice, category, brand }}
+        colorOptions={colorOptions}
+        currencyCode={currencyCode}
+        onApply={(next) => {
+          setSort(next.sort);
+          setColor(next.color);
+          setMinPrice(next.minPrice);
+          setMaxPrice(next.maxPrice);
+          setCategory(next.category);
+          setBrand(next.brand);
         }}
       />
       {sidebarBanners.length > 0 ? (
@@ -262,70 +246,27 @@ export default function ProductListScreen({ route, navigation }) {
           onSubmit={(q) => setSearchInput(q)}
           onSelectProduct={(p) => navigateToProductDetail(navigation, p)}
         />
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <Text accessibilityLiveRegion="polite" style={{ flex: 1, color: colors.muted, fontSize: 15 }}>
+            {searchPending ? "Searching…" : meta ? `${meta.total} product${meta.total !== 1 ? "s" : ""}` : ""}
+          </Text>
           <TouchableOpacity
+            accessibilityRole="button"
             onPress={() => setFilterOpen(true)}
-            style={panelStyle(colors, { paddingHorizontal: 14, paddingVertical: 9, borderColor: hasActiveFilters ? colors.accent : colors.border })}
+            style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, paddingHorizontal: 16, borderRadius: RADIUS.sm, backgroundColor: colors.accentSoft }}
           >
-            <Text style={{ color: hasActiveFilters ? colors.accent : colors.text, fontWeight: "700", fontSize: 13 }}>
-              Filters{hasActiveFilters ? " •" : ""}
-            </Text>
+            <Ionicons name="options-outline" size={18} color={colors.text} />
+            <Text style={{ color: colors.text, fontWeight: "600", fontSize: 15 }}>Sort and filter</Text>
           </TouchableOpacity>
-          <TouchableOpacity
-            onPress={() => setSortMenuOpen((o) => !o)}
-            style={panelStyle(colors, { paddingHorizontal: 14, paddingVertical: 9 })}
-          >
-            <Text style={{ color: colors.text, fontWeight: "600", fontSize: 13 }}>{sortLabel}</Text>
-          </TouchableOpacity>
-          {meta && !searchPending ? (
-            <Text style={{ color: colors.muted, fontSize: 12 }}>
-              {meta.total} product{meta.total !== 1 ? "s" : ""}
-            </Text>
-          ) : null}
-          {searchPending ? (
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-              <ActivityIndicator size="small" color={colors.accent} />
-              <Text style={{ color: colors.muted, fontSize: 12 }}>Searching…</Text>
-            </View>
-          ) : null}
         </View>
-        {sortMenuOpen ? (
-          <View style={panelStyle(colors, { overflow: "hidden" })}>
-            {SORT_OPTIONS.map((o, idx) => (
-              <TouchableOpacity
-                key={o.value || "default"}
-                onPress={() => {
-                  setSort(o.value);
-                  setSortMenuOpen(false);
-                }}
-                style={{
-                  paddingVertical: 12,
-                  paddingHorizontal: 14,
-                  borderBottomWidth: idx < SORT_OPTIONS.length - 1 ? 1 : 0,
-                  borderBottomColor: colors.border,
-                  backgroundColor: sort === o.value ? colors.bgMuted ?? colors.surface : "transparent",
-                }}
-              >
-                <Text style={{ color: colors.text, fontWeight: sort === o.value ? "700" : "500" }}>{o.label}</Text>
-              </TouchableOpacity>
+        {chosen.length > 0 ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+            {chosen.map(([label, clear]) => (
+              <Chip key={label} active label={label} onPress={clear}>
+                <Ionicons name="close" size={16} color={colors.text} accessibilityLabel="Remove" />
+              </Chip>
             ))}
-          </View>
-        ) : null}
-        {showBrandChips && brands.length > 0 ? (
-          <BrandChipRow
-            brands={brands}
-            colors={colors}
-            activeBrandId={brandId}
-            activeBrandSlug={brandSlug}
-            onSelectAll={() => {
-              setActiveBrandId(null);
-              setActiveBrandSlug(null);
-            }}
-            onSelectBrand={(b) => {
-              setActiveBrandId(b.id);
-              setActiveBrandSlug(b.slug ?? null);
-            }}
-          />
+          </ScrollView>
         ) : null}
       </View>
 
@@ -384,7 +325,7 @@ export default function ProductListScreen({ route, navigation }) {
               <TouchableOpacity onPress={() => void loadMore(true)} style={{ alignSelf: "center", padding: 12 }}>
                 <Text style={{ color: colors.text, fontWeight: "600" }}>Retry loading more products</Text>
               </TouchableOpacity>
-            ) : null
+            ) : meta && meta.current_page >= meta.last_page ? <CantFind /> : null
           }
           renderItem={({ item }) => (
             <ProductCard
