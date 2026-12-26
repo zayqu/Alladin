@@ -11,7 +11,7 @@ const FIELD =
 
 const lbl = "admin-label";
 
-export default function BannerDestinationSelect({ value, onChange, label = "CTA destination" }) {
+export default function BannerDestinationSelect({ value, onChange, label = "The button opens" }) {
   const [options, setOptions] = React.useState([]);
   const [loading, setLoading] = React.useState(true);
   const [selectValue, setSelectValue] = React.useState("");

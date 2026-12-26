@@ -110,14 +110,14 @@ const ShopLayout = () => {
                 </select>
               </label>
             )}
-            <Link to={isAuthenticated ? "/account/wishlist" : "/auth/login"} className="relative p-2.5 md:hidden" aria-label="Wishlist">
+            <Link to={isAuthenticated ? "/account/wishlist" : "/auth/login"} className="relative p-2.5 lg:hidden" aria-label="Wishlist">
               <HeartIcon className="h-6 w-6" />
               <CountBadge count={isAuthenticated ? wishlistCount : 0} />
             </Link>
-            <Link to={isAuthenticated ? "/account/profile" : "/auth/login"} className="hidden p-2.5 md:block" aria-label="Account">
+            <Link to={isAuthenticated ? "/account/profile" : "/auth/login"} className="hidden p-2.5 lg:block" aria-label="Account">
               <UserIcon className="h-6 w-6" />
             </Link>
-            <Link to="/cart" className="relative hidden p-2.5 md:block" aria-label="Cart">
+            <Link to="/cart" className="relative hidden p-2.5 lg:block" aria-label="Cart">
               <ShoppingCartIcon className="h-6 w-6" />
               <CountBadge count={cartItemCount} />
             </Link>

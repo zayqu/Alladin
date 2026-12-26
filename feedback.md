@@ -195,6 +195,8 @@
 - **Recommendation.** Keep the banner first. Use an approved product photo and an opaque text area. Try “Event chairs for weddings and venues”, “Mix colours on selected designs. Shipping is quoted separately.” and “Compare chairs”. Route to Chairs. Keep a menu or compact tabs through 1,023 px. Show useful category links only for published groups.
 - **Accept when** 320/390/768/1,024/1,440 px in light and dark show a readable proposition, reachable category and orders actions, and no clipped copy or body overflow. At 390×844 expose the first product name and price without covering actions. Support reduced motion and a keyboard pause control when multiple slides rotate.
 
+**Answer (27 December 2026, update 34): done.** The tab bar now stays until 1,023 px, where the header menu takes over, so every width has one of the two; tablets also keep the buy buttons in reach. The home banner has its words on a solid area with the product photo beside it, on web and app, and the admin preview shows the same. Its text now names event chairs, the ten pieces, mixing colours and separate shipping, and opens Chairs. Several banners can be paused, and stand still for people who turned motion off. Looked at in 320, 390, 768, 1,023, 1,024 and 1,440 px, light and dark: no clipped words, no sideways scrolling; at 390×844 the first name and price are visible.
+
 ### FB-018 — Registration, recovery and gallery controls lack usable names
 
 **Accessibility · P1 · NEW** — `auth/RegisterPage.jsx:129–196`, `PhoneNumberField.jsx:26–35`, `ForgotPasswordPage.jsx`, `ProductImageGallery.jsx:77–126`.

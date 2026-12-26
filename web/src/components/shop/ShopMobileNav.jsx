@@ -27,7 +27,7 @@ export default function ShopMobileNav() {
 
   return (
     <nav
-      className="store-mobile-nav md:hidden"
+      className="store-mobile-nav lg:hidden"
       aria-label="Main shop navigation"
       style={{
         height: `calc(${v(STORE_CSS.mobileNavHeight)} + env(safe-area-inset-bottom, 0px))`,
@@ -51,7 +51,7 @@ export default function ShopMobileNav() {
             <li key={tab.label}>
               <Link
                 to={tab.to}
-                className="relative flex flex-col items-center justify-center gap-1 h-full px-1"
+                className="relative flex flex-col items-center justify-center gap-1 h-full"
                 style={{
                   color: active ? "var(--text-primary)" : "var(--text-secondary)",
                 }}
@@ -72,7 +72,7 @@ export default function ShopMobileNav() {
                   ) : null}
                 </span>
                 <span
-                  className={`max-w-full truncate text-xs leading-none ${active ? "font-semibold" : ""}`}
+                  className={`max-w-full truncate text-[0.6875rem] leading-none min-[360px]:text-xs ${active ? "font-semibold" : ""}`}
                 >
                   {tab.label}
                 </span>

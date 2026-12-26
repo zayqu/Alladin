@@ -4,6 +4,7 @@ import { ArrowLeftIcon } from "@heroicons/react/24/outline";
 import api from "@/api/http";
 import toast from "react-hot-toast";
 import { formatApiErrorMessage } from "@/utils/apiError.js";
+import BannerPreview from "@/components/BannerPreview.jsx";
 import ImageUploadField from "@/components/ImageUploadField.jsx";
 import BannerDestinationSelect from "@/components/BannerDestinationSelect.jsx";
 
@@ -122,24 +123,7 @@ export default function EditBannerPage() {
         </div>
       </div>
 
-      <div className="admin-card overflow-x-auto">
-        <div className="h-44 relative bg-zinc-800 overflow-hidden flex items-center justify-center">
-          {imageUrl.trim() ? (
-            <img
-              src={imageUrl.trim()}
-              alt=""
-              className="absolute inset-0 w-full h-full object-cover opacity-85"
-              onError={(ev) => {
-                ev.currentTarget.style.display = "none";
-              }}
-            />
-          ) : null}
-          <div className="relative z-[1] text-center px-6 max-w-lg">
-            <p className="text-white font-bold text-xl drop-shadow">{title.trim() || "Banner title"}</p>
-            {subtitle.trim() ? <p className="text-white/80 text-sm mt-1 drop-shadow">{subtitle.trim()}</p> : null}
-          </div>
-        </div>
-      </div>
+      <BannerPreview title={title} subtitle={subtitle} buttonLabel={buttonLabel} imageUrl={imageUrl} />
 
       <form onSubmit={submit} className="space-y-6">
         <div className="admin-card p-5 space-y-4">
@@ -155,11 +139,11 @@ export default function EditBannerPage() {
             </div>
             <div className="grid md:grid-cols-2 gap-4">
               <div>
-                <label className={lbl}>CTA label</label>
+                <label className={lbl}>Button words</label>
                 <input className={FIELD} value={buttonLabel} onChange={(e) => setButtonLabel(e.target.value)} />
               </div>
               <div>
-                <BannerDestinationSelect value={linkUrl} onChange={setLinkUrl} label="CTA destination" />
+                <BannerDestinationSelect value={linkUrl} onChange={setLinkUrl} label="The button opens" />
               </div>
             </div>
             <ImageUploadField

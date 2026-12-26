@@ -1,22 +1,52 @@
 import React from "react";
-import { FlatList, TouchableOpacity, View, StyleSheet } from "react-native";
+import { AccessibilityInfo, FlatList, Image, TouchableOpacity, View, StyleSheet } from "react-native";
 import { Text } from "../Text";
 import RemoteImage from "../RemoteImage";
 import { handleBannerPress } from "../../utils/bannerLink";
+import { resolveMediaUrl } from "../../utils/mediaUrl";
+import { primaryButtonStyle, primaryButtonTextStyle } from "../../theme/ui";
+import { PHOTO_SURFACE } from "@shared/design-tokens/theme.js";
 
 const GAP = 10;
 const AUTO_MS = 5000;
 const SCROLL_MS = 400;
 
-function CarouselSlide({ banner, colors, navigation, width, compact }) {
-  const href = banner.link_url?.trim();
-  const height = compact ? 120 : Math.min(320, Math.round(width * 0.68));
+/** The words sit on a solid area and never on the photo, so both can always be seen. */
+function HeroSlide({ banner, colors, width }) {
+  const uri = resolveMediaUrl(banner.image_url);
+  const [whole, setWhole] = React.useState(true);
+  React.useEffect(() => {
+    if (uri) Image.getSize(uri, (w, h) => setWhole(w < h * 1.25), () => {});
+  }, [uri]);
 
-  const inner = (
+  return (
+    <View style={{ width, minHeight: 200, borderRadius: 14, overflow: "hidden", flexDirection: "row", backgroundColor: "#1a1712" }}>
+      <View style={{ flex: 1.3, padding: 16, justifyContent: "center", alignItems: "flex-start" }}>
+        <Text style={{ color: "#fff", fontWeight: "700", fontSize: 20, lineHeight: 25 }}>{banner.title || "Promotion"}</Text>
+        {banner.subtitle?.trim() ? (
+          <Text style={{ color: "rgba(255,255,255,0.85)", marginTop: 8, fontSize: 13, lineHeight: 18 }} numberOfLines={5}>{banner.subtitle.trim()}</Text>
+        ) : null}
+        {banner.button_label?.trim() && banner.link_url?.trim() ? (
+          <View style={primaryButtonStyle(colors, { marginTop: 14, paddingVertical: 10, paddingHorizontal: 16 })}>
+            <Text style={[primaryButtonTextStyle(colors), { fontSize: 15 }]}>{banner.button_label.trim()}</Text>
+          </View>
+        ) : null}
+      </View>
+      <View style={{ flex: 1, padding: whole ? 6 : 0, backgroundColor: PHOTO_SURFACE.bg }}>
+        {uri ? <RemoteImage uri={uri} resizeMode={whole ? "contain" : "cover"} containerStyle={{ flex: 1, backgroundColor: PHOTO_SURFACE.bg }} accessibilityLabel={banner.title} /> : null}
+      </View>
+    </View>
+  );
+}
+
+function StripSlide({ banner, colors, width }) {
+  const href = banner.link_url?.trim();
+
+  return (
     <View
       style={{
         width,
-        height,
+        height: 120,
         borderRadius: 14,
         overflow: "hidden",
         backgroundColor: colors.bgMuted ?? colors.bg,
@@ -33,11 +63,11 @@ function CarouselSlide({ banner, colors, navigation, width, compact }) {
           paddingHorizontal: 20,
         }}
       >
-        <Text style={{ color: "#fff", fontWeight: "800", fontSize: compact ? 15 : 24, lineHeight: compact ? 20 : 29 }} numberOfLines={compact ? 1 : 3}>
+        <Text style={{ color: "#fff", fontWeight: "800", fontSize: 15, lineHeight: 20 }} numberOfLines={1}>
           {banner.title || "Promotion"}
         </Text>
         {banner.subtitle?.trim() ? (
-          <Text style={{ color: "rgba(255,255,255,0.9)", marginTop: compact ? 2 : 8, fontSize: compact ? 12 : 15, lineHeight: compact ? 16 : 20 }} numberOfLines={compact ? 1 : 2}>
+          <Text style={{ color: "rgba(255,255,255,0.9)", marginTop: 2, fontSize: 12, lineHeight: 16 }} numberOfLines={1}>
             {banner.subtitle.trim()}
           </Text>
         ) : null}
@@ -45,21 +75,24 @@ function CarouselSlide({ banner, colors, navigation, width, compact }) {
           <View
             style={{
               alignSelf: "flex-start",
-              marginTop: compact ? 10 : 16,
-              paddingHorizontal: compact ? 12 : 18,
-              paddingVertical: compact ? 7 : 12,
+              marginTop: 10,
+              paddingHorizontal: 12,
+              paddingVertical: 7,
               borderRadius: 10,
-              backgroundColor: compact ? "rgba(255,255,255,0.2)" : colors.accent,
+              backgroundColor: "rgba(255,255,255,0.2)",
             }}
           >
-            <Text style={{ color: compact ? "#fff" : colors.btnOnPrimary, fontWeight: "700", fontSize: compact ? 12 : 15 }}>{banner.button_label.trim()}</Text>
+            <Text style={{ color: "#fff", fontWeight: "700", fontSize: 12 }}>{banner.button_label.trim()}</Text>
           </View>
         ) : null}
       </View>
     </View>
   );
+}
 
-  if (!href) return inner;
+function CarouselSlide({ banner, colors, navigation, width, compact }) {
+  const inner = compact ? <StripSlide banner={banner} colors={colors} width={width} /> : <HeroSlide banner={banner} colors={colors} width={width} />;
+  if (!banner.link_url?.trim()) return inner;
   return (
     <TouchableOpacity activeOpacity={0.9} onPress={() => handleBannerPress(banner, navigation)}>
       {inner}
@@ -96,8 +129,12 @@ export default function BannerCarousel({ banners, colors, navigation, screenWidt
     }
   }, [banners.length, stride]);
 
+  // People who turned moving screens off move the banners themselves.
+  const [still, setStill] = React.useState(false);
+  React.useEffect(() => { void AccessibilityInfo.isReduceMotionEnabled().then(setStill).catch(() => {}); }, []);
+
   React.useEffect(() => {
-    if (banners.length <= 1) return undefined;
+    if (banners.length <= 1 || still) return undefined;
 
     const id = setInterval(() => {
       if (pausedRef.current) return;
@@ -105,7 +142,7 @@ export default function BannerCarousel({ banners, colors, navigation, screenWidt
     }, AUTO_MS);
 
     return () => clearInterval(id);
-  }, [advance, banners.length]);
+  }, [advance, still, banners.length]);
 
   React.useEffect(
     () => () => {

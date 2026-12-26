@@ -257,7 +257,7 @@ const ProductDetailPage = () => {
   );
 
   return (
-    <div className="space-y-10 pb-28 md:pb-0">
+    <div className="space-y-10 pb-28 lg:pb-0">
       <nav className="store-breadcrumb !mb-6" aria-label="Breadcrumb">
         <Link to="/">Shop</Link>
         {product.category_name && (
@@ -327,12 +327,12 @@ const ProductDetailPage = () => {
             </div>
           )}
 
-          <div className="hidden space-y-3 md:block">{buttons}</div>
+          <div className="hidden space-y-3 lg:block">{buttons}</div>
         </div>
       </div>
 
       {/* Phones: always within reach, above the tab bar */}
-      <div className="pdp-sticky-actions md:hidden">
+      <div className="pdp-sticky-actions lg:hidden">
         <div className="grid grid-cols-2 gap-2">{buttons}</div>
       </div>
 

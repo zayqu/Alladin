@@ -1,5 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
+import { PauseIcon, PlayIcon } from "@heroicons/react/24/solid";
 import { resolveMediaUrl } from "@/utils/mediaUrl.js";
 import { isExternalBannerUrl, normalizeBannerHref } from "@/utils/bannerLink.js";
 
@@ -41,18 +42,32 @@ function useVisibleSlideCount(forceSingle = false) {
   return count;
 }
 
-function BannerSlideContent({ banner, compact = false }) {
+/** The words sit on a solid area and never on the photo, so both can always be seen. */
+function HeroSlide({ banner }) {
+  const [whole, setWhole] = React.useState(true);
+  return (
+    <div className="hero-banner">
+      <div className="hero-banner__words">
+        <p className="hero-banner__title">{banner.title || "Promotion"}</p>
+        {banner.subtitle?.trim() ? <p className="hero-banner__subtitle line-clamp-5">{banner.subtitle.trim()}</p> : null}
+        {banner.button_label?.trim() && normalizeBannerHref(banner.link_url) ? (
+          <span className="btn-primary mt-3 !min-h-10 !px-4 sm:mt-6 sm:!min-h-12 sm:!px-6">{banner.button_label.trim()}</span>
+        ) : null}
+      </div>
+      <div className="hero-banner__photo">
+        {banner.image_url ? (
+          <img src={resolveMediaUrl(banner.image_url)} alt="" className={whole ? "is-whole" : ""} onLoad={(e) => setWhole(e.currentTarget.naturalWidth < e.currentTarget.naturalHeight * 1.25)} />
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+function StripSlide({ banner }) {
   const href = normalizeBannerHref(banner.link_url);
 
   return (
-    <div
-      className={
-        compact
-          ? "relative w-full overflow-hidden h-28 sm:h-32"
-          : "relative h-[21rem] w-full overflow-hidden sm:h-[24rem] lg:h-[29rem]"
-      }
-      style={{ background: "var(--bg-muted)" }}
-    >
+    <div className="relative h-28 w-full overflow-hidden sm:h-32" style={{ background: "var(--bg-muted)" }}>
       {banner.image_url ? (
         <img
           src={resolveMediaUrl(banner.image_url)}
@@ -61,23 +76,17 @@ function BannerSlideContent({ banner, compact = false }) {
         />
       ) : null}
       <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/35 to-transparent" />
-      <div
-        className={`relative z-[1] h-full flex flex-col justify-center ${compact ? "px-4 sm:px-6 max-w-md" : "max-w-2xl px-6 sm:px-12"}`}
-      >
-        <p
-          className={`text-white font-bold drop-shadow ${compact ? "line-clamp-1 text-base sm:text-lg" : "line-clamp-3 text-[1.75rem] leading-tight sm:text-4xl lg:text-5xl"}`}
-        >
+      <div className="relative z-[1] flex h-full max-w-md flex-col justify-center px-4 sm:px-6">
+        <p className="line-clamp-1 text-base font-bold text-white drop-shadow sm:text-lg">
           {banner.title || "Promotion"}
         </p>
         {banner.subtitle?.trim() ? (
-          <p className={`text-white/90 drop-shadow ${compact ? "mt-0.5 line-clamp-1 text-xs sm:text-sm" : "mt-3 line-clamp-3 text-base sm:text-lg"}`}>
+          <p className="mt-0.5 line-clamp-1 text-xs text-white/90 drop-shadow sm:text-sm">
             {banner.subtitle.trim()}
           </p>
         ) : null}
         {banner.button_label?.trim() && href ? (
-          <span
-            className={`inline-flex self-start rounded-lg font-semibold ${compact ? "mt-1.5 bg-white/20 px-3 py-1 text-xs text-white backdrop-blur-sm" : "mt-6 bg-(--brand-primary) px-6 py-3.5 text-base text-[#0a0a0a]"}`}
-          >
+          <span className="mt-1.5 inline-flex self-start rounded-lg bg-white/20 px-3 py-1 text-xs font-semibold text-white backdrop-blur-sm">
             {banner.button_label.trim()}
           </span>
         ) : null}
@@ -89,12 +98,13 @@ function BannerSlideContent({ banner, compact = false }) {
 function CarouselSlide({ banner, width, compact }) {
   const href = normalizeBannerHref(banner.link_url);
   const external = href && isExternalBannerUrl(href);
+  const content = compact ? <StripSlide banner={banner} /> : <HeroSlide banner={banner} />;
   const shellClass = "block w-full shrink-0 rounded-xl overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500";
 
   if (!href) {
     return (
       <div className={shellClass} style={{ width }}>
-        <BannerSlideContent banner={banner} compact={compact} />
+        {content}
       </div>
     );
   }
@@ -102,14 +112,14 @@ function CarouselSlide({ banner, width, compact }) {
   if (external) {
     return (
       <a href={href} target="_blank" rel="noopener noreferrer" className={shellClass} style={{ width }}>
-        <BannerSlideContent banner={banner} compact={compact} />
+        {content}
       </a>
     );
   }
 
   return (
     <Link to={href} className={shellClass} style={{ width }}>
-      <BannerSlideContent banner={banner} compact={compact} />
+      {content}
     </Link>
   );
 }
@@ -124,6 +134,7 @@ export default function BannerCarousel({ banners, className = "", forceSingle = 
   const [animate, setAnimate] = React.useState(true);
   const [containerWidth, setContainerWidth] = React.useState(0);
   const pausedRef = React.useRef(false);
+  const [stopped, setStopped] = React.useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const containerRef = React.useRef(null);
   const resetTimerRef = React.useRef(null);
 
@@ -152,7 +163,7 @@ export default function BannerCarousel({ banners, className = "", forceSingle = 
   }, []);
 
   React.useEffect(() => {
-    if (!canScroll) return undefined;
+    if (!canScroll || stopped) return undefined;
 
     const id = window.setInterval(() => {
       if (pausedRef.current) return;
@@ -161,7 +172,7 @@ export default function BannerCarousel({ banners, className = "", forceSingle = 
     }, AUTO_MS);
 
     return () => window.clearInterval(id);
-  }, [canScroll, banners.length]);
+  }, [canScroll, stopped, banners.length]);
 
   React.useEffect(() => {
     if (!canScroll || index !== banners.length) return undefined;
@@ -201,7 +212,7 @@ export default function BannerCarousel({ banners, className = "", forceSingle = 
     >
       <div ref={containerRef} className="overflow-hidden w-full">
         <div
-          className={`flex gap-3 will-change-transform ${animate ? "transition-transform duration-500 ease-in-out" : ""}`}
+          className={`flex gap-3 will-change-transform ${animate ? "transition-transform duration-500 ease-in-out motion-reduce:transition-none" : ""}`}
           style={{
             transform: stepWidth ? `translateX(-${index * stepWidth}px)` : undefined,
           }}
@@ -213,7 +224,11 @@ export default function BannerCarousel({ banners, className = "", forceSingle = 
       </div>
 
       {canScroll ? (
-        <div className="flex justify-center gap-1.5 mt-3" role="tablist" aria-label="Banner slides">
+        <div className="mt-1 flex items-center justify-center gap-3">
+        <button type="button" onClick={() => setStopped((v) => !v)} aria-label={stopped ? "Play banners" : "Pause banners"} className="flex h-11 w-11 items-center justify-center">
+          {stopped ? <PlayIcon className="h-4 w-4" /> : <PauseIcon className="h-4 w-4" />}
+        </button>
+        <div className="flex gap-1.5" role="tablist" aria-label="Banner slides">
           {banners.map((b, i) => (
             <button
               key={b.id}
@@ -232,6 +247,7 @@ export default function BannerCarousel({ banners, className = "", forceSingle = 
               }}
             />
           ))}
+        </div>
         </div>
       ) : null}
     </section>

@@ -4,6 +4,7 @@ import { ArrowLeftIcon } from "@heroicons/react/24/outline";
 import api from "@/api/http";
 import toast from "react-hot-toast";
 import { formatApiErrorMessage } from "@/utils/apiError.js";
+import BannerPreview from "@/components/BannerPreview.jsx";
 import ImageUploadField from "@/components/ImageUploadField.jsx";
 import BannerDestinationSelect from "@/components/BannerDestinationSelect.jsx";
 
@@ -83,29 +84,7 @@ export default function AddBannerPage() {
         </div>
       </div>
 
-      <div className="admin-card overflow-x-auto">
-        <div className="h-44 relative bg-zinc-800 overflow-hidden flex items-center justify-center">
-          {imageUrl.trim() ? (
-            <img
-              src={imageUrl.trim()}
-              alt=""
-              className="absolute inset-0 w-full h-full object-cover opacity-85"
-              onError={(ev) => {
-                ev.currentTarget.style.display = "none";
-              }}
-            />
-          ) : null}
-          <div className="relative z-[1] text-center px-6 max-w-lg">
-            <p className="text-white font-bold text-xl drop-shadow">{title.trim() || "Banner title"}</p>
-            {subtitle.trim() ? <p className="text-white/80 text-sm mt-1 drop-shadow">{subtitle.trim()}</p> : null}
-            {buttonLabel.trim() ? (
-              <span className="inline-block mt-3 px-4 py-1.5 bg-white/20 backdrop-blur-sm text-white text-sm font-medium rounded-lg">
-                {buttonLabel.trim()}
-              </span>
-            ) : null}
-          </div>
-        </div>
-      </div>
+      <BannerPreview title={title} subtitle={subtitle} buttonLabel={buttonLabel} imageUrl={imageUrl} />
 
       <form onSubmit={submit} className="space-y-6">
         <div className="admin-card p-5 space-y-4">
@@ -123,7 +102,7 @@ export default function AddBannerPage() {
             </div>
             <div className="grid md:grid-cols-2 gap-4">
               <div>
-                <label className={lbl}>CTA button label</label>
+                <label className={lbl}>Button words</label>
                 <input className={FIELD} value={buttonLabel} onChange={(e) => setButtonLabel(e.target.value)} placeholder="Shop now" />
               </div>
               <div>
@@ -138,7 +117,7 @@ export default function AddBannerPage() {
               previewUrl={imageUrl}
               onChange={(url) => setImageUrl(url)}
               required
-              hint="Upload a wide hero image (recommended 1600×600 or similar)."
+              hint="Best: a photo of your product on white, in a square shape. The words stand beside it, not on it."
             />
           </div>
         </div>

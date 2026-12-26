@@ -54,6 +54,7 @@ Read this first, before any work. Update it after every job. Owner: Maziku.
 - Cart fault fixed (27 Dec, update 29): after signing in and out, the same phone could never load a cart again. After every release, read the ERROR lines in the server log
 - Money (feedback FB-002, FB-003, FB-004): a refund needs the reference of the real transfer; confirmation pages only speak of a payment the server confirmed; the amount to pay is always given in exact shillings
 
+- Tablet menu and home banner (27 Dec, update 34, FB-017): tab bar below 1,024 px, header menu from there. Banner: words on a dark area, photo beside it (`hero-banner`, `HeroSlide`); best is a square product photo on white
 - Shipping choice (27 Dec, update 33, FB-006): "Alladin ships it" or "My own agent in China". Products are paid first, shipping apart: pack, set the order to Preparing, send the price on the order page, the customer accepts, the money arrives with reference order number + "-S", "Shipping money arrived", ship. Words in `shared/shipping.js`, rules in `ShippingQuotes` and `ShippingChoice`
 - "Buy now" (27 Dec, update 32, FB-007 and FB-008): checks out only what is chosen on the product page and never touches the cart (`/checkout?buy=now`, `getBuyNow`, `items` in `checkout`). An order takes only its own lines out of the cart (`OrderedCartLines`). Totals are always the price shown times the quantity (`CartPrice`)
 - Search by photo (27 Dec, update 31), website first. How it works:
@@ -96,7 +97,7 @@ Read `feedback.md` at the start of every session. Write the answer under each nu
 
 1. FB-008 and FB-007: done (update 32)
 2. FB-006 shipping choice: done (update 33)
-3. FB-017 tablets show no menu between 768 and 1024 pixels; the banner says nothing about chairs
+3. FB-017 tablet menu and banner: done (update 34)
 4. FB-009 a price filter changes meaning when the currency changes; FB-011 Kiswahili search words
 5. FB-014 a failed refresh looks like a lost order; FB-012 sign-in keeps the place; FB-016 last stock; FB-032 emails
 6. FB-018, FB-019, FB-020 reading and keyboard use, same button order on web and app
