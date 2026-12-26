@@ -69,6 +69,9 @@ import TransactionDetailPage from "@/pages/payments/TransactionDetailPage.jsx";
 import GatewaysPage from "@/pages/payments/GatewaysPage.jsx";
 import AddGatewayPage from "@/pages/payments/AddGatewayPage.jsx";
 import EditGatewayPage from "@/pages/payments/EditGatewayPage.jsx";
+import ProvidersPage from "@/pages/sourcing/ProvidersPage.jsx";
+import AddProviderPage from "@/pages/sourcing/AddProviderPage.jsx";
+import EditProviderPage from "@/pages/sourcing/EditProviderPage.jsx";
 import PayoutsPage from "@/pages/payments/PayoutsPage.jsx";
 import AddPayoutPage from "@/pages/payments/AddPayoutPage.jsx";
 import EditPayoutPage from "@/pages/payments/EditPayoutPage.jsx";
@@ -227,6 +230,9 @@ const router = createBrowserRouter([
       { path: "payments/gateways", element: protectedElement(<GatewaysPage />) },
       { path: "payments/gateways/add", element: protectedElement(<AddGatewayPage />) },
       { path: "payments/gateways/edit/:id", element: protectedElement(<EditGatewayPage />) },
+      { path: "sourcing/providers", element: protectedElement(<ProvidersPage />) },
+      { path: "sourcing/providers/add", element: protectedElement(<AddProviderPage />) },
+      { path: "sourcing/providers/edit/:id", element: protectedElement(<EditProviderPage />) },
       { path: "payments/payouts", element: protectedElement(<PayoutsPage />) },
       { path: "payments/payouts/add", element: protectedElement(<AddPayoutPage />) },
       { path: "payments/payouts/edit/:id", element: protectedElement(<EditPayoutPage />) },

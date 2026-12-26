@@ -192,6 +192,13 @@ final class AdminRoutePermissions
         'getPayout' => ['pay-payouts', 'view'],
         'addPayout' => ['pay-payouts', 'add'],
         'updatePayout' => ['pay-payouts', 'edit'],
+
+        // Sourcing providers
+        'getSourcingProviders' => ['src-providers', 'view'],
+        'getSourcingProvider' => ['src-providers', 'view'],
+        'addSourcingProvider' => ['src-providers', 'add'],
+        'updateSourcingProvider' => ['src-providers', 'edit'],
+        'deleteSourcingProvider' => ['src-providers', 'delete'],
         'deletePayout' => ['pay-payouts', 'delete'],
 
         // Reports

@@ -10,6 +10,8 @@ import {
   HiOutlineShoppingBag,
   HiOutlineSquares2X2,
   HiOutlineCog6Tooth,
+  HiOutlineTruck,
+  HiOutlineBuildingStorefront,
 } from "react-icons/hi2";
 import { FaBitcoin, FaPaypal } from "react-icons/fa6";
 import { SiApplepay, SiGooglepay } from "react-icons/si";
@@ -42,4 +44,16 @@ export const gatewayIconByName = (name) => {
   if (n.includes("crypto")) return FaBitcoin;
   if (n.includes("custom")) return HiOutlineCog6Tooth;
   return HiOutlineCurrencyDollar;
+};
+
+/** Icon for a sourcing provider (1688, CJdropshipping, Alibaba.com, AliExpress, GullTrans, or a custom one). */
+export const sourcingIconByName = (name) => {
+  const n = String(name || "").toLowerCase();
+  if (n.includes("1688")) return HiOutlineBuildingStorefront;
+  if (n.includes("cj") || n.includes("dropship")) return HiOutlineTruck;
+  if (n.includes("alibaba")) return HiOutlineGlobeAlt;
+  if (n.includes("aliexpress")) return HiOutlineShoppingBag;
+  if (n.includes("gulltrans") || n.includes("gull")) return HiOutlineTruck;
+  if (n.includes("custom")) return HiOutlineCog6Tooth;
+  return HiOutlineBuildingStorefront;
 };

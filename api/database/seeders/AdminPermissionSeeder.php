@@ -115,6 +115,16 @@ class AdminPermissionSeeder extends Seeder
                 ],
             ],
             [
+                'code' => 'sourcing',
+                'name' => 'Sourcing',
+                'icon' => 'GlobeAsiaAustraliaIcon',
+                'path' => null,
+                'sort_order' => 75,
+                'submenus' => [
+                    ['code' => 'src-providers', 'name' => 'Providers', 'icon' => 'ShoppingBagIcon', 'path' => '/sourcing/providers', 'sort_order' => 10],
+                ],
+            ],
+            [
                 'code' => 'reports',
                 'name' => 'Reports',
                 'icon' => 'ChartBarIcon',

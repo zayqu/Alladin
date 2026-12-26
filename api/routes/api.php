@@ -27,6 +27,7 @@ use App\Http\Controllers\AdminPurchaseOrderController;
 use App\Http\Controllers\AdminReportController;
 use App\Http\Controllers\AdminReturnController;
 use App\Http\Controllers\AdminReviewController;
+use App\Http\Controllers\AdminSourcingProviderController;
 use App\Http\Controllers\AdminStoreSettingController;
 use App\Http\Controllers\AdminSupplierController;
 use App\Http\Controllers\AdminTaxRuleController;
@@ -323,6 +324,13 @@ Route::prefix('v1')->group(function () {
         Route::post('addGateway', [AdminGatewayController::class, 'addGateway']);
         Route::put('updateGateway/{id}', [AdminGatewayController::class, 'updateGateway']);
         Route::delete('deleteGateway/{id}', [AdminGatewayController::class, 'deleteGateway']);
+
+        // Sourcing providers (reference list only — none are wired to a live API yet)
+        Route::get('getSourcingProviders', [AdminSourcingProviderController::class, 'getSourcingProviders']);
+        Route::get('getSourcingProvider/{id}', [AdminSourcingProviderController::class, 'getSourcingProvider']);
+        Route::post('addSourcingProvider', [AdminSourcingProviderController::class, 'addSourcingProvider']);
+        Route::put('updateSourcingProvider/{id}', [AdminSourcingProviderController::class, 'updateSourcingProvider']);
+        Route::delete('deleteSourcingProvider/{id}', [AdminSourcingProviderController::class, 'deleteSourcingProvider']);
 
         // Payout records
         Route::get('getPayouts', [AdminPayoutController::class, 'getPayouts']);
