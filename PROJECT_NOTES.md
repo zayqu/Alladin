@@ -49,6 +49,9 @@ Read this first, before any work. Update it after every job. Owner: Maziku.
 
 - App compared with Figma "Alladin Adaptive Design" (26 Dec, update 27): Shop page (title, search, country and currency line, banner, category buttons, one row per category, "Can't find what you need?"), results with one "Sort and filter" page (sort, colour, price, category, brand), product page header, orders with photos and groups. The camera in Figma's search box comes with search by image
 
+- Admin compared with Figma "Workspace · Administration" (27 Dec, update 28): the final gold and grey look, "Needs your action" on the dashboard, one set of status words on every page (`StatusBadge`), and a new order page with "Mark as paid" and "Message customer". The older "Admin · Light/Dark" pages in Figma use an old brown and are not followed
+- Money (feedback FB-002, FB-003, FB-004): a refund needs the reference of the real transfer; confirmation pages only speak of a payment the server confirmed; the amount to pay is always given in exact shillings
+
 ## Finished, waiting to go live
 
 - Nothing
@@ -65,12 +68,26 @@ The design comes from ALL the Alladin Figma files together. "Alladin Adaptive De
 
 One thing at a time. New small requests go at the end of "Small list", unless the owner says now. The design stays first.
 
-1. Finish the full 2.0 design: compare with the Figma file "Alladin Adaptive Design" and fix the differences. Done: see above. The shop and the app are done. Left: the admin
+1. Finish the full 2.0 design: compare with the Figma file "Alladin Adaptive Design" and fix the differences. Done: see above. The shop, the app and the admin are done
 2. (Done 26 Dec, live) Only five main categories: Chairs, Tables, Furniture sets, Decor and table styling, Lighting, with all 427 products linked. The old state is saved on the server in `~/alladin-categories-backup-20261226.json`
 3. Search by image, running on the customer's own device, never on the server
-4. Supplier quotes: a customer sends a photo, Alladin finds it in China. CJdropshipping is a candidate (owner sent https://developers.cjdropshipping.com, 26 Dec): it has products, stock, freight, orders, tracking and an image search. Free points: 50,000 a day; one image search costs 1,000, so about 50 image searches a day. No purchase on CJ for 30 days suspends the access until it is reactivated by hand. The owner activated the Alladin CJ API key on 26 Dec; secure entry and actual staging connection are still pending. See [FB-001](feedback.md#fb-001--cjdropshipping-account-activated-catalogue-only-integration)
+4. Supplier quotes: a customer sends a photo, Alladin finds it in China. CJdropshipping is a candidate (owner sent https://developers.cjdropshipping.com, 26 Dec): it has products, stock, freight, orders, tracking and an image search. Free points: 50,000 a day; one image search costs 1,000, so about 50 image searches a day. No purchase on CJ for 30 days suspends the access until it is reactivated by hand. The owner saved his CJ API key in Admin > Sourcing > Providers (26 Dec, stored encrypted); it is not used by anything yet and has not been tested. To build: a CJ search page in the admin (words or photo), CJ price, stock and shipping cost, and "Add to shop" as a draft with the owner's own price. CJ takes only an API key, so remove the API secret field for it. See [FB-001](feedback.md)
 5. App update to the stores
 6. Later: messages, warehouses for customers, logistics
+
+## From the independent review (feedback.md), in this order after search by image
+
+Read `feedback.md` at the start of every session. Write the answer under each number there.
+
+1. FB-008 "Buy now" also takes what is already in the cart; FB-007 totals differ by one shilling
+2. FB-006 shipping choice: Alladin or the customer's own agent, and when it is priced
+3. FB-017 tablets show no menu between 768 and 1024 pixels; the banner says nothing about chairs
+4. FB-009 a price filter changes meaning when the currency changes; FB-011 Kiswahili search words
+5. FB-014 a failed refresh looks like a lost order; FB-012 sign-in keeps the place; FB-016 last stock; FB-032 emails
+6. FB-018, FB-019, FB-020 reading and keyboard use, same button order on web and app
+7. FB-021, FB-022, FB-023 Google: robots, sitemap, page titles. FB-029 to FB-031 speed
+
+Needs the owner: FB-005, FB-010, FB-015, FB-024, FB-025, FB-027, FB-028, FB-033, FB-036, FB-037
 
 ## Small list
 
@@ -79,7 +96,7 @@ One thing at a time. New small requests go at the end of "Small list", unless th
 - Admin switches that do nothing yet: guest checkout, maintenance mode, show out of stock
 - Terms of Service page is missing
 - Photos for the draft products
-- Shop pages wait 4 to 7 seconds for some answers from the server (categories, currencies): find out why
+- Shop pages waited 4 to 7 seconds for some answers on the owner's connection, while the server itself answers in 0.3 seconds: ask for fewer things at once
 
 ## Waiting for the owner
 

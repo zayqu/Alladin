@@ -1,4 +1,5 @@
 import React from "react";
+import StatusBadge from "@/components/StatusBadge.jsx";
 import FilterChips from "@/components/FilterChips.jsx";
 import { ArrowUpTrayIcon, ArchiveBoxIcon } from "@heroicons/react/24/outline";
 import api from "@/api/http";
@@ -22,7 +23,7 @@ const MAX_DELETE_SELECTION = 500;
 
 const STATUS_FILTERS = [
   { value: "", label: "All" },
-  { value: "active", label: "Active" },
+  { value: "active", label: "Published" },
   { value: "draft", label: "Draft" },
 ];
 
@@ -206,7 +207,7 @@ const ProductsPage = () => {
                       </div>
                     </td>
                     <td className="text-zinc-600 dark:text-zinc-300">{p.category_name}</td>
-                    <td className="text-brand font-semibold">
+                    <td className="text-zinc-900 dark:text-zinc-100 font-semibold">
                       {formatProductPrice(p.price, p.currency_code)}
                     </td>
                     <td>
@@ -215,15 +216,7 @@ const ProductsPage = () => {
                       </span>
                     </td>
                     <td>
-                      <span
-                        className={`px-2 py-1 rounded-full text-xs font-medium ${
-                          p.status === "active"
-                            ? "bg-emerald-500/15 text-emerald-400"
-                            : "bg-brand/15 text-brand"
-                        }`}
-                      >
-                        {p.status}
-                      </span>
+                      <StatusBadge status={p.status} />
                     </td>
                     <td>
                       <RowSubmenuActions

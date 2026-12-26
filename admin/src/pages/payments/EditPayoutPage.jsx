@@ -1,4 +1,5 @@
 import React from "react";
+import StatusBadge from "@/components/StatusBadge.jsx";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeftIcon } from "@heroicons/react/24/outline";
 import api from "@/api/http";
@@ -135,19 +136,7 @@ export default function EditPayoutPage() {
           <h1 className="admin-page-title">Edit Payout</h1>
           <p className="admin-page-subtitle">{form.ref}</p>
         </div>
-        <span
-          className={`px-3 py-1.5 rounded-full text-sm font-medium ${
-            form.status === "completed"
-              ? "bg-emerald-500/15 text-emerald-400"
-              : form.status === "pending"
-                ? "bg-brand/15 text-brand"
-                : form.status === "processing"
-                  ? "bg-blue-500/15 text-blue-400"
-                  : "bg-red-500/15 text-red-400"
-          }`}
-        >
-          {form.status}
-        </span>
+        <StatusBadge status={form.status} />
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">

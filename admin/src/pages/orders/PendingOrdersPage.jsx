@@ -1,4 +1,5 @@
 import React from "react";
+import StatusBadge from "@/components/StatusBadge.jsx";
 import { Link } from "react-router-dom";
 import { EyeIcon, ClockIcon } from "@heroicons/react/24/outline";
 import api from "@/api/http";
@@ -80,7 +81,7 @@ const PendingOrdersPage = () => {
                     className=""
                   >
                     <ListSerialCell index={i} />
-                    <td className="font-mono text-xs text-brand">{o.order_number}</td>
+                    <td className="font-medium text-zinc-900 dark:text-zinc-100">{o.order_number}</td>
                     <td>
                       <p className="font-medium text-zinc-900 dark:text-zinc-100">{o.customer_name}</p>
                       <p className="text-xs text-zinc-400">{o.customer_phone}</p>
@@ -88,22 +89,12 @@ const PendingOrdersPage = () => {
                     <td className="text-zinc-500 text-xs">
                       {new Date(o.created_at).toLocaleDateString()}
                     </td>
-                    <td className="font-semibold text-brand">{formatMoneyTzs(o.total_tzs)}</td>
+                    <td className="font-semibold text-zinc-900 dark:text-zinc-100">{formatMoneyTzs(o.total_tzs)}</td>
                     <td>
-                      <span
-                        className={`px-2 py-1 rounded-full text-xs font-medium ${
-                          o.payment_status === "paid"
-                            ? "bg-emerald-500/15 text-emerald-400"
-                            : "bg-brand/15 text-brand"
-                        }`}
-                      >
-                        {o.payment_status}
-                      </span>
+                      <StatusBadge status={o.payment_status} />
                     </td>
                     <td>
-                      <span className="px-2 py-1 rounded-full text-xs font-medium bg-zinc-500/15 text-zinc-400">
-                        {o.order_status?.replace(/_/g, " ")}
-                      </span>
+                      <StatusBadge status={o.order_status} />
                     </td>
                     <td>
                       <Link

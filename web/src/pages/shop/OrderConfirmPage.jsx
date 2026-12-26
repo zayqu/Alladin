@@ -1,6 +1,7 @@
 import React from "react";
 import { Link, useParams } from "react-router-dom";
 import { CheckCircleIcon } from "@heroicons/react/24/solid";
+import { ArrowUturnLeftIcon, ClockIcon, XCircleIcon } from "@heroicons/react/24/outline";
 import api from "@/api/http.js";
 import { formatMoneyTzs } from "@/hooks/formatMoney.js";
 import { useUserStore } from "@/stores/userStore.js";
@@ -9,6 +10,7 @@ import { readOrderReceipt } from "@/utils/checkoutDraft.js";
 import PageSpinner from "@/components/shop/PageSpinner.jsx";
 import StorePanel from "@/components/shop/StorePanel.jsx";
 import PendingPayment from "@/components/shop/PendingPayment.jsx";
+import { orderOutcome } from "@shared/orderOutcome.js";
 import { ORDER_CONFIRM } from "@shared/storefrontLabels.js";
 
 function displayName(order) {
@@ -108,14 +110,17 @@ const OrderConfirmPage = () => {
     );
   }
 
-  const pending = !paymentConfirmed && order.order_status === "pending_payment";
+  const outcome = orderOutcome(order, Boolean(apiOrder) || !token);
+  const pending = outcome.kind === "pending";
+  const open = pending || outcome.kind === "unknown" || outcome.kind === "paid";
+  const OutcomeIcon = { paid: CheckCircleIcon, cancelled: XCircleIcon, refunded: ArrowUturnLeftIcon }[outcome.kind] ?? ClockIcon;
 
   return (
     <div className="mx-auto max-w-2xl space-y-6 py-6">
       <div className="space-y-3 text-center">
-        <CheckCircleIcon className="mx-auto h-16 w-16 text-green-600 dark:text-green-400" aria-hidden />
-        <h1 className="store-page-title">{pending ? "Order placed" : "Order confirmed"}</h1>
-        <p style={{ color: "var(--text-secondary)" }}>{pending ? ORDER_CONFIRM.pendingBody : ORDER_CONFIRM.receivedBody}</p>
+        <OutcomeIcon className={`mx-auto h-16 w-16 ${outcome.kind === "paid" ? "text-green-600 dark:text-green-400" : ""}`} aria-hidden />
+        <h1 className="store-page-title">{outcome.title}</h1>
+        <p style={{ color: "var(--text-secondary)" }}>{outcome.body}</p>
       </div>
 
       {pending && token && apiOrder ? (
@@ -127,7 +132,11 @@ const OrderConfirmPage = () => {
         </StorePanel>
       ) : null}
 
-      <StorePanel title="What happens next">
+      {outcome.kind === "unknown" ? (
+        <button type="button" className="btn-outline w-full" onClick={() => setAttempt((n) => n + 1)} disabled={checkingPayment}>{checkingPayment ? "Checking…" : "Check payment again"}</button>
+      ) : null}
+
+      {open ? <StorePanel title="What happens next">
         <ol className="space-y-3">
           {nextSteps({ paid: paymentConfirmed, transfer: /transfer/.test(order.payment_method ?? "") }).map((step, i) => (
             <li key={step} className="flex gap-3">
@@ -136,7 +145,7 @@ const OrderConfirmPage = () => {
             </li>
           ))}
         </ol>
-      </StorePanel>
+      </StorePanel> : null}
 
       <section>
         <h2 className="mb-3 text-lg font-semibold">Summary</h2>
@@ -144,7 +153,7 @@ const OrderConfirmPage = () => {
           {[
             ["Order number", order.order_number],
             ["Total", formatMoneyTzs(order.total_tzs)],
-            ["Payment", paymentConfirmed ? "Paid" : "Waiting for payment"],
+            ["Payment", outcome.step],
             ["Deliver to", [displayName(order), displayPhone(order), addressLine(order), cityLine(order)].filter(Boolean).join(", ")],
           ].filter(([, value]) => value).map(([label, value]) => (
             <div key={label} className="store-group__row">

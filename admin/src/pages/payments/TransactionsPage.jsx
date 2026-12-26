@@ -1,4 +1,5 @@
 import React from "react";
+import StatusBadge from "@/components/StatusBadge.jsx";
 import FilterChips from "@/components/FilterChips.jsx";
 import { Link } from "react-router-dom";
 import { ArrowDownTrayIcon, EyeIcon, ArrowsRightLeftIcon } from "@heroicons/react/24/outline";
@@ -217,7 +218,7 @@ const TransactionsPage = () => {
                           <span className="text-zinc-800 dark:text-zinc-200">{p.customer_name}</span>
                         </div>
                       </td>
-                      <td className="font-mono text-xs text-brand">{p.order_number}</td>
+                      <td className="font-medium text-zinc-900 dark:text-zinc-100">{p.order_number}</td>
                       <td>
                         <div className="flex items-center gap-2">
                           <PaymentMethodGlyph method={glyphMethod} className="w-5 h-5" />
@@ -233,19 +234,7 @@ const TransactionsPage = () => {
                         {p.created_at ? new Date(p.created_at).toLocaleString() : "—"}
                       </td>
                       <td>
-                        <span
-                          className={`px-2 py-1 rounded-full text-xs font-medium ${
-                            p.status === "completed"
-                              ? "bg-emerald-500/15 text-emerald-400"
-                              : p.status === "pending"
-                                ? "bg-brand/15 text-brand"
-                                : p.status === "failed"
-                                  ? "bg-red-500/15 text-red-400"
-                                  : "bg-zinc-100 dark:bg-zinc-500/20 text-zinc-500 dark:text-zinc-400"
-                          }`}
-                        >
-                          {p.status}
-                        </span>
+                        <StatusBadge status={p.status} />
                       </td>
                       <td>
                         <Link

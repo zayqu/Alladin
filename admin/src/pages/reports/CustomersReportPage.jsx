@@ -220,7 +220,7 @@ export default function CustomersReportPage() {
                       </span>
                     </td>
                     <td className="py-3 text-zinc-600 dark:text-zinc-300">{customer.orders}</td>
-                    <td className="py-3 text-brand font-semibold">{formatMoneyTzs(customer.spent_tzs)}</td>
+                    <td className="py-3 text-zinc-900 dark:text-zinc-100 font-semibold">{formatMoneyTzs(customer.spent_tzs)}</td>
                     <td className="py-3 text-zinc-500 text-xs">
                       {customer.last_order_at ? new Date(customer.last_order_at).toLocaleDateString() : "—"}
                     </td>

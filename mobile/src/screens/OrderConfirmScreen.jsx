@@ -1,3 +1,4 @@
+import { orderOutcome } from "@shared/orderOutcome.js";
 import React from "react";
 import { ActivityIndicator, AppState, ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
 import { Text } from "../components/Text";
@@ -49,6 +50,8 @@ export default function OrderConfirmScreen({ navigation, route }) {
   const [version, setVersion] = React.useState(0);
   const { colors } = useAppTheme();
   const fmt = useFormatMoney();
+  /** False when the order could not be read from the server and only the copy on the phone is shown. */
+  const [checked, setChecked] = React.useState(true);
 
   React.useEffect(() => {
     if (!orderId) {
@@ -71,10 +74,14 @@ export default function OrderConfirmScreen({ navigation, route }) {
       http
         .get(`/v1/customer/getMyOrder/${orderId}`)
         .then((r) => {
-          if (!cancelled) setOrder(r.data.order ?? receipt ?? null);
+          if (cancelled) return;
+          setOrder(r.data.order ?? receipt ?? null);
+          setChecked(Boolean(r.data.order));
         })
         .catch(() => {
-          if (!cancelled && !receipt) setOrder(null);
+          if (cancelled) return;
+          setChecked(false);
+          if (!receipt) setOrder(null);
         })
         .finally(() => {
           if (!cancelled) setLoading(false);
@@ -134,7 +141,9 @@ export default function OrderConfirmScreen({ navigation, route }) {
     );
   }
 
-  const pending = order.payment_status !== "paid" && order.order_status === "pending_payment";
+  const outcome = orderOutcome(order, checked);
+  const pending = outcome.kind === "pending";
+  const paid = outcome.kind === "paid";
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={["bottom", "left", "right"]}>
@@ -144,20 +153,27 @@ export default function OrderConfirmScreen({ navigation, route }) {
         showsVerticalScrollIndicator={false}
       >
         <View
-          style={{ width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center", backgroundColor: pending ? colors.accentSoft : colors.successBg }}
+          style={{ width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center", backgroundColor: paid ? colors.successBg : colors.accentSoft }}
         >
-          <Ionicons name={pending ? "time-outline" : "checkmark"} size={26} color={pending ? colors.text : colors.success} />
+          <Ionicons name={paid ? "checkmark" : pending ? "time-outline" : "close"} size={26} color={paid ? colors.success : colors.text} />
         </View>
-        <Text style={[screenTitleStyle(colors), { marginTop: 16 }]}>Order placed</Text>
+        <Text style={[screenTitleStyle(colors), { marginTop: 16 }]}>{outcome.title}</Text>
         <Text style={{ color: colors.muted, marginTop: 6, fontSize: 15, lineHeight: 21 }}>
-          {order.order_number ? `Order ${order.order_number}. ` : ""}{pending ? ORDER_CONFIRM.pendingBody : ORDER_CONFIRM.receivedBody}
+          {order.order_number ? `Order ${order.order_number}. ` : ""}{outcome.body}
         </Text>
         {pending && token ? <PendingPayment key={version} order={order} colors={colors} onChanged={() => setVersion((n) => n + 1)} /> : null}
 
+        {outcome.kind === "unknown" ? (
+          <TouchableOpacity accessibilityRole="button" onPress={() => setVersion((n) => n + 1)} style={outlineButtonStyle(colors, { marginTop: 20 })}>
+            <Text style={outlineButtonTextStyle(colors)}>Check payment again</Text>
+          </TouchableOpacity>
+        ) : null}
+
+        {pending || paid ? <>
         <Text style={sectionTitleStyle(colors, { marginTop: 28, marginBottom: 10 })}>What happens next</Text>
         <View style={panelStyle(colors, { paddingHorizontal: 14 })}>
           {[
-            [pending ? "time-outline" : "checkmark", pending ? "Waiting for your payment" : "Payment received"],
+            [pending ? "time-outline" : "checkmark", outcome.step],
             ["cube-outline", "We confirm stock and pack your order"],
             ["airplane-outline", "Shipped to you"],
             ["location-outline", cityLine(order) ? `Delivered to ${cityLine(order)}` : "Delivered to you"],
@@ -171,6 +187,7 @@ export default function OrderConfirmScreen({ navigation, route }) {
             </View>
           ))}
         </View>
+        </> : null}
 
         <Text style={sectionTitleStyle(colors, { marginTop: 28 })}>Summary</Text>
         <SummaryRow colors={colors} label="Payment" value={formatPaymentMethod(order.payment_method)} />

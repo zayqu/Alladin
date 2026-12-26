@@ -1,4 +1,5 @@
 import React from "react";
+import StatusBadge from "@/components/StatusBadge.jsx";
 import { Link } from "react-router-dom";
 import { EyeIcon, TruckIcon } from "@heroicons/react/24/outline";
 import api from "@/api/http";
@@ -93,15 +94,9 @@ const ShippingPage = () => {
                       )}
                     </td>
                     <td>
-                      <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                        o.order_status === "shipped"
-                          ? "bg-indigo-500/15 text-indigo-400"
-                          : "bg-blue-500/15 text-blue-400"
-                      }`}>
-                        {o.order_status?.replace(/_/g, " ")}
-                      </span>
+                      <StatusBadge status={o.order_status} />
                     </td>
-                    <td className="text-brand font-semibold">{formatMoneyTzs(o.total_tzs)}</td>
+                    <td className="text-zinc-900 dark:text-zinc-100 font-semibold">{formatMoneyTzs(o.total_tzs)}</td>
                     <td>
                       <Link to={`/orders/view/${o.id}`}
                         className="admin-icon-btn">

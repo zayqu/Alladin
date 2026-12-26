@@ -223,7 +223,7 @@ export default function ProductsReportPage() {
                     <td className="py-3 text-zinc-900 dark:text-zinc-100 font-medium">{cat.name}</td>
                     <td className="py-3 text-zinc-500 dark:text-zinc-400">{cat.products}</td>
                     <td className="py-3 text-zinc-600 dark:text-zinc-300">{cat.unitsSold}</td>
-                    <td className="py-3 text-brand font-semibold">{formatMoneyTzs(cat.revenue_tzs)}</td>
+                    <td className="py-3 text-zinc-900 dark:text-zinc-100 font-semibold">{formatMoneyTzs(cat.revenue_tzs)}</td>
                     <td className="py-3 text-zinc-600 dark:text-zinc-300">{formatMoneyTzs(cat.avg_price_tzs)}</td>
                     <td className="py-3">
                       <span className={Number(cat.growth_pct) >= 0 ? "text-emerald-400" : "text-red-400"}>

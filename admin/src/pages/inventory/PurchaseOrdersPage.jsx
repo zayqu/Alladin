@@ -1,4 +1,5 @@
 import React from "react";
+import StatusBadge from "@/components/StatusBadge.jsx";
 import api from "@/api/http";
 import toast from "react-hot-toast";
 import { formatApiErrorMessage } from "@/utils/apiError.js";
@@ -11,19 +12,6 @@ import { paginatedPayload } from "@/utils/infiniteApi.js";
 import { AddSubmenuButton, RowSubmenuActions } from "@/components/SubmenuActions.jsx";
 
 const SUBMENU = "inv-purchase";
-
-function statusBadge(status) {
-  const s = String(status || "").toLowerCase();
-  const map = {
-    draft: "bg-zinc-500/15 text-zinc-400",
-    ordered: "bg-blue-500/15 text-blue-400",
-    partial: "bg-purple-500/15 text-purple-400",
-    received: "bg-emerald-500/15 text-emerald-400",
-    cancelled: "bg-red-500/15 text-red-400",
-    pending: "bg-brand/15 text-brand",
-  };
-  return map[s] || "bg-zinc-500/15 text-zinc-400";
-}
 
 export default function PurchaseOrdersPage() {
   const { formatMoneyTzs } = useFormatMoney();
@@ -96,11 +84,7 @@ export default function PurchaseOrdersPage() {
                       {formatMoneyTzs(po.total_tzs)}
                     </td>
                     <td>
-                      <span
-                        className={`px-2 py-1 rounded-full text-xs font-medium capitalize ${statusBadge(po.status)}`}
-                      >
-                        {po.status}
-                      </span>
+                      <StatusBadge status={po.status} />
                     </td>
                     <td>
                       <RowSubmenuActions

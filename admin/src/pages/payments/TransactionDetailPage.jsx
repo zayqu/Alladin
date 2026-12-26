@@ -1,4 +1,6 @@
 import React from "react";
+import StatusBadge from "@/components/StatusBadge.jsx";
+import RecordRefund from "@/components/RecordRefund.jsx";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeftIcon } from "@heroicons/react/24/outline";
 import api from "@/api/http";
@@ -6,7 +8,6 @@ import { useFormatMoney } from "@/hooks/formatMoney.js";
 import toast from "react-hot-toast";
 import { formatApiErrorMessage } from "@/utils/apiError.js";
 import { PaymentMethodGlyph } from "@/ui/iconHelpers.jsx";
-import { confirm } from "@/hooks/confirm.js";
 
 const uiMethodFromOrder = (paymentMethod, provider) => {
   if (["azampay", "paypal"].includes(paymentMethod) || ["azampay", "paypal"].includes(provider)) return "credit_card";
@@ -54,23 +55,6 @@ const TransactionDetailPage = () => {
     return () => { cancel = true; };
   }, [id, navigate]);
 
-  const initiateRefund = async () => {
-    const ok = await confirm({
-      title: "Mark this payment refunded?",
-      message: "Sets payment status to refunded and moves the parent order to refunded.",
-      confirmLabel: "Refund",
-      variant: "warning",
-    });
-    if (!ok) return;
-    try {
-      await api.post(`/api/v1/admin/refundPayment/${id}`);
-      toast.success("Marked refunded");
-      navigate("/payments/transactions");
-    } catch (e) {
-      toast.error(formatApiErrorMessage(e, "Refund failed"));
-    }
-  };
-
   if (loading || !payment) {
     return (
       <div className="flex justify-center pt-24">
@@ -80,7 +64,6 @@ const TransactionDetailPage = () => {
   }
 
   const glyphMethod = uiMethodFromOrder(payment.payment_method, payment.provider);
-  const canRefund = payment.status !== "refunded";
 
   const gatewayError = (() => {
     try {
@@ -114,24 +97,12 @@ const TransactionDetailPage = () => {
           <h1 className="admin-page-title">Payment detail</h1>
           <p className="admin-page-subtitle">PAY-{payment.id}</p>
         </div>
-        <span
-          className={`px-3 py-1.5 rounded-full text-sm font-medium ${
-            payment.status === "completed"
-              ? "bg-emerald-500/15 text-emerald-400"
-              : payment.status === "pending"
-                ? "bg-brand/15 text-brand"
-                : payment.status === "failed"
-                  ? "bg-red-500/15 text-red-400"
-                  : "bg-zinc-100 dark:bg-zinc-500/20 text-zinc-500 dark:text-zinc-400"
-          }`}
-        >
-          {payment.status}
-        </span>
+        <StatusBadge status={payment.status} />
       </div>
 
       <div className="admin-card p-5">
         <p className="text-xs text-zinc-500 uppercase tracking-widest mb-2">Amount</p>
-        <p className="text-5xl font-bold text-brand">{formatMoneyTzs(payment.amount_tzs)}</p>
+        <p className="text-5xl font-bold text-zinc-900 dark:text-zinc-100">{formatMoneyTzs(payment.amount_tzs)}</p>
         <p className="text-sm text-zinc-500 mt-2">
           {payment.created_at ? new Date(payment.created_at).toLocaleString() : ""}
         </p>
@@ -217,6 +188,12 @@ const TransactionDetailPage = () => {
         </details>
       ) : null}
 
+      {payment.status === "completed" ? (
+        <div className="admin-card p-5">
+          <RecordRefund url={`/api/v1/admin/refundPayment/${id}`} amountTzs={payment.amount_tzs} onRecorded={() => navigate(`/orders/view/${payment.order_id}`)} />
+        </div>
+      ) : null}
+
       <div className="flex items-center gap-3 justify-end">
         <Link
           to="/payments/transactions"
@@ -224,15 +201,6 @@ const TransactionDetailPage = () => {
         >
           Back
         </Link>
-        {canRefund ? (
-          <button
-            type="button"
-            onClick={() => void initiateRefund()}
-            className="px-5 py-2.5 rounded-lg admin-btn-danger"
-          >
-            Mark refunded
-          </button>
-        ) : null}
       </div>
     </div>
   );

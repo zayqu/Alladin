@@ -61,7 +61,7 @@ const RefundsPage = () => {
                 {orders.map((o, i) => (
                   <tr key={o.id}>
                     <ListSerialCell index={i} />
-                    <td className="font-mono text-xs text-brand">{o.order_number}</td>
+                    <td className="font-medium text-zinc-900 dark:text-zinc-100">{o.order_number}</td>
                     <td className="font-medium text-zinc-900 dark:text-zinc-100">{o.customer_name}</td>
                     <td className="font-semibold text-red-400">{formatMoneyTzs(o.total_tzs)}</td>
                     <td className="text-zinc-600 dark:text-zinc-300 capitalize">{String(o.payment_method ?? "").replace(/_/g, " ")}</td>

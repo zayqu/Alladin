@@ -7,6 +7,7 @@ import {
 } from "@heroicons/react/24/outline";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { usePermissions } from "@/hooks/permission.js";
+import { useUserStore } from "@/stores/userStore.js";
 
 const resolveIcon = (name) => (name ? Icons[name] ?? null : null);
 
@@ -67,6 +68,7 @@ const Sidebar = ({
 }) => {
   const location = useLocation();
   const { menus, isLoading } = usePermissions();
+  const userName = useUserStore((s) => s.user?.name);
   const [activeDropdown, setActiveDropdown] = React.useState(null);
   const [, setHoverMenu] = React.useState(null);
   const [flyout, setFlyout] = React.useState(null);
@@ -158,12 +160,9 @@ const Sidebar = ({
             title="Alladin"
           >
             <img src="/logo.png" alt="Alladin" className="h-8 w-8 shrink-0 object-contain" />
-            <span
-              className={`whitespace-nowrap text-xl font-bold transition-opacity duration-200 ${
-                iconOnly ? "md:hidden" : ""
-              }`}
-            >
-              Alladin
+            <span className={`min-w-0 leading-tight ${iconOnly ? "md:hidden" : ""}`}>
+              <span className="block whitespace-nowrap font-bold">Alladin Admin</span>
+              {userName ? <span className="block max-w-40 truncate text-sm" style={{ color: "var(--ink-3)" }}>{userName}</span> : null}
             </span>
           </Link>
           <button

@@ -1,4 +1,5 @@
 import React from "react";
+import StatusBadge from "@/components/StatusBadge.jsx";
 import { ArrowDownTrayIcon } from "@heroicons/react/24/outline";
 import api from "@/api/http";
 import { useFormatMoney } from "@/hooks/formatMoney.js";
@@ -151,7 +152,7 @@ export default function SalesReportPage() {
                 <div key={cat.name} className="space-y-1.5">
                   <div className="flex items-center justify-between text-sm">
                     <span className="text-zinc-600 dark:text-zinc-300">{cat.name}</span>
-                    <span className="text-brand font-semibold">{formatMoneyTzs(cat.revenue_tzs)}</span>
+                    <span className="text-zinc-900 dark:text-zinc-100 font-semibold">{formatMoneyTzs(cat.revenue_tzs)}</span>
                   </div>
                   <div className="w-full h-2 bg-zinc-100 dark:bg-zinc-800 rounded-full overflow-hidden">
                     <div className="h-full rounded-full bg-brand" style={{ width: `${Math.min(100, cat.percent)}%` }} />
@@ -183,10 +184,8 @@ export default function SalesReportPage() {
                     </p>
                   </div>
                   <div className="text-right">
-                    <p className="text-sm font-semibold text-brand">{formatMoneyTzs(order.total_tzs)}</p>
-                    <span className="text-xs px-2 py-0.5 rounded-full bg-zinc-200/80 dark:bg-zinc-700 text-zinc-600 dark:text-zinc-300">
-                      {order.order_status}
-                    </span>
+                    <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{formatMoneyTzs(order.total_tzs)}</p>
+                    <StatusBadge status={order.order_status} />
                   </div>
                 </div>
               ))

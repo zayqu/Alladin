@@ -1,4 +1,5 @@
 import React from "react";
+import StatusBadge from "@/components/StatusBadge.jsx";
 import FilterChips from "@/components/FilterChips.jsx";
 import { BanknotesIcon } from "@heroicons/react/24/outline";
 import api from "@/api/http";
@@ -234,19 +235,7 @@ export default function PayoutsPage() {
                           : "—"}
                     </td>
                     <td>
-                      <span
-                        className={`px-2 py-1 rounded-full text-xs font-medium ${
-                          payout.status === "completed"
-                            ? "bg-emerald-500/15 text-emerald-400"
-                            : payout.status === "pending"
-                              ? "bg-brand/15 text-brand"
-                              : payout.status === "processing"
-                                ? "bg-blue-500/15 text-blue-400"
-                                : "bg-red-500/15 text-red-400"
-                        }`}
-                      >
-                        {payout.status}
-                      </span>
+                      <StatusBadge status={payout.status} />
                     </td>
                     <td>
                       <RowSubmenuActions

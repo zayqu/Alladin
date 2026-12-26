@@ -18,6 +18,7 @@ import PaymentIcon from "@/components/shop/PaymentIcon.jsx";
 import PayPalButton from "@/components/shop/PayPalButton.jsx";
 import { CHECKOUT, PRIVACY, ORDER_CONFIRM } from "@shared/storefrontLabels.js";
 import { parseShippingQuote } from "@shared/shippingQuote.js";
+import { chargeNote, exactTzs } from "@shared/settlement.js";
 import { clearCheckoutForm, readCheckoutForm, saveCheckoutForm } from "@shared/checkoutForm.js";
 import { usePrivacyPolicyStore, userNeedsPolicyAcceptance } from "@/stores/privacyPolicyStore.js";
 
@@ -36,6 +37,7 @@ const CheckoutPage = () => {
   const token = useUserStore((s) => s.token);
   const { items, cart, guestToken, getGuestToken, fetchCart } = useCartStore();
   const selectedCurrencyId = useCurrencyStore((s) => s.selectedCurrencyId);
+  const displayCode = useCurrencyStore((s) => s.getSelectedCurrency)()?.code;
 
   const [savedForm] = React.useState(() => readCheckoutForm(user?.id));
   const [form, setForm] = React.useState(savedForm ?? {
@@ -296,13 +298,15 @@ const CheckoutPage = () => {
     if (readyToOrder()) void placeOrder();
   };
 
+  const chargeText = form.payment_method ? chargeNote(form.payment_method, totalTzs, displayCode) : "";
+
   const placeOrderButton = (
     <button
       type="submit"
       disabled={loading || !form.payment_method}
       className="btn-primary w-full py-3.5 disabled:opacity-50"
     >
-      {loading ? "Placing order…" : /transfer/.test(form.payment_method) ? "Place order" : `Pay ${formatMoneyTzs(totalTzs)}`}
+      {loading ? "Placing order…" : /transfer/.test(form.payment_method) ? "Place order" : `Pay ${form.payment_method === "paypal" ? formatMoneyTzs(totalTzs) : exactTzs(totalTzs)}`}
     </button>
   );
 
@@ -612,6 +616,7 @@ const CheckoutPage = () => {
                   <span>Total</span>
                   <span>{formatMoneyTzs(totalTzs)}</span>
                 </div>
+                {chargeText ? <p role="status" className="pt-1 font-medium">{chargeText}</p> : null}
               </div>
 
               <p className="text-xs leading-relaxed" style={{ color: "var(--text-muted)" }}>

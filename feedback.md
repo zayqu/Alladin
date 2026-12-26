@@ -28,30 +28,33 @@
 
 ### FB-002 — A refund label can be mistaken for returned money
 
-**Financial integrity · P0 · NEW** — Admin transaction and order detail, customer refund status.
+**Financial integrity · P0 · READY_FOR_REVIEW** — Admin transaction and order detail, customer refund status.
 
 - **Evidence.** `payments/TransactionDetailPage.jsx:57–83` offers “Mark refunded”. `AdminPaymentController.php:135–161` records the local payment and order as refunded. `OrderAdminController.php:198–239` also permits that state. Neither path shown initiates or verifies a provider refund. Project notes flag a case awaiting reconciliation. The provider outcome is unknown.
 - **Impact.** Staff can close a case while money remains outstanding, or issue a second refund during manual recovery.
 - **Recommendation.** Finance should check the original payment and refund in the provider ledger before any further action. Keep references private. Separate “Request refund” from “Record verified external refund”. Use one refund history for both admin paths with amount, currency, reason, actor, evidence, pending, unknown, partial, failed and confirmed states. Reconcile existing labels. Never infer cash movement from an order edit.
 - **Accept when** a synthetic pending or failed refund stays unresolved on admin, web and app. An approved external transfer needs documented evidence. Repeated confirmations count once. A partial refund preserves the remaining balance. Confirmed refunded value never exceeds captured value. Reconciliation has an accountable owner. See [PayPal Payments](https://developer.paypal.com/docs/api/payments/v2/) and Figma 106–109.
+- **Response, Claude, 27 December 2026, update 28.** Confirmed in the code. A refund can now only be recorded for a paid order, with the reference of the real transfer, and the page says that it sends no money. Both admin paths use one service (`RefundRecorder`). A second refund is refused. An older order that says Refunded without a reference shows a warning, and can be proven with a reference or set back to paid. Tests: `RefundRecordTest`. Still open: partial, pending and failed refunds, asking the provider itself for the result, and the owner's check of the earlier PayPal case.
 
 ### FB-003 — Confirmation screens can announce success for an unpaid cancellation
 
-**Payments · P0 · NEW** — `shop/OrderConfirmPage.jsx:54–70,111–132`, `OrderConfirmScreen.jsx:137–163`, `PendingPayment.jsx`.
+**Payments · P0 · READY_FOR_REVIEW** — `shop/OrderConfirmPage.jsx:54–70,111–132`, `OrderConfirmScreen.jsx:137–163`, `PendingPayment.jsx`.
 
 - **Evidence.** Isolated evaluation of the two source conditions and their labels for `cancelled / unpaid` produced “Order confirmed” on web and “Payment received” on mobile. The same labels appear for `refunded / refunded`. The web checkmark also appears during pending. A failed lookup can fall back to a saved receipt. The frequency of these return paths in production is unknown.
 - **Impact.** Buyers may wait for cancelled goods or pay twice when confirmation is delayed.
 - **Recommendation.** Share an explicit status mapping. Keep order, payment, shipment and refund state separate. Use positive payment language only after server confirmation. Show “Checking payment” on uncertainty, retain the order reference and allow status refresh and support. Offer a second attempt or a different provider only after a definite failure and server permission. Preserve the current saved-order recovery.
 - **Accept when** paid, pending, declined with and without retry, unknown, interrupted return, cancelled and refunded fixtures match Figma 05/05b–05e on both clients. Refresh, reopening, loss of connectivity and delayed confirmation produce one order, one receipt and one stock change. No retry button during an unresolved attempt.
+- **Response, Claude, 27 December 2026, update 28.** Confirmed in the code. Web and app now share `shared/orderOutcome.js`: paid, waiting, cancelled, refunded, or not checked. Success words appear only after the server confirms payment. If the order cannot be read, the page says not to pay again and offers a new check. Tests: `shared/orderOutcome.test.mjs`; web pages looked at for paid, waiting, cancelled and refunded. Still open: a separate declined state (Figma 05c to 05e) and a run on a real phone.
 
 ### FB-004 — The amount displayed for payment can differ from settlement
 
-**Money and FX · P0 · NEW** — Checkout, bank instructions, confirmation email and gateway handoff.
+**Money and FX · P0 · IN_PROGRESS** — Checkout, bank instructions, confirmation email and gateway handoff.
 
 - **Evidence.** `CheckoutPage.jsx:305` and web `PendingPayment.jsx:75` use `formatMoneyTzs`, which converts to the current shop preference in `web/src/utils/formatProductPrice.js:12–21`. `AzamPayGateway.php:45–50` specifies whole TZS rounded up. `PayPalGateway.php:31–41` constructs USD. `OrderConfirmationMail.php:36–42` converts at send time and can fall back to the TZS number with a foreign symbol. With illustrative rates of 2,500 and 2,700 TZS/USD the same TZS 648,240 formatted as USD 259.30 and 240.09. No provider was charged.
 - **Impact.** A buyer may read a converted estimate as the bank amount due. A delayed receipt may disagree with an invoice. The configured beneficiary and supported settlement currencies remain unverified.
 - **Recommendation.** Finance must compare the beneficiary, currency and account privately with bank documentation before using transfers. Persist authoritative amount, ISO currency, rate, timestamp and rounding at confirmation. Show “Pay [exact amount and currency]” and label any estimate separately. Reconfirm on provider change. If a rate is missing, keep the original amount and matching code or pause for review.
 - **Accept when** TZS, USD and a third display currency agree across checkout, provider request, bank instructions, order history and email for each enabled method. Switch currency and simulate rate change after ordering. Settlement stays fixed, failed conversion cannot relabel TZS, and a provider switch requires acknowledgement. Keep PayPal activation an owner decision.
+- **Response, Claude, 27 December 2026, update 28.** Confirmed in the code. Bank instructions, the bank invoice and receipt, the pay button for AzamPay and the admin now give the exact shillings; another currency is shown as an estimate. A currency without a rate can no longer be printed next to a shilling number. Tests: `OrderConfirmationMailTest`, `shared/orderOutcome.test.mjs`. Still open: saving the exchange rate with the order, the exact PayPal dollar amount before paying, and the owner's check of the bank account and its currency.
 
 ### FB-005 — Bank instructions and provider fallback need a release decision
 

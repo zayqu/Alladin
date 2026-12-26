@@ -136,7 +136,7 @@ export default function GatewaysPage() {
                         </div>
                         <div className="bg-zinc-100 dark:bg-zinc-800 rounded-lg p-2.5">
                           <p className="text-xs text-zinc-500">Volume</p>
-                          <p className="text-sm font-bold text-brand">{formatMoneyTzs(gateway.volume_tzs)}</p>
+                          <p className="text-sm font-bold text-zinc-900 dark:text-zinc-100">{formatMoneyTzs(gateway.volume_tzs)}</p>
                         </div>
                       </div>
                       <div className="flex items-center justify-between text-xs">

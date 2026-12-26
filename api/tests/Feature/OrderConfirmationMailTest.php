@@ -31,6 +31,7 @@ class OrderConfirmationMailTest extends TestCase
     {
         Mail::fake();
         $order = $this->order();
+        $order->update(['payment_method' => 'paypal']);
         $service = app(OrderPaymentFulfillmentService::class);
 
         $this->assertTrue($service->fulfillPaidOrder($order));
@@ -51,5 +52,21 @@ class OrderConfirmationMailTest extends TestCase
 
         $this->assertTrue(app(OrderPaymentFulfillmentService::class)->fulfillPaidOrder($order));
         $this->assertSame('paid', $order->fresh()->payment_status);
+    }
+
+    public function test_a_bank_transfer_is_always_stated_in_the_shillings_to_send(): void
+    {
+        $order = $this->order();
+        $order->update(['payment_method' => 'manual_transfer', 'total_tzs' => 10000.2]);
+
+        foreach (['My bank 123', null] as $bankDetails) {
+            $html = (new OrderConfirmationMail($order, 'USD', '$', $bankDetails))->render();
+            $this->assertStringContainsString('TZS 10,001', $html);
+            $this->assertStringNotContainsString('$ ', $html);
+        }
+
+        // A currency without a rate must never be printed next to an amount in shillings.
+        $order->update(['payment_method' => 'paypal']);
+        $this->assertStringContainsString('TZS 10,001', (new OrderConfirmationMail($order, 'XYZ', 'X'))->render());
     }
 }

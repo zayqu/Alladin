@@ -6,60 +6,38 @@ import { useFormatMoney } from "@/hooks/formatMoney.js";
 import toast from "react-hot-toast";
 import { formatApiErrorMessage } from "@/utils/apiError.js";
 import { asList } from "@/utils/apiList.js";
+import { statusText } from "@/utils/statusText.js";
+import { confirm } from "@/hooks/confirm.js";
+import { usePermissions } from "@/hooks/permission.js";
+import StatusBadge from "@/components/StatusBadge.jsx";
+import RecordRefund from "@/components/RecordRefund.jsx";
+import { supportLinks } from "@shared/contact.js";
+import { exactTzs } from "@shared/settlement.js";
 
-const ORDER_STATUSES = [
-  { value: "pending_payment", label: "Pending payment" },
-  { value: "awaiting_fulfillment", label: "Awaiting fulfillment" },
-  { value: "processing", label: "Processing" },
-  { value: "shipped", label: "Shipped" },
-  { value: "delivered", label: "Delivered" },
-  { value: "cancelled", label: "Cancelled" },
-  { value: "refunded", label: "Refunded" },
-];
+const options = (values) => values.map((value) => ({ value, label: statusText(value) }));
+const ORDER_STATUSES = options(["pending_payment", "awaiting_fulfillment", "processing", "shipped", "delivered", "cancelled"]);
+const PAYMENT_STATUSES = options(["pending", "unpaid", "paid"]);
+const SHIPMENT_STATUS_OPTIONS = [{ value: "", label: "Keep as it is" }, ...options(["processing", "shipped", "delivered"])];
+const PAYMENT_METHODS = { manual_transfer: "Bank transfer", paypal: "PayPal", azampay: "Mobile money or card" };
 
-const PAYMENT_STATUSES = [
-  { value: "pending", label: "Pending" },
-  { value: "unpaid", label: "Unpaid" },
-  { value: "paid", label: "Paid" },
-  { value: "refunded", label: "Refunded" },
-];
-
-const SHIPMENT_STATUS_OPTIONS = [
-  { value: "", label: "Keep current / auto" },
-  { value: "processing", label: "Processing" },
-  { value: "shipped", label: "Shipped" },
-  { value: "delivered", label: "Delivered" },
-];
-
-const statusBadge = (s) => {
-  const map = {
-    pending_payment: "bg-zinc-500/15 text-zinc-400",
-    awaiting_fulfillment: "bg-brand/15 text-brand",
-    processing: "bg-blue-500/15 text-blue-400",
-    shipped: "bg-indigo-500/15 text-indigo-400",
-    delivered: "bg-emerald-500/15 text-emerald-400",
-    cancelled: "bg-red-500/15 text-red-400",
-    refunded: "bg-pink-500/15 text-pink-400",
-  };
-  return map[s] ?? "bg-zinc-500/15 text-zinc-400";
-};
+const dateTime = (value) => (value ? new Date(value).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "");
 
 function formatActivityRow(log) {
-  const when = log.created_at ? new Date(log.created_at).toLocaleString() : "—";
+  const when = dateTime(log.created_at);
   const who = log.changed_by_name ?? log.changed_by_email ?? "System";
 
   if (log.activity_type === "payment_status") {
     return {
       when,
       who,
-      summary: `Payment: ${log.old_value ?? "—"} → ${log.new_value ?? "—"}`,
+      summary: `Payment: ${statusText(log.old_value)} → ${statusText(log.new_value)}`,
     };
   }
   if (log.activity_type === "order_status") {
     return {
       when,
       who,
-      summary: `Order status: ${(log.old_value ?? "—").replace(/_/g, " ")} → ${(log.new_value ?? "—").replace(/_/g, " ")}`,
+      summary: `Order: ${statusText(log.old_value)} → ${statusText(log.new_value)}`,
     };
   }
   if (log.activity_type === "shipment") {
@@ -71,6 +49,8 @@ function formatActivityRow(log) {
         : `Shipment update${log.note ? `: ${log.note}` : ""}`,
     };
   }
+
+  if (log.activity_type === "refund_reference") return { when, who, summary: `Refund reference: ${log.note}` };
 
   return { when, who, summary: "Order updated" };
 }
@@ -123,11 +103,24 @@ const OrderDetailPage = () => {
     void fetchOrder();
   }, [fetchOrder]);
 
-  const savePaymentStatus = async () => {
+  const { canAction } = usePermissions();
+  const canEdit = canAction("ord-all", "edit");
+
+  const markPaid = async () => {
+    const ok = await confirm({
+      title: "Has the money arrived?",
+      message: `Check your bank account for ${exactTzs(order.total_tzs)} with reference ${order.order_number}. The customer then gets a receipt and the stock goes down.`,
+      confirmLabel: "Yes, mark as paid",
+      variant: "warning",
+    });
+    if (ok) await savePaymentStatus("paid");
+  };
+
+  const savePaymentStatus = async (status = paymentStatus) => {
     setSavingPayment(true);
     try {
       await api.put(`/api/v1/admin/updateOrderPaymentStatus/${order.id}`, {
-        payment_status: paymentStatus,
+        payment_status: status,
       });
       toast.success("Payment status updated");
       await fetchOrder();
@@ -186,90 +179,98 @@ const OrderDetailPage = () => {
 
   if (!order) return null;
 
+  const contact = String(order.customer_phone ?? "").startsWith("+") ? supportLinks(order.customer_phone) : null;
+  const method = PAYMENT_METHODS[order.payment_method] ?? statusText(order.payment_method);
+  const unpaid = order.order_status === "pending_payment" && ["pending", "unpaid"].includes(order.payment_status);
+  const waitingTransfer = unpaid && order.payment_method === "manual_transfer";
+  const unproven = order.payment_status === "refunded" && !activityLogs.some((log) => log.activity_type === "refund_reference");
+  const pieces = items.reduce((n, item) => n + Number(item.quantity), 0);
+
   return (
-    <div className="space-y-6 max-w-5xl">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
-        <button
-          type="button"
-          onClick={() => navigate("/orders/all")}
-          className="admin-icon-btn shrink-0"
-        >
-          <ArrowLeftIcon className="w-5 h-5" />
+    <div className="max-w-6xl space-y-6">
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="button" onClick={() => navigate("/orders/all")} className="admin-icon-btn shrink-0" aria-label="Back to orders">
+          <ArrowLeftIcon className="h-5 w-5" />
         </button>
-        <div className="flex-1 min-w-0">
-          <h1 className="admin-page-title">Order {order.order_number}</h1>
-          <p className="admin-page-subtitle">Placed {new Date(order.created_at).toLocaleString()}</p>
+        <div className="min-w-0 flex-1 basis-60">
+          <h1 className="admin-page-title">{order.order_number} · {order.customer_name}</h1>
+          <p className="admin-page-subtitle">{pieces} {pieces === 1 ? "piece" : "pieces"} · placed {dateTime(order.created_at)}</p>
         </div>
-        <span className={`px-3 py-1 rounded-full text-xs font-medium w-fit ${statusBadge(order.order_status)}`}>
-          {order.order_status?.replace(/_/g, " ")}
-        </span>
+        {contact ? (
+          <a href={`${contact.whatsapp}?text=${encodeURIComponent(`Hello ${order.customer_name}, about your Alladin order ${order.order_number}:`)}`} target="_blank" rel="noopener noreferrer" className="admin-btn-outline">
+            Message customer
+          </a>
+        ) : null}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="admin-card p-5 space-y-4">
-          <h2 className="font-semibold text-zinc-900 dark:text-zinc-100">Payment status</h2>
-          <p className="text-xs text-zinc-500">Updates the order payment flag and linked transaction records.</p>
-          <select
-            value={paymentStatus}
-            onChange={(e) => setPaymentStatus(e.target.value)}
-            className="admin-input w-full"
-          >
-            {PAYMENT_STATUSES.map((s) => (
-              <option key={s.value} value={s.value}>
-                {s.label}
-              </option>
-            ))}
-          </select>
-          <button
-            type="button"
-            onClick={() => void savePaymentStatus()}
-            disabled={savingPayment || paymentStatus === order.payment_status}
-            className="admin-btn-primary"
-          >
-            {savingPayment ? "Saving…" : "Save payment status"}
-          </button>
+      {waitingTransfer ? (
+        <div className="admin-notice" role="status">
+          <p className="min-w-0 flex-1 basis-72">
+            Waiting for a bank transfer of <strong>{exactTzs(order.total_tzs)}</strong> with reference <strong>{order.order_number}</strong>. Send nothing until the money is in your account.
+          </p>
+          {canEdit ? (
+            <button type="button" onClick={() => void markPaid()} disabled={savingPayment} className="admin-btn-primary">
+              {savingPayment ? "Saving…" : "Mark as paid"}
+            </button>
+          ) : null}
         </div>
+      ) : unproven ? (
+        <div className="admin-notice" role="status">
+          <p className="min-w-0 flex-1 basis-72">
+            This order says Refunded, but nothing shows that the money went back. Check PayPal, AzamPay or your bank. If the money was sent, write its reference below. If not, set the order back to paid.
+          </p>
+          {canEdit ? <button type="button" onClick={() => void savePaymentStatus("paid")} disabled={savingPayment} className="admin-btn-outline">Set back to paid</button> : null}
+        </div>
+      ) : unpaid ? (
+        <div className="admin-notice" role="status">Not paid yet. Send nothing until this order says Paid.</div>
+      ) : null}
 
-        <div className="admin-card p-5 space-y-4">
-          <h2 className="font-semibold text-zinc-900 dark:text-zinc-100">Order / fulfillment status</h2>
-          <p className="text-xs text-zinc-500">Where the order is in packing, shipping, or delivery.</p>
-          <select
-            value={orderStatus}
-            onChange={(e) => setOrderStatus(e.target.value)}
-            className="admin-input w-full"
-          >
-            {ORDER_STATUSES.map((s) => (
-              <option key={s.value} value={s.value}>
-                {s.label}
-              </option>
+      <div className="grid items-start gap-6 lg:grid-cols-3">
+        <div className="space-y-6 lg:col-span-2">
+          <dl className="admin-card px-5 py-1">
+            {[
+              ["Payment", method, <StatusBadge key="p" status={order.payment_status} />],
+              ["Order", null, <StatusBadge key="o" status={order.order_status} />],
+              ["Shipment", null, <span key="s">{order.shipping_location_name ?? "Not started"}</span>],
+            ].map(([label, hint, value], n) => (
+              <div key={label} className="flex items-center justify-between gap-4 py-3.5" style={{ borderTop: n ? "1px solid var(--line)" : 0 }}>
+                <dt>{label}{hint ? <span className="block text-sm text-zinc-500">{hint}</span> : null}</dt>
+                <dd className="text-right">{value}</dd>
+              </div>
             ))}
-          </select>
-          <button
-            type="button"
-            onClick={() => void saveOrderStatus()}
-            disabled={savingOrder || orderStatus === order.order_status}
-            className="admin-btn-primary"
-          >
-            {savingOrder ? "Saving…" : "Save order status"}
-          </button>
-        </div>
-      </div>
+          </dl>
+
+          <section className="admin-card p-5">
+            <h2 className="admin-section-title">Items</h2>
+            <ul>
+              {items.map((item, n) => (
+                <li key={item.id} className="flex items-center gap-4 py-3" style={{ borderTop: n ? "1px solid var(--line)" : 0 }}>
+                  {item.photo ? <img src={item.photo} alt="" className="h-14 w-14 shrink-0 rounded-lg bg-white object-contain" /> : null}
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-medium">{item.product_name}</span>
+                    <span className="block text-sm text-zinc-500">{item.quantity} × {formatMoneyTzs(item.unit_price_tzs)}</span>
+                  </span>
+                  <span className="shrink-0 font-semibold">{formatMoneyTzs(item.line_total_tzs)}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
 
       <div className="admin-card p-5 space-y-4">
-        <h2 className="font-semibold text-zinc-900 dark:text-zinc-100">Shipment location update</h2>
+        <h2 className="font-semibold text-zinc-900 dark:text-zinc-100">Tell the customer where the order is</h2>
         <p className="text-sm text-zinc-500">
-          Customers see this on web and mobile order tracking. Current location:{" "}
-          <strong className="text-zinc-700 dark:text-zinc-300">{order.shipping_location_name ?? "Not set"}</strong>
+          The customer sees this on the website and in the app. Now:{" "}
+          <strong className="text-zinc-700 dark:text-zinc-300">{order.shipping_location_name ?? "no place yet"}</strong>
         </p>
         <div className="grid sm:grid-cols-2 gap-4">
           <div>
-            <label className="text-xs text-zinc-500 block mb-1">Checkpoint location</label>
+            <label className="admin-label">Place</label>
             <select
               value={shipmentLocationId}
               onChange={(e) => setShipmentLocationId(e.target.value)}
               className="admin-input w-full"
             >
-              <option value="">— Select location —</option>
+              <option value="">Choose a place</option>
               {locations.map((loc) => (
                 <option key={loc.id} value={loc.id}>
                   {loc.name}
@@ -278,7 +279,7 @@ const OrderDetailPage = () => {
             </select>
           </div>
           <div>
-            <label className="text-xs text-zinc-500 block mb-1">Also set order status (optional)</label>
+            <label className="admin-label">Also change the order to</label>
             <select
               value={shipmentOrderStatus}
               onChange={(e) => setShipmentOrderStatus(e.target.value)}
@@ -293,7 +294,7 @@ const OrderDetailPage = () => {
           </div>
         </div>
         <div>
-          <label className="text-xs text-zinc-500 block mb-1">Note for customer (optional)</label>
+          <label className="admin-label">Note for customer (optional)</label>
           <textarea
             value={shipmentNote}
             onChange={(e) => setShipmentNote(e.target.value)}
@@ -308,94 +309,21 @@ const OrderDetailPage = () => {
           disabled={savingShipment}
           className="admin-btn-primary"
         >
-          {savingShipment ? "Saving…" : "Post shipment update"}
+          {savingShipment ? "Saving…" : "Send update"}
         </button>
       </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="admin-card p-5 space-y-3">
-          <h2 className="font-semibold text-zinc-900 dark:text-zinc-100">Customer</h2>
-          <div className="space-y-1 text-sm">
-            <p className="text-zinc-900 dark:text-zinc-100 font-medium">{order.customer_name}</p>
-            <p className="text-zinc-500">{order.customer_phone}</p>
-            {order.customer_email && <p className="text-zinc-500">{order.customer_email}</p>}
-          </div>
-        </div>
-
-        <div className="admin-card p-5 space-y-3">
-          <h2 className="font-semibold text-zinc-900 dark:text-zinc-100">Shipping Address</h2>
-          <div className="space-y-1 text-sm text-zinc-500">
-            <p>{order.shipping_address_line1}</p>
-            <p>
-              {order.shipping_city}
-              {order.shipping_region ? `, ${order.shipping_region}` : ""}
-            </p>
-            <p>{order.shipping_country ?? "Tanzania"}</p>
-          </div>
-        </div>
-      </div>
-
-      <div className="admin-card overflow-x-auto">
-        <div className="px-5 py-4 border-b border-zinc-100 dark:border-zinc-800">
-          <h2 className="font-semibold text-zinc-900 dark:text-zinc-100">Items</h2>
-        </div>
-        <table className="admin-table">
-          <thead>
-            <tr className="border-b border-zinc-100 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/50">
-              <th>Product</th>
-              <th className="text-right">Qty</th>
-              <th className="text-right">Total</th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((item) => (
-              <tr key={item.id} className="border-b border-zinc-100 dark:border-zinc-800">
-                <td className="text-zinc-900 dark:text-zinc-100">{item.product_name}</td>
-                <td className="text-zinc-600 text-right">{item.quantity}</td>
-                <td className="text-brand font-semibold text-right">
-                  {formatMoneyTzs(item.line_total_tzs)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-          <tfoot>
-            <tr>
-              <td colSpan={2} className="px-5 py-3 text-right font-bold text-zinc-900 dark:text-zinc-100">
-                Total
-              </td>
-              <td className="text-right font-bold text-brand text-lg">
-                {formatMoneyTzs(order.total_tzs)}
-              </td>
-            </tr>
-          </tfoot>
-        </table>
-      </div>
-
-      {payments.length > 0 && (
-        <div className="admin-card p-5">
-          <h2 className="font-semibold text-zinc-900 dark:text-zinc-100 mb-3">Transactions</h2>
-          <ul className="text-xs text-zinc-500 space-y-2">
-            {payments.map((p) => (
-              <li key={p.id}>
-                {p.provider} · {p.status} · {formatMoneyTzs(p.amount_tzs)} ·{" "}
-                {p.created_at ? new Date(p.created_at).toLocaleString() : ""}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
 
       <div className="admin-card overflow-x-auto">
         <div className="px-5 py-4 border-b border-zinc-100 dark:border-zinc-800">
           <h2 className="font-semibold text-zinc-900 dark:text-zinc-100">Change history</h2>
-          <p className="text-xs text-zinc-500 mt-1">Who changed status, what changed, and when (database timestamp).</p>
+          <p className="text-sm text-zinc-500 mt-1">Who changed what, and when.</p>
         </div>
         {activityLogs.length === 0 ? (
-          <p className="px-5 py-8 text-sm text-zinc-500 text-center">No status changes logged yet.</p>
+          <p className="px-5 py-8 text-sm text-zinc-500 text-center">No changes yet.</p>
         ) : (
           <table className="admin-table">
             <thead>
-              <tr className="border-b border-zinc-100 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/50">
+              <tr className="border-b border-zinc-100 dark:border-zinc-800">
                 <th>When</th>
                 <th>Changed by</th>
                 <th>Change</th>
@@ -406,15 +334,79 @@ const OrderDetailPage = () => {
                 const row = formatActivityRow(log);
                 return (
                   <tr key={log.id} className="border-b border-zinc-100 dark:border-zinc-800">
-                    <td className="text-zinc-500 text-xs whitespace-nowrap">{row.when}</td>
+                    <td className="whitespace-nowrap">{row.when}</td>
                     <td className="text-zinc-700 dark:text-zinc-300">{row.who}</td>
-                    <td className="text-zinc-400">{row.summary}</td>
+                    <td>{row.summary}</td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
         )}
+      </div>
+        </div>
+
+        <div className="space-y-6">
+          <section className="admin-card p-5">
+            <h2 className="admin-section-title mb-3">Amounts</h2>
+            <dl className="space-y-2">
+              {[
+                ["Items", order.subtotal_tzs],
+                ["Discount", Number(order.discount_tzs) ? -Number(order.discount_tzs) : null],
+                ["Shipping", Number(order.shipping_fee_tzs) || null],
+              ].filter(([, amount]) => amount !== null && amount !== undefined).map(([label, amount]) => (
+                <div key={label} className="flex justify-between gap-4"><dt className="text-zinc-500">{label}</dt><dd>{formatMoneyTzs(amount)}</dd></div>
+              ))}
+              <div className="flex justify-between gap-4 pt-2 text-lg font-bold" style={{ borderTop: "1px solid var(--line)" }}><dt>Total</dt><dd>{formatMoneyTzs(order.total_tzs)}</dd></div>
+              <div className="flex justify-between gap-4 text-sm text-zinc-500"><dt>The customer owes or paid</dt><dd>{exactTzs(order.total_tzs)}</dd></div>
+            </dl>
+            {payments.length > 0 ? (
+              <ul className="mt-4 space-y-2 text-sm text-zinc-500">
+                {payments.map((p) => (
+                  <li key={p.id}>{PAYMENT_METHODS[p.provider] ?? statusText(p.provider)}, {statusText(p.status).toLowerCase()}, {dateTime(p.created_at)}</li>
+                ))}
+              </ul>
+            ) : null}
+          </section>
+
+          <section className="admin-card p-5">
+            <h2 className="admin-section-title mb-2">Deliver to</h2>
+            <p className="font-medium">{order.customer_name}</p>
+            <p className="text-zinc-500">{order.customer_phone}</p>
+            {order.customer_email ? <p className="break-all text-zinc-500">{order.customer_email}</p> : null}
+            <p className="mt-2">{[order.shipping_address_line1, order.shipping_city, order.shipping_region, order.shipping_country].filter(Boolean).join(", ")}</p>
+            {order.shipping_notes ? <p className="mt-2 text-zinc-500">Note: {order.shipping_notes}</p> : null}
+          </section>
+
+          {canEdit && unproven ? (
+            <section className="admin-card p-5">
+              <RecordRefund url={`/api/v1/admin/updateOrderPaymentStatus/${order.id}`} method="put" body={{ payment_status: "refunded" }} amountTzs={order.total_tzs} onRecorded={() => void fetchOrder()} />
+            </section>
+          ) : null}
+
+          {canEdit && order.payment_status !== "refunded" ? (
+            <section className="admin-card space-y-5 p-5">
+              <h2 className="admin-section-title">Change status</h2>
+              {[
+                ["Payment", "payment-status", paymentStatus, setPaymentStatus, PAYMENT_STATUSES, savePaymentStatus, savingPayment, order.payment_status],
+                ["Order", "order-status", orderStatus, setOrderStatus, ORDER_STATUSES, saveOrderStatus, savingOrder, order.order_status],
+              ].map(([label, field, value, setValue, choices, save, saving, current]) => (
+                <div key={field}>
+                  <label htmlFor={field} className="admin-label">{label}</label>
+                  <select id={field} value={value} onChange={(e) => setValue(e.target.value)} className="admin-input w-full">
+                    {choices.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+                  </select>
+                  {value !== current ? (
+                    <button type="button" onClick={() => void save()} disabled={saving} className="admin-btn-primary mt-2 w-full">{saving ? "Saving…" : `Save ${label.toLowerCase()}`}</button>
+                  ) : null}
+                </div>
+              ))}
+              {order.payment_status === "paid" ? (
+                <RecordRefund url={`/api/v1/admin/updateOrderPaymentStatus/${order.id}`} method="put" body={{ payment_status: "refunded" }} amountTzs={order.total_tzs} onRecorded={() => void fetchOrder()} />
+              ) : null}
+            </section>
+          ) : null}
+        </div>
       </div>
     </div>
   );

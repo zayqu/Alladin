@@ -111,6 +111,7 @@ class AdminDashboardController extends Controller
                     'out_of_stock_products' => (int) $outOfStockProducts,
                     'in_stock_ok_products' => (int) $inStockOkProducts,
                 ],
+                'queue' => $this->queue(),
                 'recent_orders' => $recentOrders,
                 'revenue_by_day' => $revenueByDay->map(fn ($row) => [
                     'date' => is_string($row->date) ? substr($row->date, 0, 10) : $row->date,
@@ -124,5 +125,35 @@ class AdminDashboardController extends Controller
 
             return response()->json(['error' => 'Error fetching dashboard stats'], 500);
         }
+    }
+
+    /**
+     * What is waiting for the team, oldest first. Empty queues are left out.
+     *
+     * @return array<int, array{code: string, waiting: int, oldest: ?string}>
+     */
+    private function queue(): array
+    {
+        $orders = fn () => DB::table('orders')->whereNull('deleted_at');
+        $queues = [
+            'transfers' => $orders()->where('order_status', 'pending_payment')->where('payment_method', 'manual_transfer')->whereIn('payment_status', ['pending', 'unpaid']),
+            'prepare' => $orders()->where('order_status', 'awaiting_fulfillment')->where('payment_status', 'paid'),
+            'ship' => $orders()->where('order_status', 'processing'),
+            'returns' => DB::table('order_returns')->whereNull('deleted_at')->where('status', 'pending'),
+            'reviews' => DB::table('product_reviews')->whereNull('deleted_at')->where('is_approved', false),
+            'out_of_stock' => DB::table('products')->whereNull('deleted_at')->where('status', 'active')->where('stock_quantity', 0),
+            'no_photo' => DB::table('products as p')->whereNull('p.deleted_at')->where('p.status', 'active')
+                ->whereNotExists(fn ($q) => $q->select(DB::raw(1))->from('product_images as i')->whereColumn('i.product_id', 'p.id')->whereNull('i.deleted_at')),
+        ];
+
+        $out = [];
+        foreach ($queues as $code => $query) {
+            if ($waiting = (clone $query)->count()) {
+                $timed = ! in_array($code, ['out_of_stock', 'no_photo'], true);
+                $out[] = ['code' => $code, 'waiting' => $waiting, 'oldest' => $timed ? $query->min('created_at') : null];
+            }
+        }
+
+        return $out;
     }
 }

@@ -1,4 +1,5 @@
 import React from "react";
+import StatusBadge from "@/components/StatusBadge.jsx";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeftIcon } from "@heroicons/react/24/outline";
 import api from "@/api/http";
@@ -233,8 +234,8 @@ const EditCustomerPage = () => {
                 {orders.slice(0, 8).map((o) => (
                   <tr key={o.id} className="border-b border-zinc-100 dark:border-zinc-800">
                     <td className="px-4 py-2 font-mono text-xs text-zinc-600 dark:text-zinc-300">{o.order_number}</td>
-                    <td className="px-4 py-2 text-brand font-medium">{formatMoneyTzs(o.total_tzs)}</td>
-                    <td className="px-4 py-2 text-zinc-500 text-xs">{o.order_status}</td>
+                    <td className="px-4 py-2 text-zinc-900 dark:text-zinc-100 font-medium">{formatMoneyTzs(o.total_tzs)}</td>
+                    <td className="px-4 py-2"><StatusBadge status={o.order_status} /></td>
                     <td className="px-4 py-2 text-right">
                       <Link
                         to={`/orders/view/${o.id}`}

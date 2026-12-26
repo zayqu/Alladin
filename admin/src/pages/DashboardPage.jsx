@@ -1,7 +1,9 @@
 import React from "react";
+import StatusBadge from "@/components/StatusBadge.jsx";
 import { Link } from "react-router-dom";
 import api from "@/api/http";
 import { useFormatMoney } from "@/hooks/formatMoney.js";
+import { usePermissions } from "@/hooks/permission.js";
 import toast from "react-hot-toast";
 import {
   HiOutlineArrowPath,
@@ -15,30 +17,6 @@ import {
   HiOutlineTicket,
   HiOutlineUsers,
 } from "react-icons/hi2";
-
-const statusColor = (s) => {
-  if (s === "delivered") return "bg-emerald-500/15 text-emerald-400";
-  if (s === "shipped") return "bg-blue-500/15 text-blue-400";
-  if (s === "processing") return "bg-indigo-500/15 text-indigo-400";
-  if (s === "pending_payment" || s === "awaiting_fulfillment") return "bg-brand/15 text-brand";
-  if (s === "cancelled" || s === "refunded") return "bg-red-500/15 text-red-400";
-  return "bg-zinc-500/15 text-zinc-400";
-};
-
-/** Normalize API order_status for display */
-const formatOrderStatus = (raw) => {
-  if (!raw) return "";
-  const labels = {
-    pending_payment: "Pending payment",
-    awaiting_fulfillment: "Awaiting fulfillment",
-    processing: "Processing",
-    shipped: "Shipped",
-    delivered: "Delivered",
-    cancelled: "Cancelled",
-    refunded: "Refunded",
-  };
-  return labels[raw] ?? String(raw).replace(/_/g, " ");
-};
 
 /** The 30 days ending today, with the sales of each */
 const buildLast30DaysRevenue = (rows) => {
@@ -57,11 +35,61 @@ const buildLast30DaysRevenue = (rows) => {
   return out;
 };
 
+/** What each waiting list means, and the page where it is handled. */
+const QUEUES = {
+  transfers: ["Bank transfers to check", "See if the money is in your bank account, then mark the order as paid", "/orders/all?status=pending_payment"],
+  prepare: ["Paid orders to prepare", "The customer has paid and is waiting", "/orders/all?status=awaiting_fulfillment"],
+  ship: ["Orders to ship", "Prepared, not on the way yet", "/orders/all?status=processing"],
+  returns: ["Problems reported by customers", "Accept or refuse each one", "/orders/returns"],
+  reviews: ["Reviews to approve", "Customers see a review only after you approve it", "/customers/reviews"],
+  out_of_stock: ["Published products out of stock", "Nobody can order these", "/inventory/stock"],
+  no_photo: ["Published products without a photo", "Customers see an empty picture", "/catalogue/products"],
+};
+
+function waitingSince(date) {
+  if (!date) return "";
+  const hours = Math.max(0, (Date.now() - new Date(String(date).replace(" ", "T").replace(/(Z|[+-]\d\d:?\d\d)?$/, (z) => z || "Z"))) / 3_600_000);
+  if (hours < 1) return "Less than an hour";
+  if (hours < 24) return `${Math.floor(hours)} ${Math.floor(hours) === 1 ? "hour" : "hours"}`;
+  const days = Math.floor(hours / 24);
+  return `${days} ${days === 1 ? "day" : "days"}`;
+}
+
+function ActionQueue({ queue }) {
+  const { canPath } = usePermissions();
+  const rows = queue.filter((q) => QUEUES[q.code] && canPath(QUEUES[q.code][2].split("?")[0]));
+  return (
+    <section>
+      <h2 className="admin-section-title mb-3">Needs your action</h2>
+      <div className="admin-card overflow-hidden">
+        {rows.length === 0 ? (
+          <p className="px-5 py-6" style={{ color: "var(--ink-3)" }}>Nothing is waiting for you.</p>
+        ) : (
+          rows.map((q, i) => {
+            const [title, hint, to] = QUEUES[q.code];
+            return (
+              <Link key={q.code} to={to} className="flex items-center gap-4 px-5 py-4 hover:bg-zinc-50 dark:hover:bg-zinc-800" style={{ borderTop: i ? "1px solid var(--line)" : 0 }}>
+                <span className="w-10 shrink-0 text-2xl font-bold tabular-nums">{q.waiting}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold">{title}</span>
+                  <span className="block text-sm" style={{ color: "var(--ink-3)" }}>{hint}</span>
+                </span>
+                {q.oldest ? <span className="hidden shrink-0 text-sm sm:block" style={{ color: "var(--ink-3)" }}>Oldest: {waitingSince(q.oldest).toLowerCase()}</span> : null}
+                <span className="shrink-0 font-semibold">Open</span>
+              </Link>
+            );
+          })
+        )}
+      </div>
+    </section>
+  );
+}
+
 const quickActions = [
-  { label: "Add Product", Icon: HiOutlineCube, to: "/catalogue/products/add" },
-  { label: "All Orders", Icon: HiOutlineShoppingCart, to: "/orders/all" },
+  { label: "Add product", Icon: HiOutlineCube, to: "/catalogue/products/add" },
+  { label: "All orders", Icon: HiOutlineShoppingCart, to: "/orders/all" },
   { label: "Customers", Icon: HiOutlineUsers, to: "/customers/all" },
-  { label: "Add Coupon", Icon: HiOutlineTicket, to: "/marketing/coupons/add" },
+  { label: "Add coupon", Icon: HiOutlineTicket, to: "/marketing/coupons/add" },
   { label: "Reviews", Icon: HiOutlineStar, to: "/customers/reviews" },
   { label: "Shipping", Icon: HiOutlineGlobeAlt, to: "/orders/shipping" },
   { label: "Currencies", Icon: HiOutlineArrowPath, to: "/settings/store" },
@@ -81,6 +109,7 @@ const DashboardPage = () => {
   const [recentOrders, setRecentOrders] = React.useState([]);
   const [topProducts, setTopProducts] = React.useState([]);
   const [revenueByDay, setRevenueByDay] = React.useState([]);
+  const [queue, setQueue] = React.useState([]);
   const [loading, setLoading] = React.useState(true);
   const [loadError, setLoadError] = React.useState(null);
 
@@ -90,6 +119,7 @@ const DashboardPage = () => {
     try {
       const { data } = await api.get("/api/v1/admin/getDashboardStats");
       setStats(data.stats ?? null);
+      setQueue(Array.isArray(data.queue) ? data.queue : []);
       setRecentOrders(Array.isArray(data.recent_orders) ? data.recent_orders : []);
       setTopProducts(Array.isArray(data.top_products) ? data.top_products : []);
       const raw = Array.isArray(data.revenue_by_day) ? data.revenue_by_day : [];
@@ -152,19 +182,21 @@ const DashboardPage = () => {
         </div>
       ) : null}
 
-      {/* KPI Cards */}
+      {stats ? <ActionQueue queue={queue} /> : null}
+
+      <h2 className="admin-section-title !mb-3">Your shop</h2>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {[
           {
-            label: "Total Revenue",
+            label: "Total sales",
             value: formatMoneyTzs(stats?.total_revenue_tzs ?? 0),
-            color: "text-brand",
+            color: "text-zinc-900 dark:text-zinc-100",
             bg: "color-mix(in srgb, var(--admin-accent) 14%, transparent)",
             Icon: HiOutlineBanknotes,
             iconClass: "text-brand",
           },
           {
-            label: "Total Orders",
+            label: "Orders",
             value: (stats?.total_orders ?? 0).toLocaleString(),
             color: "text-zinc-900 dark:text-zinc-100",
             bg: "color-mix(in srgb, var(--color-zinc-500) 16%, transparent)",
@@ -180,7 +212,7 @@ const DashboardPage = () => {
             iconClass: "text-zinc-600 dark:text-zinc-300",
           },
           {
-            label: "Low Stock",
+            label: "Low stock",
             value: (stats?.low_stock_products ?? 0).toLocaleString(),
             color: "text-zinc-900 dark:text-zinc-100",
             bg: "color-mix(in srgb, var(--color-zinc-500) 16%, transparent)",
@@ -233,7 +265,7 @@ const DashboardPage = () => {
         <div className="md:col-span-2 admin-card p-6 space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
-              Revenue — Last 30 Days
+              Sales, last 30 days
             </h2>
             <span className="text-xs text-zinc-500">
               {formatMoneyTzs(revenueByDay.reduce((s, d) => s + Number(d.revenue), 0))} total
@@ -256,7 +288,7 @@ const DashboardPage = () => {
             </div>
           ) : (
             <div className="flex items-center justify-center h-36 text-zinc-400 text-sm">
-              No revenue data yet
+              No sales yet
             </div>
           )}
         </div>
@@ -264,7 +296,7 @@ const DashboardPage = () => {
         {/* Recent orders */}
         <div className="admin-card p-5 space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">Recent Orders</h2>
+            <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">Recent orders</h2>
             <Link to="/orders/all" className="admin-link">
               View all
             </Link>
@@ -291,9 +323,7 @@ const DashboardPage = () => {
                   <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
                     {formatMoneyTzs(order.total_tzs)}
                   </p>
-                  <span className={`inline-block whitespace-nowrap text-xs px-1.5 py-0.5 rounded-full ${statusColor(order.order_status)}`}>
-                    {formatOrderStatus(order.order_status)}
-                  </span>
+                  <StatusBadge status={order.order_status} />
                 </div>
               </Link>
             ))}
@@ -308,7 +338,7 @@ const DashboardPage = () => {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="admin-card p-5 space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">Top Products</h2>
+            <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">Top products</h2>
           </div>
           <div className="space-y-3">
             {topProducts.map((p, i) => (
@@ -339,7 +369,7 @@ const DashboardPage = () => {
         </div>
 
         <div className="admin-card p-5 space-y-3">
-          <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">Quick Actions</h2>
+          <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">Shortcuts</h2>
           <div className="grid grid-cols-2 gap-3">
             {quickActions.map((action) => (
               <Link

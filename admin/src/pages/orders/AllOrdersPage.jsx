@@ -1,41 +1,26 @@
 import React from "react";
+import StatusBadge from "@/components/StatusBadge.jsx";
 import FilterChips from "@/components/FilterChips.jsx";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { EyeIcon, ArchiveBoxIcon } from "@heroicons/react/24/outline";
 import api from "@/api/http";
 import { useFormatMoney } from "@/hooks/formatMoney.js";
 import { useInfiniteList } from "@/hooks/useInfiniteList.js";
 import InfiniteScrollFooter, { ListSerialCell, ListSerialHeader } from "@/components/InfiniteScrollFooter.jsx";
+import { statusText } from "@/utils/statusText.js";
 import { paginatedPayload } from "@/utils/infiniteApi.js";
-
-const statusBadge = (s) => {
-  const map = {
-    pending_payment: "bg-zinc-500/15 text-zinc-400",
-    awaiting_fulfillment: "bg-brand/15 text-brand",
-    processing: "bg-blue-500/15 text-blue-400",
-    shipped: "bg-indigo-500/15 text-indigo-400",
-    delivered: "bg-emerald-500/15 text-emerald-400",
-    cancelled: "bg-red-500/15 text-red-400",
-    refunded: "bg-pink-500/15 text-pink-400",
-  };
-  return map[s] ?? "bg-zinc-500/15 text-zinc-400";
-};
 
 const STATUS_FILTERS = [
   { value: "", label: "All" },
-  { value: "pending_payment", label: "Pending Payment" },
-  { value: "awaiting_fulfillment", label: "Awaiting Fulfillment" },
-  { value: "processing", label: "Processing" },
-  { value: "shipped", label: "Shipped" },
-  { value: "delivered", label: "Delivered" },
-  { value: "cancelled", label: "Cancelled" },
-  { value: "refunded", label: "Refunded" },
+  ...["pending_payment", "awaiting_fulfillment", "processing", "shipped", "delivered", "cancelled", "refunded"].map((value) => ({ value, label: statusText(value) })),
 ];
 
 const AllOrdersPage = () => {
   const { formatMoneyTzs } = useFormatMoney();
   const [search, setSearch] = React.useState("");
-  const [statusFilter, setStatusFilter] = React.useState("");
+  const [params, setParams] = useSearchParams();
+  const statusFilter = params.get("status") ?? "";
+  const setStatusFilter = (status) => setParams(status ? { status } : {}, { replace: true });
 
   const fetchPage = React.useCallback(
     async (page) => {
@@ -59,7 +44,7 @@ const AllOrdersPage = () => {
         <div>
           <h1 className="admin-page-title">Orders</h1>
           <p className="admin-page-subtitle">
-            {total ?? 0} total orders
+            {total ?? 0} {total === 1 ? "order" : "orders"}
           </p>
         </div>
       </div>
@@ -68,7 +53,7 @@ const AllOrdersPage = () => {
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search by order # or customer..."
+          placeholder="Search by order number or customer"
           className="admin-input w-72"
         />
         <FilterChips label="Status" options={STATUS_FILTERS} value={statusFilter} onChange={setStatusFilter} />
@@ -85,7 +70,7 @@ const AllOrdersPage = () => {
               <thead>
                 <tr>
                   <ListSerialHeader />
-                  <th>Order #</th>
+                  <th>Order</th>
                   <th>Customer</th>
                   <th>Amount</th>
                   <th>Payment</th>
@@ -101,31 +86,21 @@ const AllOrdersPage = () => {
                     className=""
                   >
                     <ListSerialCell index={i} />
-                    <td className="font-mono text-xs text-zinc-600 dark:text-zinc-300">
+                    <td className="font-medium text-zinc-900 dark:text-zinc-100">
                       {o.order_number}
                     </td>
                     <td>
                       <p className="font-medium text-zinc-900 dark:text-zinc-100">{o.customer_name}</p>
                       <p className="text-xs text-zinc-400">{o.customer_phone}</p>
                     </td>
-                    <td className="text-brand font-semibold">
+                    <td className="text-zinc-900 dark:text-zinc-100 font-semibold">
                       {formatMoneyTzs(o.total_tzs)}
                     </td>
                     <td>
-                      <span
-                        className={`px-2 py-1 rounded-full text-xs font-medium ${
-                          o.payment_status === "paid"
-                            ? "bg-emerald-500/15 text-emerald-400"
-                            : "bg-brand/15 text-brand"
-                        }`}
-                      >
-                        {o.payment_status}
-                      </span>
+                      <StatusBadge status={o.payment_status} />
                     </td>
                     <td>
-                      <span className={`px-2 py-1 rounded-full text-xs font-medium ${statusBadge(o.order_status)}`}>
-                        {o.order_status?.replace(/_/g, " ")}
-                      </span>
+                      <StatusBadge status={o.order_status} />
                     </td>
                     <td className="text-zinc-400 text-xs">
                       {new Date(o.created_at).toLocaleDateString()}

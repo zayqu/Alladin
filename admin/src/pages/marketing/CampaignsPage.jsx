@@ -1,4 +1,5 @@
 import React from "react";
+import StatusBadge from "@/components/StatusBadge.jsx";
 import FilterChips from "@/components/FilterChips.jsx";
 import { RocketLaunchIcon } from "@heroicons/react/24/outline";
 import api from "@/api/http";
@@ -22,23 +23,6 @@ const TABS = [
   { label: "Paused", value: "paused" },
   { label: "Ended", value: "ended" },
 ];
-
-function statusTone(s) {
-  switch (String(s || "").toLowerCase()) {
-    case "active":
-      return "text-emerald-400";
-    case "scheduled":
-      return "text-blue-400";
-    case "draft":
-      return "text-zinc-400";
-    case "paused":
-      return "text-brand";
-    case "ended":
-      return "text-zinc-600";
-    default:
-      return "text-zinc-400";
-  }
-}
 
 export default function CampaignsPage() {
   const [tab, setTab] = React.useState("all");
@@ -175,7 +159,7 @@ export default function CampaignsPage() {
                   <div className="flex-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="font-semibold text-zinc-900 dark:text-zinc-100">{c.name}</h3>
-                      <span className={`text-xs uppercase font-semibold ${statusTone(c.status)}`}>{c.status}</span>
+                      <StatusBadge status={c.status} />
                     </div>
                     {c.description ? (
                       <p className="text-sm text-zinc-500 mt-2 line-clamp-2">{c.description}</p>

@@ -7,10 +7,13 @@ use App\Models\OrderShipmentEvent;
 use App\Models\Payment;
 use App\Services\OrderActivityService;
 use App\Services\OrderPaymentFulfillmentService;
+use App\Services\RefundRecorder;
+use App\Support\ProductPhotos;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 
 class OrderAdminController extends Controller
 {
@@ -85,6 +88,7 @@ class OrderAdminController extends Controller
                 ->where('order_id', $id)
                 ->whereNull('deleted_at')
                 ->get();
+            ProductPhotos::onLines($items, 'photo');
 
             $payments = DB::table('payments')
                 ->where('order_id', $id)
@@ -196,6 +200,7 @@ class OrderAdminController extends Controller
         try {
             $data = $request->validate([
                 'payment_status' => 'required|string|in:pending,unpaid,paid,refunded',
+                'refund_reference' => 'nullable|string|max:120',
             ]);
 
             $order = Order::find($id);
@@ -203,11 +208,20 @@ class OrderAdminController extends Controller
                 return response()->json(['error' => 'Order not found'], 404);
             }
 
-            if ($order->payment_status === $data['payment_status']) {
+            if ($order->payment_status === $data['payment_status'] && $data['payment_status'] !== 'refunded') {
                 return response()->json(['message' => 'Payment status unchanged'], 200);
             }
 
             $staffId = $request->user()?->id;
+            if ($data['payment_status'] === 'refunded') {
+                app(RefundRecorder::class)->record($order, $data['refund_reference'] ?? null, $staffId);
+
+                return response()->json(['message' => 'Refund written down'], 200);
+            }
+            // A label without proof can be corrected back to paid; a refund with its reference is final.
+            if ($order->payment_status === 'refunded' && ($data['payment_status'] !== 'paid' || RefundRecorder::hasReference($order))) {
+                return response()->json(['error' => 'This order was refunded. Its payment can no longer be changed.'], 422);
+            }
             $oldPaymentStatus = $order->payment_status;
             $oldOrderStatus = $order->order_status;
 
@@ -219,24 +233,16 @@ class OrderAdminController extends Controller
 
                 $order->payment_status = $data['payment_status'];
 
-                if ($data['payment_status'] === 'paid' && $order->order_status === 'pending_payment') {
+                if ($data['payment_status'] === 'paid' && in_array($order->order_status, ['pending_payment', 'refunded'], true)) {
                     $order->order_status = 'awaiting_fulfillment';
-                }
-
-                if ($data['payment_status'] === 'refunded') {
-                    $order->order_status = 'refunded';
                 }
 
                 $order->save();
 
                 if ($data['payment_status'] === 'paid') {
                     Payment::where('order_id', $order->id)
-                        ->whereIn('status', ['pending', 'processing', 'requires_action'])
+                        ->whereIn('status', ['pending', 'processing', 'requires_action', 'refunded'])
                         ->update(['status' => 'completed', 'updated_at' => now()]);
-                } elseif ($data['payment_status'] === 'refunded') {
-                    Payment::where('order_id', $order->id)
-                        ->where('status', '!=', 'refunded')
-                        ->update(['status' => 'refunded', 'updated_at' => now()]);
                 } elseif (in_array($data['payment_status'], ['pending', 'unpaid'], true)) {
                     Payment::where('order_id', $order->id)
                         ->whereIn('status', ['completed', 'processing', 'requires_action'])
@@ -267,6 +273,8 @@ class OrderAdminController extends Controller
             });
 
             return response()->json(['message' => 'Payment status updated'], 200);
+        } catch (ValidationException $e) {
+            throw $e;
         } catch (Exception $e) {
             Log::error('Error updating payment status: '.$e->getMessage());
 
@@ -281,7 +289,7 @@ class OrderAdminController extends Controller
     {
         try {
             $data = $request->validate([
-                'order_status' => 'required|string|in:pending_payment,awaiting_fulfillment,processing,shipped,delivered,cancelled,refunded',
+                'order_status' => 'required|string|in:pending_payment,awaiting_fulfillment,processing,shipped,delivered,cancelled',
             ]);
 
             $order = Order::find($id);

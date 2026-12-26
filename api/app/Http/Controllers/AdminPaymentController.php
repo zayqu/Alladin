@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Order;
 use App\Models\Payment;
+use App\Services\RefundRecorder;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -131,38 +132,17 @@ class AdminPaymentController extends Controller
         }
     }
 
-    /**
-     * Admin: mark payment + parent order as refunded (single payment row per checkout in this codebase).
-     */
-    public function refundPayment(int $id)
+    /** Writes down a refund already made with the payment company or the bank. */
+    public function refundPayment(Request $request, int $id, RefundRecorder $refunds)
     {
-        try {
-            $payment = Payment::query()->whereNull('deleted_at')->find($id);
-            if (! $payment) {
-                return response()->json(['error' => 'Payment not found'], 404);
-            }
-
-            if ($payment->status === 'refunded') {
-                return response()->json(['error' => 'Already refunded'], 422);
-            }
-
-            DB::transaction(function () use ($payment) {
-                $payment->status = 'refunded';
-                $payment->save();
-
-                $order = Order::find($payment->order_id);
-                if ($order) {
-                    $order->payment_status = 'refunded';
-                    $order->order_status = 'refunded';
-                    $order->save();
-                }
-            });
-
-            return response()->json(['message' => 'Payment marked refunded'], 200);
-        } catch (Exception $e) {
-            Log::error('refundPayment: '.$e->getMessage());
-
-            return response()->json(['error' => 'Error refunding payment'], 500);
+        $payment = Payment::query()->whereNull('deleted_at')->find($id);
+        $order = $payment ? Order::query()->whereNull('deleted_at')->find($payment->order_id) : null;
+        if (! $order) {
+            return response()->json(['error' => 'Payment not found'], 404);
         }
+
+        $refunds->record($order, $request->input('refund_reference'), $request->user()?->id);
+
+        return response()->json(['message' => 'Refund written down'], 200);
     }
 }

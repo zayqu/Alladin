@@ -96,6 +96,9 @@ export const ORDER_CONFIRM = {
 /** Order and payment words that read better than the stored value. */
 export const STATUS_LABELS = { pending_payment: "Waiting for payment", awaiting_fulfillment: "Preparing", processing: "Preparing", unpaid: "Not paid" };
 
+/** The same words for the team, where paid orders still to prepare must stand out. */
+export const ADMIN_STATUS_LABELS = { ...STATUS_LABELS, awaiting_fulfillment: "Paid, to prepare", active: "Published" };
+
 /** Customer order list: [group sent to the server, label]. */
 export const ORDER_GROUPS = [["", "All"], ["attention", "Waiting for payment"], ["progress", "In progress"], ["completed", "Completed"], ["cancelled", "Cancelled"]];
 

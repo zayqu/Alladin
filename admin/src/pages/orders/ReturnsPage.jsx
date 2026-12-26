@@ -1,4 +1,5 @@
 import React from "react";
+import StatusBadge from "@/components/StatusBadge.jsx";
 import api from "@/api/http";
 import toast from "react-hot-toast";
 import { formatApiErrorMessage } from "@/utils/apiError.js";
@@ -75,15 +76,13 @@ const ReturnsPage = () => {
                 {rows.map((r, i) => (
                   <tr key={r.id}>
                     <ListSerialCell index={i} />
-                    <td className="font-mono text-xs text-brand">#{r.id}</td>
+                    <td className="font-medium text-zinc-900 dark:text-zinc-100">#{r.id}</td>
                     <td className="font-mono text-xs text-zinc-500">{r.order_number}</td>
                     <td className="font-medium text-zinc-900 dark:text-zinc-100">{r.customer_name}</td>
                     <td className="text-zinc-600 dark:text-zinc-300">{r.product_name ?? "—"}</td>
                     <td className="text-zinc-500 max-w-[220px] truncate">{r.reason ?? "—"}</td>
                     <td>
-                      <span className="px-2 py-1 rounded-full text-xs font-medium bg-zinc-500/15 text-zinc-700 dark:text-zinc-300 capitalize">
-                        {r.status}
-                      </span>
+                      <StatusBadge status={r.status} />
                     </td>
                     <td>
                       <RowSubmenuActions

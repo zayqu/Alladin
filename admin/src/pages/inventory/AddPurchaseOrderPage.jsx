@@ -247,7 +247,7 @@ export default function AddPurchaseOrderPage() {
           ))}
           <div className="pt-3 border-t border-zinc-200 dark:border-zinc-800 flex justify-end text-sm">
             <span className="text-zinc-500">Estimated subtotal (TZS)</span>
-            <span className="text-brand font-bold text-lg ml-2">{Math.round(lineTotalEstimate).toLocaleString()}</span>
+            <span className="text-zinc-900 dark:text-zinc-100 font-bold text-lg ml-2">{Math.round(lineTotalEstimate).toLocaleString()}</span>
           </div>
         </div>
 

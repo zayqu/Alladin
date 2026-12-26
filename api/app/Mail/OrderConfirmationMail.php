@@ -3,6 +3,7 @@
 namespace App\Mail;
 
 use App\Models\Order;
+use App\Support\CheckoutGateways;
 use App\Support\MoneyConverter;
 use App\Support\SupportContact;
 use Illuminate\Bus\Queueable;
@@ -33,11 +34,16 @@ class OrderConfirmationMail extends Mailable
 
     public function content(): Content
     {
-        // Converted at today's rate, which is accurate here since these emails go out
-        // right when the order is placed or paid, not days later.
+        // A transfer is paid in shillings, so its invoice and receipt give the exact shillings, never a converted amount.
+        // Others are converted at today's rate; without a rate they stay in shillings.
+        $converted = $this->bankDetails === null && ! CheckoutGateways::needsInstructions((string) $this->order->payment_method)
+            && MoneyConverter::fromTzs(1.0, $this->currencyCode) !== null;
         $decimals = (int) (DB::table('currencies')->where('code', $this->currencyCode)->value('decimal_places') ?? ($this->currencyCode === 'TZS' ? 0 : 2));
-        $format = function ($amountTzs) use ($decimals) {
-            $value = MoneyConverter::fromTzs((float) $amountTzs, $this->currencyCode) ?? (float) $amountTzs;
+        $format = function ($amountTzs) use ($decimals, $converted) {
+            if (! $converted) {
+                return 'TZS '.number_format(ceil((float) $amountTzs));
+            }
+            $value = MoneyConverter::fromTzs((float) $amountTzs, $this->currencyCode);
 
             return trim($this->currencySymbol.' '.number_format($value, $decimals));
         };
