@@ -8,21 +8,21 @@
   --brand-primary-hover: #d49a2e;
   --brand-primary-soft: #fdf6e8;
   --brand-secondary: #0a0a0a;
-  --bg-base: #ffffff;
-  --bg-muted: #f5f5f5;
+  --bg-base: #f2f2f7;
+  --bg-muted: #e9e9ee;
   --bg-elevated: #ffffff;
   --bg-inverse: #0a0a0a;
   --bg-card: #ffffff;
-  --bg-surface: #f5f5f5;
-  --text-primary: #1a1a1a;
-  --text-secondary: #525252;
-  --text-muted: #737373;
+  --bg-surface: #e9e9ee;
+  --text-primary: #1d1d1f;
+  --text-secondary: #5f5f64;
+  --text-muted: #737377;
   --text-inverse: #fafafa;
   --text-on-brand: #f5f5f5;
   --text-on-brand-muted: rgba(245, 245, 245, 0.72);
   --btn-on-primary: #0a0a0a;
-  --border: #e5e5e5;
-  --border-strong: #d4d4d4;
+  --border: #e5e5ea;
+  --border-strong: #d1d1d6;
   --accent: var(--brand-primary);
   --accent-hover: var(--brand-primary-hover);
   --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.08), 0 4px 12px rgba(0, 0, 0, 0.04);
@@ -34,23 +34,77 @@
 
 .dark {
   --brand-primary-soft: #2a2410;
-  --bg-base: #121212;
-  --bg-muted: #1a1a1a;
-  --bg-elevated: #1f1f1f;
+  --bg-base: #000000;
+  --bg-muted: #2c2c2e;
+  --bg-elevated: #1c1c1e;
   --bg-inverse: #f5f5f5;
-  --bg-card: #1f1f1f;
-  --bg-surface: #1a1a1a;
-  --text-primary: #f5f5f5;
-  --text-secondary: #a3a3a3;
-  --text-muted: #9ca3af;
+  --bg-card: #1c1c1e;
+  --bg-surface: #2c2c2e;
+  --text-primary: #ffffff;
+  --text-secondary: #a1a1a6;
+  --text-muted: #8e8e93;
   --text-inverse: #1a1a1a;
   --text-on-brand: #f5f5f5;
   --text-on-brand-muted: rgba(245, 245, 245, 0.72);
   --btn-on-primary: #0a0a0a;
-  --border: #2e2e2e;
-  --border-strong: #404040;
+  --border: #38383a;
+  --border-strong: #48484a;
   --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.4);
   --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+/*
+ * Tailwind's default status colours (red/green/blue/etc.) are too bright
+ * for the calm Apple look used across the admin and the app. These override
+ * the shades the storefront actually uses, in both light and dark mode —
+ * same approach and same palette family as admin/src/index.css.
+ */
+:root {
+  color-scheme: light;
+  --color-red-400: #a8443e;
+  --color-red-500: #b5504a;
+  --color-red-600: #a8443e;
+  --color-red-700: #8f3833;
+  --color-green-400: #3c7355;
+  --color-green-500: #4a8263;
+  --color-green-600: #3c7355;
+  --color-green-700: #3a654d;
+  --color-blue-400: #456890;
+  --color-blue-500: #56789c;
+  --color-blue-700: #435e7a;
+  --color-sky-400: #6f93b8;
+  --color-sky-500: #56789c;
+  --color-sky-700: #435e7a;
+  --color-purple-400: #6f5788;
+  --color-purple-500: #9179a8;
+  --color-purple-700: #715e83;
+  --color-yellow-400: #d9ad5c;
+  --color-yellow-500: #c9973a;
+  --color-yellow-700: #9d762d;
+}
+
+.dark {
+  color-scheme: dark;
+  --color-red-400: #e58e87;
+  --color-red-500: #c9605a;
+  --color-red-600: #b5504a;
+  --color-red-700: #9c423d;
+  --color-green-400: #8fc2a4;
+  --color-green-500: #5c9a77;
+  --color-green-600: #4a8263;
+  --color-green-700: #48785d;
+  --color-blue-400: #9db7d5;
+  --color-blue-500: #6f8fb5;
+  --color-blue-700: #57708d;
+  --color-sky-400: #9db7d5;
+  --color-sky-500: #6f8fb5;
+  --color-sky-700: #57708d;
+  --color-purple-400: #c0aed2;
+  --color-purple-500: #9179a8;
+  --color-purple-700: #715e83;
+  --color-yellow-400: #eaae36;
+  --color-yellow-500: #c9973a;
+  --color-yellow-700: #b7882a;
 }
 
 * {

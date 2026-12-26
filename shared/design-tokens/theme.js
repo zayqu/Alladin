@@ -18,37 +18,41 @@ export const DEFAULT_BRAND = {
   welcome_message: "",
 };
 
-/** Semantic palette (light / dark surfaces) — not overridden by admin */
+/**
+ * Semantic palette (light / dark surfaces) — not overridden by admin.
+ * Apple-style calm greys, matching the admin panel and the mobile app
+ * (see buildMobileColors below) so all three surfaces read as one brand.
+ */
 export const SURFACE_TOKENS = {
   light: {
-    bgBase: "#ffffff",
-    bgMuted: "#f5f5f5",
+    bgBase: "#f2f2f7",
+    bgMuted: "#e9e9ee",
     bgElevated: "#ffffff",
     bgInverse: LOGO_SECONDARY,
-    textPrimary: "#1a1a1a",
-    textSecondary: "#525252",
-    textMuted: "#737373",
+    textPrimary: "#1d1d1f",
+    textSecondary: "#5f5f64",
+    textMuted: "#737377",
     textInverse: "#fafafa",
     onBrandText: ON_BRAND_TEXT,
     onBrandTextMuted: ON_BRAND_TEXT_MUTED,
-    border: "#e5e5e5",
-    borderStrong: "#d4d4d4",
+    border: "#e5e5ea",
+    borderStrong: "#d1d1d6",
     shadow: "0 1px 3px rgba(0,0,0,0.08), 0 4px 12px rgba(0,0,0,0.04)",
     shadowLg: "0 8px 24px rgba(0,0,0,0.1)",
   },
   dark: {
-    bgBase: "#121212",
-    bgMuted: "#1a1a1a",
-    bgElevated: "#1f1f1f",
+    bgBase: "#000000",
+    bgMuted: "#2c2c2e",
+    bgElevated: "#1c1c1e",
     bgInverse: "#f5f5f5",
-    textPrimary: "#f5f5f5",
-    textSecondary: "#a3a3a3",
-    textMuted: "#9ca3af",
+    textPrimary: "#ffffff",
+    textSecondary: "#a1a1a6",
+    textMuted: "#8e8e93",
     textInverse: "#1a1a1a",
     onBrandText: ON_BRAND_TEXT,
     onBrandTextMuted: ON_BRAND_TEXT_MUTED,
-    border: "#2e2e2e",
-    borderStrong: "#404040",
+    border: "#38383a",
+    borderStrong: "#48484a",
     shadow: "0 1px 3px rgba(0,0,0,0.4)",
     shadowLg: "0 8px 24px rgba(0,0,0,0.5)",
   },
