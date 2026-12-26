@@ -42,6 +42,7 @@ use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\OrderAdminController;
 use App\Http\Controllers\OrderPaymentController;
 use App\Http\Controllers\OrderProblemController;
+use App\Http\Controllers\PhotoSearchController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProductImageController;
 use App\Http\Controllers\ShippingLocationController;
@@ -81,6 +82,7 @@ Route::prefix('v1')->group(function () {
     Route::get('getActiveCurrencies', [CurrencyController::class, 'getActiveCurrencies']);
 
     Route::get('getProductsPublic', [ProductController::class, 'getProductsPublic']);
+    Route::get('getPhotoCodesPublic', [PhotoSearchController::class, 'codes']);
     Route::get('getProductPublic/{identifier}', [ProductController::class, 'getProductPublic']);
 
     Route::get('getCategoriesPublic', [CategoryController::class, 'getCategoriesPublic']);
@@ -189,6 +191,10 @@ Route::prefix('v1')->group(function () {
         Route::delete('deleteProductImage/{id}', [ProductImageController::class, 'deleteProductImage']);
         Route::put('setProductImagePrimary/{id}', [ProductImageController::class, 'setProductImagePrimary']);
         Route::put('setProductImageColor/{id}', [ProductImageController::class, 'setProductImageColor']);
+
+        // Search by photo
+        Route::get('getPhotosToRead', [PhotoSearchController::class, 'toRead']);
+        Route::post('savePhotoCode', [PhotoSearchController::class, 'save']);
 
         // Product attributes (catalogue metadata)
         Route::get('getProductAttributes', [AdminProductAttributeController::class, 'getAttributes']);

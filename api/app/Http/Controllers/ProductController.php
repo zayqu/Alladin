@@ -71,6 +71,10 @@ class ProductController extends Controller
                 });
             }
 
+            if ($request->filled('ids')) {
+                $query->whereIn('p.id', array_map('intval', array_slice(explode(',', (string) $request->input('ids')), 0, 100)));
+            }
+
             // The colours to offer as a filter: those of every product found so far, before one is picked.
             $colors = DB::table('product_images')->whereNull('deleted_at')
                 ->whereIn('product_id', (clone $query)->select('p.id'))

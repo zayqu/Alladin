@@ -53,6 +53,8 @@ final class AdminRoutePermissions
         'setProductImagePrimary' => ['cat-products', 'edit'],
         'setProductImageColor' => ['cat-products', 'edit'],
         'uploadMediaImage' => ['cat-products', 'edit'],
+        'getPhotosToRead' => ['cat-products', 'edit'],
+        'savePhotoCode' => ['cat-products', 'edit'],
 
         // Product attributes (catalogue)
         'getProductAttributes' => ['cat-products', 'view'],

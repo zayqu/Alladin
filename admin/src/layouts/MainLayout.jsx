@@ -10,6 +10,7 @@ import { useLayoutStore } from "@/stores/layoutStore.js";
 import toast from "react-hot-toast";
 import { useTableCards } from "@/hooks/useTableCards.js";
 import { useAdminIdleTimeout } from "@/hooks/useAdminIdleTimeout.js";
+import { usePhotoReader } from "@/hooks/usePhotoReader.js";
 
 const MainLayout = () => {
   const location = useLocation();
@@ -22,6 +23,7 @@ const MainLayout = () => {
   const toggleSidebarCollapsed = useLayoutStore((s) => s.toggleSidebarCollapsed);
   const mainRef = React.useRef(null);
   useTableCards(mainRef);
+  usePhotoReader();
   const [mobileSidebarOpen, setMobileSidebarOpen] = React.useState(false);
   const { darkMode, toggleDark: toggleDarkMode } = useThemePreferences();
 

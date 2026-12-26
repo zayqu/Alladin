@@ -160,3 +160,29 @@ export const PRIVACY = {
 export const ACCOUNT = {
   profileCrossPlatformMobile: "Prefer shopping on desktop? Use the web shop with the same account.",
 };
+
+export const PHOTO_SEARCH = {
+  title: "Search with a photo",
+  tip: "Works best with one product, in good light.",
+  take: "Take a photo",
+  choose: "Choose from your photos",
+  private: "Your photo stays on your phone or computer. We don’t receive it.",
+  pageTitle: "Photo search",
+  adjustTitle: "Adjust photo",
+  adjustTip: "Drag the corners around the product you want to find.",
+  search: "Search",
+  another: "Try another photo",
+  searching: "Looking for similar products…",
+  searchingNote: "The first time takes a little longer.",
+  cancel: "Cancel",
+  found: "Similar products",
+  foundCount: (n) => `${n} result${n === 1 ? "" : "s"} from your photo`,
+  foundNote: "These look similar to your photo. Check the details before you buy: they may not be the exact product.",
+  edit: "Edit photo",
+  none: "No close matches",
+  noneNote: "We couldn’t find products similar enough to your photo.",
+  byName: "Search by name",
+  badFile: "This file can’t be used. Choose a JPEG, PNG or WebP photo.",
+  failed: "Photo search didn’t work. Check your connection and try again.",
+  retry: "Try again",
+};

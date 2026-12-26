@@ -1,13 +1,14 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
-import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
+import { CameraIcon, MagnifyingGlassIcon } from "@heroicons/react/24/outline";
 import { HiOutlineCube } from "react-icons/hi2";
 import api from "@/api/http.js";
+import { usePhotoSearchStore } from "@/stores/photoSearchStore.js";
 import { useCurrencyStore } from "@/stores/currencyStore.js";
 import { asList } from "@/utils/apiList.js";
 import { formatProductPrice } from "@/utils/formatProductPrice.js";
 import { resolveMediaUrl } from "@/utils/mediaUrl.js";
-import { SEARCH } from "@shared/storefrontLabels.js";
+import { PHOTO_SEARCH, SEARCH } from "@shared/storefrontLabels.js";
 
 function useDebounced(value, ms) {
   const [v, setV] = React.useState(value);
@@ -21,6 +22,7 @@ function useDebounced(value, ms) {
 export default function ShopSearchWithSuggestions({ className = "" }) {
   const navigate = useNavigate();
   const selectedCurrencyId = useCurrencyStore((s) => s.selectedCurrencyId);
+  const openPhotoDialog = usePhotoSearchStore((s) => s.openDialog);
   const [query, setQuery] = React.useState("");
   const [open, setOpen] = React.useState(false);
   const [suggestions, setSuggestions] = React.useState([]);
@@ -112,12 +114,15 @@ export default function ShopSearchWithSuggestions({ className = "" }) {
           onFocus={() => setOpen(true)}
           placeholder={SEARCH.placeholder}
           aria-label="Search products"
-          className="h-11 w-full rounded-lg pl-10 pr-3 text-base"
+          className="h-11 w-full rounded-lg pl-10 pr-12 text-base"
           style={{ background: "var(--bg-muted)", color: "var(--text-primary)" }}
           autoComplete="off"
           aria-expanded={open}
           aria-controls="shop-search-suggestions"
         />
+        <button type="button" onClick={() => { setOpen(false); openPhotoDialog(); }} aria-label={PHOTO_SEARCH.title} title={PHOTO_SEARCH.title} className="absolute right-0 top-0 flex h-11 w-11 items-center justify-center rounded-lg">
+          <CameraIcon className="h-6 w-6" aria-hidden />
+        </button>
       </form>
 
       {open && (items.length > 0 || showLoading || debounced.trim()) && (

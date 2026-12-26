@@ -39,6 +39,7 @@ import { useAppTheme } from "../hooks/useAppTheme";
 import { fontFor } from "../components/Text";
 import ToastHost from "../components/ToastHost";
 import { linking } from "./linking";
+import { canSearchByPhoto } from "../utils/photoParts";
 import BannerPopup from "../components/shop/BannerPopup";
 import PrivacyPolicyGate from "../components/shop/PrivacyPolicyGate";
 
@@ -178,6 +179,8 @@ function MainStack() {
       <Stack.Screen name="Tabs" component={MainTabs} options={{ headerShown: false }} />
       <Stack.Screen name="ProductDetail" component={ProductDetailScreen} options={{ title: "Product" }} />
       <Stack.Screen name="ProductList" component={ProductListScreen} options={{ title: "Products" }} />
+      {/* Loaded only when opened: older installed versions do not have the camera part. */}
+      {canSearchByPhoto ? <Stack.Screen name="PhotoSearch" getComponent={() => require("../screens/PhotoSearchScreen").default} options={{ title: "Photo search" }} /> : null}
       <Stack.Screen name="Brands" component={BrandsScreen} options={{ title: "All brands" }} />
       <Stack.Screen
         name="Login"

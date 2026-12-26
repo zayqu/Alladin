@@ -1,0 +1,14 @@
+# Makes a new test app to install on an Android phone. Start it by hand on expo.dev (Workflows).
+# Needed only when the app gets a new built-in part, such as the camera; other changes arrive by themselves.
+name: New test app
+
+on:
+  workflow_dispatch: {}
+
+jobs:
+  build:
+    name: Make the test app
+    type: build
+    params:
+      platform: android
+      profile: preview

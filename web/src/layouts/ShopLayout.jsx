@@ -17,6 +17,7 @@ import ShopMobileNav from "@/components/shop/ShopMobileNav.jsx";
 import ThemeToggleButton from "@/components/shop/ThemeToggleButton.jsx";
 import NavCategoriesMenu from "@/components/shop/NavCategoriesMenu.jsx";
 import ShopSearchWithSuggestions from "@/components/shop/ShopSearchWithSuggestions.jsx";
+import PhotoSearchDialog from "@/components/shop/PhotoSearchDialog.jsx";
 import StoreLogo from "@/components/shop/StoreLogo.jsx";
 import AppLinks from "@/components/shop/AppLinks.jsx";
 import SupportContact from "@/components/shop/SupportContact.jsx";
@@ -79,6 +80,7 @@ const ShopLayout = () => {
       <Toaster position="top-right" />
       <BannerPopup />
       <PrivacyPolicyGate />
+      <PhotoSearchDialog />
 
       {/* Main header — compact on mobile */}
       <header className="border-b sticky top-0 z-50" style={{ background: "var(--bg-elevated)", borderColor: "var(--border)" }}>

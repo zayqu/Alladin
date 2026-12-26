@@ -10,6 +10,7 @@ import BrandsPage from "@/pages/shop/BrandsPage.jsx";
 import CartPage from "@/pages/shop/CartPage.jsx";
 import CheckoutPage from "@/pages/shop/CheckoutPage.jsx";
 import OrderConfirmPage from "@/pages/shop/OrderConfirmPage.jsx";
+import PhotoSearchPage from "@/pages/shop/PhotoSearchPage.jsx";
 import PrivacyPolicyPage from "@/pages/shop/PrivacyPolicyPage.jsx";
 import LoginPage from "@/pages/auth/LoginPage.jsx";
 import RegisterPage from "@/pages/auth/RegisterPage.jsx";
@@ -42,6 +43,7 @@ const router = createBrowserRouter([
         ),
       },
       { path: "order-confirm/:orderId", element: <OrderConfirmPage /> },
+      { path: "photo-search", element: <PhotoSearchPage /> },
       { path: "privacy-policy", element: <PrivacyPolicyPage /> },
       {
         path: "account",

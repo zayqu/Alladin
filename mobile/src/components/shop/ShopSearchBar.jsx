@@ -8,7 +8,9 @@ import { RADIUS, inputStyle, panelStyle } from "../../theme/ui";
 import RemoteImage from "../RemoteImage";
 import { PHOTO_SURFACE } from "@shared/design-tokens/theme.js";
 import { formatProductPrice } from "../../utils/formatProductPrice";
-import { SEARCH } from "@shared/storefrontLabels.js";
+import { PHOTO_SEARCH, SEARCH } from "@shared/storefrontLabels.js";
+import { useNavigation } from "@react-navigation/native";
+import { canSearchByPhoto } from "../../utils/photoParts";
 
 function useDebounced(value, ms) {
   const [v, setV] = React.useState(value);
@@ -31,6 +33,7 @@ export default function ShopSearchBar({
   value: controlledValue,
   onChangeText: controlledOnChange,
 }) {
+  const navigation = useNavigation();
   const selectedCurrencyId = useCurrencyStore((s) => s.selectedCurrencyId);
   const [internalQuery, setInternalQuery] = React.useState("");
   const isControlled = controlledValue !== undefined;
@@ -97,11 +100,15 @@ export default function ShopSearchBar({
           accessibilityLabel="Search products"
           returnKeyType="search"
           onSubmitEditing={() => submit()}
-          style={inputStyle(colors, { borderWidth: 0, borderRadius: RADIUS.md, minHeight: 44, paddingVertical: 10, paddingLeft: 44, paddingRight: query ? 44 : 14, backgroundColor: colors.bgMuted })}
+          style={inputStyle(colors, { borderWidth: 0, borderRadius: RADIUS.md, minHeight: 44, paddingVertical: 10, paddingLeft: 44, paddingRight: query || canSearchByPhoto ? 44 : 14, backgroundColor: colors.bgMuted })}
         />
         {query ? (
           <TouchableOpacity onPress={() => setQuery("")} accessibilityRole="button" accessibilityLabel="Clear search" style={{ position: "absolute", right: 0, top: 0, width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
             <Ionicons name="close-circle" size={20} color={colors.muted} />
+          </TouchableOpacity>
+        ) : canSearchByPhoto ? (
+          <TouchableOpacity onPress={() => { setOpen(false); Keyboard.dismiss(); navigation.navigate("PhotoSearch"); }} accessibilityRole="button" accessibilityLabel={PHOTO_SEARCH.title} style={{ position: "absolute", right: 0, top: 0, width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
+            <Ionicons name="camera-outline" size={24} color={colors.text} />
           </TouchableOpacity>
         ) : null}
       </View>

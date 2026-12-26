@@ -38,6 +38,14 @@
       "expo-font",
       "expo-web-browser",
       [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Alladin uses the camera to find products that look like your photo.",
+          "photosPermission": "Alladin uses the photo you choose to find products that look like it.",
+          "microphonePermission": false
+        }
+      ],
+      [
         "expo-build-properties",
         {
           "android": {

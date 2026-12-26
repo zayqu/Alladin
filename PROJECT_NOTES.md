@@ -54,6 +54,15 @@ Read this first, before any work. Update it after every job. Owner: Maziku.
 - Cart fault fixed (27 Dec, update 29): after signing in and out, the same phone could never load a cart again. After every release, read the ERROR lines in the server log
 - Money (feedback FB-002, FB-003, FB-004): a refund needs the reference of the real transfer; confirmation pages only speak of a payment the server confirmed; the amount to pay is always given in exact shillings
 
+- Search by photo (27 Dec, update 31), website first. How it works:
+  - The camera in the search box opens "Search with a photo", then a frame to drag around the product, then the results. If nothing is close enough it says so
+  - All reading happens on the customer's own device (`shared/photo/engine.js`, a 2.3 MB file, loaded only when someone uses it). The photo is never sent to us and the server does no image work
+  - Every product photo has one short code in `product_photo_codes`. **The admin makes them by itself, in the owner's browser**, when the admin is open (`usePhotoReader`). So after adding products, open the admin for a minute and they can be found by photo
+  - Photos linked from another website that does not share them cannot be read; upload those as files
+  - The match limit (0.63) was set with real photos of our chairs: other photos of the same type scored 0.65 or more, unrelated pictures 0.58 or less. Test it again when tables, décor or lights are added
+  - App: the same screens are ready, but the camera is a built-in part, so it appears only in a newly installed app (`canSearchByPhoto`). Make one with "New test app" on expo.dev. Keep version 1.0.8 until the store update, so both test apps keep getting updates
+  - The website's `photo-engine.html` is used by the app, hidden. The deploy must copy it next to `index.html`
+
 ## Finished, waiting to go live
 
 - Nothing
@@ -72,7 +81,7 @@ One thing at a time. New small requests go at the end of "Small list", unless th
 
 1. Finish the full 2.0 design: compare with the Figma file "Alladin Adaptive Design" and fix the differences. Done: see above. The shop, the app and the admin are done
 2. (Done 26 Dec, live) Only five main categories: Chairs, Tables, Furniture sets, Decor and table styling, Lighting, with all 427 products linked. The old state is saved on the server in `~/alladin-categories-backup-20261226.json`
-3. Search by image, running on the customer's own device, never on the server
+3. Search by image: website done (update 31); app waits for a newly installed test app and a try on a real phone
 4. Supplier quotes: a customer sends a photo, Alladin finds it in China. CJdropshipping is a candidate (owner sent https://developers.cjdropshipping.com, 26 Dec): it has products, stock, freight, orders, tracking and an image search. Free points: 50,000 a day; one image search costs 1,000, so about 50 image searches a day. No purchase on CJ for 30 days suspends the access until it is reactivated by hand. The owner saved his CJ API key in Admin > Sourcing > Providers (26 Dec, stored encrypted); it is not used by anything yet and has not been tested. To build: a CJ search page in the admin (words or photo), CJ price, stock and shipping cost, and "Add to shop" as a draft with the owner's own price. CJ takes only an API key, so remove the API secret field for it. See [FB-001](feedback.md)
 5. App update to the stores
 6. Later: messages, warehouses for customers, logistics
