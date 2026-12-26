@@ -50,11 +50,10 @@ const LoginPage = () => {
         } else if (isWrongPassword(err)) {
           setErrorHint(
             <span style={{ color: "var(--text-muted)" }}>
-              Forgot your password? Try the same password you used when you registered, or{" "}
-              <Link to="/auth/register" className="font-semibold underline underline-offset-2">
-                create a new account
+              <Link to="/auth/forgot-password" className="font-semibold underline underline-offset-2">
+                Reset your password
               </Link>{" "}
-              only if you do not already have one.
+              if you don&apos;t remember it.
             </span>
           );
         }
@@ -99,9 +98,18 @@ const LoginPage = () => {
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>
-              Password
-            </label>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="block text-sm font-medium" style={{ color: "var(--text-secondary)" }}>
+                Password
+              </label>
+              <Link
+                to="/auth/forgot-password"
+                className="text-sm font-medium hover:underline"
+                style={{ color: "var(--brand-primary)" }}
+              >
+                Forgot password?
+              </Link>
+            </div>
             <input
               type="password"
               value={form.password}

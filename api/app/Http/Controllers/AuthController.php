@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
@@ -307,6 +308,73 @@ class AuthController extends Controller
             Log::error('changeMyPassword: '.$e->getMessage());
 
             return response()->json(['error' => 'Could not change password'], 500);
+        }
+    }
+
+    /**
+     * POST /forgotPassword — emails a reset link for the account (customer or admin) with this email.
+     * Always answers the same way, whether or not the email matches an account, so this can't be used
+     * to check which emails are registered.
+     */
+    public function forgotPassword(Request $request)
+    {
+        $generic = ['message' => 'If that email has an account, a reset link is on its way.'];
+
+        try {
+            $data = $request->validate([
+                'email' => 'required|email',
+            ]);
+
+            // If outgoing mail isn't configured with real SMTP, fall back to the server's own
+            // sendmail so the link still goes out — the same trick already used for rate-change alerts.
+            if (config('mail.default') === 'log') {
+                config(['mail.default' => 'sendmail']);
+            }
+
+            Password::sendResetLink(['email' => $data['email']]);
+
+            return response()->json($generic, 200);
+        } catch (ValidationException $e) {
+            throw $e;
+        } catch (Exception $e) {
+            Log::error('forgotPassword: '.$e->getMessage());
+
+            // Still the generic message: a mail hiccup shouldn't tell a visitor whether the email exists.
+            return response()->json($generic, 200);
+        }
+    }
+
+    /** POST /resetPassword — completes a reset started from the emailed link. */
+    public function resetPassword(Request $request)
+    {
+        try {
+            $data = $request->validate([
+                'email' => 'required|email',
+                'token' => 'required|string',
+                'password' => 'required|string|min:6|confirmed',
+            ]);
+
+            $status = Password::reset($data, function ($user, $password) {
+                $user->forceFill(['password' => $password])->save();
+                // Proves ownership of the account, but any device signed in before this must sign in again.
+                $user->tokens()->delete();
+            });
+
+            if ($status === Password::PASSWORD_RESET) {
+                return response()->json(['message' => 'Password updated. You can sign in now.'], 200);
+            }
+
+            return response()->json([
+                'error' => $status === Password::INVALID_USER
+                    ? 'We could not find an account for that email.'
+                    : 'This reset link is invalid or has expired. Request a new one.',
+            ], 422);
+        } catch (ValidationException $e) {
+            throw $e;
+        } catch (Exception $e) {
+            Log::error('resetPassword: '.$e->getMessage());
+
+            return response()->json(['error' => 'Could not reset the password'], 500);
         }
     }
 }

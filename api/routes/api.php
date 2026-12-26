@@ -69,6 +69,8 @@ Route::prefix('v1')->group(function () {
         Route::post('admin/adminSignin', [AuthController::class, 'adminSignin']);
         Route::post('signinCustomer', [AuthController::class, 'signinCustomer']);
         Route::post('signupCustomer', [AuthController::class, 'signupCustomer']);
+        Route::post('forgotPassword', [AuthController::class, 'forgotPassword']);
+        Route::post('resetPassword', [AuthController::class, 'resetPassword']);
     });
 
     Route::middleware('auth:sanctum')->get('me', [AuthController::class, 'me']);

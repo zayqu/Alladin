@@ -13,6 +13,8 @@ import OrderConfirmPage from "@/pages/shop/OrderConfirmPage.jsx";
 import PrivacyPolicyPage from "@/pages/shop/PrivacyPolicyPage.jsx";
 import LoginPage from "@/pages/auth/LoginPage.jsx";
 import RegisterPage from "@/pages/auth/RegisterPage.jsx";
+import ForgotPasswordPage from "@/pages/auth/ForgotPasswordPage.jsx";
+import ResetPasswordPage from "@/pages/auth/ResetPasswordPage.jsx";
 import OrdersPage from "@/pages/account/OrdersPage.jsx";
 import OrderDetailPage from "@/pages/account/OrderDetailPage.jsx";
 import ProfilePage from "@/pages/account/ProfilePage.jsx";
@@ -86,6 +88,8 @@ const router = createBrowserRouter([
     children: [
       { path: "login", element: <LoginPage /> },
       { path: "register", element: <RegisterPage /> },
+      { path: "forgot-password", element: <ForgotPasswordPage /> },
+      { path: "reset-password", element: <ResetPasswordPage /> },
     ],
   },
   { path: "*", element: <Navigate to="/" replace /> },

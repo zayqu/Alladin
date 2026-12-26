@@ -2,20 +2,24 @@
 
 namespace App\Services;
 
+use App\Mail\OrderConfirmationMail;
 use App\Models\Cart;
 use App\Models\CartItem;
 use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Product;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 
 class OrderPaymentFulfillmentService
 {
     /** Mark order paid, complete payment row, reduce stock, count coupon — idempotent. */
     public function fulfillPaidOrder(Order $order, bool $clearCart = true): bool
     {
-        return DB::transaction(function () use ($order, $clearCart) {
+        $justPaid = DB::transaction(function () use ($order, $clearCart) {
             $order->setRawAttributes(Order::query()->lockForUpdate()->findOrFail($order->id)->getAttributes(), true);
 
             if ($order->payment_status === 'paid') {
@@ -46,6 +50,41 @@ class OrderPaymentFulfillmentService
 
             return true;
         });
+
+        // Outside the transaction: if sending somehow failed partway, the order is still
+        // correctly paid, and this never gets a second chance to double-send on retry.
+        if ($justPaid) {
+            $this->sendConfirmationEmail($order);
+        }
+
+        return $justPaid;
+    }
+
+    /** Best-effort — a mail hiccup must never undo or fail an already-confirmed payment. */
+    private function sendConfirmationEmail(Order $order): void
+    {
+        // customer_email is normally the account's own email (the checkout form pre-fills it), but
+        // fall back to the account directly in case that field was ever cleared before submitting.
+        $to = $order->customer_email ?: $order->guest_email ?: ($order->user_id ? User::find($order->user_id)?->email : null);
+        if (! $to) {
+            return;
+        }
+
+        try {
+            $currency = DB::table('currencies')->where('id', $order->currency_id)->first();
+
+            if (config('mail.default') === 'log') {
+                config(['mail.default' => 'sendmail']);
+            }
+
+            Mail::to($to)->send(new OrderConfirmationMail(
+                $order,
+                $currency?->code ?? 'TZS',
+                $currency?->symbol ?? ''
+            ));
+        } catch (\Throwable $e) {
+            Log::error('Order confirmation email failed: '.$e->getMessage(), ['order_id' => $order->id]);
+        }
     }
 
     private function clearCartForOrder(Order $order): void
