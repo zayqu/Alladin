@@ -147,6 +147,5 @@ export const PRIVACY = {
 };
 
 export const ACCOUNT = {
-  profileCrossPlatformWeb: "Prefer shopping on mobile? Use the ALLADIN app with the same account.",
   profileCrossPlatformMobile: "Prefer shopping on desktop? Use the web shop with the same account.",
 };

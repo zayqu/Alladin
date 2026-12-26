@@ -6,6 +6,8 @@ import toast from "react-hot-toast";
 import { formatApiErrorMessage } from "@/utils/apiError.js";
 import { classList } from "@/hooks/vueCompat";
 import { useInfiniteList } from "@/hooks/useInfiniteList.js";
+import { useBulkDelete } from "@/hooks/useBulkDelete.js";
+import { BulkDeleteButton, BulkSelectAll, BulkSelectOne } from "@/components/BulkDelete.jsx";
 import InfiniteScrollFooter from "@/components/InfiniteScrollFooter.jsx";
 import { paginatedPayload } from "@/utils/infiniteApi.js";
 import BulkImportModal from "@/components/BulkImportModal.jsx";
@@ -36,6 +38,16 @@ export default function WarehousesPage() {
     deps: [],
   });
 
+  const bulk = useBulkDelete(warehouses, {
+    submenu: SUBMENU,
+    route: "deleteWarehousesBatch",
+    idsKey: "warehouse_ids",
+    one: "warehouse",
+    many: "warehouses",
+    message: "The stock lists of these warehouses are removed too.",
+    refresh,
+  });
+
   const deleteWarehouse = async (id) => {
     const ok = await confirm({
       title: "Delete this warehouse?",
@@ -46,6 +58,7 @@ export default function WarehousesPage() {
     try {
       await api.delete(`/api/v1/admin/deleteWarehouse/${id}`);
       toast.success("Warehouse deleted");
+      bulk.removeId(id);
       refresh();
     } catch (e) {
       toast.error(formatApiErrorMessage(e, "Could not delete warehouse"));
@@ -87,6 +100,15 @@ export default function WarehousesPage() {
         uploadRows={(rows, opts) => uploadWarehouseImportRows(rows, { api, ...opts })}
       />
 
+      {bulk.canDelete && warehouses.length > 0 && (
+        <div className="flex min-h-11 flex-wrap items-center gap-4">
+          <label className="flex items-center gap-2 text-sm text-zinc-500">
+            <BulkSelectAll bulk={bulk} /> Select all
+          </label>
+          <BulkDeleteButton bulk={bulk} />
+        </div>
+      )}
+
       <div className={classList("admin-card overflow-x-auto")}>
         {loading ? (
           <div className="flex items-center justify-center h-40">
@@ -108,6 +130,7 @@ export default function WarehousesPage() {
                   >
                     <div className={classList("flex items-start justify-between mb-4")}>
                       <div className={classList("flex items-center gap-3")}>
+                        {bulk.canDelete && <BulkSelectOne bulk={bulk} id={wh.id} name={wh.name} />}
                         <div
                           className={classList(
                             "w-11 h-11 rounded-xl bg-brand/10 border border-brand/20 flex items-center justify-center",

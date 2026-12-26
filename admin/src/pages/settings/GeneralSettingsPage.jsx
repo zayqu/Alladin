@@ -25,6 +25,8 @@ const GeneralSettingsPage = () => {
     description: "",
     email: "",
     phone: "",
+    androidAppUrl: "",
+    iosAppUrl: "",
     address: "",
     language: "en",
     timezone: "Africa/Dar_es_Salaam",
@@ -58,6 +60,8 @@ const GeneralSettingsPage = () => {
     form.value.description = s.description ?? "";
     form.value.email = s.email ?? "";
     form.value.phone = s.phone ?? "";
+    form.value.androidAppUrl = s.android_app_url ?? "";
+    form.value.iosAppUrl = s.ios_app_url ?? "";
     form.value.address = s.address ?? "";
     form.value.language = s.language ?? "en";
     form.value.timezone = s.timezone ?? "Africa/Dar_es_Salaam";
@@ -84,6 +88,8 @@ const GeneralSettingsPage = () => {
     description: emptyToNull(form.value.description),
     email: emptyToNull(form.value.email),
     phone: emptyToNull(form.value.phone),
+    android_app_url: emptyToNull(form.value.androidAppUrl),
+    ios_app_url: emptyToNull(form.value.iosAppUrl),
     address: emptyToNull(form.value.address),
     language: form.value.language || "en",
     timezone: form.value.timezone || "UTC",
@@ -428,6 +434,36 @@ const GeneralSettingsPage = () => {
                 className={classList(
                   "admin-input w-full"
                 )}
+              />
+            </div>
+            <div>
+              <label htmlFor="android-app-url" className={classList("admin-label")}>
+                Google Play link
+              </label>
+              <input
+                id="android-app-url"
+                value={form.value.androidAppUrl ?? ""}
+                onChange={(event) => {
+                  form.value.androidAppUrl = event.target.value;
+                }}
+                type="url"
+                placeholder="https://"
+                className={classList("admin-input w-full")}
+              />
+            </div>
+            <div>
+              <label htmlFor="ios-app-url" className={classList("admin-label")}>
+                App Store link
+              </label>
+              <input
+                id="ios-app-url"
+                value={form.value.iosAppUrl ?? ""}
+                onChange={(event) => {
+                  form.value.iosAppUrl = event.target.value;
+                }}
+                type="url"
+                placeholder="https://"
+                className={classList("admin-input w-full")}
               />
             </div>
           </div>

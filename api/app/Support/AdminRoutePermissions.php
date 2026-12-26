@@ -111,6 +111,7 @@ final class AdminRoutePermissions
         'importCustomersBatch' => ['cus-list', 'add'],
         'updateCustomer' => ['cus-list', 'edit'],
         'deleteCustomer' => ['cus-list', 'delete'],
+        'deleteCustomersBatch' => ['cus-list', 'delete'],
 
         // Customer groups
         'getCustomerGroups' => ['cus-groups', 'view'],

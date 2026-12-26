@@ -34,6 +34,8 @@ class AdminStoreSettingController extends Controller
             'description' => 'nullable|string|max:65000',
             'email' => 'nullable|email|max:255',
             'phone' => 'nullable|string|max:64',
+            'android_app_url' => 'nullable|url:https|max:500',
+            'ios_app_url' => 'nullable|url:https|max:500',
             'address' => 'nullable|string|max:500',
             'language' => 'nullable|string|max:16',
             'timezone' => 'nullable|string|max:64',

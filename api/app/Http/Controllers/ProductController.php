@@ -42,15 +42,13 @@ class ProductController extends Controller
                     DB::raw('COALESCE(pi.image_url, pi.path) as primary_image')
                 );
 
-            if ($request->filled('category_id')) {
-                $query->where('p.category_id', (int) $request->category_id);
-            } elseif ($request->filled('category')) {
-                $cat = $request->input('category');
-                if (is_numeric($cat)) {
-                    $query->where('p.category_id', (int) $cat);
-                } else {
-                    $query->where('c.slug', $cat);
-                }
+            // A main category also shows the products of its sub-categories.
+            $category = $request->filled('category_id') ? (int) $request->category_id : $request->input('category');
+            if (filled($category)) {
+                $query->leftJoin('categories as parent', 'c.parent_id', '=', 'parent.id')
+                    ->where(fn ($q) => is_numeric($category)
+                        ? $q->where('c.id', (int) $category)->orWhere('c.parent_id', (int) $category)
+                        : $q->where('c.slug', $category)->orWhere('parent.slug', $category));
             }
 
             if ($request->filled('brand_id')) {

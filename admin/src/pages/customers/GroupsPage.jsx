@@ -7,6 +7,8 @@ import toast from "react-hot-toast";
 import { formatApiErrorMessage } from "@/utils/apiError.js";
 import { classList, mergeStyles } from "@/hooks/vueCompat";
 import { useInfiniteList } from "@/hooks/useInfiniteList.js";
+import { useBulkDelete } from "@/hooks/useBulkDelete.js";
+import { BulkDeleteButton, BulkSelectAll, BulkSelectOne } from "@/components/BulkDelete.jsx";
 import InfiniteScrollFooter from "@/components/InfiniteScrollFooter.jsx";
 import { paginatedPayload } from "@/utils/infiniteApi.js";
 import BulkImportModal from "@/components/BulkImportModal.jsx";
@@ -34,6 +36,16 @@ export default function GroupsPage() {
     deps: [],
   });
 
+  const bulk = useBulkDelete(groups, {
+    submenu: SUBMENU,
+    route: "deleteCustomerGroupsBatch",
+    idsKey: "group_ids",
+    one: "group",
+    many: "groups",
+    message: "Customers in these groups stay, but no longer belong to a group.",
+    refresh,
+  });
+
   const deleteGroup = async (id) => {
     const ok = await confirm({
       title: "Delete this group?",
@@ -44,6 +56,7 @@ export default function GroupsPage() {
     try {
       await api.delete(`/api/v1/admin/deleteCustomerGroup/${id}`);
       toast.success("Group deleted");
+      bulk.removeId(id);
       refresh();
     } catch (e) {
       toast.error(formatApiErrorMessage(e, "Could not delete group"));
@@ -85,6 +98,15 @@ export default function GroupsPage() {
         uploadRows={(rows, opts) => uploadCustomerGroupImportRows(rows, { api, ...opts })}
       />
 
+      {bulk.canDelete && groups.length > 0 && (
+        <div className="flex min-h-11 flex-wrap items-center gap-4">
+          <label className="flex items-center gap-2 text-sm text-zinc-500">
+            <BulkSelectAll bulk={bulk} /> Select all
+          </label>
+          <BulkDeleteButton bulk={bulk} />
+        </div>
+      )}
+
       <div className={classList("admin-card overflow-x-auto")}>
         {loading ? (
           <div className="flex items-center justify-center h-40">
@@ -111,6 +133,7 @@ export default function GroupsPage() {
                   >
                     <div className={classList("flex items-start justify-between")}>
                       <div className={classList("flex items-center gap-3")}>
+                        {bulk.canDelete && <BulkSelectOne bulk={bulk} id={group.id} name={group.name} />}
                         <div
                           className={classList("w-10 h-10 rounded-lg flex items-center justify-center text-xl")}
                           style={mergeStyles(null, {

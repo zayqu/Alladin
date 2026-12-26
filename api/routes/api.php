@@ -244,6 +244,7 @@ Route::prefix('v1')->group(function () {
         Route::post('importCustomersBatch', [AdminCustomerImportController::class, 'importBatch']);
         Route::put('updateCustomer/{id}', [AdminCustomerController::class, 'updateCustomer']);
         Route::delete('deleteCustomer/{id}', [AdminCustomerController::class, 'deleteCustomer']);
+        Route::post('deleteCustomersBatch', [AdminCustomerController::class, 'deleteCustomersBatch']);
 
         // Customer groups (pricing segments)
         Route::get('getCustomerGroups', [AdminCustomerGroupController::class, 'getGroups']);

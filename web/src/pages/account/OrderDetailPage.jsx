@@ -10,6 +10,7 @@ import StorePanel from "@/components/shop/StorePanel.jsx";
 import { OrderStatusBadge, PaymentStatusBadge } from "@/components/shop/StatusBadge.jsx";
 import AccountNav from "@/pages/account/AccountNav.jsx";
 import OrderProblems from "@/components/shop/OrderProblems.jsx";
+import SupportContact from "@/components/shop/SupportContact.jsx";
 import PendingPayment from "@/components/shop/PendingPayment.jsx";
 
 const OrderDetailPage = () => {
@@ -225,6 +226,9 @@ const OrderDetailPage = () => {
           </StorePanel>
 
           <OrderProblems key={order.id} order={order} items={items} problems={problems} onReported={setProblems} />
+          <StorePanel title="Need help?">
+            <SupportContact className="text-sm" message={`Hello, I need help with order ${order.order_number ?? order.id}.`} />
+          </StorePanel>
         </div>
       </div>
     </div>

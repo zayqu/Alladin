@@ -3,6 +3,8 @@ import { ArrowUpTrayIcon, EyeIcon, UserGroupIcon } from "@heroicons/react/24/out
 import api from "@/api/http";
 import { confirm } from "@/hooks/confirm.js";
 import { useInfiniteList } from "@/hooks/useInfiniteList.js";
+import { useBulkDelete } from "@/hooks/useBulkDelete.js";
+import { BulkDeleteButton, BulkSelectAll, BulkSelectOne } from "@/components/BulkDelete.jsx";
 import InfiniteScrollFooter, { ListSerialCell, ListSerialHeader } from "@/components/InfiniteScrollFooter.jsx";
 import { paginatedPayload } from "@/utils/infiniteApi.js";
 import toast from "react-hot-toast";
@@ -36,16 +38,27 @@ const AllCustomersPage = () => {
     debounceMs: search ? 400 : 0,
   });
 
+  const bulk = useBulkDelete(customers, {
+    submenu: SUBMENU,
+    route: "deleteCustomersBatch",
+    idsKey: "customer_ids",
+    one: "customer",
+    many: "customers",
+    message: "Their accounts are closed and they can no longer sign in. Their orders are kept.",
+    refresh,
+  });
+
   const handleDelete = async (id) => {
     const ok = await confirm({
       title: "Delete this customer?",
-      message: "Their account and related data may be removed. This cannot be undone.",
+      message: "The account is closed and they can no longer sign in. Their orders are kept.",
       confirmLabel: "Delete",
     });
     if (!ok) return;
     try {
       await api.delete(`/api/v1/admin/deleteCustomer/${id}`);
       toast.success("Customer deleted");
+      bulk.removeId(id);
       refresh();
     } catch {
       toast.error("Failed to delete customer");
@@ -85,12 +98,19 @@ const AllCustomersPage = () => {
         uploadRows={(rows, opts) => uploadCustomerImportRows(rows, { api, ...opts })}
       />
 
-      <input
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        placeholder="Search by name, email or phone..."
-        className="admin-input w-72"
-      />
+      <div className="flex flex-wrap items-center gap-3">
+        <input
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            bulk.clear();
+          }}
+          disabled={bulk.deleting}
+          placeholder="Search by name, email or phone..."
+          className="admin-input w-72"
+        />
+        <BulkDeleteButton bulk={bulk} />
+      </div>
 
       <div className="admin-card overflow-x-auto">
         {loading ? (
@@ -102,6 +122,7 @@ const AllCustomersPage = () => {
             <table className="admin-table">
               <thead>
                 <tr>
+                  {bulk.canDelete && <th scope="col"><BulkSelectAll bulk={bulk} /></th>}
                   <ListSerialHeader />
                   <th>Customer</th>
                   <th>Group</th>
@@ -114,6 +135,7 @@ const AllCustomersPage = () => {
               <tbody>
                 {customers.map((c, i) => (
                   <tr key={c.id}>
+                    {bulk.canDelete && <td><BulkSelectOne bulk={bulk} id={c.id} name={c.name} /></td>}
                     <ListSerialCell index={i} />
                     <td>
                       <div className="flex items-center gap-3">

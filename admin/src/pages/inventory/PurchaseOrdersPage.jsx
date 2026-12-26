@@ -4,6 +4,8 @@ import toast from "react-hot-toast";
 import { formatApiErrorMessage } from "@/utils/apiError.js";
 import { useFormatMoney } from "@/hooks/formatMoney.js";
 import { useInfiniteList } from "@/hooks/useInfiniteList.js";
+import { useBulkDelete } from "@/hooks/useBulkDelete.js";
+import { BulkDeleteButton, BulkSelectAll, BulkSelectOne } from "@/components/BulkDelete.jsx";
 import InfiniteScrollFooter, { ListSerialCell, ListSerialHeader } from "@/components/InfiniteScrollFooter.jsx";
 import { paginatedPayload } from "@/utils/infiniteApi.js";
 import { AddSubmenuButton, RowSubmenuActions } from "@/components/SubmenuActions.jsx";
@@ -30,9 +32,19 @@ export default function PurchaseOrdersPage() {
     return paginatedPayload(data.purchase_orders);
   }, []);
 
-  const { items: rows, loading, loadingMore, hasMore, sentinelRef, total } = useInfiniteList({
+  const { items: rows, loading, loadingMore, hasMore, refresh, sentinelRef, total } = useInfiniteList({
     fetchPage,
     deps: [],
+  });
+
+  const bulk = useBulkDelete(rows, {
+    submenu: SUBMENU,
+    route: "deletePurchaseOrdersBatch",
+    idsKey: "purchase_order_ids",
+    one: "purchase order",
+    many: "purchase orders",
+    message: "The orders and their item lists are removed. Stock already received does not change.",
+    refresh,
   });
 
   return (
@@ -45,6 +57,8 @@ export default function PurchaseOrdersPage() {
         <AddSubmenuButton submenu={SUBMENU} to="/inventory/purchase-orders/add" label="New purchase order" />
       </div>
 
+      <BulkDeleteButton bulk={bulk} />
+
       <div className="admin-card overflow-x-auto">
         {loading ? (
           <div className="flex items-center justify-center h-40">
@@ -55,6 +69,7 @@ export default function PurchaseOrdersPage() {
             <table className="admin-table">
               <thead>
                 <tr>
+                  {bulk.canDelete && <th scope="col"><BulkSelectAll bulk={bulk} /></th>}
                   <ListSerialHeader />
                   <th>Reference</th>
                   <th>Supplier</th>
@@ -70,6 +85,7 @@ export default function PurchaseOrdersPage() {
                     key={po.id}
                     className=""
                   >
+                    {bulk.canDelete && <td><BulkSelectOne bulk={bulk} id={po.id} name={po.reference ?? `PO #${po.id}`} /></td>}
                     <ListSerialCell index={i} />
                     <td className="font-mono text-sm text-brand">{po.reference ?? `PO #${po.id}`}</td>
                     <td className="text-zinc-900 dark:text-zinc-100">{po.supplier_name ?? "—"}</td>

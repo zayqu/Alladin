@@ -112,12 +112,9 @@ class AdminCustomerController extends Controller
     public function deleteCustomer(int $id)
     {
         try {
-            $user = User::find($id);
-            if (! $user) {
+            if ($this->deleteCustomers([$id]) === 0) {
                 return response()->json(['error' => 'Customer not found'], 404);
             }
-
-            $user->delete();
 
             return response()->json(['message' => 'Customer deleted successfully'], 200);
         } catch (Exception $e) {
@@ -125,6 +122,35 @@ class AdminCustomerController extends Controller
 
             return response()->json(['error' => 'Error deleting customer'], 500);
         }
+    }
+
+    public function deleteCustomersBatch(Request $request)
+    {
+        $data = $request->validate([
+            'customer_ids' => 'required|array|list|max:500',
+            'customer_ids.*' => 'required|integer|min:1|distinct',
+        ]);
+
+        $deleted = $this->deleteCustomers($data['customer_ids']);
+
+        return response()->json([
+            'deleted_count' => $deleted,
+            'unavailable_count' => count($data['customer_ids']) - $deleted,
+        ]);
+    }
+
+    /** Only customer accounts: the right to delete customers must never remove an admin or staff account. */
+    private function deleteCustomers(array $ids): int
+    {
+        $customers = User::query()->whereKey($ids)
+            ->whereIn('role_id', DB::table('roles')->where('name', 'customer')->select('id'))
+            ->pluck('id');
+
+        return DB::transaction(function () use ($customers) {
+            DB::table('personal_access_tokens')->where('tokenable_type', (new User)->getMorphClass())->whereIn('tokenable_id', $customers)->delete();
+
+            return User::query()->whereKey($customers)->delete();
+        });
     }
 
     // ─────────────────────────────────────────────────────────────────────────

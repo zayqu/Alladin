@@ -246,5 +246,8 @@ export function normalizeBrandFromApi(settings) {
     store_name: settings.store_name,
     tagline: settings.tagline,
     logo_url: settings.logo_url,
+    phone: settings.phone,
+    android_app_url: settings.android_app_url,
+    ios_app_url: settings.ios_app_url,
   };
 }

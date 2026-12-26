@@ -13,6 +13,8 @@ class StoreSetting extends Model
         'description',
         'email',
         'phone',
+        'android_app_url',
+        'ios_app_url',
         'address',
         'language',
         'timezone',
@@ -69,7 +71,8 @@ class StoreSetting extends Model
             'tagline' => 'Luxury Accessories for Every Occasion',
             'description' => 'Premium accessories store offering authentic luxury watches, jewelry, bags, and more.',
             'email' => 'hello@alladin.store',
-            'phone' => '+255 712 000 000',
+            'phone' => '+86 131 8746 1495',
+            'android_app_url' => 'https://play.google.com/store/apps/details?id=com.alladinevents.app',
             'address' => 'Dar es Salaam, Tanzania',
             'language' => 'en',
             'timezone' => 'Africa/Dar_es_Salaam',
@@ -95,6 +98,9 @@ class StoreSetting extends Model
             'primary_color' => $this->primary_color ?: '#eaae36',
             'secondary_color' => $this->secondary_color ?: '#0a0a0a',
             'welcome_message' => $this->welcome_message,
+            'phone' => $this->phone,
+            'android_app_url' => $this->android_app_url,
+            'ios_app_url' => $this->ios_app_url,
         ];
     }
 }

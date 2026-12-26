@@ -6,7 +6,6 @@ import api from "@/api/http.js";
 import { useUserStore } from "@/stores/userStore.js";
 import toast from "react-hot-toast";
 import AccountAppearanceSection from "@/components/shop/AccountAppearanceSection.jsx";
-import { ACCOUNT } from "@shared/storefrontLabels.js";
 
 const ProfilePage = () => {
   const user = useUserStore((s) => s.user);
@@ -269,10 +268,7 @@ const ProfilePage = () => {
 
       <AccountAppearanceSection className="mt-8" />
 
-      <p className="text-xs mt-8" style={{ color: "var(--text-muted)" }}>
-        {ACCOUNT.profileCrossPlatformWeb}
-      </p>
-      <Link to="/" className="text-xs font-medium mt-2 inline-block" style={{ color: "var(--brand-ink)" }}>
+      <Link to="/" className="text-xs font-medium mt-8 inline-block" style={{ color: "var(--brand-ink)" }}>
         Back to storefront
       </Link>
     </AccountShell>

@@ -18,6 +18,8 @@ import NavCategoriesMenu from "@/components/shop/NavCategoriesMenu.jsx";
 import NavBrandsMenu from "@/components/shop/NavBrandsMenu.jsx";
 import ShopSearchWithSuggestions from "@/components/shop/ShopSearchWithSuggestions.jsx";
 import StoreLogo from "@/components/shop/StoreLogo.jsx";
+import AppLinks from "@/components/shop/AppLinks.jsx";
+import SupportContact from "@/components/shop/SupportContact.jsx";
 import BannerPlacementStrip from "@/components/shop/BannerPlacementStrip.jsx";
 import BannerPopup from "@/components/shop/BannerPopup.jsx";
 import PrivacyPolicyGate from "@/components/shop/PrivacyPolicyGate.jsx";
@@ -208,8 +210,10 @@ const ShopLayout = () => {
               Support
             </p>
             <p className="leading-relaxed">
-              Secure payments · Real-time tracking · Customer support
+              Questions about a product or an order?
             </p>
+            <SupportContact className="mt-2" />
+            <AppLinks className="mt-2" />
           </div>
         </div>
         {footerBanners.length > 0 ? (
@@ -223,6 +227,8 @@ const ShopLayout = () => {
            
           >
             <p className="hidden md:block">© {new Date().getFullYear()} {storeName}. All rights reserved.</p>
+            <SupportContact className="justify-center text-sm md:hidden" />
+            <AppLinks className="justify-center text-sm md:hidden" />
             <p>{welcomeMsg}</p>
           </div>
         </div>
