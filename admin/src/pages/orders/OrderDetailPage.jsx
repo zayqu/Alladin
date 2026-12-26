@@ -217,7 +217,7 @@ const OrderDetailPage = () => {
       ) : unproven ? (
         <div className="admin-notice" role="status">
           <p className="min-w-0 flex-1 basis-72">
-            This order says Refunded, but nothing shows that the money went back. Check PayPal, AzamPay or your bank. If the money was sent, write its reference below. If not, set the order back to paid.
+            This order says Refunded, but nothing shows that the money went back. Check {({ paypal: "PayPal", azampay: "AzamPay" })[order.payment_method] ?? "your bank"}. If the money was sent, write its reference below. If not, set the order back to paid.
           </p>
           {canEdit ? <button type="button" onClick={() => void savePaymentStatus("paid")} disabled={savingPayment} className="admin-btn-outline">Set back to paid</button> : null}
         </div>
@@ -380,7 +380,7 @@ const OrderDetailPage = () => {
 
           {canEdit && unproven ? (
             <section className="admin-card p-5">
-              <RecordRefund url={`/api/v1/admin/updateOrderPaymentStatus/${order.id}`} method="put" body={{ payment_status: "refunded" }} amountTzs={order.total_tzs} onRecorded={() => void fetchOrder()} />
+              <RecordRefund paymentMethod={order.payment_method} url={`/api/v1/admin/updateOrderPaymentStatus/${order.id}`} method="put" body={{ payment_status: "refunded" }} amountTzs={order.total_tzs} onRecorded={() => void fetchOrder()} />
             </section>
           ) : null}
 
@@ -402,7 +402,7 @@ const OrderDetailPage = () => {
                 </div>
               ))}
               {order.payment_status === "paid" ? (
-                <RecordRefund url={`/api/v1/admin/updateOrderPaymentStatus/${order.id}`} method="put" body={{ payment_status: "refunded" }} amountTzs={order.total_tzs} onRecorded={() => void fetchOrder()} />
+                <RecordRefund paymentMethod={order.payment_method} url={`/api/v1/admin/updateOrderPaymentStatus/${order.id}`} method="put" body={{ payment_status: "refunded" }} amountTzs={order.total_tzs} onRecorded={() => void fetchOrder()} />
               ) : null}
             </section>
           ) : null}

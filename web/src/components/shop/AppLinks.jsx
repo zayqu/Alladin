@@ -11,7 +11,7 @@ export default function AppLinks({ className = "" }) {
   if (links.length === 0) return null;
   return (
     <div className={`flex items-center gap-1 ${className}`}>
-      <span className="mr-1">Download from</span>
+      <span className="mr-1">Download the app from</span>
       {links.map(([name, url, Icon]) => (
         <a key={name} href={url} target="_blank" rel="noopener noreferrer" aria-label={`Download the app from ${name}`} title={name}
           className="inline-flex h-11 w-11 items-center justify-center" style={{ color: "var(--text-primary)" }}>

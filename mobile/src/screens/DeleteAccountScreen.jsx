@@ -8,7 +8,7 @@ import http from "../api/http";
 import { useUserStore } from "../stores/userStore";
 import { useAppTheme } from "../hooks/useAppTheme";
 import { useRequireAuth } from "../navigation/useRequireAuth";
-import { panelStyle, primaryButtonStyle, primaryButtonTextStyle, screenTitleStyle } from "../theme/ui";
+import { panelStyle, screenTitleStyle, dangerButtonStyle, dangerButtonTextStyle, outlineButtonTextStyle, tintButtonStyle } from "../theme/ui";
 
 export default function DeleteAccountScreen({ navigation }) {
   const authed = useRequireAuth(navigation, { nextScreen: "DeleteAccount" });
@@ -78,11 +78,11 @@ export default function DeleteAccountScreen({ navigation }) {
         </View>
         <Text style={{ color: colors.muted, marginTop: 12, fontSize: 14, lineHeight: 20 }}>Orders you already placed stay with us so we can finish them.</Text>
         <Field label="Enter your password to confirm" colors={colors} secureTextEntry autoCapitalize="none" value={password} onChangeText={setPassword} />
-        <TouchableOpacity onPress={submit} disabled={busy} accessibilityRole="button" style={primaryButtonStyle(colors, { marginTop: 20, backgroundColor: "#b5504a", opacity: busy ? 0.7 : 1 })}>
-          <Text style={[primaryButtonTextStyle(colors), { color: "#ffffff" }]}>{busy ? "Deleting…" : "Delete account"}</Text>
+        <TouchableOpacity onPress={submit} disabled={busy} accessibilityRole="button" style={dangerButtonStyle(colors, { marginTop: 20, opacity: busy ? 0.6 : 1 })}>
+          <Text style={dangerButtonTextStyle(colors)}>{busy ? "Deleting…" : "Delete account"}</Text>
         </TouchableOpacity>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={{ paddingVertical: 16, alignItems: "center" }}>
-          <Text style={{ color: colors.text, fontWeight: "600", fontSize: 16 }}>Keep my account</Text>
+        <TouchableOpacity accessibilityRole="button" onPress={() => navigation.goBack()} style={tintButtonStyle(colors, { marginTop: 12 })}>
+          <Text style={outlineButtonTextStyle(colors)}>Keep my account</Text>
         </TouchableOpacity>
       </View>
     </SafeAreaView>

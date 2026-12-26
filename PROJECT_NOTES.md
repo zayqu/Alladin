@@ -10,10 +10,11 @@ Read this first, before any work. Update it after every job. Owner: Maziku.
 4. When one problem is reported, check and fix the same problem everywhere.
 5. Finish what was started before starting something new. Test before saying done. Say how the customer will see it, and say so when an idea does not add up.
 6. Nothing hard-coded: currency, payment methods, support number and texts come from the admin.
-7. Payments: AzamPay, PayPal and bank transfer only. If one fails, offer the next.
+7. Payments: bank transfer only for now (owner, 27 Dec). PayPal and AzamPay stay in the code but switched off; do not offer or mention them until the owner says so.
 8. The shop is worldwide and shows the customer's own currency. Checkout stays easy.
 9. Colours: gold #EAAE36, black #0A0A0A, white, neutral greys. Minimal.
 10. Sign-in screens: no tabs, Google and Apple first when connected, then "Continue with email", privacy link at the bottom.
+10b. Every action looks like a button and uses the shared styles, never its own: website `btn-primary`, `btn-outline`, `btn-soft`, `btn-outline is-danger`; app `primaryButtonStyle`, `outlineButtonStyle`, `tintButtonStyle`, `dangerButtonStyle` (`mobile/src/theme/ui.js`); admin `admin-btn-*`.
 11. Never write passwords, keys or tokens in this repository.
 12. Before starting or switching work, read [TODO.md](TODO.md) and [feedback.md](feedback.md). Reconcile feedback into the existing milestone queue, preserve FIFO within priority and finish/test/verify the active task before advancing. Record acceptance evidence or a real blocker in the feedback register. New feedback is not permission to jump the queue.
 
@@ -101,9 +102,8 @@ Needs the owner: FB-005, FB-010, FB-015, FB-024, FB-025, FB-027, FB-028, FB-033,
 
 ## Waiting for the owner
 
-- PayPal: switch it on or not
 - Two products named "Open Oval Ring Chair" at different prices: which name and price is right
-- The $228 PayPal payment marked refunded: that label does not send money back, so check it in PayPal
+- Order ALL-JRXWW9C8NJ ($227.62, 25 Dec, cancelled) is marked refunded in PayPal. Only if this was a real customer and not a test: check in the old PayPal account that the money went back
 - Check the bank account number shown at checkout against the bank papers
 - App Store page text still says phones, chargers and power banks: write a new text for event furniture with the next app update
 - iPhone test build: needs an Apple developer account (owner is asking someone)

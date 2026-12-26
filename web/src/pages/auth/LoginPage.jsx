@@ -144,8 +144,8 @@ const LoginPage = () => {
             {loading ? "Signing in…" : "Sign in"}
           </button>
         </form>
-      <button type="button" onClick={() => { setByPhone(!byPhone); setError(""); setErrorHint(null); }} className="mt-3 flex min-h-12 w-full items-center justify-center font-semibold">{byPhone ? "Use email instead" : "Use phone number instead"}</button>
-      <button type="button" onClick={() => setOpen(false)} className="flex min-h-12 w-full items-center justify-center font-semibold">Back</button>
+      <button type="button" onClick={() => { setByPhone(!byPhone); setError(""); setErrorHint(null); }} className="btn-outline mt-3 w-full">{byPhone ? "Use email instead" : "Use phone number instead"}</button>
+      <button type="button" onClick={() => setOpen(false)} className="btn-soft mt-3 w-full">Back</button>
     </AuthShell>
   );
 };

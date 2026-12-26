@@ -260,7 +260,7 @@ const ProfilePage = () => {
               autoComplete="current-password"
             />
           </div>
-          <button type="submit" disabled={deleting} className="btn-outline disabled:opacity-60" style={{ color: "#b91c1c", borderColor: "#b91c1c" }}>
+          <button type="submit" disabled={deleting} className="btn-outline is-danger disabled:opacity-50">
             {deleting ? "Deleting…" : "Delete account"}
           </button>
         </form>

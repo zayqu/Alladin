@@ -83,7 +83,7 @@ export function outlineButtonStyle(colors, extra = {}) {
     borderRadius: RADIUS.sm,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
     borderColor: colors.borderStrong ?? colors.border,
     backgroundColor: colors.bgElevated,
     ...extra,
@@ -96,6 +96,15 @@ export function outlineButtonTextStyle(colors) {
     fontWeight: "600",
     fontSize: 15,
   };
+}
+
+/** Red outline: for actions that take something away, such as cancelling an order. */
+export function dangerButtonStyle(colors, extra = {}) {
+  return outlineButtonStyle(colors, { borderColor: colors.dangerText, ...extra });
+}
+
+export function dangerButtonTextStyle(colors) {
+  return { ...outlineButtonTextStyle(colors), color: colors.dangerText };
 }
 
 export function qtyControlStyle(colors) {

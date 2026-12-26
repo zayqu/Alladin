@@ -181,9 +181,9 @@ export default function LoginScreen({ navigation, route }) {
             clearError();
             setByPhone(!byPhone);
           }}
-          style={{ paddingVertical: 10 }}
+          style={outlineButtonStyle(colors, { marginTop: 8 })}
         >
-          <Text style={{ color: colors.text, textAlign: "center", fontWeight: "600" }}>{byPhone ? "Use email instead" : "Use phone number instead"}</Text>
+          <Text style={outlineButtonTextStyle(colors)}>{byPhone ? "Use email instead" : "Use phone number instead"}</Text>
         </TouchableOpacity>
       </AuthShell>
     </KeyboardAvoidingView>

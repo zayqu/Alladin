@@ -545,6 +545,15 @@ body {
   transition: border-color 0.15s ease, color 0.15s ease;
 }
 
+.btn-outline.is-danger {
+  color: var(--color-red-700);
+  border-color: currentColor;
+}
+
+.dark .btn-outline.is-danger {
+  color: var(--color-red-400);
+}
+
 .btn-outline:hover {
   border-color: var(--text-muted);
 }

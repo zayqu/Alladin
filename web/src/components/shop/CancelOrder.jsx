@@ -24,7 +24,7 @@ export default function CancelOrder({ orderId, onCancelled }) {
 
   if (!asking) {
     return (
-      <button type="button" onClick={() => setAsking(true)} className="mt-3 min-h-11 w-full text-sm font-semibold text-red-700 dark:text-red-400">
+      <button type="button" onClick={() => setAsking(true)} className="btn-outline is-danger mt-4 w-full">
         {CANCEL_ORDER.action}
       </button>
     );
@@ -33,7 +33,7 @@ export default function CancelOrder({ orderId, onCancelled }) {
   return (
     <div className="mt-4 space-y-3 border-t pt-4" style={{ borderColor: "var(--border)" }} role="alert">
       <p className="text-sm">{CANCEL_ORDER.question}</p>
-      <button type="button" onClick={() => void cancel()} disabled={busy} className="btn-outline w-full !text-red-700 disabled:opacity-50 dark:!text-red-400">
+      <button type="button" onClick={() => void cancel()} disabled={busy} className="btn-outline is-danger w-full disabled:opacity-50">
         {busy ? "Cancelling…" : CANCEL_ORDER.confirm}
       </button>
       <button type="button" onClick={() => setAsking(false)} disabled={busy} className="btn-soft w-full">{CANCEL_ORDER.keep}</button>

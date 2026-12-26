@@ -6,7 +6,7 @@ import { useUserStore } from "../stores/userStore";
 import { useAppTheme } from "../hooks/useAppTheme";
 import { ListRows } from "../components/shop/Rows";
 import ScreenHeader from "../components/shop/ScreenHeader";
-import { primaryButtonStyle, primaryButtonTextStyle, screenSubtitleStyle } from "../theme/ui";
+import { primaryButtonStyle, primaryButtonTextStyle, screenSubtitleStyle, outlineButtonStyle, outlineButtonTextStyle } from "../theme/ui";
 import { ACCOUNT_GUEST, APPEARANCE, getAppearanceHint } from "@shared/storefrontLabels.js";
 import { useTabScreenPadding } from "../hooks/useTabScreenPadding";
 import {
@@ -117,8 +117,8 @@ export default function AccountScreen({ navigation }) {
           ]}
         />
         {token ? (
-          <TouchableOpacity onPress={() => void signOut()} style={{ marginTop: 16, paddingVertical: 14, alignItems: "center" }}>
-            <Text style={{ color: colors.text, fontWeight: "600", fontSize: 16 }}>Sign out</Text>
+          <TouchableOpacity accessibilityRole="button" onPress={() => void signOut()} style={outlineButtonStyle(colors, { marginTop: 20 })}>
+            <Text style={outlineButtonTextStyle(colors)}>Sign out</Text>
           </TouchableOpacity>
         ) : null}
         </View>

@@ -190,7 +190,7 @@ const TransactionDetailPage = () => {
 
       {payment.status === "completed" ? (
         <div className="admin-card p-5">
-          <RecordRefund url={`/api/v1/admin/refundPayment/${id}`} amountTzs={payment.amount_tzs} onRecorded={() => navigate(`/orders/view/${payment.order_id}`)} />
+          <RecordRefund paymentMethod={payment.payment_method} url={`/api/v1/admin/refundPayment/${id}`} amountTzs={payment.amount_tzs} onRecorded={() => navigate(`/orders/view/${payment.order_id}`)} />
         </div>
       ) : null}
 
