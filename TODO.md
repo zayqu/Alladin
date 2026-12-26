@@ -2,7 +2,7 @@
 
 ## P1 — China product sourcing API evaluation (26 December 2026)
 
-**Status:** Pending technical and commercial evaluation; no provider selected or integrated.  
+**Status:** Pending technical and commercial evaluation; CJ account API key activated 26 December, but no working provider integration or primary supplier selection verified. See [FB-001](feedback.md#fb-001--cjdropshipping-account-activated-catalogue-only-integration) for evidence and acceptance details. Keep the milestone order in [PROJECT_NOTES.md](PROJECT_NOTES.md).  
 **Objective:** Source affordable, reliable China products for Alladin's international B2B, B2C and C2B marketplace. Let the admin manage approved providers, catalogues, price margins, stock, MOQ and optional shipping without recurring developer intervention.
 
 ### Candidate providers

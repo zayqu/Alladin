@@ -15,6 +15,7 @@ Read this first, before any work. Update it after every job. Owner: Maziku.
 9. Colours: gold #EAAE36, black #0A0A0A, white, neutral greys. Minimal.
 10. Sign-in screens: no tabs, Google and Apple first when connected, then "Continue with email", privacy link at the bottom.
 11. Never write passwords, keys or tokens in this repository.
+12. Before starting or switching work, read [TODO.md](TODO.md) and [feedback.md](feedback.md). Reconcile feedback into the existing milestone queue, preserve FIFO within priority and finish/test/verify the active task before advancing. Record acceptance evidence or a real blocker in the feedback register. New feedback is not permission to jump the queue.
 
 ## Live
 
@@ -67,7 +68,7 @@ One thing at a time. New small requests go at the end of "Small list", unless th
 1. Finish the full 2.0 design: compare with the Figma file "Alladin Adaptive Design" and fix the differences. Done: see above. The shop and the app are done. Left: the admin
 2. (Done 26 Dec, live) Only five main categories: Chairs, Tables, Furniture sets, Decor and table styling, Lighting, with all 427 products linked. The old state is saved on the server in `~/alladin-categories-backup-20261226.json`
 3. Search by image, running on the customer's own device, never on the server
-4. Supplier quotes: a customer sends a photo, Alladin finds it in China. CJdropshipping is a candidate (owner sent https://developers.cjdropshipping.com, 26 Dec): it has products, stock, freight, orders, tracking and an image search. Free points: 50,000 a day; one image search costs 1,000, so about 50 image searches a day. No purchase on CJ for 30 days suspends the access until it is reactivated by hand. Needs the owner's CJ account and API key, entered by him
+4. Supplier quotes: a customer sends a photo, Alladin finds it in China. CJdropshipping is a candidate (owner sent https://developers.cjdropshipping.com, 26 Dec): it has products, stock, freight, orders, tracking and an image search. Free points: 50,000 a day; one image search costs 1,000, so about 50 image searches a day. No purchase on CJ for 30 days suspends the access until it is reactivated by hand. The owner activated the Alladin CJ API key on 26 Dec; secure entry and actual staging connection are still pending. See [FB-001](feedback.md#fb-001--cjdropshipping-account-activated-catalogue-only-integration)
 5. App update to the stores
 6. Later: messages, warehouses for customers, logistics
 
