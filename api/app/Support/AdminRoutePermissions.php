@@ -207,6 +207,7 @@ final class AdminRoutePermissions
         'getSourcingProvider' => ['src-providers', 'view'],
         'addSourcingProvider' => ['src-providers', 'add'],
         'updateSourcingProvider' => ['src-providers', 'edit'],
+        'testSourcingProvider' => ['src-providers', 'edit'],
         'deleteSourcingProvider' => ['src-providers', 'delete'],
         'deletePayout' => ['pay-payouts', 'delete'],
 

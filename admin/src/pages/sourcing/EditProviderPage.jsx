@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeftIcon } from "@heroicons/react/24/outline";
 import { sourcingIconByName } from "@/ui/iconHelpers.jsx";
 import api from "@/api/http";
+import ProviderGuide, { ProviderStatus, ProviderTestResult } from "@/components/SourcingProviderInfo.jsx";
 import SourcingCredentialFields from "@/components/SourcingCredentialFields.jsx";
 import toast from "react-hot-toast";
 import { formatApiErrorMessage } from "@/utils/apiError.js";
@@ -11,6 +12,7 @@ export default function EditProviderPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [loading, setLoading] = React.useState(true);
+  const [provider, setProvider] = React.useState(null);
   const [submitting, setSubmitting] = React.useState(false);
 
   const [form, setForm] = React.useState({
@@ -20,7 +22,6 @@ export default function EditProviderPage() {
     instructions: "",
     credential_fields: [],
     credentials: {},
-    enabled: false,
     sort_order: 0,
   });
 
@@ -32,6 +33,7 @@ export default function EditProviderPage() {
         const { data } = await api.get(`/api/v1/admin/getSourcingProvider/${id}`);
         const p = data.provider;
         if (!p || cancelled) return;
+        setProvider(p);
         setForm({
           provider_code: p.provider_code ?? "",
           display_name: p.display_name ?? "",
@@ -39,7 +41,6 @@ export default function EditProviderPage() {
           instructions: p.instructions ?? "",
           credential_fields: p.credential_fields ?? [],
           credentials: {},
-          enabled: !!p.is_active,
           sort_order: p.sort_order ?? 0,
         });
       } catch (e) {
@@ -61,12 +62,10 @@ export default function EditProviderPage() {
     setSubmitting(true);
     try {
       await api.put(`/api/v1/admin/updateSourcingProvider/${id}`, {
-        provider_code: form.provider_code.trim(),
         display_name: form.display_name.trim(),
         description: form.description || null,
         instructions: form.instructions.trim() || null,
         credentials: form.credentials,
-        is_active: form.enabled,
         sort_order: Number(form.sort_order) || 0,
       });
       toast.success("Sourcing provider updated");
@@ -104,10 +103,11 @@ export default function EditProviderPage() {
             <p className="admin-page-subtitle">{form.provider_code}</p>
           </div>
         </div>
-        <span className="px-3 py-1 rounded-full text-xs font-medium bg-zinc-100 dark:bg-zinc-800 text-zinc-500">
-          Reference only
-        </span>
+        <ProviderStatus provider={provider} />
       </div>
+
+      <ProviderTestResult provider={provider} />
+      <ProviderGuide guide={provider.guide} canConnect={provider.can_connect} />
 
       <form onSubmit={handleSubmit} className="space-y-6">
         <div className="admin-card p-5 space-y-4">
@@ -115,16 +115,6 @@ export default function EditProviderPage() {
             Provider Details
           </h2>
           <div className="space-y-4">
-            <div>
-              <label className="admin-label">Provider code</label>
-              <input
-                value={form.provider_code}
-                onChange={(e) => setForm((f) => ({ ...f, provider_code: e.target.value }))}
-                type="text"
-                className="admin-input w-full font-mono"
-                required
-              />
-            </div>
             <div>
               <label className="admin-label">Display name</label>
               <input
@@ -173,17 +163,6 @@ export default function EditProviderPage() {
               className="admin-input w-full"
             />
           </div>
-          <label className="flex items-center gap-3 cursor-pointer">
-            <input
-              checked={form.enabled}
-              onChange={(e) => setForm((f) => ({ ...f, enabled: e.target.checked }))}
-              type="checkbox"
-              className="w-4 h-4 accent-brand"
-            />
-            <span className="text-sm text-zinc-600 dark:text-zinc-300">
-              Mark as the provider currently in use (a note for staff — this does not connect to anything)
-            </span>
-          </label>
         </div>
 
         <div className="flex items-center gap-3 justify-end">

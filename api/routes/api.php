@@ -346,11 +346,12 @@ Route::prefix('v1')->group(function () {
         Route::put('updateGateway/{id}', [AdminGatewayController::class, 'updateGateway']);
         Route::delete('deleteGateway/{id}', [AdminGatewayController::class, 'deleteGateway']);
 
-        // Sourcing providers (reference list only — none are wired to a live API yet)
+        // Sourcing providers
         Route::get('getSourcingProviders', [AdminSourcingProviderController::class, 'getSourcingProviders']);
         Route::get('getSourcingProvider/{id}', [AdminSourcingProviderController::class, 'getSourcingProvider']);
         Route::post('addSourcingProvider', [AdminSourcingProviderController::class, 'addSourcingProvider']);
         Route::put('updateSourcingProvider/{id}', [AdminSourcingProviderController::class, 'updateSourcingProvider']);
+        Route::post('testSourcingProvider/{id}', [AdminSourcingProviderController::class, 'testSourcingProvider'])->middleware('throttle:10,1');
         Route::delete('deleteSourcingProvider/{id}', [AdminSourcingProviderController::class, 'deleteSourcingProvider']);
 
         // Payout records

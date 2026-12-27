@@ -12,12 +12,9 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Admin → Sourcing → Providers. A reference list of sourcing platforms (1688, CJdropshipping,
- * Alibaba.com, AliExpress, GullTrans, or a custom one) — modelled on AdminGatewayController, but
- * for sourcing rather than checkout. Nothing here is hardcoded to a live API: every provider is
- * saved switched off by default, and switching one on is just a marker for staff ("this is the one
- * we're using right now"), not a trigger for any outbound connection. No candidate is wired to a
- * real integration until the user approves one and that work is built separately.
+ * Admin, Sourcing, Providers: the platforms stock can come from. A provider counts as connected only
+ * after a real test with its own keys (testSourcingProvider), and can be switched on only then.
+ * Changing the keys asks for a new test.
  */
 class AdminSourcingProviderController extends Controller
 {
@@ -77,7 +74,6 @@ class AdminSourcingProviderController extends Controller
                 'instructions' => 'nullable|string|max:2000',
                 'credentials' => 'nullable|array',
                 'credentials.*' => 'nullable|string|max:500',
-                'is_active' => 'nullable|boolean',
                 'sort_order' => 'nullable|integer|min:0|max:65000',
             ]);
 
@@ -87,8 +83,9 @@ class AdminSourcingProviderController extends Controller
                 'display_name' => $data['display_name'],
                 'description' => $data['description'] ?? null,
                 'instructions' => $data['instructions'] ?? null,
-                'credentials' => SourcingProviderCredentials::merge(null, $data['credentials'] ?? []),
-                'is_active' => $data['is_active'] ?? false,
+                'credentials' => SourcingProviderCredentials::merge($data['provider_code'], null, $data['credentials'] ?? []),
+                'is_active' => false,
+                'checked_at' => null, 'check_ok' => null, 'check_message' => null,
                 'sort_order' => $data['sort_order'] ?? 0,
                 'created_at' => now(),
                 'updated_at' => now(),
@@ -113,7 +110,6 @@ class AdminSourcingProviderController extends Controller
             }
 
             $data = $request->validate([
-                'provider_code' => ['sometimes', 'string', 'max:64', Rule::unique('sourcing_providers', 'provider_code')->ignore($id)],
                 'display_name' => 'sometimes|string|max:191',
                 'description' => 'nullable|string|max:500',
                 'instructions' => 'nullable|string|max:2000',
@@ -123,15 +119,21 @@ class AdminSourcingProviderController extends Controller
                 'sort_order' => 'sometimes|integer|min:0|max:65000',
             ]);
 
+            if (($data['is_active'] ?? false) && ! $current->check_ok) {
+                throw ValidationException::withMessages(['is_active' => ['Test the connection first. Only a provider that answers can be switched on.']]);
+            }
+
             $patch = [];
-            foreach (['provider_code', 'display_name', 'description', 'instructions', 'is_active', 'sort_order'] as $field) {
+            foreach (['display_name', 'description', 'instructions', 'is_active', 'sort_order'] as $field) {
                 if (array_key_exists($field, $data)) {
                     $patch[$field] = $data[$field];
                 }
             }
 
-            if (! empty($data['credentials'])) {
-                $patch['credentials'] = SourcingProviderCredentials::merge($current->credentials, $data['credentials']);
+            if (array_filter($data['credentials'] ?? [], 'filled')) {
+                $patch += ['checked_at' => null, 'check_ok' => null, 'check_message' => null];
+                $patch['is_active'] = false;
+                $patch['credentials'] = SourcingProviderCredentials::merge($current->provider_code, $current->credentials, $data['credentials']);
             }
 
             if ($patch !== []) {
@@ -148,6 +150,24 @@ class AdminSourcingProviderController extends Controller
 
             return response()->json(['error' => 'Error updating sourcing provider'], 500);
         }
+    }
+
+    public function testSourcingProvider(int $id)
+    {
+        $p = DB::table('sourcing_providers')->whereNull('deleted_at')->where('id', $id)->first();
+        if (! $p) {
+            return response()->json(['error' => 'Not found'], 404);
+        }
+        if (! SourcingProviders::canConnect($p->provider_code)) {
+            return response()->json(['error' => 'This provider cannot be connected yet.'], 422);
+        }
+
+        $result = SourcingProviders::test($p->provider_code, $p->credentials);
+        DB::table('sourcing_providers')->where('id', $id)->update([
+            'checked_at' => now(), 'check_ok' => $result['ok'], 'check_message' => $result['message'],
+        ]);
+
+        return response()->json(['provider' => $this->present(DB::table('sourcing_providers')->find($id))]);
     }
 
     public function deleteSourcingProvider(int $id)
@@ -178,7 +198,12 @@ class AdminSourcingProviderController extends Controller
             'display_name' => $p->display_name,
             'description' => $p->description,
             'instructions' => $p->instructions,
-            'credential_fields' => SourcingProviderCredentials::describe($p->credentials),
+            'credential_fields' => SourcingProviderCredentials::describe($p->provider_code, $p->credentials),
+            'can_connect' => SourcingProviders::canConnect($p->provider_code),
+            'guide' => SourcingProviders::guide($p->provider_code),
+            'check_ok' => $p->check_ok === null ? null : (bool) $p->check_ok,
+            'check_message' => $p->check_message,
+            'checked_at' => $p->checked_at,
             'is_active' => (bool) $p->is_active,
             'sort_order' => (int) $p->sort_order,
             'updated_at' => $p->updated_at,

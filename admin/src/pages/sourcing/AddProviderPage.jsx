@@ -4,6 +4,7 @@ import { ArrowLeftIcon, GlobeAltIcon } from "@heroicons/react/24/outline";
 import { HiOutlineCog6Tooth } from "react-icons/hi2";
 import { sourcingIconByName } from "@/ui/iconHelpers.jsx";
 import api from "@/api/http";
+import ProviderGuide from "@/components/SourcingProviderInfo.jsx";
 import SourcingCredentialFields from "@/components/SourcingCredentialFields.jsx";
 import toast from "react-hot-toast";
 import { formatApiErrorMessage } from "@/utils/apiError.js";
@@ -25,7 +26,7 @@ export default function AddProviderPage() {
 
   const options = [
     ...candidates.map((p) => ({ value: p.provider_code, label: p.name, Icon: sourcingIconByName(p.name) })),
-    { value: CUSTOM, label: "Custom", Icon: HiOutlineCog6Tooth },
+    { value: CUSTOM, label: "Other", Icon: HiOutlineCog6Tooth },
   ];
 
   const [form, setForm] = React.useState({
@@ -35,7 +36,6 @@ export default function AddProviderPage() {
     description: "",
     instructions: "",
     credentials: {},
-    enabled: false,
   });
 
   const selected = candidates.find((p) => p.provider_code === form.provider);
@@ -54,7 +54,6 @@ export default function AddProviderPage() {
         description: form.description || null,
         instructions: form.instructions.trim() || null,
         credentials: form.credentials,
-        is_active: form.enabled,
       });
       toast.success("Sourcing provider saved");
       navigate("/sourcing/providers");
@@ -77,7 +76,7 @@ export default function AddProviderPage() {
         <div>
           <h1 className="admin-page-title">Add Sourcing Provider</h1>
           <p className="admin-page-subtitle">
-            A reference entry only — nothing here connects to a live API until that is built separately and approved.
+            Choose one to see what it offers, what it costs and how to connect it.
           </p>
         </div>
       </div>
@@ -109,6 +108,7 @@ export default function AddProviderPage() {
 
       {form.provider ? (
         <form onSubmit={handleSubmit} className="space-y-6">
+          <ProviderGuide guide={selected?.guide} canConnect={selected?.can_connect} />
           <div className="admin-card p-5 space-y-4">
             <h2 className="admin-section-title">
               Provider Details
@@ -131,15 +131,15 @@ export default function AddProviderPage() {
               ) : null}
               <div>
                 <label className="admin-label">
-                  Display name <span className="text-red-400">*</span>
+                  Display name
                 </label>
                 <input
                   value={form.name}
                   onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
                   type="text"
-                  placeholder={`e.g. ${providerLabel}`}
+                  placeholder={form.provider === CUSTOM ? "e.g. My supplier" : providerLabel}
                   className="admin-input w-full"
-                  required
+                  required={form.provider === CUSTOM}
                 />
               </div>
               <div>
@@ -167,20 +167,6 @@ export default function AddProviderPage() {
           </div>
 
           <SourcingCredentialFields fields={credentialFields} values={form.credentials} onChange={(credentials) => setForm((f) => ({ ...f, credentials }))} />
-
-          <div className="admin-card p-5">
-            <label className="flex items-center gap-3 cursor-pointer">
-              <input
-                checked={form.enabled}
-                onChange={(e) => setForm((f) => ({ ...f, enabled: e.target.checked }))}
-                type="checkbox"
-                className="w-4 h-4 accent-brand"
-              />
-              <span className="text-sm text-zinc-600 dark:text-zinc-300">
-                Mark as the provider currently in use (a note for staff — this does not connect to anything)
-              </span>
-            </label>
-          </div>
 
           <div className="flex items-center gap-3 justify-end">
             <Link

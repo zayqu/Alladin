@@ -21,17 +21,16 @@ How to use it: work from top to bottom, one thing at a time. A new small request
 | Price filter keeps its meaning in another currency (FB-009); Kiswahili search words (FB-011) | update 35 |
 | Orders never look lost (FB-014); sign-in keeps the place (FB-012); last pieces promised once (FB-016); emails tried again (FB-032) | update 36 |
 | Reading and keyboard use, same buttons on web and app (FB-018, FB-019, FB-020); Google: titles, sitemap, real 404 (FB-021, FB-022, FB-023); faster first page and smaller photos (FB-029, FB-030, FB-031) | update 37 |
+| Old WordPress moved out of the live shop folder into `~/old-wordpress-20261227` on the server | 27 Dec |
+| Google Search Console: `https://alladinevents.com/` added for the owner's account, sitemap sent in, Google read 10 pages | 27 Dec |
 
 ## Next, in this order
 
 1. **The whole Sourcing and Providers page** (owner, 27 Dec; FB-001): not only CJ. Read the official documentation of every provider on the page (CJdropshipping, 1688, Alibaba.com, AliExpress, GullTrans and any other listed), then make the page really work for each one that can be connected.
-   - For each provider write down: what its API can do, how to get access, what it costs, its limits, and what the owner must do himself. Each form asks only for what that provider needs, with a "Test connection" button that tells the truth
-   - A provider that gives no access to a business like ours is shown honestly as "not available yet", never as connected
-   - CJdropshipping goes first. The owner's key is saved in Admin > Sourcing > Providers, encrypted, not yet tested or used.
-   - First check that CJ has event chairs at all. If not, tell the owner before building more
-   - Then a CJ search page in the admin (words or photo) with price, stock and shipping cost, and "Add to shop" as a draft with the owner's own price. Nothing is published or ordered by itself
-   - CJ takes only an API key: remove the API secret field for it
-   - Free limit: 50,000 points a day, one photo search costs 1,000. No purchase on CJ for 30 days suspends the access
+   - Done in the code, not yet on GitHub or live (update 38): documentation of all five read; every provider shows what it offers, costs, its limits and what the owner must do; only the keys it needs; a real "Test connection"; the four without a connection say "Not available yet"
+   - CJdropshipping, tried on 27 Dec with the owner's key: sign-in and word search work. **Event chairs: hardly any.** "Event chair" gives sets of 4 folding chairs for about $95 to $113 with 28 to 90 in stock; a folding chair is $29 to $408. Wedding decorations are plenty and cheap ($0.26 to $10, stock 20,000 and more). For a big folding table CJ had no way to ship from China to Tanzania (see FB-001). Still to check: shipping of small decorations, photo search (CJ's guide asks for account level 3)
+   - The owner decides: CJ for decorations, or leave CJ. Only then the search page (words or photo) with price, stock and shipping cost, and "Add to shop" as a draft with the owner's own price. Nothing is published or ordered by itself
+   - CJ's free limit: 50,000 points a day, one word search 50, one photo search 1,000. No purchase on CJ for 30 days pauses the access
 2. **App update in the stores.** New version number, new App Store text (it still says phones and chargers), Google upload key. Ask the owner before sending it in
 3. **Shipping agents**: a page customers can see and an own dashboard for each agent. They offer their price in `order_shipping_quotes`, which already keeps several prices per order. Still to add: the agent on the price and the order, sign-in and rights, only their own orders visible
 4. **Warehouses**: the same, a page and an own dashboard: goods in, storage, goods out. A `warehouses` table and stock per warehouse exist
@@ -47,10 +46,13 @@ How to use it: work from top to bottom, one thing at a time. A new small request
 
 ## Waiting for the owner
 
-- An old WordPress still lies in the live shop folder (`wp-login.php`, `xmlrpc.php` and more) and nobody updates it: a way in for hackers. May it be moved out? It is not used by the shop
 - Check the bank account number shown at checkout against the bank papers
 - Two products named "Open Oval Ring Chair" at different prices: which name and price is right
 - Apple developer account, for test builds on iPhone
 - Keys for signing in with Google and Apple
-- Google Search Console: open it with the shop's Google account and send in `https://alladinevents.com/sitemap.xml`
+- What to do with CJ, now we know it has almost no event chairs (see step 1)
+- Apply to 1688 as a company, if factory chairs should be found from the admin. It is the best fit of the five
+- The moved WordPress copy `~/old-wordpress-20261227` (3.2 GB, private): keep it, or delete it after a while
+- Softaculous in cPanel still lists the old WordPress. If it ever writes files back into the shop folder, remove that entry
+- Four Google verification files from other accounts lie in the shop folder. Whose are they? Those accounts can see the shop's Google search numbers
 - Decisions in `feedback.md`: FB-005, FB-010, FB-015, FB-024, FB-025, FB-027, FB-028, FB-033, FB-036, FB-037

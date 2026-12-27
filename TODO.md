@@ -2,18 +2,20 @@
 
 ## P1 — China product sourcing API evaluation (26 December 2026)
 
-**Status:** Pending technical and commercial evaluation; CJ account API key activated 26 December, but no working provider integration or primary supplier selection verified. See [FB-001](feedback.md#fb-001--cjdropshipping-account-activated-catalogue-only-integration) for evidence and acceptance details. Keep the milestone order in [PROJECT_NOTES.md](PROJECT_NOTES.md).  
+**Status:** Pending technical and commercial evaluation; CJ key tested on 27 December (sign-in and search work); primary supplier not chosen. See [FB-001](feedback.md#fb-001--cjdropshipping-account-activated-catalogue-only-integration) for evidence and acceptance details. Keep the milestone order in [PROJECT_NOTES.md](PROJECT_NOTES.md).  
 **Objective:** Source affordable, reliable China products for Alladin's international B2B, B2C and C2B marketplace. Let the admin manage approved providers, catalogues, price margins, stock, MOQ and optional shipping without recurring developer intervention.
 
 ### Candidate providers
 
-| Provider | Best fit | API / access to verify |
-| --- | --- | --- |
-| [1688](https://www.1688.com/) | Domestic Chinese wholesale and factory-level purchasing | [Alibaba Open Platform](https://aop.alibaba.com/) and [cross-border sourcing agreement](https://terms.alicdn.com/legal-agreement/terms/b_end_product_protocol/20231024161027594/20231024161027594.html); apply for appropriate business/partner access and confirm data-use rights, endpoints and costs. |
-| [CJdropshipping](https://developers.cjdropshipping.com/en/summary/) | Small quantities, catalogue and fulfilment | Documented product, stock, order and freight APIs; confirm availability, shipping routes and [points/access rules](https://developers.cjdropshipping.com/en/api/api2/standard/points.html). Access may be restricted after inactivity; do not assume permanently free. |
-| [Alibaba.com](https://www.alibaba.com/) | Large B2B orders, quotations and custom manufacturing | Confirm buyer-side catalogue/procurement access; seller/ERP APIs do not imply unrestricted buyer product search. |
-| [AliExpress](https://openservice.aliexpress.com/) | Low-MOQ and retail sourcing | Official developer platform; verify eligible endpoints, supplier/affiliate/dropship terms and pricing. |
-| [GullTrans](https://gulltrans.com/) | Assisted 1688 purchasing, consolidation, warehousing and shipping | Provider advertises API capabilities; confirm official documentation, actual access, coverage, contract and all fees before integration. |
+Read on 27 December 2026 in each provider's own documentation. The same facts are shown in the admin from `api/app/Support/SourcingProviders.php`.
+
+| Provider | What its API gives | Access and cost | Fit for Alladin |
+| --- | --- | --- | --- |
+| [CJdropshipping](https://developers.cjdropshipping.com/en/api/introduction.html) | Search, stock, shipping price, orders | One API key, free, [points](https://developers.cjdropshipping.com/en/api/api2/standard/points.html); paused after 30 days without a purchase | Works with the owner's key. Decorations yes, event chairs hardly |
+| [1688](https://open.1688.com/solution/detail?key=1675408994871) | Word and photo search in English, tier prices, orders inside China | Company account, approved as a purchasing service provider. Price not public | Best for chairs. An agent must ship from China |
+| [Alibaba.com](https://myconnections.alibaba.com/buyer/ds/center/isv-quick-start) | Dropshipping programme: goods in warehouses in the USA, Mexico, EU, India, Vietnam | Buyer account outside China, app of type ISV-Dropshipping, approval, buyer sign-in | Low. No open search of all suppliers |
+| [AliExpress](https://openservice.aliexpress.com/doc/doc.htm) | Word and photo search, stock, shipping price, orders | Buyer account, dropshipping agreement, checked developer account, app, sign-in to renew | Small quantities only, retail prices |
+| [GullTrans](https://gulltrans.com/pricing) | Software for buying agents. No public API documentation | 15,000 US dollars a year for the purchasing package, API price on request | Not now |
 
 ### Decision and implementation gate
 
