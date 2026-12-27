@@ -2,16 +2,12 @@
 
 namespace App\Services;
 
-use App\Mail\ShippingQuoteMail;
 use App\Models\Order;
 use App\Models\ShippingQuote;
 use App\Support\CheckoutGateways;
-use App\Support\PanelRoles;
 use App\Support\ShippingChoice;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -69,7 +65,7 @@ class ShippingQuotes
 
             return $quote;
         });
-        $this->mail($quote, $quote->order->customer_email ?: $quote->order->user?->email, false);
+        OrderMailer::queue($orderId, OrderMailer::SHIPPING_PRICE, $quote->id);
 
         return $quote;
     }
@@ -92,7 +88,7 @@ class ShippingQuotes
             return $quote;
         });
         if ($quote->wasChanged('status')) {
-            $this->mail($quote, PanelRoles::administratorEmails(), true);
+            OrderMailer::queue($orderId, OrderMailer::SHIPPING_ANSWER, $quote->id);
         }
 
         return $quote;
@@ -169,18 +165,5 @@ class ShippingQuotes
     private function refuse(string $why): never
     {
         throw ValidationException::withMessages(['shipping' => $why]);
-    }
-
-    /** Best effort: a mail problem never undoes the price. */
-    private function mail(ShippingQuote $quote, string|array|null $to, bool $forOwner): void
-    {
-        if (! $to) {
-            return;
-        }
-        try {
-            Mail::mailer(config('mail.default') === 'log' ? 'sendmail' : null)->to($to)->send(new ShippingQuoteMail($quote, $forOwner));
-        } catch (\Throwable $e) {
-            Log::error('Shipping price email failed: '.$e->getMessage(), ['order_id' => $quote->order_id]);
-        }
     }
 }

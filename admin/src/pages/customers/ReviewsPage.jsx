@@ -12,6 +12,7 @@ import InfiniteScrollFooter from "@/components/InfiniteScrollFooter.jsx";
 import { paginatedPayload } from "@/utils/infiniteApi.js";
 import PermissionGate from "@/components/PermissionGate.jsx";
 import { usePermissionStore } from "@/stores/permissionStore.js";
+import { serverDate } from "@shared/serverTime.js";
 
 const SUBMENU = "cus-reviews";
 
@@ -170,7 +171,7 @@ const ReviewsPage = () => {
                           <span className="px-2 py-0.5 bg-emerald-500/15 text-emerald-400 rounded-full text-xs font-medium">Approved</span>
                         )}
                       </div>
-                      <p className="text-xs text-zinc-400">on <span className="text-zinc-500 font-medium">{r.product_name}</span> · {new Date(r.created_at).toLocaleDateString()}</p>
+                      <p className="text-xs text-zinc-400">on <span className="text-zinc-500 font-medium">{r.product_name}</span> · {serverDate(r.created_at).toLocaleDateString()}</p>
                       {r.title && <p className="font-medium text-zinc-800 dark:text-zinc-200 text-sm">{r.title}</p>}
                       {r.body && <p className="text-zinc-500 text-sm">{r.body}</p>}
                     </div>

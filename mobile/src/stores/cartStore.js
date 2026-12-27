@@ -46,6 +46,7 @@ function applyCartPayload(set, data, guestToken) {
   set({
     cart: data.cart ?? null,
     items: Array.isArray(data.items) ? data.items : [],
+    ...(data.combined ? { combined: true } : data.items?.length ? {} : { combined: false }),
     guestToken: token,
     failed: false,
   });
@@ -78,6 +79,8 @@ export const useCartStore = create(
       cart: null,
       items: [],
       guestToken: null,
+      /** What was chosen before signing in has just joined an older cart. */
+      combined: false,
       /** Full reload (e.g. screen mount, currency change) */
       loading: false,
       /** Pull-to-refresh on cart list only */
@@ -103,6 +106,7 @@ export const useCartStore = create(
           const headers = { "X-Guest-Token": guest };
           const { data } = await http.post("/v1/getCart", { currency_id: currencyId ?? undefined }, { headers });
           if (mine === latest) applyCartPayload(set, data, guest);
+          else if (data.combined) set({ combined: true });
         } catch {
           // Keep existing cart snapshot on failure.
           set({ failed: true });
@@ -155,7 +159,7 @@ export const useCartStore = create(
             ? snapshot.items.filter((i) => i.id !== cartItemId)
             : snapshot.items.map((i) => (i.id === cartItemId ? { ...i, quantity } : i));
 
-        set({ items: optimisticItems });
+        set({ items: optimisticItems, combined: false });
 
         try {
           const { data } = await http.post(
@@ -175,7 +179,7 @@ export const useCartStore = create(
 
       clearCart: async () => {
         await AsyncStorage.removeItem(GUEST_TOKEN_KEY);
-        set({ cart: null, items: [], guestToken: null });
+        set({ cart: null, items: [], guestToken: null, combined: false });
       },
     }),
     {

@@ -14,10 +14,11 @@ import {
 } from "@/utils/checkoutDraft.js";
 import { clearBuyNow, readBuyNow } from "@/utils/buyNow.js";
 import PageSpinner from "@/components/shop/PageSpinner.jsx";
+import StoreNotice from "@/components/shop/StoreNotice.jsx";
 import StorePanel from "@/components/shop/StorePanel.jsx";
 import PaymentIcon from "@/components/shop/PaymentIcon.jsx";
 import PayPalButton from "@/components/shop/PayPalButton.jsx";
-import { BUY_NOW, CHECKOUT, PRIVACY, ORDER_CONFIRM } from "@shared/storefrontLabels.js";
+import { BUY_NOW, CART, CHECKOUT, PRIVACY, ORDER_CONFIRM } from "@shared/storefrontLabels.js";
 import { AGENT_FIELDS, EMPTY_AGENT, OWN_AGENT, SHIPPING, SHIPPING_CHOICES, shippingPayload } from "@shared/shipping.js";
 import { chargeNote, exactTzs } from "@shared/settlement.js";
 import { clearCheckoutForm, readCheckoutForm, saveCheckoutForm } from "@shared/checkoutForm.js";
@@ -51,7 +52,7 @@ const CheckoutPage = () => {
   const navigate = useNavigate();
   const user = useUserStore((s) => s.user);
   const token = useUserStore((s) => s.token);
-  const { items: cartItems, cart, guestToken, getGuestToken, fetchCart } = useCartStore();
+  const { items: cartItems, cart, guestToken, getGuestToken, fetchCart, combined } = useCartStore();
   // "Buy now" brings its own products; otherwise the cart is what is bought.
   const buying = useSearchParams()[0].get("buy") === "now";
   const [buyNow] = React.useState(() => (buying ? readBuyNow() : null));
@@ -364,6 +365,7 @@ const CheckoutPage = () => {
   return (
     <div className="pb-16">
       <h1 className="store-page-title mb-6">Checkout</h1>
+      {!buying && combined ? <StoreNotice className="mb-6" action={<Link to="/cart" className="btn-outline">Open cart</Link>}>{CART.combined}</StoreNotice> : null}
 
       <form ref={formRef} onSubmit={handleSubmit}>
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_25rem] lg:gap-10">

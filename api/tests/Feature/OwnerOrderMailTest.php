@@ -17,6 +17,12 @@ class OwnerOrderMailTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->withoutDefer();
+    }
+
     private function user(string $role, string $email): User
     {
         $roleId = DB::table('roles')->where('name', $role)->value('id') ?? DB::table('roles')->insertGetId(['name' => $role]);

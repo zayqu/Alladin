@@ -11,9 +11,11 @@ import { confirm } from "@/hooks/confirm.js";
 import { usePermissions } from "@/hooks/permission.js";
 import StatusBadge from "@/components/StatusBadge.jsx";
 import RecordRefund from "@/components/RecordRefund.jsx";
+import OrderEmails from "@/components/OrderEmails.jsx";
 import ShippingPrice from "@/components/ShippingPrice.jsx";
 import { OWN_AGENT } from "@shared/shipping.js";
 import { supportLinks } from "@shared/contact.js";
+import { serverDate } from "@shared/serverTime.js";
 import { exactTzs } from "@shared/settlement.js";
 
 const options = (values) => values.map((value) => ({ value, label: statusText(value) }));
@@ -22,7 +24,9 @@ const PAYMENT_STATUSES = options(["pending", "unpaid", "paid"]);
 const SHIPMENT_STATUS_OPTIONS = [{ value: "", label: "Keep as it is" }, ...options(["processing", "shipped", "delivered"])];
 const PAYMENT_METHODS = { manual_transfer: "Bank transfer", paypal: "PayPal", azampay: "Mobile money or card" };
 
-const dateTime = (value) => (value ? new Date(value).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "");
+const dateTime = (value) => (value ? serverDate(value).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "");
+
+const isPast = (value) => serverDate(value) < new Date();
 
 function formatActivityRow(log) {
   const when = dateTime(log.created_at);
@@ -72,6 +76,7 @@ const OrderDetailPage = () => {
   const [payments, setPayments] = React.useState([]);
   const [quote, setQuote] = React.useState(null);
   const [activityLogs, setActivityLogs] = React.useState([]);
+  const [emails, setEmails] = React.useState([]);
   const [locations, setLocations] = React.useState([]);
   const [loading, setLoading] = React.useState(true);
 
@@ -97,6 +102,7 @@ const OrderDetailPage = () => {
       setPayments(data.payments ?? []);
       setQuote(data.shipping_quote ?? null);
       setActivityLogs(data.activity_logs ?? []);
+      setEmails(data.emails ?? []);
       setLocations(asList(locRes.data.shipping_locations));
       setPaymentStatus(data.order.payment_status ?? "pending");
       setOrderStatus(data.order.order_status ?? "pending_payment");
@@ -128,15 +134,29 @@ const OrderDetailPage = () => {
   const savePaymentStatus = async (status = paymentStatus) => {
     setSavingPayment(true);
     try {
-      await api.put(`/api/v1/admin/updateOrderPaymentStatus/${order.id}`, {
+      const { data } = await api.put(`/api/v1/admin/updateOrderPaymentStatus/${order.id}`, {
         payment_status: status,
       });
-      toast.success("Payment status updated");
+      if (data.stock_short) toast.error("Paid, but there are not enough pieces. See the note on this page.");
+      else toast.success("Payment status updated");
       await fetchOrder();
     } catch (e) {
       toast.error(formatApiErrorMessage(e, "Could not update payment status"));
     } finally {
       setSavingPayment(false);
+    }
+  };
+
+  const takeStock = async () => {
+    setSavingOrder(true);
+    try {
+      const { data } = await api.post(`/api/v1/admin/takeOrderStock/${order.id}`);
+      toast.success(data.message);
+      await fetchOrder();
+    } catch (e) {
+      toast.error(formatApiErrorMessage(e, "Could not take the pieces"));
+    } finally {
+      setSavingOrder(false);
     }
   };
 
@@ -212,10 +232,19 @@ const OrderDetailPage = () => {
         ) : null}
       </div>
 
+      {order.stock_short ? (
+        <div className="admin-notice" role="status">
+          <p className="min-w-0 flex-1 basis-72">
+            <strong>Not enough stock for this paid order.</strong> The pieces were sold to someone else before the money came. Get more and raise the stock of the product, then press the button. Or talk to the customer about a refund.
+          </p>
+          {canEdit ? <button type="button" onClick={() => void takeStock()} disabled={savingOrder} className="admin-btn-primary">Take the pieces now</button> : null}
+        </div>
+      ) : null}
+
       {waitingTransfer ? (
         <div className="admin-notice" role="status">
           <p className="min-w-0 flex-1 basis-72">
-            Waiting for a bank transfer of <strong>{exactTzs(order.total_tzs)}</strong> with reference <strong>{order.order_number}</strong>. Send nothing until the money is in your account.
+            Waiting for a bank transfer of <strong>{exactTzs(order.total_tzs)}</strong> with reference <strong>{order.order_number}</strong>. Send nothing until the money is in your account.{order.reserved_until ? (isPast(order.reserved_until) ? " The pieces are no longer kept for this customer." : ` The pieces are kept until ${dateTime(order.reserved_until)}.`) : ""}
           </p>
           {canEdit ? (
             <button type="button" onClick={() => void markPaid()} disabled={savingPayment} className="admin-btn-primary">
@@ -380,6 +409,8 @@ const OrderDetailPage = () => {
           </section>
 
           <ShippingPrice key={`${quote?.id}-${quote?.status}`} order={order} quote={quote} canEdit={canAction("ord-shipping", "edit")} onChanged={() => void fetchOrder()} />
+
+          <OrderEmails order={order} emails={emails} canEdit={canEdit} onChanged={() => void fetchOrder()} />
 
           <section className="admin-card p-5">
             <h2 className="admin-section-title mb-2">{order.shipping_by === OWN_AGENT ? "Customer and agent’s address" : "Deliver to"}</h2>

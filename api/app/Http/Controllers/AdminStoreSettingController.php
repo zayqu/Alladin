@@ -53,6 +53,7 @@ class AdminStoreSettingController extends Controller
             'price_lock_days' => 'sometimes|integer|min:0|max:90',
             'shilling_buffer_percent' => 'sometimes|numeric|min:0|max:20',
             'rate_jump_percent' => 'sometimes|numeric|min:0.5|max:50',
+            'stock_hold_days' => 'sometimes|integer|min:0|max:30',
             'admin_idle_minutes' => 'sometimes|integer|min:10|max:1440',
         ]);
 

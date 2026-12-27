@@ -7,6 +7,7 @@ import { useFormatMoney } from "@/hooks/formatMoney.js";
 import { useInfiniteList } from "@/hooks/useInfiniteList.js";
 import InfiniteScrollFooter, { ListSerialCell, ListSerialHeader } from "@/components/InfiniteScrollFooter.jsx";
 import { paginatedPayload } from "@/utils/infiniteApi.js";
+import { serverDate } from "@shared/serverTime.js";
 
 async function fetchMergedOrdersPage(page, statuses) {
   const results = await Promise.all(
@@ -87,7 +88,7 @@ const PendingOrdersPage = () => {
                       <p className="text-xs text-zinc-400">{o.customer_phone}</p>
                     </td>
                     <td className="text-zinc-500 text-xs">
-                      {new Date(o.created_at).toLocaleDateString()}
+                      {serverDate(o.created_at).toLocaleDateString()}
                     </td>
                     <td className="font-semibold text-zinc-900 dark:text-zinc-100">{formatMoneyTzs(o.total_tzs)}</td>
                     <td>

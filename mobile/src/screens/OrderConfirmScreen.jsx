@@ -1,3 +1,4 @@
+import { ORDER_LOAD } from "@shared/orderHelp.js";
 import { orderOutcome } from "@shared/orderOutcome.js";
 import React from "react";
 import { ActivityIndicator, AppState, ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
@@ -111,9 +112,9 @@ export default function OrderConfirmScreen({ navigation, route }) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={["bottom", "left", "right"]}>
         <ScrollView contentContainerStyle={{ padding: 24, flexGrow: 1, justifyContent: "center" }}>
-          <Text style={[screenTitleStyle(colors), { textAlign: "center" }]}>{ORDER_CONFIRM.loadFailedTitle}</Text>
+          <Text style={[screenTitleStyle(colors), { textAlign: "center" }]}>{token ? ORDER_LOAD.failedTitle : ORDER_CONFIRM.loadFailedTitle}</Text>
           <Text style={{ color: colors.muted, textAlign: "center", marginTop: 12, lineHeight: 20 }}>
-            {ORDER_CONFIRM.loadFailedGuest}
+            {token ? ORDER_LOAD.failedBody : ORDER_CONFIRM.loadFailedGuest}
           </Text>
           <TouchableOpacity
             onPress={() => navigation.reset({ index: 0, routes: [{ name: "Tabs" }] })}

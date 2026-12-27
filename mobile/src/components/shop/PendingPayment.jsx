@@ -5,6 +5,7 @@ import http from "../../api/http";
 import { openPayment } from "../../utils/openPayment";
 import { useToastStore } from "../../stores/toastStore";
 import { panelStyle, primaryButtonStyle, primaryButtonTextStyle, outlineButtonStyle, outlineButtonTextStyle } from "../../theme/ui";
+import { HOLD, holdState } from "@shared/orderHelp.js";
 import { exactTzs } from "@shared/settlement.js";
 import { CHECKOUT, ORDER_CONFIRM } from "@shared/storefrontLabels.js";
 
@@ -12,7 +13,9 @@ import { CHECKOUT, ORDER_CONFIRM } from "@shared/storefrontLabels.js";
 export default function PendingPayment({ order, colors, onChanged }) {
   const [methods, setMethods] = React.useState(null);
   const [busy, setBusy] = React.useState("");
-  const instructions = order.payment_instructions;
+  const hold = holdState(order);
+  // After the hold the products may be gone, so the bank details wait until the customer has checked.
+  const instructions = hold === "ended" ? null : order.payment_instructions;
 
   React.useEffect(() => {
     let active = true;
@@ -31,6 +34,7 @@ export default function PendingPayment({ order, colors, onChanged }) {
       const { data } = await http.post(`/v1/orders/${order.id}/pay`, { payment_method: method, from_app: true });
       if (data.payment.checkout_url) await openPayment(data.payment.checkout_url);
       else if (data.payment.switched_from) useToastStore.getState().show(ORDER_CONFIRM.switchedToManual);
+      else if (hold === "ended") useToastStore.getState().show(HOLD.again);
       onChanged?.();
     } catch (e) {
       const msg = e?.response?.data?.error;
@@ -44,8 +48,20 @@ export default function PendingPayment({ order, colors, onChanged }) {
   const buttonStyle = instructions ? outlineButtonStyle : primaryButtonStyle;
   const buttonTextStyle = instructions ? outlineButtonTextStyle : primaryButtonTextStyle;
 
+  if (hold === "ended") {
+    return (
+      <View style={panelStyle(colors, { marginTop: 16, padding: 16, gap: 14 })}>
+        <Text style={{ color: colors.text, fontWeight: "600", fontSize: 16, lineHeight: 22 }}>{HOLD.ended}</Text>
+        <TouchableOpacity accessibilityRole="button" onPress={() => void pay(order.payment_method)} disabled={busy !== ""} style={primaryButtonStyle(colors, { opacity: busy ? 0.6 : 1 })}>
+          <Text style={primaryButtonTextStyle(colors)}>{busy ? HOLD.checking : HOLD.check}</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
   return (
     <View style={{ marginTop: 16, gap: 12 }}>
+      {hold === "kept" ? <Text style={{ color: colors.text, fontSize: 15, lineHeight: 21 }}>{HOLD.kept(order)}</Text> : null}
       {instructions ? (
         <View style={panelStyle(colors, { padding: 16, gap: 10, borderWidth: 1.5, borderColor: colors.accent })}>
           <Text style={{ fontWeight: "600", fontSize: 16, color: colors.text }}>{ORDER_CONFIRM.bankDetailsTitle}</Text>

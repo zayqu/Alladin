@@ -14,7 +14,7 @@ export default function WishlistHeaderButton({ navigation, colors }) {
   if (!token) {
     return (
       <TouchableOpacity
-        onPress={() => navigateToLogin(navigation)}
+        onPress={() => navigateToLogin(navigation, { next: "Wishlist" })}
         style={{ padding: 8 }}
         accessibilityLabel="Sign in to view wishlist"
       >

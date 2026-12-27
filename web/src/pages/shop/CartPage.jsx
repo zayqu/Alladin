@@ -11,6 +11,7 @@ import { formatMoneyTzs } from "@/hooks/formatMoney.js";
 import { resolveMediaUrl } from "@/utils/mediaUrl.js";
 import api from "@/api/http.js";
 import { saveCheckoutDraft } from "@/utils/checkoutDraft.js";
+import StoreNotice from "@/components/shop/StoreNotice.jsx";
 import PageSpinner from "@/components/shop/PageSpinner.jsx";
 import StorePanel from "@/components/shop/StorePanel.jsx";
 import QuantityStepper from "@/components/shop/QuantityStepper.jsx";
@@ -76,6 +77,7 @@ const CartPage = () => {
   const discountTzs = couponResult?.discount_tzs ?? 0;
   const totalTzs = Math.max(0, subtotalTzs - discountTzs);
 
+  const combined = useCartStore((s) => s.combined);
   const belowMinimum = items.some((item) => Number(item.quantity) < minimumOrderQuantity(item));
 
   if (loading) return <PageSpinner />;
@@ -103,6 +105,7 @@ const CartPage = () => {
 
       <div className="grid lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2">
+          {combined ? <StoreNotice className="mb-3">{CART.combined}</StoreNotice> : null}
           {!belowMinimum && items.some((item) => minimumOrderQuantity(item) > 1) && (
             <p className="mb-3 flex items-center gap-3 rounded-lg px-4 py-3 text-green-700 dark:text-green-400" style={{ background: "color-mix(in srgb, var(--color-green-600) 10%, var(--bg-elevated))" }}>
               <CheckIcon className="h-5 w-5 shrink-0" aria-hidden /> Minimum order met.

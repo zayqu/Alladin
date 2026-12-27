@@ -39,6 +39,8 @@ const buildLast30DaysRevenue = (rows) => {
 const QUEUES = {
   transfers: ["Bank transfers to check", "See if the money is in your bank account, then mark the order as paid", "/orders/all?status=pending_payment"],
   prepare: ["Paid orders to prepare", "The customer has paid and is waiting", "/orders/all?status=awaiting_fulfillment"],
+  stock_short: ["Paid orders without enough stock", "The money came after the pieces were sold. Get more, or talk to the customer", "/orders/all?needs=stock"],
+  failed_emails: ["Emails that were not delivered", "Open the order and send the email again", "/orders/all?needs=email"],
   shipping_price: ["Orders that need a shipping price", "Packed. Tell the customer what shipping costs", "/orders/all?shipping=needs_price"],
   shipping_money: ["Shipping payments to check", "The customer accepted. See if the money is in your bank account", "/orders/all?shipping=accepted"],
   ship: ["Orders to ship", "Packed, with shipping paid or the customer’s own agent", "/orders/all?shipping=ready"],

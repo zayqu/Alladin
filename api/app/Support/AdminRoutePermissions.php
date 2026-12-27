@@ -108,6 +108,8 @@ final class AdminRoutePermissions
         'markPaymentPaid' => ['ord-all', 'edit'],
         'updateOrderPaymentStatus' => ['ord-all', 'edit'],
         'updateOrderStatus' => ['ord-all', 'edit'],
+        'takeOrderStock' => ['ord-all', 'edit'],
+        'sendOrderEmail' => ['ord-all', 'edit'],
 
         // Customers
         'getCustomers' => ['cus-list', 'view'],

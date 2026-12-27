@@ -2,6 +2,7 @@ import React from "react";
 import { Link, useParams } from "react-router-dom";
 import { HiOutlineCube } from "react-icons/hi2";
 import api from "@/api/http.js";
+import { useCurrencyStore } from "@/stores/currencyStore.js";
 import { formatMoneyTzs } from "@/hooks/formatMoney.js";
 import PageSpinner from "@/components/shop/PageSpinner.jsx";
 import StorePanel from "@/components/shop/StorePanel.jsx";
@@ -11,53 +12,72 @@ import SupportContact from "@/components/shop/SupportContact.jsx";
 import CancelOrder from "@/components/shop/CancelOrder.jsx";
 import PendingPayment from "@/components/shop/PendingPayment.jsx";
 import ShippingQuote from "@/components/shop/ShippingQuote.jsx";
+import StoreNotice from "@/components/shop/StoreNotice.jsx";
+import { ORDER_LOAD, orderNext } from "@shared/orderHelp.js";
 import { OWN_AGENT, agentLines, shippingText, showsShippingQuote } from "@shared/shipping.js";
+import { serverDate } from "@shared/serverTime.js";
 
 const OrderDetailPage = () => {
+  // Draw the prices again when the currencies arrive or change.
+  useCurrencyStore((s) => s.getSelectedCurrency());
   const { id } = useParams();
-  const [order, setOrder] = React.useState(null);
-  const [lineItems, setLineItems] = React.useState([]);
-  const [activities, setActivities] = React.useState([]);
-  const [problems, setProblems] = React.useState([]);
-  const [quote, setQuote] = React.useState(null);
+  /** The last answer of the server. It stays on screen when a later check fails. */
+  const [seen, setSeen] = React.useState(null);
+  /** null, "missing" (not this customer's order) or "failed" (nobody knows right now). */
+  const [problem, setProblem] = React.useState(null);
   const [loading, setLoading] = React.useState(true);
   const [version, setVersion] = React.useState(0);
+  const refresh = React.useCallback(() => setVersion((n) => n + 1), []);
 
   React.useEffect(() => {
+    let active = true;
     api
-      .get(`/api/v1/customer/getMyOrder/${id}`)
-      .then((r) => {
-        setOrder(r.data.order ?? null);
-        setLineItems(Array.isArray(r.data.items) ? r.data.items : []);
-        setActivities(Array.isArray(r.data.activities) ? r.data.activities : []);
-        setProblems(Array.isArray(r.data.problems) ? r.data.problems : []);
-        setQuote(r.data.shipping_quote ?? null);
+      .get(`/api/v1/customer/getMyOrder/${encodeURIComponent(id)}`, { timeout: 15_000 })
+      .then(({ data }) => {
+        if (!active) return;
+        setSeen({ id, at: new Date(), data });
+        setProblem(null);
       })
-      .catch(() => {
-        setOrder(null);
-        setLineItems([]);
-        setActivities([]);
-      })
-      .finally(() => setLoading(false));
+      .catch((error) => active && setProblem(error.response?.status === 404 ? "missing" : "failed"))
+      .finally(() => active && setLoading(false));
+    return () => {
+      active = false;
+    };
   }, [id, version]);
 
-  if (loading) {
-    return <PageSpinner />;
-  }
+  // The connection is back: check at once.
+  React.useEffect(() => {
+    window.addEventListener("online", refresh);
+    return () => window.removeEventListener("online", refresh);
+  }, [refresh]);
 
-  if (!order) {
+  const known = seen?.id === id && problem !== "missing" ? seen : null;
+  const retry = () => {
+    if (!known) setLoading(true);
+    refresh();
+  };
+
+  if (loading) return <PageSpinner />;
+
+  if (!known?.data.order) {
+    const failed = problem === "failed";
     return (
-      <div className="max-w-5xl mx-auto text-center py-20" style={{ color: "var(--text-muted)" }}>
-        Order not found
-        <div className="mt-4">
-          <Link to="/account/orders" className="text-sm font-semibold" style={{ color: "var(--brand-ink)" }}>
-            Back to orders
-          </Link>
-        </div>
+      <div className="mx-auto max-w-md space-y-4 py-16 text-center">
+        <h1 className="store-section-title">{failed ? ORDER_LOAD.failedTitle : ORDER_LOAD.missingTitle}</h1>
+        <p style={{ color: "var(--text-secondary)" }}>{failed ? ORDER_LOAD.failedBody : ORDER_LOAD.missingBody}</p>
+        {failed ? <button type="button" onClick={retry} className="btn-primary w-full">{ORDER_LOAD.retry}</button> : null}
+        <Link to="/account/orders" className={`${failed ? "btn-outline" : "btn-primary"} w-full`}>{ORDER_LOAD.orders}</Link>
+        <SupportContact className="justify-center text-sm" message={`Hello, I can't open my order ${id}.`} />
       </div>
     );
   }
 
+  const { order, shipping_quote: quote = null } = known.data;
+  const lineItems = known.data.items ?? [];
+  const activities = known.data.activities ?? [];
+  const problems = known.data.problems ?? [];
+  const setProblems = (list) => setSeen((last) => ({ ...last, data: { ...last.data, problems: list } }));
+  const next = orderNext(order, quote);
   const items = lineItems.length ? lineItems : order.items ?? [];
   const timeline = activities.length ? activities : [];
   const pending = order.payment_status !== "paid" && order.order_status === "pending_payment";
@@ -68,11 +88,16 @@ const OrderDetailPage = () => {
       <nav className="store-breadcrumb !mb-0" aria-label="Breadcrumb">
         <Link to="/account/orders">‹ Orders</Link>
       </nav>
+      {problem === "failed" ? (
+        <StoreNotice action={<button type="button" onClick={retry} className="btn-outline">{ORDER_LOAD.retry}</button>}>
+          {ORDER_LOAD.stale} {known.at.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}.
+        </StoreNotice>
+      ) : null}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="store-page-title break-all">Order {order.order_number}</h1>
           <p className="mt-1 text-sm" style={{ color: "var(--text-muted)" }}>
-            Placed {new Date(order.created_at).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" })}
+            Placed {serverDate(order.created_at).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" })}
           </p>
         </div>
         <div className="flex gap-2 flex-wrap">
@@ -139,8 +164,9 @@ const OrderDetailPage = () => {
             </div>
           </StorePanel>
 
-          {timeline.length > 0 ? (
+          {timeline.length > 0 || next ? (
             <StorePanel title="Track your order">
+              {next ? <p className={timeline.length ? "mb-5" : ""}><span className="font-semibold">Next:</span> {next}</p> : null}
               <ol>
                 {timeline.map((event, idx) => (
                   <li key={event.id ?? idx} className="relative flex gap-4 pb-5 last:pb-0">
@@ -149,7 +175,7 @@ const OrderDetailPage = () => {
                     <div className="min-w-0">
                       <p className="font-semibold">{event.title}</p>
                       {event.detail ? <p className="mt-0.5 text-sm" style={{ color: "var(--text-secondary)" }}>{event.detail}</p> : null}
-                      <p className="mt-0.5 text-sm" style={{ color: "var(--text-muted)" }}>{new Date(event.created_at).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}</p>
+                      <p className="mt-0.5 text-sm" style={{ color: "var(--text-muted)" }}>{serverDate(event.created_at).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}</p>
                     </div>
                   </li>
                 ))}
@@ -161,7 +187,7 @@ const OrderDetailPage = () => {
         <div className="space-y-4">
           {showsShippingQuote(order, quote) ? (
             <StorePanel title="Shipping">
-              <ShippingQuote order={order} quote={quote} onChanged={() => setVersion((n) => n + 1)} />
+              <ShippingQuote order={order} quote={quote} onChanged={refresh} />
             </StorePanel>
           ) : null}
           <StorePanel title={order.shipping_by === OWN_AGENT ? "Your agent in China" : "Delivery address"}>
@@ -196,8 +222,8 @@ const OrderDetailPage = () => {
             </div>
             {pending ? (
               <div className="mt-4">
-                <PendingPayment key={version} order={order} onChanged={() => setVersion((n) => n + 1)} />
-                <CancelOrder orderId={order.id} onCancelled={() => setVersion((n) => n + 1)} />
+                <PendingPayment key={version} order={order} onChanged={refresh} />
+                <CancelOrder orderId={order.id} onCancelled={refresh} />
               </div>
             ) : null}
           </StorePanel>

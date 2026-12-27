@@ -15,6 +15,7 @@ import {
   parseCustomerImportFile,
   uploadCustomerImportRows,
 } from "@/utils/customerImport.js";
+import { serverDate } from "@shared/serverTime.js";
 
 const SUBMENU = "cus-list";
 
@@ -150,7 +151,7 @@ const AllCustomersPage = () => {
                     </td>
                     <td className="text-zinc-500">{c.country_code} {c.phone}</td>
                     <td className="text-zinc-500">{c.email ?? "—"}</td>
-                    <td className="text-zinc-400 text-xs">{new Date(c.created_at).toLocaleDateString()}</td>
+                    <td className="text-zinc-400 text-xs">{serverDate(c.created_at).toLocaleDateString()}</td>
                     <td>
                       <RowSubmenuActions
                         submenu={SUBMENU}

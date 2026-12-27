@@ -6,6 +6,7 @@ import { useFormatMoney } from "@/hooks/formatMoney.js";
 import toast from "react-hot-toast";
 import { formatApiErrorMessage } from "@/utils/apiError.js";
 import { PaymentMethodGlyph } from "@/ui/iconHelpers.jsx";
+import { serverDate } from "@shared/serverTime.js";
 
 const fmtPct = (v) => `${v >= 0 ? "▲" : "▼"} ${Math.abs(Number(v))}% vs last period`;
 
@@ -180,7 +181,7 @@ export default function SalesReportPage() {
                   <div>
                     <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">#{order.order_number}</p>
                     <p className="text-xs text-zinc-500">
-                      {order.customer_name} · {order.created_at ? new Date(order.created_at).toLocaleString() : "—"}
+                      {order.customer_name} · {order.created_at ? serverDate(order.created_at).toLocaleString() : "—"}
                     </p>
                   </div>
                   <div className="text-right">

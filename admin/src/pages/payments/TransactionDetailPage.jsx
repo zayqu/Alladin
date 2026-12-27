@@ -8,6 +8,7 @@ import { useFormatMoney } from "@/hooks/formatMoney.js";
 import toast from "react-hot-toast";
 import { formatApiErrorMessage } from "@/utils/apiError.js";
 import { PaymentMethodGlyph } from "@/ui/iconHelpers.jsx";
+import { serverDate } from "@shared/serverTime.js";
 
 const uiMethodFromOrder = (paymentMethod, provider) => {
   if (["azampay", "paypal"].includes(paymentMethod) || ["azampay", "paypal"].includes(provider)) return "credit_card";
@@ -104,7 +105,7 @@ const TransactionDetailPage = () => {
         <p className="text-xs text-zinc-500 uppercase tracking-widest mb-2">Amount</p>
         <p className="text-5xl font-bold text-zinc-900 dark:text-zinc-100">{formatMoneyTzs(payment.amount_tzs)}</p>
         <p className="text-sm text-zinc-500 mt-2">
-          {payment.created_at ? new Date(payment.created_at).toLocaleString() : ""}
+          {payment.created_at ? serverDate(payment.created_at).toLocaleString() : ""}
         </p>
       </div>
 

@@ -4,6 +4,7 @@ import { ArrowLeftIcon } from "@heroicons/react/24/outline";
 import api from "@/api/http";
 import toast from "react-hot-toast";
 import { formatApiErrorMessage } from "@/utils/apiError.js";
+import { serverDate } from "@shared/serverTime.js";
 
 const EditReviewPage = () => {
   const { id } = useParams();
@@ -101,7 +102,7 @@ const EditReviewPage = () => {
           <p className="text-zinc-900 dark:text-zinc-100 font-semibold">{meta.customer_name}</p>
           <p className="text-xs text-zinc-500">
             Product: {meta.product_name}
-            {meta.created_at && ` · ${new Date(meta.created_at).toLocaleDateString()}`}
+            {meta.created_at && ` · ${serverDate(meta.created_at).toLocaleDateString()}`}
           </p>
         </div>
       </div>

@@ -8,6 +8,7 @@ use App\Services\AzamPayGateway;
 use App\Services\OrderActivityService;
 use App\Services\OrderPaymentFulfillmentService;
 use App\Services\OrderPaymentStarter;
+use App\Services\OrderStock;
 use App\Services\PayPalGateway;
 use App\Support\CheckoutGateways;
 use Illuminate\Http\JsonResponse;
@@ -35,6 +36,13 @@ class OrderPaymentController extends Controller
             return response()->json([
                 'error' => 'This payment method is not available right now. Please choose another.',
                 'code' => 'payment_method_unavailable',
+            ], 422);
+        }
+
+        if (! app(OrderStock::class)->renew($order)) {
+            return response()->json([
+                'error' => 'These products are sold out now, so please do not pay. Message us and we will look for more.',
+                'code' => 'sold_out',
             ], 422);
         }
 

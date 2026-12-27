@@ -3,6 +3,7 @@ import { KeyboardAvoidingView, Platform, TouchableOpacity } from "react-native";
 import { Text } from "../../components/Text";
 import { useHeaderHeight } from "@react-navigation/elements";
 import { useUserStore } from "../../stores/userStore";
+import { useCartStore } from "../../stores/cartStore";
 import { useCurrencyStore } from "../../stores/currencyStore";
 import { dialCodeFromCountryId } from "../../constants/countryCodes";
 import { useAppTheme } from "../../hooks/useAppTheme";
@@ -12,6 +13,7 @@ import CountryCodePicker from "../../components/shop/CountryCodePicker";
 import AuthFormAlert, { AuthAlertRegisterLink } from "../../components/shop/AuthFormAlert";
 import { outlineButtonStyle, outlineButtonTextStyle, primaryButtonStyle, primaryButtonTextStyle } from "../../theme/ui";
 import { getAuthErrorMessage, isAccountNotFound, isWrongPassword } from "../../utils/authError";
+import { finishAuth } from "../../navigation/finishAuth";
 import { AUTH } from "@shared/storefrontLabels.js";
 
 export default function LoginScreen({ navigation, route }) {
@@ -29,6 +31,11 @@ export default function LoginScreen({ navigation, route }) {
   const [error, setError] = React.useState("");
   const [errorHint, setErrorHint] = React.useState(null);
   const { colors } = useAppTheme();
+  // On the way to checkout, say so and show that nothing chosen is lost.
+  const checkingOut = route.params?.next === "Checkout";
+  const cartItems = useCartStore((s) => s.items);
+  const pieces = (route.params?.checkoutParams?.buyNow ?? cartItems).reduce((sum, item) => sum + (Number(item.quantity) || 0), 0);
+  const title = checkingOut ? AUTH.checkoutTitle : "Sign in to Alladin";
 
   const clearError = () => {
     setError("");
@@ -62,18 +69,7 @@ export default function LoginScreen({ navigation, route }) {
         }
         return;
       }
-      const next = route.params?.next;
-      const checkoutParams = route.params?.checkoutParams;
-      if (next === "Checkout") {
-        navigation.replace("Checkout", checkoutParams ?? {});
-        return;
-      }
-      if (next === "Orders" || next === "Wishlist" || next === "Profile" || next === "DeleteAccount") {
-        navigation.replace(next);
-        return;
-      }
-      if (navigation.canGoBack()) navigation.goBack();
-      else navigation.navigate("Tabs");
+      finishAuth(navigation, route.params);
     } finally {
       setBusy(false);
     }
@@ -82,15 +78,17 @@ export default function LoginScreen({ navigation, route }) {
   if (!open) {
     const outline = outlineButtonStyle(colors, { backgroundColor: colors.bgElevated });
     return (
-      <AuthShell title="Sign in to Alladin" subtitle={AUTH.loginSubtitle}>
-        <TouchableOpacity accessibilityRole="button" onPress={() => setOpen(true)} style={outline}>
-          <Text style={outlineButtonTextStyle(colors)}>Continue with email</Text>
-        </TouchableOpacity>
+      <AuthShell title={title} subtitle={checkingOut ? AUTH.checkoutSubtitle(pieces) : AUTH.loginSubtitle}>
+        {[[AUTH.byEmail, false], [AUTH.byPhone, true]].map(([label, usePhone]) => (
+          <TouchableOpacity key={label} accessibilityRole="button" onPress={() => { setByPhone(usePhone); setOpen(true); }} style={[outline, usePhone && { marginTop: 12 }]}>
+            <Text style={outlineButtonTextStyle(colors)}>{label}</Text>
+          </TouchableOpacity>
+        ))}
         <TouchableOpacity accessibilityRole="button" onPress={() => navigation.navigate("Register", route.params)} style={[outline, { marginTop: 12 }]}>
           <Text style={outlineButtonTextStyle(colors)}>Create an account</Text>
         </TouchableOpacity>
         <TouchableOpacity accessibilityRole="button" onPress={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate("Tabs"))} style={{ marginTop: 8, paddingVertical: 14 }}>
-          <Text style={{ color: colors.text, textAlign: "center", fontWeight: "600", fontSize: 16 }}>Continue browsing</Text>
+          <Text style={{ color: colors.text, textAlign: "center", fontWeight: "600", fontSize: 16 }}>{checkingOut ? "Back" : "Continue browsing"}</Text>
         </TouchableOpacity>
         <TouchableOpacity accessibilityRole="link" onPress={() => navigation.navigate("PrivacyPolicy")} style={{ marginTop: "auto", paddingVertical: 14 }}>
           <Text style={{ color: colors.muted, textAlign: "center", fontSize: 13, textDecorationLine: "underline" }}>Privacy Policy</Text>
@@ -105,7 +103,7 @@ export default function LoginScreen({ navigation, route }) {
       behavior={Platform.OS === "ios" ? "padding" : "height"}
       keyboardVerticalOffset={Platform.OS === "ios" ? headerHeight : 0}
     >
-      <AuthShell title="Sign in to Alladin">
+      <AuthShell title={title}>
         {error || errorHint ? (
           <AuthFormAlert message={error} colors={colors}>
             {errorHint}

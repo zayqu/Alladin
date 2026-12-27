@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Currency;
 use App\Services\ExchangeRates;
+use App\Services\OrderMailer;
 use App\Support\DeliveryDetails;
 use Exception;
 use Illuminate\Http\Request;
@@ -27,6 +28,7 @@ class CurrencyController extends Controller
     {
         // After the reply is sent, so no customer waits for the rates.
         defer(fn () => app(ExchangeRates::class)->refreshIfDue());
+        defer(fn () => app(OrderMailer::class)->retryIfDue());
 
         try {
             $rows = DB::table('currencies')

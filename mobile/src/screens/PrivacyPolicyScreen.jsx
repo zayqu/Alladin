@@ -8,6 +8,7 @@ import { usePrivacyPolicyStore, userNeedsPolicyAcceptance } from "../stores/priv
 import { useToastStore } from "../stores/toastStore";
 import { panelStyle, primaryButtonStyle, primaryButtonTextStyle } from "../theme/ui";
 import { PRIVACY } from "@shared/storefrontLabels.js";
+import { serverDate } from "@shared/serverTime.js";
 
 export default function PrivacyPolicyScreen() {
   const { colors } = useAppTheme();
@@ -48,7 +49,7 @@ export default function PrivacyPolicyScreen() {
         {Number(policy?.version ?? 0) > 0 ? (
           <Text style={{ color: colors.muted, fontSize: 12, marginBottom: 12 }}>
             {PRIVACY.versionLabel(policy.version)}
-            {policy.updated_at ? ` · ${new Date(policy.updated_at).toLocaleDateString()}` : ""}
+            {policy.updated_at ? ` · ${serverDate(policy.updated_at).toLocaleDateString()}` : ""}
           </Text>
         ) : null}
 

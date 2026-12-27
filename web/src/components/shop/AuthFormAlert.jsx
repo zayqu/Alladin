@@ -1,5 +1,5 @@
 import React from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 
 /**
  * Inline feedback on login / register forms (replaces toast-only errors).
@@ -36,17 +36,20 @@ export default function AuthFormAlert({ type = "error", message, children }) {
   );
 }
 
+// These keep where the customer was going (`location.state`).
 export function AuthFormAlertLoginLink() {
+  const { state } = useLocation();
   return (
-    <Link to="/auth/login" className="font-semibold underline underline-offset-2">
+    <Link to="/auth/login" state={state} className="font-semibold underline underline-offset-2">
       Go to sign in
     </Link>
   );
 }
 
 export function AuthFormAlertRegisterLink() {
+  const { state } = useLocation();
   return (
-    <Link to="/auth/register" className="font-semibold underline underline-offset-2">
+    <Link to="/auth/register" state={state} className="font-semibold underline underline-offset-2">
       Create an account
     </Link>
   );

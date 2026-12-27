@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { CheckCircleIcon } from "@heroicons/react/24/solid";
 import { ArrowUturnLeftIcon, ClockIcon, XCircleIcon } from "@heroicons/react/24/outline";
 import api from "@/api/http.js";
+import { useCurrencyStore } from "@/stores/currencyStore.js";
 import { formatMoneyTzs } from "@/hooks/formatMoney.js";
 import { useUserStore } from "@/stores/userStore.js";
 import { useCartStore } from "@/stores/cartStore.js";
@@ -11,6 +12,7 @@ import PageSpinner from "@/components/shop/PageSpinner.jsx";
 import StorePanel from "@/components/shop/StorePanel.jsx";
 import PendingPayment from "@/components/shop/PendingPayment.jsx";
 import { orderOutcome } from "@shared/orderOutcome.js";
+import { ORDER_LOAD } from "@shared/orderHelp.js";
 import { ORDER_CONFIRM } from "@shared/storefrontLabels.js";
 import { packingSteps, shippingText } from "@shared/shipping.js";
 
@@ -48,6 +50,8 @@ function nextSteps({ order, paid, transfer }) {
 }
 
 const OrderConfirmPage = () => {
+  // Draw the prices again when the currencies arrive or change.
+  useCurrencyStore((s) => s.getSelectedCurrency());
   const { orderId } = useParams();
   const token = useUserStore((s) => s.token);
   const fetchCart = useCartStore((s) => s.fetchCart);
@@ -85,10 +89,10 @@ const OrderConfirmPage = () => {
     return (
       <div className="max-w-md mx-auto text-center py-16 space-y-4">
         <p className="font-semibold" style={{ color: "var(--text-primary)" }}>
-          {ORDER_CONFIRM.loadFailedTitle}
+          {token ? ORDER_LOAD.failedTitle : ORDER_CONFIRM.loadFailedTitle}
         </p>
         <p className="text-sm" style={{ color: "var(--text-muted)" }}>
-          {ORDER_CONFIRM.loadFailedGuest}
+          {token ? ORDER_LOAD.failedBody : ORDER_CONFIRM.loadFailedGuest}
         </p>
         <Link to="/products" className="btn-primary text-sm">
           {ORDER_CONFIRM.continueShopping}

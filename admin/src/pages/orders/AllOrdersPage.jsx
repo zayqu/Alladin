@@ -9,6 +9,7 @@ import { useInfiniteList } from "@/hooks/useInfiniteList.js";
 import InfiniteScrollFooter, { ListSerialCell, ListSerialHeader } from "@/components/InfiniteScrollFooter.jsx";
 import { statusText } from "@/utils/statusText.js";
 import { paginatedPayload } from "@/utils/infiniteApi.js";
+import { serverDate } from "@shared/serverTime.js";
 
 const STATUS_FILTERS = [
   { value: "", label: "All" },
@@ -17,6 +18,7 @@ const STATUS_FILTERS = [
 
 /** Opened from the dashboard. */
 const SHIPPING_FILTERS = { needs_price: "Need a shipping price", accepted: "Shipping payments to check", ready: "Ready to ship" };
+const NEEDS_FILTERS = { stock: "Not enough stock", email: "Email not delivered" };
 
 const AllOrdersPage = () => {
   const { formatMoneyTzs } = useFormatMoney();
@@ -24,21 +26,23 @@ const AllOrdersPage = () => {
   const [params, setParams] = useSearchParams();
   const statusFilter = params.get("status") ?? "";
   const shipping = params.get("shipping") ?? "";
+  const needs = params.get("needs") ?? "";
+  const opened = SHIPPING_FILTERS[shipping] ?? NEEDS_FILTERS[needs];
   const setStatusFilter = (status) => setParams(status ? { status } : {}, { replace: true });
 
   const fetchPage = React.useCallback(
     async (page) => {
       const { data } = await api.get("/api/v1/admin/getOrders", {
-        params: { search: search || undefined, order_status: statusFilter || undefined, shipping: shipping || undefined, page },
+        params: { search: search || undefined, order_status: statusFilter || undefined, shipping: shipping || undefined, needs: needs || undefined, page },
       });
       return paginatedPayload(data.orders);
     },
-    [search, statusFilter, shipping]
+    [search, statusFilter, shipping, needs]
   );
 
   const { items: orders, loading, loadingMore, hasMore, sentinelRef, total } = useInfiniteList({
     fetchPage,
-    deps: [search, statusFilter, shipping],
+    deps: [search, statusFilter, shipping, needs],
     debounceMs: search ? 400 : 0,
   });
 
@@ -60,7 +64,7 @@ const AllOrdersPage = () => {
           placeholder="Search by order number or customer"
           className="admin-input w-72"
         />
-        {SHIPPING_FILTERS[shipping] ? <button type="button" onClick={() => setStatusFilter("")} className="admin-btn-outline">{SHIPPING_FILTERS[shipping]} ✕</button> : null}
+        {opened ? <button type="button" onClick={() => setStatusFilter("")} className="admin-btn-outline">{opened} ✕</button> : null}
         <FilterChips label="Status" options={STATUS_FILTERS} value={statusFilter} onChange={setStatusFilter} />
       </div>
 
@@ -108,7 +112,7 @@ const AllOrdersPage = () => {
                       <StatusBadge status={o.order_status} />
                     </td>
                     <td className="text-zinc-400 text-xs">
-                      {new Date(o.created_at).toLocaleDateString()}
+                      {serverDate(o.created_at).toLocaleDateString()}
                     </td>
                     <td>
                       <Link

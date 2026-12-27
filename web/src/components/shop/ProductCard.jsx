@@ -1,5 +1,6 @@
 import React from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { useReturnHere } from "@/utils/signInReturn.js";
 import { HeartIcon } from "@heroicons/react/24/outline";
 import { HeartIcon as HeartSolid } from "@heroicons/react/24/solid";
 import { HiOutlineCube } from "react-icons/hi2";
@@ -16,6 +17,7 @@ import { productImageUrl } from "@/components/shop/ProductImageGallery.jsx";
 /** Photo, name, price, minimum order. Colour, quantity and buying are on the product page, as in the app. */
 export default function ProductCard({ product }) {
   const navigate = useNavigate();
+  const here = useReturnHere();
   const { showToast } = useToast();
   const isAuthenticated = useUserStore((s) => !!s.token);
   const wishlistItems = useWishlistStore((s) => s.items);
@@ -30,7 +32,7 @@ export default function ProductCard({ product }) {
   const note = [minimum > 1 && `Min. order ${minimum}`, colorCount > 1 && `${colorCount} colours`].filter(Boolean).join(" · ");
 
   const toggleWishlist = async () => {
-    if (!isAuthenticated) return navigate("/auth/login");
+    if (!isAuthenticated) return navigate("/auth/login", { state: here });
     setBusy(true);
     try {
       if (wishlisted) await api.delete(`/api/v1/customer/removeFromWishlist/${product.id}`);

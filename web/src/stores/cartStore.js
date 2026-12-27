@@ -61,6 +61,7 @@ function applyCartPayload(set, data, guestToken) {
   set({
     cart: data.cart ?? null,
     items: Array.isArray(data.items) ? data.items : [],
+    ...(data.combined ? { combined: true } : data.items?.length ? {} : { combined: false }),
     guestToken: token,
   });
 }
@@ -92,6 +93,8 @@ export const useCartStore = create(
       cart: null,
       items: [],
       guestToken: null,
+      /** What was chosen before signing in has just joined an older cart. */
+      combined: false,
       loading: false,
 
       getGuestToken: () => resolveGuestToken(get),
@@ -108,6 +111,7 @@ export const useCartStore = create(
             { headers: { "X-Guest-Token": guestToken } }
           );
           if (mine === latest) applyCartPayload(set, data, guestToken);
+          else if (data.combined) set({ combined: true });
           return true;
         } catch {
           /* keep snapshot */
@@ -161,7 +165,7 @@ export const useCartStore = create(
             ? snapshot.items.filter((i) => i.id !== cartItemId)
             : snapshot.items.map((i) => (i.id === cartItemId ? { ...i, quantity } : i));
 
-        set({ items: optimisticItems });
+        set({ items: optimisticItems, combined: false });
 
         try {
           const { data } = await api.post(
@@ -186,7 +190,7 @@ export const useCartStore = create(
         } catch {
           /* ignore */
         }
-        set({ cart: null, items: [], guestToken: null });
+        set({ cart: null, items: [], guestToken: null, combined: false });
       },
     }),
     {

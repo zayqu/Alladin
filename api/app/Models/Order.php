@@ -37,6 +37,8 @@ class Order extends Model
         'shipping_fee_tzs',
         'discount_tzs',
         'total_tzs',
+        'reserved_until',
+        'stock_short',
     ];
 
     protected function casts(): array
@@ -50,6 +52,8 @@ class Order extends Model
             'shipping_fee_tzs' => 'decimal:2',
             'discount_tzs' => 'decimal:2',
             'total_tzs' => 'decimal:2',
+            'reserved_until' => 'datetime',
+            'stock_short' => 'boolean',
         ];
     }
 

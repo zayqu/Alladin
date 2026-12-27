@@ -11,6 +11,7 @@ use App\Models\Payment;
 use App\Models\Product;
 use App\Models\StoreSetting;
 use App\Services\OrderPaymentStarter;
+use App\Services\OrderStock;
 use App\Support\CartPrice;
 use App\Support\CheckoutGateways;
 use App\Support\DeliveryDetails;
@@ -45,6 +46,8 @@ class CheckoutController extends Controller
     {
         return (int) CartItem::where('cart_id', $cart->id)->where('product_id', $productId)->where('color', '!=', $color)->sum('quantity');
     }
+
+    private bool $combined = false;
 
     private function resolveOrCreateCart(Request $request): Cart
     {
@@ -119,10 +122,13 @@ class CheckoutController extends Controller
 
     private function savedLines(Cart $cart): Collection
     {
-        return $this->onSale(DB::table('cart_items as ci')->join('products as p', 'ci.product_id', '=', 'p.id')->select('ci.*'))
+        $lines = $this->onSale(DB::table('cart_items as ci')->join('products as p', 'ci.product_id', '=', 'p.id')->select('ci.*'))
             ->where('ci.cart_id', $cart->id)
             ->whereNull('ci.deleted_at')
             ->get();
+        OrderStock::showFree($lines, 'product_id');
+
+        return $lines;
     }
 
     /** Lines chosen on a product page. They look like cart lines, but nothing is saved. */
@@ -130,6 +136,7 @@ class CheckoutController extends Controller
     {
         $products = $this->onSale(DB::table('products as p')->select('p.id as product_id'))
             ->whereIn('p.id', array_column($chosen, 'product_id'))->get()->keyBy('product_id');
+        OrderStock::showFree($products, 'product_id');
 
         $lines = collect();
         foreach ($chosen as $line) {
@@ -186,7 +193,7 @@ class CheckoutController extends Controller
                 ];
             }
             if ($line->stock_quantity < $units) {
-                return ['error' => 'Insufficient stock for '.$line->product_name];
+                return ['error' => 'Insufficient stock for '.$line->product_name, 'code' => 'sold_out', 'product_id' => $line->product_id, 'free' => (int) $line->stock_quantity];
             }
             if ($line->color !== '' && $line->color !== self::COLOR_NOT_CHOSEN && ProductColors::match($line->product_id, $line->color) === null) {
                 return [
@@ -246,6 +253,8 @@ class CheckoutController extends Controller
                 'cart' => $cart,
                 'guest_token' => $cart->guest_token,
                 'items' => $items,
+                // Things chosen before signing in just joined an older cart: the customer should look at the quantities.
+                'combined' => $this->combined,
             ], 200);
         } catch (Exception $e) {
             Log::error('Error loading cart: '.$e->getMessage());
@@ -277,7 +286,8 @@ class CheckoutController extends Controller
             }
 
             $minimum = MinimumOrderQuantity::forProduct($product);
-            if ($product->stock_quantity < max($minimum, $data['quantity'])) {
+            $free = max(0, $product->stock_quantity - (OrderStock::held([$product->id])[$product->id] ?? 0));
+            if ($free < max($minimum, $data['quantity'])) {
                 return response()->json(['error' => 'Insufficient stock'], 422);
             }
 
@@ -286,7 +296,7 @@ class CheckoutController extends Controller
                 $minimum = 1;
             }
 
-            DB::transaction(function () use ($cart, $product, $data, $minimum, $color) {
+            DB::transaction(function () use ($cart, $product, $data, $minimum, $color, $free) {
                 $existing = CartItem::withTrashed()
                     ->where('cart_id', $cart->id)
                     ->where('product_id', $data['product_id'])
@@ -305,7 +315,7 @@ class CheckoutController extends Controller
                     // The cart always holds at least the product's minimum order.
                     $newQty = max($minimum, $newQty);
 
-                    if ($product->stock_quantity < $newQty + $this->otherColors($cart, $product->id, $color)) {
+                    if ($free < $newQty + $this->otherColors($cart, $product->id, $color)) {
                         throw new Exception('Insufficient stock');
                     }
 
@@ -313,7 +323,7 @@ class CheckoutController extends Controller
                     $existing->save();
                 } else {
                     $newQty = max($minimum, $data['quantity']);
-                    if ($product->stock_quantity < $newQty + $this->otherColors($cart, $product->id, $color)) {
+                    if ($free < $newQty + $this->otherColors($cart, $product->id, $color)) {
                         throw new Exception('Insufficient stock');
                     }
 
@@ -598,6 +608,14 @@ class CheckoutController extends Controller
             $order = null;
 
             DB::transaction(function () use ($data, $items, $currencyId, $user, $subtotal, $discountTzs, $total, $coupon, &$order) {
+                // Checked again with the products locked: two people may order the last pieces at the same moment.
+                $free = OrderStock::lockFree($items->pluck('product_id'));
+                foreach ($items->groupBy('product_id') as $productId => $lines) {
+                    if (($free[$productId] ?? 0) < $lines->sum('quantity')) {
+                        throw ValidationException::withMessages(['items' => 'Someone else just ordered '.$lines[0]->plain_name.'. '.($free[$productId] ?? 0).' left.']);
+                    }
+                }
+
                 $orderNumber = 'ALL-'.strtoupper(Str::random(10));
 
                 $order = Order::create([
@@ -627,6 +645,7 @@ class CheckoutController extends Controller
                     'subtotal_tzs' => $subtotal,
                     'discount_tzs' => $discountTzs,
                     'total_tzs' => $total,
+                    'reserved_until' => OrderStock::holdEnds(),
                 ]);
 
                 foreach ($items as $line) {
@@ -693,6 +712,7 @@ class CheckoutController extends Controller
             }
 
             $guestItems = CartItem::where('cart_id', $guestCart->id)->whereNull('deleted_at')->get();
+            $this->combined = $guestItems->isNotEmpty() && CartItem::where('cart_id', $userCart->id)->exists();
             foreach ($guestItems as $guestItem) {
                 $existing = CartItem::withTrashed()
                     ->where('cart_id', $userCart->id)

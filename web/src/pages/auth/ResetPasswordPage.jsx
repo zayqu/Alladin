@@ -1,6 +1,7 @@
 import React from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import api from "@/api/http.js";
+import { takeReturn } from "@/utils/signInReturn.js";
 import AuthShell from "@/components/shop/AuthShell.jsx";
 import StorePanel from "@/components/shop/StorePanel.jsx";
 import AuthFormAlert from "@/components/shop/AuthFormAlert.jsx";
@@ -39,7 +40,8 @@ const ResetPasswordPage = () => {
         password_confirmation: confirmPassword,
       });
       setDone(true);
-      setTimeout(() => navigate("/auth/login", { replace: true }), 2500);
+      const state = takeReturn();
+      setTimeout(() => navigate("/auth/login", { replace: true, state }), 2500);
     } catch (err) {
       setError(err?.response?.data?.error ?? "Could not reset the password. The link may have expired — request a new one.");
     } finally {

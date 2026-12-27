@@ -3,10 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Models\Order;
+use App\Models\OrderEmail;
 use App\Models\OrderShipmentEvent;
 use App\Models\Payment;
 use App\Services\OrderActivityService;
+use App\Services\OrderMailer;
 use App\Services\OrderPaymentFulfillmentService;
+use App\Services\OrderStock;
 use App\Services\RefundRecorder;
 use App\Services\ShippingQuotes;
 use App\Support\ProductPhotos;
@@ -48,6 +51,12 @@ class OrderAdminController extends Controller
             if ($statusFilter) {
                 $query->where('o.order_status', $statusFilter);
             }
+
+            match ($request->input('needs')) {
+                'stock' => $query->where('o.stock_short', true),
+                'email' => $query->whereExists(fn ($q) => $q->selectRaw('1')->from('order_emails as oe')->whereColumn('oe.order_id', 'o.id')->where('oe.status', 'failed')),
+                default => null,
+            };
 
             match ($request->input('shipping')) {
                 'needs_price' => ShippingQuotes::needingPrice($query),
@@ -120,6 +129,7 @@ class OrderAdminController extends Controller
                 'shipment_events' => $events,
                 'shipping_quote' => ShippingQuotes::current($id),
                 'activity_logs' => OrderActivityService::adminLogsForOrder($id),
+                'emails' => OrderEmail::where('order_id', $id)->orderBy('id')->get(['id', 'kind', 'ref', 'sent_to', 'status', 'attempts', 'next_try_at', 'sent_at', 'created_at']),
             ], 200);
         } catch (Exception $e) {
             Log::error('Error fetching order: '.$e->getMessage());
@@ -158,6 +168,7 @@ class OrderAdminController extends Controller
                 }
 
                 $order->save();
+                app(OrderStock::class)->follow($order, $oldOrderStatus);
 
                 OrderShipmentEvent::create([
                     'order_id' => $order->id,
@@ -235,8 +246,8 @@ class OrderAdminController extends Controller
             $oldOrderStatus = $order->order_status;
 
             DB::transaction(function () use ($order, $data, $staffId, $oldPaymentStatus, $oldOrderStatus) {
-                // First payment of an unpaid order: also reduce stock and count the coupon.
-                if ($data['payment_status'] === 'paid' && $oldOrderStatus === 'pending_payment') {
+                // An unpaid order gets paid: also reduce stock, count the coupon and send the receipt.
+                if ($data['payment_status'] === 'paid' && ! in_array($oldPaymentStatus, ['paid', 'refunded'], true) && ! in_array($oldOrderStatus, ['cancelled', 'refunded'], true)) {
                     app(OrderPaymentFulfillmentService::class)->fulfillPaidOrder($order, clearCart: false);
                 }
 
@@ -247,6 +258,7 @@ class OrderAdminController extends Controller
                 }
 
                 $order->save();
+                app(OrderStock::class)->follow($order, $oldOrderStatus);
 
                 if ($data['payment_status'] === 'paid') {
                     Payment::where('order_id', $order->id)
@@ -281,7 +293,7 @@ class OrderAdminController extends Controller
                 }
             });
 
-            return response()->json(['message' => 'Payment status updated'], 200);
+            return response()->json(['message' => 'Payment status updated', 'stock_short' => (bool) $order->fresh()->stock_short], 200);
         } catch (ValidationException $e) {
             throw $e;
         } catch (Exception $e) {
@@ -311,8 +323,10 @@ class OrderAdminController extends Controller
             }
 
             $oldStatus = $order->order_status;
-            $order->order_status = $data['order_status'];
-            $order->save();
+            DB::transaction(function () use ($order, $data, $oldStatus) {
+                $order->update(['order_status' => $data['order_status']]);
+                app(OrderStock::class)->follow($order, $oldStatus);
+            });
 
             OrderActivityService::log(
                 $order,
@@ -330,5 +344,33 @@ class OrderAdminController extends Controller
 
             return response()->json(['error' => 'Error updating order status'], 500);
         }
+    }
+
+    /** POST /admin/takeOrderStock/{id}: the pieces that were missing are back in stock. */
+    public function takeOrderStock(int $id, OrderStock $stock)
+    {
+        $order = Order::findOrFail($id);
+        if (! $order->stock_short) {
+            return response()->json(['message' => 'This order already has its pieces']);
+        }
+        $stock->take($order);
+
+        return $order->fresh()->stock_short
+            ? response()->json(['error' => 'There are still not enough pieces. Raise the stock of the product first.'], 422)
+            : response()->json(['message' => 'The pieces are taken from the stock']);
+    }
+
+    /** POST /admin/sendOrderEmail/{id}: send the invoice or receipt now, or again. */
+    public function sendOrderEmail(Request $request, int $id, OrderMailer $mailer)
+    {
+        $data = $request->validate(['kind' => 'required|in:invoice,receipt,owner_new,owner_paid,shipping_price,shipping_answer', 'ref' => 'nullable|integer|min:0']);
+        $email = $mailer->sendNow(Order::findOrFail($id), $data['kind'], (int) ($data['ref'] ?? 0));
+
+        return match ($email->status) {
+            'sent' => response()->json(['message' => 'Email sent to '.$email->sent_to]),
+            'no_address' => response()->json(['error' => 'This customer has no email address.'], 422),
+            'skipped' => response()->json(['message' => 'Not needed any more, so it was not sent']),
+            default => response()->json(['error' => 'The email could not be sent. We try again by ourselves.'], 422),
+        };
     }
 }

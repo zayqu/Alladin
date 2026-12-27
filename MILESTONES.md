@@ -19,13 +19,13 @@ How to use it: work from top to bottom, one thing at a time. A new small request
 | Customer chooses who ships; shipping price sent after packing (FB-006) | update 33 |
 | Tablet menu and home banner (FB-017) | update 34 |
 | Price filter keeps its meaning in another currency (FB-009); Kiswahili search words (FB-011) | update 35 |
+| Orders never look lost (FB-014); sign-in keeps the place (FB-012); last pieces promised once (FB-016); emails tried again (FB-032) | update 36 |
 
 ## Next, in this order
 
 1. **Rest of the independent review** (`feedback.md`; write the answer under each number)
-   1. FB-014 a failed refresh looks like a lost order; FB-012 sign-in keeps the place; FB-016 last stock; FB-032 emails
-   2. FB-018, FB-019, FB-020 reading and keyboard use, same button order on web and app
-   3. FB-021, FB-022, FB-023 Google: robots, sitemap, page titles. FB-029, FB-030, FB-031 speed
+   1. FB-018, FB-019, FB-020 reading and keyboard use, same button order on web and app
+   2. FB-021, FB-022, FB-023 Google: robots, sitemap, page titles. FB-029, FB-030, FB-031 speed
 2. **The whole Sourcing and Providers page** (owner, 27 Dec; FB-001): not only CJ. Read the official documentation of every provider on the page (CJdropshipping, 1688, Alibaba.com, AliExpress, GullTrans and any other listed), then make the page really work for each one that can be connected.
    - For each provider write down: what its API can do, how to get access, what it costs, its limits, and what the owner must do himself. Each form asks only for what that provider needs, with a "Test connection" button that tells the truth
    - A provider that gives no access to a business like ours is shown honestly as "not available yet", never as connected

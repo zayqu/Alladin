@@ -15,6 +15,7 @@ import { useInfiniteList } from "@/hooks/useInfiniteList.js";
 import InfiniteScrollFooter, { ListSerialCell, ListSerialHeader } from "@/components/InfiniteScrollFooter.jsx";
 import { paginatedPayload } from "@/utils/infiniteApi.js";
 import PermissionGate from "@/components/PermissionGate.jsx";
+import { serverDate } from "@shared/serverTime.js";
 
 const AVATAR_COLORS = ["#c9973a", "#6f8fb5", "#5c9a77", "#9179a8", "#6b7280"];
 
@@ -258,7 +259,7 @@ const UsersRolesPage = () => {
                             </span>
                           </td>
                           <td className="text-zinc-500 text-xs">
-                            {u.created_at ? new Date(u.created_at).toLocaleDateString() : "—"}
+                            {u.created_at ? serverDate(u.created_at).toLocaleDateString() : "—"}
                           </td>
                           <td>
                             <div className="flex items-center gap-2">

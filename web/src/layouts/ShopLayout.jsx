@@ -94,7 +94,7 @@ const ShopLayout = () => {
             <ul className="flex items-center">
               <li><Link to="/products" className="store-nav-link">Shop</Link></li>
               <NavCategoriesMenu />
-              <li><Link to={isAuthenticated ? "/account/orders" : "/auth/login"} className="store-nav-link">Orders</Link></li>
+              <li><Link to="/account/orders" className="store-nav-link">Orders</Link></li>
             </ul>
           </nav>
 
@@ -110,11 +110,11 @@ const ShopLayout = () => {
                 </select>
               </label>
             )}
-            <Link to={isAuthenticated ? "/account/wishlist" : "/auth/login"} className="relative p-2.5 lg:hidden" aria-label="Wishlist">
+            <Link to="/account/wishlist" className="relative p-2.5 lg:hidden" aria-label="Wishlist">
               <HeartIcon className="h-6 w-6" />
               <CountBadge count={isAuthenticated ? wishlistCount : 0} />
             </Link>
-            <Link to={isAuthenticated ? "/account/profile" : "/auth/login"} className="hidden p-2.5 lg:block" aria-label="Account">
+            <Link to="/account/profile" className="hidden p-2.5 lg:block" aria-label="Account">
               <UserIcon className="h-6 w-6" />
             </Link>
             <Link to="/cart" className="relative hidden p-2.5 lg:block" aria-label="Cart">
@@ -162,10 +162,10 @@ const ShopLayout = () => {
             </p>
             <ul className="space-y-2">
               <li><Link to="/account/orders">My Orders</Link></li>
-              <li><Link to={isAuthenticated ? "/account/wishlist" : "/auth/login"}>Wishlist</Link></li>
+              <li><Link to="/account/wishlist">Wishlist</Link></li>
               <li><Link to="/cart">Cart</Link></li>
               <li>
-                <Link to={isAuthenticated ? "/account/profile" : "/auth/login"}>{isAuthenticated ? "Profile" : "Sign in"}</Link>
+                <Link to="/account/profile">{isAuthenticated ? "Profile" : "Sign in"}</Link>
               </li>
               <li><Link to="/privacy-policy">Privacy Policy</Link></li>
             </ul>

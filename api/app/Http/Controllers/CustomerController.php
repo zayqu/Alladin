@@ -7,6 +7,7 @@ use App\Models\ProductReview;
 use App\Models\StoreSetting;
 use App\Models\Wishlist;
 use App\Services\OrderActivityService;
+use App\Services\OrderStock;
 use App\Services\ShippingQuotes;
 use App\Support\CheckoutGateways;
 use App\Support\MinimumOrderQuantity;
@@ -16,6 +17,7 @@ use App\Support\ProductPhotos;
 use App\Support\ShippingChoice;
 use Exception;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
@@ -149,6 +151,10 @@ class CustomerController extends Controller
                 && CheckoutGateways::needsInstructions($order->payment_method)
                     ? CheckoutGateways::instructions($order->payment_method)
                     : null;
+
+            // With its time zone, so every device shows its own local time.
+            $order->reserved_until = $order->reserved_until ? Carbon::parse($order->reserved_until)->toIso8601String() : null;
+            unset($order->stock_short);
 
             $shipmentEvents = DB::table('order_shipment_events as ose')
                 ->leftJoin('shipping_locations as sl', 'ose.shipping_location_id', '=', 'sl.id')
@@ -287,6 +293,7 @@ class CustomerController extends Controller
                 ->orderByDesc('w.created_at')
                 ->get();
             $photos = ProductPhotos::main($items->pluck('id'));
+            OrderStock::showFree($items);
             $items->each(function ($product) use ($photos) {
                 $product->minimum_order_quantity = MinimumOrderQuantity::forProduct($product);
                 $product->price_tzs = MoneyConverter::toTzs((float) $product->price, $product->currency_code ?? 'TZS');

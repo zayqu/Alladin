@@ -11,6 +11,7 @@ import { PaymentMethodGlyph } from "@/ui/iconHelpers.jsx";
 import { useInfiniteList } from "@/hooks/useInfiniteList.js";
 import InfiniteScrollFooter, { ListSerialCell, ListSerialHeader } from "@/components/InfiniteScrollFooter.jsx";
 import { paginatedPayload } from "@/utils/infiniteApi.js";
+import { serverDate } from "@shared/serverTime.js";
 
 const uiMethodFromOrder = (paymentMethod, provider) => {
   if (["azampay", "paypal"].includes(paymentMethod) || ["azampay", "paypal"].includes(provider)) return "credit_card";
@@ -231,7 +232,7 @@ const TransactionsPage = () => {
                         {formatMoneyTzs(p.amount_tzs)}
                       </td>
                       <td className="text-zinc-500 text-xs">
-                        {p.created_at ? new Date(p.created_at).toLocaleString() : "—"}
+                        {p.created_at ? serverDate(p.created_at).toLocaleString() : "—"}
                       </td>
                       <td>
                         <StatusBadge status={p.status} />

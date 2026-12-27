@@ -32,6 +32,7 @@ class RefundRecorder
 
             $oldOrderStatus = $order->order_status;
             $order->update(['payment_status' => 'refunded', 'order_status' => 'refunded']);
+            app(OrderStock::class)->follow($order, $oldOrderStatus);
             Payment::query()->where('order_id', $order->id)->whereIn('status', ['completed', 'refunded'])->get()->each(fn (Payment $payment) => $payment->update([
                 'status' => 'refunded',
                 'raw_payload' => array_merge($payment->raw_payload ?? [], ['refund' => ['reference' => $reference, 'recorded_by' => $staffId, 'recorded_at' => now()->toIso8601String()]]),

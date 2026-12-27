@@ -140,6 +140,8 @@
 - **Recommendation.** Keep the approved email-first design. Add a visible phone alternative and “Sign in to check out” with cart summary. Carry the intended destination through error links, reset and account creation. Present changes when saved and guest lines combine. Only show connected identity providers.
 - **Accept when** login, new account, existing-account hint and recovery return to the intended action, once. Review any quantity/price changes before payment. Back returns to the basket. Do not interpret the current sign-in gate as proof guest checkout is implemented.
 
+**Answer (27 December 2026, update 36): done, merge of prices as before.** Every way to sign-in carries the page the customer came from: product, wishlist, review, checkout, an order; through sign-in, a new account, the "existing account" hint and a password reset (kept two hours on the same device). The way to checkout says "Sign in to check out" with the number of pieces kept, and leads back to the cart or product. Phone has its own button beside email. When the pieces chosen now join an older cart, cart and checkout say so before payment. The app leaves no sign-in page behind the back button. Prices are always read again at checkout. Guest checkout is still not built.
+
 ### FB-013 — Admin controls imply capabilities that the shop does not deliver
 
 **Administration · P1 · NEW** — General settings and guest checkout.
@@ -158,6 +160,8 @@
 - **Recommendation.** Distinguish unavailable, no access, missing and signed-out states. Retain a labeled, last-confirmed status on temporary failure. Show the last event time, next expected action and contact reference even before dispatch.
 - **Accept when** timeout, no events, signed-out resume, delay, partial shipment, cancellation and delivery each present the correct state. A refresh recovers without a duplicate event. An incomplete shipment cannot mark the order fully delivered.
 
+**Answer (27 December 2026, update 36): done.** Web and app separate: no answer ("Your order is safe. Please don't order again", Try again), not in this account, and signed out (sign in, then back to the same order). An order read before stays on screen with the time it was read, and is checked again when the connection returns. The tracking part always says the next step, also before the first update, with our contact beside it. Partial shipments do not exist in the system, so an order has one shipment status only. Test: `shared/orderHelp.test.mjs`; both screens tried with the connection cut.
+
 ### FB-015 — Returns and support terms are hard to establish before purchase
 
 **Trust · P1 · BLOCKED** — Footer, product, checkout and order help. Owner policy needed.
@@ -175,6 +179,8 @@
 - **Impact.** Two genuine buyers awaiting payment for the final lot may both expect delivery.
 - **Recommendation.** Define reservation expiry and atomic stock allocation across payment methods, including manual transfer. Provide a reconciliation state for delayed funds and unavailable stock.
 - **Accept when** a staging fixture with one lot and two distinct pending orders proves total allocations never exceed stock. A late settlement goes to review, an expired hold releases once, and inventory, coupon usage and receipts reconcile after cancellation.
+
+**Answer (27 December 2026, update 36): done.** Placing an order keeps its pieces until a date (Admin > General Settings, 3 days by default); shop, cart and checkout count only free pieces, checked again with the products locked. After the date the pieces are free, and the customer must check before the bank details show again. Late money is accepted and never takes pieces of another order: it goes to a list on the dashboard. Cancel and refund before shipping return stock once; coupons count once. An order prepared before its payment was marked now also leaves the stock. Test: `LastStockTest`. The lock itself was not tested with two real simultaneous requests.
 
 ## 4. UI/UX and Figma
 
@@ -387,6 +393,8 @@ Draft until the relevant stock and policies are confirmed. Apply through editabl
 - **Impact.** A slow mail service can delay confirmation. A lost bank invoice or receipt increases support load.
 - **Recommendation.** Make a durable, deduplicated delivery record after commit, with bounded retries, visible delivery status and a controlled resend. Keep payment finality independent of mail. Use existing queue facilities if supported.
 - **Accept when** an isolated slow or failing mail sink cannot undo or repeat payment, stock or coupon effects. An eventual recovery sends one intended message per event and records the result. An invoice and paid receipt are distinct events.
+
+**Answer (27 December 2026, update 36): done.** Each email is one row in `order_emails` (invoice, receipt, owner, shipping price, answer), unique per event, sent after the response, retried after 5 minutes, 30 minutes, 2 and 12 hours, then listed on the dashboard. The order page shows the status and can send again. An email that is no longer true (an invoice after payment) is left out. "Sent" means handed to the mail service, not read by the customer. Retries run on shop visits because the server allows no background jobs. If the server stops exactly while sending, one email can arrive twice. Test: `OrderEmailTest`.
 
 ### FB-033 — Capacity above 1,000 concurrent users is unknown
 

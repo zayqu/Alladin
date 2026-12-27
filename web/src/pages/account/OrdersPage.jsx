@@ -6,10 +6,14 @@ import AccountShell from "@/components/shop/AccountShell.jsx";
 import PageSpinner from "@/components/shop/PageSpinner.jsx";
 import { OrderStatusBadge } from "@/components/shop/StatusBadge.jsx";
 import api from "@/api/http.js";
+import { useCurrencyStore } from "@/stores/currencyStore.js";
 import { formatMoneyTzs } from "@/hooks/formatMoney.js";
 import { ORDER_GROUPS } from "@shared/storefrontLabels.js";
+import { serverDate } from "@shared/serverTime.js";
 
 const OrdersPage = () => {
+  // Draw the prices again when the currencies arrive or change.
+  useCurrencyStore((s) => s.getSelectedCurrency());
   const [group, setGroup] = React.useState("");
   const [orders, setOrders] = React.useState([]);
   const [meta, setMeta] = React.useState(null);
@@ -26,7 +30,7 @@ const OrdersPage = () => {
       setLoading(true);
       setFailed(false);
       try {
-        const r = await api.get("/api/v1/customer/getMyOrders", { params: { page, per_page: 10, group: group || undefined } });
+        const r = await api.get("/api/v1/customer/getMyOrders", { params: { page, per_page: 10, group: group || undefined }, timeout: 15_000 });
         if (cancelled) return;
         const paginator = r.data.orders;
         if (paginator?.data && Array.isArray(paginator.data)) {
@@ -66,7 +70,7 @@ const OrdersPage = () => {
         <PageSpinner />
       ) : failed ? (
         <div className="text-center py-20 space-y-4" style={{ color: "var(--text-primary)" }}>
-          <p className="font-semibold">Couldn’t load your orders. Check your connection.</p>
+          <p className="font-semibold">Couldn’t load your orders. They are safe. Check your connection.</p>
           <button type="button" className="btn-primary text-sm" onClick={() => setAttempt((n) => n + 1)}>Try again</button>
         </div>
       ) : orders.length === 0 ? (
@@ -93,7 +97,7 @@ const OrdersPage = () => {
                     <OrderStatusBadge status={order.order_status} />
                   </span>
                   <span className="mt-1 block text-sm" style={{ color: "var(--text-muted)" }}>
-                    {order.order_number} · {new Date(order.created_at).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })}
+                    {order.order_number} · {serverDate(order.created_at).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })}
                     {order.current_location_name ? ` · ${order.current_location_name}` : ""}
                   </span>
                   <span className="mt-1 block font-semibold sm:hidden">{formatMoneyTzs(order.total_tzs)}</span>

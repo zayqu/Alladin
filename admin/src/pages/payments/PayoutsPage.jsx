@@ -11,6 +11,7 @@ import { useInfiniteList } from "@/hooks/useInfiniteList.js";
 import InfiniteScrollFooter, { ListSerialCell, ListSerialHeader } from "@/components/InfiniteScrollFooter.jsx";
 import { paginatedPayload } from "@/utils/infiniteApi.js";
 import { AddSubmenuButton, RowSubmenuActions } from "@/components/SubmenuActions.jsx";
+import { serverDate } from "@shared/serverTime.js";
 
 const SUBMENU = "pay-payouts";
 
@@ -231,7 +232,7 @@ export default function PayoutsPage() {
                       {payout.scheduled_date
                         ? new Date(payout.scheduled_date).toLocaleDateString()
                         : payout.created_at
-                          ? new Date(payout.created_at).toLocaleDateString()
+                          ? serverDate(payout.created_at).toLocaleDateString()
                           : "—"}
                     </td>
                     <td>

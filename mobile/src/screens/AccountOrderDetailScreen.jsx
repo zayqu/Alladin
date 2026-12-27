@@ -12,12 +12,15 @@ import RemoteImage from "../components/RemoteImage";
 import { PHOTO_SURFACE } from "@shared/design-tokens/theme.js";
 import { useAppTheme } from "../hooks/useAppTheme";
 import { useFormatMoney } from "../hooks/useFormatMoney";
+import { useRequireAuth } from "../navigation/useRequireAuth";
+import { ORDER_LOAD, orderNext } from "@shared/orderHelp.js";
 import { OrderStatusBadge, PaymentStatusBadge } from "../components/shop/StatusBadge";
 import { panelStyle, screenSubtitleStyle, screenTitleStyle, sectionTitleStyle, RADIUS } from "../theme/ui";
 import CancelOrder from "../components/shop/CancelOrder";
 import PendingPayment from "../components/shop/PendingPayment";
 import ShippingQuote from "../components/shop/ShippingQuote";
 import { OWN_AGENT, agentLines, shippingText, showsShippingQuote } from "@shared/shipping.js";
+import { serverDate } from "@shared/serverTime.js";
 
 function formatPaymentMethod(method) {
   if (!method) return "—";
@@ -29,6 +32,8 @@ const sentence = (text) => { const t = String(text ?? "").replace(/_/g, " "); re
 
 export default function AccountOrderDetailScreen({ navigation, route }) {
   const orderId = route.params?.orderId;
+  // Signed out in the meantime: sign in and come back to this order.
+  const authed = useRequireAuth(navigation, { nextScreen: "AccountOrderDetail", nextParams: route.params });
   const [order, setOrder] = React.useState(null);
   const [items, setItems] = React.useState([]);
   const [activities, setActivities] = React.useState([]);
@@ -36,7 +41,10 @@ export default function AccountOrderDetailScreen({ navigation, route }) {
   const [quote, setQuote] = React.useState(null);
   const [loading, setLoading] = React.useState(true);
   const [version, setVersion] = React.useState(0);
+  /** The last check failed; when it was read before, that stays on screen with its time. */
   const [failed, setFailed] = React.useState(false);
+  const [seenAt, setSeenAt] = React.useState(null);
+  const refresh = () => setVersion((n) => n + 1);
   const { colors, isDark } = useAppTheme();
   const fmt = useFormatMoney();
 
@@ -46,23 +54,28 @@ export default function AccountOrderDetailScreen({ navigation, route }) {
       return;
     }
     http
-      .get(`/v1/customer/getMyOrder/${orderId}`)
+      .get(`/v1/customer/getMyOrder/${orderId}`, { timeout: 20_000 })
       .then((r) => {
         setFailed(false);
+        setSeenAt(new Date());
         setOrder(r.data.order ?? null);
         setItems(Array.isArray(r.data.items) ? r.data.items : []);
         setActivities(Array.isArray(r.data.activities) ? r.data.activities : []);
         setProblems(Array.isArray(r.data.problems) ? r.data.problems : []);
         setQuote(r.data.shipping_quote ?? null);
       })
-      .catch((e) => setFailed(e?.response?.status !== 404))
+      .catch((e) => {
+        const missing = e?.response?.status === 404;
+        setFailed(!missing);
+        if (missing) setOrder(null);
+      })
       .finally(() => setLoading(false));
   }, [orderId, version]);
 
   // Coming back from a report, show it.
   React.useEffect(() => navigation.addListener("focus", () => setVersion((n) => n + 1)), [navigation]);
 
-  if (loading) {
+  if (loading || !authed) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg, justifyContent: "center" }}>
         <ActivityIndicator color={colors.accent} />
@@ -74,9 +87,9 @@ export default function AccountOrderDetailScreen({ navigation, route }) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg, padding: 16 }} edges={["bottom", "left", "right"]}>
         {failed ? (
-          <ConnectionNotice onRetry={() => setVersion((n) => n + 1)} />
+          <ConnectionNotice title={ORDER_LOAD.failedTitle} body={ORDER_LOAD.failedBody} onRetry={refresh} />
         ) : (
-          <EmptyState icon="cube-outline" title="Order not found" action="My orders" onAction={() => navigation.navigate("Orders")} />
+          <EmptyState icon="cube-outline" title={ORDER_LOAD.missingTitle} body={ORDER_LOAD.missingBody} action={ORDER_LOAD.orders} onAction={() => navigation.navigate("Orders")} />
         )}
       </SafeAreaView>
     );
@@ -85,6 +98,7 @@ export default function AccountOrderDetailScreen({ navigation, route }) {
   const heading = sectionTitleStyle(colors, { marginTop: 28, marginBottom: 10 });
   const lineItems = items.length ? items : order.items ?? [];
   const timeline = activities.length ? activities : [];
+  const next = orderNext(order, quote);
   const ownAgent = order.shipping_by === OWN_AGENT;
   const pending = order.payment_status !== "paid" && order.order_status === "pending_payment";
   const cancelledUnpaid = order.order_status === "cancelled" && !["paid", "refunded"].includes(order.payment_status);
@@ -92,17 +106,20 @@ export default function AccountOrderDetailScreen({ navigation, route }) {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={["bottom", "left", "right"]}>
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }} showsVerticalScrollIndicator={false}>
+        {failed && seenAt ? (
+          <ConnectionNotice compact title={ORDER_LOAD.failedTitle} body={`${ORDER_LOAD.stale} ${seenAt.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}.`} onRetry={refresh} style={{ marginBottom: 16 }} />
+        ) : null}
         <Text style={screenTitleStyle(colors)}>{order.order_number ?? `Order ${order.id}`}</Text>
         <Text style={screenSubtitleStyle(colors)}>
-          Placed {new Date(order.created_at).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" })}
+          Placed {serverDate(order.created_at).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" })}
         </Text>
 
-        {pending ? <PendingPayment key={version} order={order} colors={colors} onChanged={() => setVersion((n) => n + 1)} /> : null}
+        {pending ? <PendingPayment key={version} order={order} colors={colors} onChanged={refresh} /> : null}
 
         {showsShippingQuote(order, quote) ? (
           <>
             <Text style={heading}>Shipping</Text>
-            <ShippingQuote order={order} quote={quote} colors={colors} onChanged={() => setVersion((n) => n + 1)} />
+            <ShippingQuote order={order} quote={quote} colors={colors} onChanged={refresh} />
           </>
         ) : null}
 
@@ -125,10 +142,15 @@ export default function AccountOrderDetailScreen({ navigation, route }) {
           ))}
         </View>
 
-        {timeline.length > 0 ? (
+        {timeline.length > 0 || next ? (
           <>
             <Text style={heading}>Updates</Text>
             <View style={panelStyle(colors, { padding: 16 })}>
+              {next ? (
+                <Text style={{ color: colors.text, fontSize: 15, lineHeight: 21, marginBottom: timeline.length ? 18 : 0 }}>
+                  <Text style={{ fontWeight: "600" }}>Next: </Text>{next}
+                </Text>
+              ) : null}
               {timeline.map((event, idx) => {
                 const last = idx === timeline.length - 1;
                 return (
@@ -141,7 +163,7 @@ export default function AccountOrderDetailScreen({ navigation, route }) {
                       <Text style={{ fontWeight: "600", color: colors.text, fontSize: 15 }}>{sentence(event.title)}</Text>
                       {event.detail ? <Text style={{ color: colors.muted, marginTop: 2, fontSize: 14, lineHeight: 19 }}>{sentence(event.detail)}</Text> : null}
                       <Text style={{ color: colors.muted, marginTop: 3, fontSize: 12 }}>
-                        {new Date(event.created_at).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+                        {serverDate(event.created_at).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
                       </Text>
                     </View>
                   </View>
@@ -227,7 +249,7 @@ export default function AccountOrderDetailScreen({ navigation, route }) {
             ) : null}
           </View>
         </View>
-        {pending ? <CancelOrder orderId={order.id} colors={colors} onCancelled={() => setVersion((n) => n + 1)} /> : null}
+        {pending ? <CancelOrder orderId={order.id} colors={colors} onCancelled={refresh} /> : null}
       </ScrollView>
     </SafeAreaView>
   );

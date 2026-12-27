@@ -69,6 +69,12 @@ Read this first, before any work. Update it after every job. Owner: Maziku. The 
 - Price filter (update 35, FB-009): a price range stays in the currency it was typed in (`cur` in the address, `price_currency` to the server); on screen it is shown in the customer's currency (`priceRangeIn`)
 - Search words (update 35, FB-011): English and Kiswahili, singular and plural, colours ("viti vya harusi", "gold oval"). The word lists are in `api/app/Support/SearchWords.php`; add new words there
 
+- Last pieces (update 36, FB-016): an unpaid order keeps its pieces for some days (Admin > General Settings, 3 by default). Customers only see and order free pieces (`OrderStock`). Late money is always accepted; if the pieces are gone, the order gets the note "Not enough stock" and shows on the dashboard. Cancelled or refunded before shipping: the pieces come back, once (`order_items.stock_taken`)
+- Order emails (update 36, FB-032): written down in `order_emails`, sent after the customer has the answer, tried 5 times on ordinary shop visits (no background jobs on the server). The order page in the admin shows each one with "Send again". New order emails always go through `OrderMailer::queue`
+- Order pages (update 36, FB-014): no connection, not in this account, and signed out are three different messages. What was read before stays on screen with its time. "Next:" says what happens next (`shared/orderHelp.js`)
+- Sign-in (update 36, FB-012): always brings the customer back to where they were, also after a new account or a password reset. Email and phone both have a button
+- Times: the server writes UTC. Show them with `serverDate` (`shared/serverTime.js`), never `new Date(...)`
+
 ## How an update goes live
 
 1. The change goes to `maziku`: straight on the GitHub website in the owner's signed-in Chrome (github.com/zayqu/Alladin/upload/maziku takes many files with their folders in one commit). ChatGPT is not needed.

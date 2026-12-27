@@ -1,11 +1,13 @@
 import React from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
+import { keepReturn } from "@/utils/signInReturn.js";
 import api from "@/api/http.js";
 import AuthShell from "@/components/shop/AuthShell.jsx";
 import StorePanel from "@/components/shop/StorePanel.jsx";
 import AuthFormAlert from "@/components/shop/AuthFormAlert.jsx";
 
 const ForgotPasswordPage = () => {
+  const { state } = useLocation();
   const [email, setEmail] = React.useState("");
   const [loading, setLoading] = React.useState(false);
   const [sent, setSent] = React.useState(false);
@@ -19,6 +21,7 @@ const ForgotPasswordPage = () => {
       // The server always answers the same way here, whether or not the email has an
       // account, so there is nothing to branch on — just show the message it sent back.
       await api.post("/api/v1/forgotPassword", { email: email.trim() });
+      keepReturn(state?.from);
       setSent(true);
     } catch {
       setError("Could not reach the server. Check your connection and try again.");
@@ -34,7 +37,7 @@ const ForgotPasswordPage = () => {
       footer={
         <p className="text-center text-sm" style={{ color: "var(--text-muted)" }}>
           Remembered it?{" "}
-          <Link to="/auth/login" className="font-semibold" style={{ color: "var(--brand-ink)" }}>
+          <Link to="/auth/login" state={state} className="font-semibold" style={{ color: "var(--brand-ink)" }}>
             Sign in
           </Link>
         </p>

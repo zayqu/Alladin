@@ -1,7 +1,9 @@
 import React from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useUserStore } from "@/stores/userStore.js";
+import { useCartStore } from "@/stores/cartStore.js";
 import { useCurrencyStore } from "@/stores/currencyStore.js";
+import { readBuyNow } from "@/utils/buyNow.js";
 import AuthShell from "@/components/shop/AuthShell.jsx";
 import { useStoreThemeStore } from "@/stores/storeThemeStore.js";
 import AuthFormAlert, { AuthFormAlertRegisterLink } from "@/components/shop/AuthFormAlert.jsx";
@@ -15,6 +17,11 @@ const LoginPage = () => {
   const location = useLocation();
   const redirectTo = location.state?.from ?? "/account/orders";
   const signIn = useUserStore((s) => s.signIn);
+  // On the way to checkout, say so and show that nothing chosen is lost.
+  const checkingOut = redirectTo.startsWith("/checkout");
+  const cartItems = useCartStore((s) => s.items);
+  const buyNow = redirectTo.includes("buy=now") ? readBuyNow() : null;
+  const pieces = (buyNow?.items ?? cartItems).reduce((sum, item) => sum + (Number(item.quantity) || 0), 0);
   const storeName = useStoreThemeStore((s) => s.brand.store_name) || "Alladin";
 
   const [form, setForm] = React.useState({ email: "", country_id: "", phone: "", password: "" });
@@ -25,6 +32,7 @@ const LoginPage = () => {
   const [errorHint, setErrorHint] = React.useState(null);
   const [open, setOpen] = React.useState(false);
   const [byPhone, setByPhone] = React.useState(false);
+  const title = checkingOut ? AUTH.checkoutTitle : `Sign in to ${storeName}`;
 
   const set = (k, v) => {
     setForm((f) => ({ ...f, [k]: v }));
@@ -52,7 +60,7 @@ const LoginPage = () => {
         } else if (isWrongPassword(err)) {
           setErrorHint(
             <span style={{ color: "var(--text-muted)" }}>
-              <Link to="/auth/forgot-password" className="font-semibold underline underline-offset-2">
+              <Link to="/auth/forgot-password" state={location.state} className="font-semibold underline underline-offset-2">
                 Reset your password
               </Link>{" "}
               if you don&apos;t remember it.
@@ -67,18 +75,20 @@ const LoginPage = () => {
 
   if (!open) {
     return (
-      <AuthShell title={`Sign in to ${storeName}`} subtitle={AUTH.loginSubtitle}>
+      <AuthShell title={title} subtitle={checkingOut ? AUTH.checkoutSubtitle(pieces) : AUTH.loginSubtitle}>
         <div className="space-y-3">
-          <button type="button" onClick={() => setOpen(true)} className="btn-outline w-full" style={{ background: "var(--bg-field)" }}>Continue with email</button>
+          {[[AUTH.byEmail, false], [AUTH.byPhone, true]].map(([label, phone]) => (
+            <button key={label} type="button" onClick={() => { setByPhone(phone); setOpen(true); }} className="btn-outline w-full" style={{ background: "var(--bg-field)" }}>{label}</button>
+          ))}
           <Link to="/auth/register" state={location.state} className="btn-outline w-full" style={{ background: "var(--bg-field)" }}>Create an account</Link>
-          <Link to="/" className="btn-soft w-full">Continue browsing</Link>
+          <Link to={checkingOut ? (buyNow?.from ?? "/cart") : "/"} className="btn-soft w-full">{checkingOut ? (buyNow ? "Back to the product" : "Back to cart") : "Continue browsing"}</Link>
         </div>
       </AuthShell>
     );
   }
 
   return (
-    <AuthShell title={`Sign in to ${storeName}`}>
+    <AuthShell title={title}>
         <form onSubmit={handleSubmit} className="space-y-4">
           {error ? (
             <AuthFormAlert message={error}>
@@ -121,6 +131,7 @@ const LoginPage = () => {
               </label>
               <Link
                 to="/auth/forgot-password"
+                state={location.state}
                 className="text-sm font-medium hover:underline"
                 style={{ color: "var(--brand-ink)" }}
               >

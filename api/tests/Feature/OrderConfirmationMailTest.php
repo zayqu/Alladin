@@ -14,6 +14,12 @@ class OrderConfirmationMailTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->withoutDefer();
+    }
+
     private function order(): Order
     {
         DB::table('currencies')->updateOrInsert(['code' => 'USD'], ['name' => 'US Dollar', 'symbol' => '$', 'rate_to_tzs' => 2500, 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
@@ -47,7 +53,7 @@ class OrderConfirmationMailTest extends TestCase
 
     public function test_a_mail_failure_never_undoes_the_payment(): void
     {
-        Mail::shouldReceive('to')->once()->andThrow(new \RuntimeException('mail down'));
+        Mail::shouldReceive('mailer')->once()->andThrow(new \RuntimeException('mail down'));
         $order = $this->order();
 
         $this->assertTrue(app(OrderPaymentFulfillmentService::class)->fulfillPaidOrder($order));

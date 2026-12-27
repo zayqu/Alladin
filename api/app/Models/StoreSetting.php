@@ -35,6 +35,7 @@ class StoreSetting extends Model
         'admin_idle_minutes',
         'shilling_buffer_percent',
         'rate_jump_percent',
+        'stock_hold_days',
     ];
 
     protected function casts(): array
@@ -48,6 +49,7 @@ class StoreSetting extends Model
             'admin_idle_minutes' => 'integer',
             'shilling_buffer_percent' => 'float',
             'rate_jump_percent' => 'float',
+            'stock_hold_days' => 'integer',
             'privacy_policy_updated_at' => 'datetime',
         ];
     }

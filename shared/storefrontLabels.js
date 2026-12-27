@@ -47,6 +47,7 @@ export const CATALOG_CROSS_LINKS = {
 export const CART = {
   emptyTitle: "Your cart is empty",
   emptyBody: "Browse products and add items to continue.",
+  combined: "We added what you chose now to what was already in your cart. Check the quantities before you pay.",
   continueShopping: "Continue shopping",
   couponPlaceholder: "Coupon code",
   couponInvalid: "Invalid coupon",
@@ -114,6 +115,11 @@ export const AUTH = {
   loginSubtitle:
     "See your orders and wishlist, and check out.",
   registerSubtitle: "One account for the app and the website.",
+  checkoutTitle: "Sign in to check out",
+  /** @param {number} pieces what waits to be bought, 0 when not known */
+  checkoutSubtitle: (pieces) => `${pieces > 1 ? `Your ${pieces} pieces are` : "Your cart is"} kept. You come right back to checkout.`,
+  byEmail: "Continue with email",
+  byPhone: "Continue with phone number",
 };
 
 export const APPEARANCE = {

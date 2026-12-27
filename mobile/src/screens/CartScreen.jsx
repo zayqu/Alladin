@@ -100,6 +100,8 @@ export default function CartScreen({ navigation }) {
     setCouponError("");
   };
 
+  const combined = useCartStore((s) => s.combined);
+
   const goCheckout = () => {
     if (belowMinimum) return;
     void hapticLight();
@@ -134,7 +136,9 @@ export default function CartScreen({ navigation }) {
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 }}
         ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
         ListHeaderComponent={
-          loading && items.length > 0 && !cartRefreshing ? (
+          combined && items.length > 0 ? (
+            <Text style={{ color: colors.text, fontSize: 14, lineHeight: 20, marginBottom: 12 }}>{CART.combined}</Text>
+          ) : loading && items.length > 0 && !cartRefreshing ? (
             <View style={{ paddingVertical: 10, alignItems: "center" }}>
               <ActivityIndicator color={colors.accent} />
             </View>

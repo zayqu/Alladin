@@ -37,6 +37,7 @@ const GeneralSettingsPage = () => {
     maintenanceMode: false,
     guestCheckout: true,
     priceLockDays: 7,
+    stockHoldDays: 3,
     adminIdleMinutes: 120,
     showOutOfStock: true,
     logoUrl: "",
@@ -71,6 +72,7 @@ const GeneralSettingsPage = () => {
     form.value.maintenanceMode = Boolean(s.maintenance_mode);
     form.value.guestCheckout = s.guest_checkout !== false;
     form.value.priceLockDays = s.price_lock_days ?? 7;
+    form.value.stockHoldDays = s.stock_hold_days ?? 3;
     form.value.adminIdleMinutes = s.admin_idle_minutes ?? 120;
     form.value.showOutOfStock = s.show_out_of_stock !== false;
     form.value.logoUrl = s.logo_url ?? "";
@@ -99,6 +101,7 @@ const GeneralSettingsPage = () => {
     maintenance_mode: Boolean(form.value.maintenanceMode),
     guest_checkout: Boolean(form.value.guestCheckout),
     price_lock_days: Number(form.value.priceLockDays),
+    stock_hold_days: Number(form.value.stockHoldDays),
     admin_idle_minutes: Number(form.value.adminIdleMinutes),
     show_out_of_stock: Boolean(form.value.showOutOfStock),
     logo_url: emptyToNull(form.value.logoUrl),
@@ -759,6 +762,24 @@ const GeneralSettingsPage = () => {
                 className={classList(
                   "admin-input w-24 shrink-0"
                 )}
+              />
+            </div>
+            <div className={classList("flex items-center justify-between gap-4 p-3")}>
+              <div>
+                <label htmlFor="stock-hold-days" className={classList("text-sm font-medium text-zinc-800 dark:text-zinc-200")}>Keep products for unpaid orders (days)</label>
+                <p className={classList("text-xs text-zinc-500")}>Nobody else can order these pieces in that time. After it, or with 0, others can.</p>
+              </div>
+              <input
+                id="stock-hold-days"
+                type="number"
+                min={0}
+                max={30}
+                required
+                value={form.value.stockHoldDays}
+                onChange={(event) => {
+                  form.value.stockHoldDays = event.target.value;
+                }}
+                className={classList("admin-input w-24 shrink-0")}
               />
             </div>
             <div className={classList("flex items-center justify-between gap-4 p-3")}>

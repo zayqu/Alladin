@@ -8,6 +8,7 @@ import { formatApiErrorMessage } from "@/utils/apiError.js";
 import { useInfiniteList } from "@/hooks/useInfiniteList.js";
 import InfiniteScrollFooter, { ListSerialCell, ListSerialHeader } from "@/components/InfiniteScrollFooter.jsx";
 import { paginatedPayload } from "@/utils/infiniteApi.js";
+import { serverDate } from "@shared/serverTime.js";
 
 const RefundsPage = () => {
   const { formatMoneyTzs } = useFormatMoney();
@@ -65,7 +66,7 @@ const RefundsPage = () => {
                     <td className="font-medium text-zinc-900 dark:text-zinc-100">{o.customer_name}</td>
                     <td className="font-semibold text-red-400">{formatMoneyTzs(o.total_tzs)}</td>
                     <td className="text-zinc-600 dark:text-zinc-300 capitalize">{String(o.payment_method ?? "").replace(/_/g, " ")}</td>
-                    <td className="text-zinc-500">{o.updated_at ? new Date(o.updated_at).toLocaleDateString() : "—"}</td>
+                    <td className="text-zinc-500">{o.updated_at ? serverDate(o.updated_at).toLocaleDateString() : "—"}</td>
                     <td>
                       <Link
                         to={`/orders/view/${o.id}`}

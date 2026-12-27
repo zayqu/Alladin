@@ -5,6 +5,7 @@ import StorePanel from "@/components/shop/StorePanel.jsx";
 import PageSpinner from "@/components/shop/PageSpinner.jsx";
 import toast from "react-hot-toast";
 import { PRIVACY } from "@shared/storefrontLabels.js";
+import { serverDate } from "@shared/serverTime.js";
 
 const PrivacyPolicyPage = () => {
   const policy = usePrivacyPolicyStore((s) => s.policy);
@@ -35,7 +36,7 @@ const PrivacyPolicyPage = () => {
       {policy?.version > 0 && (
         <p className="text-sm mb-6" style={{ color: "var(--text-muted)" }}>
           {PRIVACY.versionLabel(policy.version)}
-          {policy.updated_at ? ` · ${new Date(policy.updated_at).toLocaleDateString()}` : ""}
+          {policy.updated_at ? ` · ${serverDate(policy.updated_at).toLocaleDateString()}` : ""}
         </p>
       )}
 

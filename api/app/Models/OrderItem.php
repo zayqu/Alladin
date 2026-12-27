@@ -18,6 +18,7 @@ class OrderItem extends Model
         'quantity',
         'unit_price_tzs',
         'line_total_tzs',
+        'stock_taken',
     ];
 
     protected function casts(): array
@@ -28,6 +29,7 @@ class OrderItem extends Model
             'quantity' => 'integer',
             'unit_price_tzs' => 'decimal:2',
             'line_total_tzs' => 'decimal:2',
+            'stock_taken' => 'integer',
         ];
     }
 }

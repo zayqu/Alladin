@@ -249,6 +249,8 @@ Route::prefix('v1')->group(function () {
         Route::post('markPaymentPaid/{id}', [OrderAdminController::class, 'markPaymentPaid']);
         Route::put('updateOrderPaymentStatus/{id}', [OrderAdminController::class, 'updatePaymentStatus']);
         Route::put('updateOrderStatus/{id}', [OrderAdminController::class, 'updateOrderStatus']);
+        Route::post('takeOrderStock/{id}', [OrderAdminController::class, 'takeOrderStock'])->whereNumber('id');
+        Route::post('sendOrderEmail/{id}', [OrderAdminController::class, 'sendOrderEmail'])->whereNumber('id');
 
         // Customers
         Route::get('getCustomers', [AdminCustomerController::class, 'getCustomers']);

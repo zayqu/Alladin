@@ -1,4 +1,5 @@
 import { useCurrencyStore } from "@/stores/currencyStore.js";
+import { exactTzs } from "@shared/settlement.js";
 import { convertWithRates, formatWithRates, lineAmount } from "@shared/productPriceMath.js";
 
 export function convertProductAmount(amount, fromCurrencyCode, targetCurrency = null, ratesList = null) {
@@ -18,6 +19,8 @@ export function formatProductPrice(amount, fromCurrencyCode, currencyOverride = 
 }
 
 export function formatMoneyTzs(amountTzs, currencyOverride = null, ratesList = null) {
+  // Before the currencies are loaded, an amount in shillings must still say so.
+  if (!currencyOverride && !useCurrencyStore.getState().getSelectedCurrency()) return exactTzs(amountTzs);
   return formatProductPrice(amountTzs, "TZS", currencyOverride, ratesList);
 }
 

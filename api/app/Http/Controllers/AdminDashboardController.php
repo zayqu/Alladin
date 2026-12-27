@@ -140,6 +140,8 @@ class AdminDashboardController extends Controller
         $queues = [
             'transfers' => $orders()->where('order_status', 'pending_payment')->where('payment_method', 'manual_transfer')->whereIn('payment_status', ['pending', 'unpaid']),
             'prepare' => $orders()->where('order_status', 'awaiting_fulfillment')->where('payment_status', 'paid'),
+            'stock_short' => $orders()->where('stock_short', true),
+            'failed_emails' => DB::table('order_emails')->where('status', 'failed'),
             'shipping_price' => ShippingQuotes::needingPrice($shipping()),
             'shipping_money' => ShippingQuotes::awaitingMoney($shipping()),
             'ship' => ShippingQuotes::readyToShip($shipping()),

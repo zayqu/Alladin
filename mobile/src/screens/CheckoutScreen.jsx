@@ -30,7 +30,7 @@ import {
   sectionTitleStyle,
   RADIUS,
 } from "../theme/ui";
-import { BUY_NOW, CHECKOUT, PRIVACY, ORDER_CONFIRM } from "@shared/storefrontLabels.js";
+import { BUY_NOW, CART, CHECKOUT, PRIVACY, ORDER_CONFIRM } from "@shared/storefrontLabels.js";
 import { AGENT_FIELDS, EMPTY_AGENT, OWN_AGENT, SHIPPING, SHIPPING_CHOICES, shippingPayload } from "@shared/shipping.js";
 import { clearCheckoutForm, readCheckoutForm, saveCheckoutForm } from "@shared/checkoutForm.js";
 import { usePrivacyPolicyStore, userNeedsPolicyAcceptance } from "../stores/privacyPolicyStore";
@@ -84,7 +84,7 @@ export default function CheckoutScreen({ navigation, route }) {
   const headerHeight = useHeaderHeight();
   const authed = useRequireAuth(navigation, { nextScreen: "Checkout", nextParams: route.params });
   const user = useUserStore((s) => s.user);
-  const { items: cartItems, fetchCart, guestToken } = useCartStore();
+  const { items: cartItems, fetchCart, guestToken, combined } = useCartStore();
   const selectedCurrencyId = useCurrencyStore((s) => s.selectedCurrencyId);
   const { colors } = useAppTheme();
 
@@ -406,6 +406,7 @@ export default function CheckoutScreen({ navigation, route }) {
           keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
         >
+          {!buyNow && combined ? <Text style={{ color: colors.text, fontSize: 14, lineHeight: 20, marginBottom: 12 }}>{CART.combined}</Text> : null}
           <View>
             <Section title={SHIPPING.question} colors={colors}>
               {SHIPPING_CHOICES.map((choice) => (

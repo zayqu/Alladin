@@ -4,6 +4,7 @@ import { formatMoneyTzs } from "@/hooks/formatMoney.js";
 import { useToast } from "@/hooks/toast.js";
 import PayPalButton from "@/components/shop/PayPalButton.jsx";
 import { useCurrencyStore } from "@/stores/currencyStore.js";
+import { HOLD, holdState } from "@shared/orderHelp.js";
 import { exactTzs } from "@shared/settlement.js";
 import { CHECKOUT, ORDER_CONFIRM } from "@shared/storefrontLabels.js";
 
@@ -13,7 +14,9 @@ export default function PendingPayment({ order, onChanged }) {
   const [methods, setMethods] = React.useState(null);
   const [payPalClientId, setPayPalClientId] = React.useState(null);
   const [busy, setBusy] = React.useState("");
-  const instructions = order.payment_instructions;
+  const hold = holdState(order);
+  // After the hold the products may be gone, so the bank details wait until the customer has checked.
+  const instructions = hold === "ended" ? null : order.payment_instructions;
   const displayCode = useCurrencyStore((s) => s.getSelectedCurrency)()?.code;
 
   React.useEffect(() => {
@@ -44,6 +47,7 @@ export default function PendingPayment({ order, onChanged }) {
         return null;
       }
       if (data.payment.switched_from) showToast(ORDER_CONFIRM.switchedToManual);
+      else if (hold === "ended") showToast(HOLD.again);
       onChanged?.();
     } catch (err) {
       const msg = err?.response?.data?.error;
@@ -67,8 +71,18 @@ export default function PendingPayment({ order, onChanged }) {
 
   const options = (methods ?? []).filter((m) => !(instructions && m.value === order.payment_method));
 
+  if (hold === "ended") {
+    return (
+      <div className="space-y-3 text-left">
+        <p className="font-semibold">{HOLD.ended}</p>
+        <button type="button" onClick={() => void pay(order.payment_method)} disabled={busy !== ""} className="btn-primary w-full disabled:opacity-50">{busy ? HOLD.checking : HOLD.check}</button>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4 text-left">
+      {hold === "kept" ? <p>{HOLD.kept(order)}</p> : null}
       {instructions ? (
         <div
           className="p-4 space-y-3"

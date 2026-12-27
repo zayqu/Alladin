@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Product;
+use App\Services\OrderStock;
 use App\Support\MinimumOrderQuantity;
 use App\Support\MoneyConverter;
 use App\Support\ProductImageSource;
@@ -114,6 +115,7 @@ class ProductController extends Controller
             $products = $query->paginate($perPage);
             $this->attachGalleryImagesToCollection($products);
             $products->getCollection()->transform(fn ($row) => $this->enrichProductPricing($row));
+            OrderStock::showFree($products->getCollection());
 
             return response()->json([
                 'message' => 'Products fetched successfully',
@@ -146,6 +148,7 @@ class ProductController extends Controller
                 ->map(fn ($img) => $this->mapProductImageRow($img));
 
             $product->primary_image = ProductPhotos::main([$productId])[$productId] ?? null;
+            OrderStock::showFree([$product]);
 
             return response()->json([
                 'message' => 'Product fetched successfully',

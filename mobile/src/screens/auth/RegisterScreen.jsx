@@ -13,6 +13,7 @@ import CountryCodePicker from "../../components/shop/CountryCodePicker";
 import AuthFormAlert from "../../components/shop/AuthFormAlert";
 import { primaryButtonStyle, primaryButtonTextStyle } from "../../theme/ui";
 import { getAuthErrorMessage, isPhoneAlreadyRegistered } from "../../utils/authError";
+import { finishAuth } from "../../navigation/finishAuth";
 import { AUTH, PRIVACY } from "@shared/storefrontLabels.js";
 import { usePrivacyPolicyStore } from "../../stores/privacyPolicyStore";
 
@@ -93,17 +94,7 @@ export default function RegisterScreen({ navigation, route }) {
         return;
       }
 
-      const next = route.params?.next;
-      const checkoutParams = route.params?.checkoutParams;
-      if (next === "Checkout") {
-        navigation.replace("Checkout", checkoutParams ?? {});
-        return;
-      }
-      if (next === "Orders" || next === "Wishlist" || next === "Profile" || next === "DeleteAccount") {
-        navigation.replace(next);
-        return;
-      }
-      navigation.navigate("Tabs");
+      finishAuth(navigation, route.params);
     } finally {
       setBusy(false);
     }

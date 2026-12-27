@@ -7,12 +7,12 @@ import lamp from "../../../assets/offline-lamp.png";
 
 /**
  * Shown when the shop can't be reached. `compact` sits above saved products; otherwise it fills the empty space.
- * `reason` is "offline" or "server".
+ * `reason` is "offline" or "server". `title` and `body` replace the words about products.
  */
-export default function ConnectionNotice({ reason = "offline", compact = false, busy = false, onRetry, style }) {
+export default function ConnectionNotice({ reason = "offline", compact = false, busy = false, onRetry, style, title: givenTitle, body }) {
   const { colors } = useAppTheme();
   const offline = reason === "offline";
-  const title = offline ? CATALOG_LIST.offlineTitle : CATALOG_LIST.loadErrorTitle;
+  const title = givenTitle ?? (offline ? CATALOG_LIST.offlineTitle : CATALOG_LIST.loadErrorTitle);
 
   if (compact) {
     return (
@@ -20,7 +20,7 @@ export default function ConnectionNotice({ reason = "offline", compact = false, 
         <Image source={lamp} style={{ width: 56, height: 42 }} accessibilityIgnoresInvertColors />
         <View style={{ flex: 1 }}>
           <Text accessibilityLiveRegion="polite" style={{ color: colors.text, fontWeight: "600", fontSize: 15 }}>{title}</Text>
-          <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 17, marginTop: 1 }}>{CATALOG_LIST.offlineSaved}</Text>
+          <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 17, marginTop: 1 }}>{body ?? CATALOG_LIST.offlineSaved}</Text>
         </View>
         <TouchableOpacity
           accessibilityRole="button"
@@ -39,7 +39,7 @@ export default function ConnectionNotice({ reason = "offline", compact = false, 
       <Image source={lamp} style={{ width: 160, height: 120 }} accessibilityIgnoresInvertColors />
       <Text accessibilityLiveRegion="polite" style={{ color: colors.text, fontWeight: "700", fontSize: 20, marginTop: 20, textAlign: "center" }}>{title}</Text>
       <Text style={{ color: colors.muted, fontSize: 15, lineHeight: 21, marginTop: 8, textAlign: "center" }}>
-        {offline ? CATALOG_LIST.offlineEmpty : CATALOG_LIST.loadErrorBody}
+        {body ?? (offline ? CATALOG_LIST.offlineEmpty : CATALOG_LIST.loadErrorBody)}
       </Text>
       <TouchableOpacity accessibilityRole="button" disabled={busy} onPress={onRetry} style={primaryButtonStyle(colors, { marginTop: 24, alignSelf: "stretch", minHeight: 50 })}>
         {busy ? <ActivityIndicator color={colors.btnOnPrimary} /> : <Text style={primaryButtonTextStyle(colors)}>{CATALOG_LIST.retry}</Text>}

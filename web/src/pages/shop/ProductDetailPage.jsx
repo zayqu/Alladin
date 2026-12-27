@@ -1,5 +1,6 @@
 import React from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
+import { useReturnHere } from "@/utils/signInReturn.js";
 import { HeartIcon, StarIcon } from "@heroicons/react/24/outline";
 import { HeartIcon as HeartSolid, StarIcon as StarSolid } from "@heroicons/react/24/solid";
 import api from "@/api/http.js";
@@ -22,6 +23,7 @@ import { imagesForColor, productColors, unitsInCart } from "@shared/productColor
 import { saveBuyNow } from "@/utils/buyNow.js";
 import { BUY_NOW, CATALOG_LIST } from "@shared/storefrontLabels.js";
 import ColorQuantities from "@/components/shop/ColorQuantities.jsx";
+import { serverDate } from "@shared/serverTime.js";
 
 const StarRating = ({ rating, size = "w-4 h-4" }) => (
   <div className="flex items-center gap-0.5">
@@ -44,6 +46,7 @@ function Fact({ label, value }) {
 const ProductDetailPage = () => {
   const { idOrSlug } = useParams();
   const navigate = useNavigate();
+  const here = useReturnHere();
   const { showToast } = useToast();
   const addItem = useCartStore((s) => s.addItem);
   const isAuthenticated = useUserStore((s) => !!s.token);
@@ -176,7 +179,7 @@ const ProductDetailPage = () => {
 
   const handleWishlist = async () => {
     if (!isAuthenticated) {
-      navigate("/auth/login");
+      navigate("/auth/login", { state: here });
       return;
     }
     try {
@@ -197,7 +200,7 @@ const ProductDetailPage = () => {
   const handleReviewSubmit = async (e) => {
     e.preventDefault();
     if (!isAuthenticated) {
-      navigate("/auth/login");
+      navigate("/auth/login", { state: here });
       return;
     }
     setSubmittingReview(true);
@@ -356,7 +359,7 @@ const ProductDetailPage = () => {
               {showReviewForm ? "Cancel" : "Write a review"}
             </button>
           ) : (
-            <Link to="/auth/login" className="btn-outline text-sm py-2 px-4">
+            <Link to="/auth/login" state={here} className="btn-outline text-sm py-2 px-4">
               Sign in to write a review
             </Link>
           )}
@@ -426,7 +429,7 @@ const ProductDetailPage = () => {
                     <StarRating rating={r.rating} size="w-3.5 h-3.5" />
                   </div>
                   <time className="text-xs shrink-0" style={{ color: "var(--text-muted)" }}>
-                    {new Date(r.created_at).toLocaleDateString()}
+                    {serverDate(r.created_at).toLocaleDateString()}
                   </time>
                 </div>
                 {r.title && (
