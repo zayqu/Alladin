@@ -23,3 +23,9 @@
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^ index.php [L]
 </IfModule>
+
+# Receipts and photos in messages may be up to 5 MB. Our server is LiteSpeed, which reads the limit here and not in .user.ini.
+<IfModule LiteSpeed>
+    php_value upload_max_filesize 6M
+    php_value post_max_size 8M
+</IfModule>

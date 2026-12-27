@@ -28,6 +28,7 @@ How to use it: work from top to bottom, one thing at a time. A new small request
 | Bank receipt inside the order: the customer sends it, the owner gets an email and confirms or refuses in the admin | update 42 |
 | Messages between customer and Alladin (shop, app, admin), help page, WhatsApp number taken away | update 42 |
 | Delivery time before ordering (owner: 30 to 35 days to Tanzania, 7 days by express), changed in General Settings | update 42 |
+| The three oval ring chairs have their own names (gold or silver, flat seat, curved seat); prices and links unchanged | 27 Dec |
 
 ## Next, in this order
 
@@ -75,12 +76,10 @@ Smaller drawn parts to check against the shop when Figma is open: search by word
 - Express at checkout: today the customer reads the 7 days and asks for it in the messages. Let him choose normal or express himself; the shipping price can then be sent for the chosen one
 - The old order that says Refunded (PayPal, a test by the owner): look it up in PayPal, then add the reference or set it back to paid
 - Returns page: built with update 42, empty until the owner says yes to `returns-policy-draft.md`. He wants to change it himself later: Admin > General Settings
-- Business details (name, address, phone, email; asked for by Tanzania's Electronic Transactions Act, section 28) show on Help, Returns and in the footer, from Admin > General Settings. The owner wants the China ones (27 Dec): phone +86 131 8746 1495, address still to come. **Before update 42 goes live, put the China address in General Settings**, or the old Dar es Salaam line shows
-- Two products named "Open Oval Ring Chair" (owner, 27 Dec: "choose one"): look at the photos. The same chair: keep the cheaper one, set the other to draft. Different chairs: keep both and give one its own name
+- Business details (name, address, phone, email; asked for by Tanzania's Electronic Transactions Act, section 28) show on Help, Returns and in the footer when all four are filled in Admin > General Settings. The owner wants the China address and has not sent it yet, so the address is empty and nothing shows. The Tanzanian company address that stood there is kept on the server in `~/alladin-update-42/old-address.txt`
 - The privacy policy text (Admin > Settings) does not speak of messages, photos and receipts yet; the owner approves the text
 - Apps installed before the next store update still show the WhatsApp number, because they turn the phone number in General Settings into a WhatsApp link. The number stays there as business details, so this ends only when people update the app
 - Ordering without an account is not built, and its switch is gone from the admin. Everything now goes through an account; ask the owner before building it
-- **Before update 42 goes live, look at two switches in General Settings, because they start to work:** "Pause new orders" (was Maintenance) must be off, "Show out of stock products" on
 - Terms of Service page is missing
 - Photos for the draft products
 - A customer who chose Alladin shipping cannot change to an own agent after ordering

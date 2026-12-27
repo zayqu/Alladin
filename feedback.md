@@ -587,7 +587,7 @@ Reviewed [4b105e3](https://github.com/zayqu/Alladin/commit/4b105e37d1e224d62268c
 - **FB-004, FB-005:** the customer can now send the bank receipt inside the order. It never marks an order paid; staff confirm it after looking in the bank account. The owner still has to check the account details.
 - **CI:** the shared tests run on GitHub too. The warnings came from a missing `.env` file and are gone.
 - **FB-002, earlier PayPal case:** the owner says it was from a day of testing (27 December), so no customer is waiting for money. Not checked in PayPal: whether real money moved in that test. The order still needs its PayPal reference, or to be set back to paid.
-- **FB-010:** the owner said to choose. The same chair: the cheaper one stays. Different chairs: each gets its own name. Done as soon as the live photos can be seen.
+- **FB-010:** done. Three different chairs shared one name. Each has its own now: "Gold or Silver", the plain one, and "Curved Seat".
 - **FB-015:** the returns page is built and editable in the admin. It is empty and hidden until the owner decides on `returns-policy-draft.md`.
 - **FB-013:** done. "Pause new orders" (was Maintenance) stops new orders only and says so in the shop. "Show out of stock products" now hides them when off. The guest checkout switch is gone until that is built. Tests: `StoreSwitchesTest`.
 - **Still open for us:** traffic report (FB-026), evidence for sign-in, permissions and payment safety (FB-034, FB-035).
