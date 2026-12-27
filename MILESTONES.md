@@ -59,6 +59,7 @@ How to use it: work from top to bottom, one thing at a time. A new small request
 
 ## Waiting for the owner
 
+- "Influencer-style Makeup Chair" (from CJ, active since 27 Dec): CJ has no way to ship it to Tanzania and it earns $3.75. Back to draft, or an own agent in China?
 - Check the bank account number shown at checkout against the bank papers
 - Two products named "Open Oval Ring Chair" at different prices: which name and price is right
 - Apple developer account, for test builds on iPhone

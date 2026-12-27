@@ -1,7 +1,7 @@
 import React from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { useReturnHere } from "@/utils/signInReturn.js";
-import { HeartIcon, StarIcon } from "@heroicons/react/24/outline";
+import { HeartIcon, ShareIcon, StarIcon } from "@heroicons/react/24/outline";
 import { HeartIcon as HeartSolid, StarIcon as StarSolid } from "@heroicons/react/24/solid";
 import api from "@/api/http.js";
 import { usePageHead } from "@/hooks/usePageHead.js";
@@ -181,6 +181,21 @@ const ProductDetailPage = () => {
     else showToast(BUY_NOW.failed, "error");
   };
 
+  /** The phone's own share menu (WhatsApp, SMS and so on). Browsers without one copy the link. */
+  const handleShare = async () => {
+    const url = `${window.location.origin}/products/${product.slug ?? product.id}`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: product.name, text: `${product.name}, ${formatProductPrice(product.price, product.currency_code)}`, url });
+      } else {
+        await navigator.clipboard.writeText(url);
+        showToast("Link copied. Paste it in a message.");
+      }
+    } catch (e) {
+      if (e?.name !== "AbortError") showToast("Could not share. Copy the address of this page.", "error");
+    }
+  };
+
   const handleWishlist = async () => {
     if (!isAuthenticated) {
       navigate("/auth/login", { state: here });
@@ -274,9 +289,14 @@ const ProductDetailPage = () => {
             {product.brand_name && <p className="mb-1 text-sm" style={{ color: "var(--text-secondary)" }}>{product.brand_name}</p>}
             <div className="flex items-start justify-between gap-3">
               <h1 className="store-page-title">{product.name}</h1>
-              <button type="button" onClick={handleWishlist} aria-pressed={wishlisted} aria-label={wishlisted ? "Remove from wishlist" : "Add to wishlist"} className="-mt-1 shrink-0 p-2.5">
-                {wishlisted ? <HeartSolid className="h-6 w-6 text-red-500" /> : <HeartIcon className="h-6 w-6" />}
-              </button>
+              <div className="-mr-2.5 -mt-1 flex shrink-0">
+                <button type="button" onClick={handleShare} aria-label="Share this product" className="p-2.5">
+                  <ShareIcon className="h-6 w-6" />
+                </button>
+                <button type="button" onClick={handleWishlist} aria-pressed={wishlisted} aria-label={wishlisted ? "Remove from wishlist" : "Add to wishlist"} className="p-2.5">
+                  {wishlisted ? <HeartSolid className="h-6 w-6 text-red-500" /> : <HeartIcon className="h-6 w-6" />}
+                </button>
+              </div>
             </div>
             {product.description && <p className="mt-2 whitespace-pre-line text-[1.0625rem] leading-snug" style={{ color: "var(--text-secondary)" }}>{product.description}</p>}
             {reviews.length > 0 && (

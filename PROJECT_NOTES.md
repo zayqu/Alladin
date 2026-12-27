@@ -26,6 +26,7 @@ Read this first, before any work. Update it after every job. Owner: Maziku. The 
 - Sourcing providers page: facts, keys and connection class of every provider are in `SourcingProviders`; "Connected" only after a real test (`CjDropshipping::test`). A new provider that can be connected gets its own service class and a `connector` there. Nothing is ordered or published by it. `AdminSourcingProductController` searches CJ and copies one product as a draft; `product_sources` keeps where it came from and is never sent to customers. An empty list of shipping routes means "cannot be sent", never free
 - Support number for customers (Admin > General Settings > Support Phone)
 - Sign out in the shop
+- Share button on the product page (app and shop): the phone's own share menu, or the link is copied
 - "Download the app from" store icons only in the footer on computers and tablets. Not on phones: the owner does not want them there (27 Dec). They replace the app message on the profile page; links in Admin > General Settings
 - A main category also shows the products of its sub-categories
 - Tick and delete many: customers, customer groups, warehouses, purchase orders
