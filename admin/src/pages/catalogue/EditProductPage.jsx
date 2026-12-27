@@ -1,5 +1,5 @@
 import React from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeftIcon } from "@heroicons/react/24/outline";
 import api from "@/api/http";
 import toast from "react-hot-toast";
@@ -90,6 +90,7 @@ const EditProductPage = () => {
   const currencies = useCurrencyStore((s) => s.list);
   const fetchCurrencies = useCurrencyStore((s) => s.fetchCurrencies);
 
+  const [source, setSource] = React.useState(null);
   const [categories, setCategories] = React.useState([]);
   const [brands, setBrands] = React.useState([]);
   const [images, setImages] = React.useState([]);
@@ -122,6 +123,7 @@ const EditProductPage = () => {
         api.get("/api/v1/admin/getBrands", { params: { per_page: 500 } }),
       ]);
       const p = prodRes.data.product;
+      setSource(prodRes.data.source ?? null);
       setForm({
         category_id: String(p.category_id ?? ""),
         brand_id: String(p.brand_id ?? ""),
@@ -284,6 +286,15 @@ const EditProductPage = () => {
           <p className="admin-page-subtitle">{form.name}</p>
         </div>
       </div>
+
+      {source ? (
+        <div className="admin-card p-5 flex flex-wrap items-center justify-between gap-3 text-sm">
+          <p>
+            Bought from CJdropshipping: <strong>{source.sku}</strong>, {source.option_name}. It cost ${source.cost_usd} without shipping when added. Customers do not see this.
+          </p>
+          <Link to={`/sourcing/find/${source.external_id}`} className="admin-btn-outline">Price today</Link>
+        </div>
+      ) : null}
 
       <div className="admin-card p-5 space-y-5">
         <h2 className="font-semibold text-zinc-900 dark:text-zinc-100">Basic Information</h2>

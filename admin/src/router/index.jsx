@@ -71,6 +71,8 @@ import AddGatewayPage from "@/pages/payments/AddGatewayPage.jsx";
 import EditGatewayPage from "@/pages/payments/EditGatewayPage.jsx";
 import ProvidersPage from "@/pages/sourcing/ProvidersPage.jsx";
 import AddProviderPage from "@/pages/sourcing/AddProviderPage.jsx";
+import FindProductsPage from "@/pages/sourcing/FindProductsPage.jsx";
+import FoundProductPage from "@/pages/sourcing/FoundProductPage.jsx";
 import EditProviderPage from "@/pages/sourcing/EditProviderPage.jsx";
 import PayoutsPage from "@/pages/payments/PayoutsPage.jsx";
 import AddPayoutPage from "@/pages/payments/AddPayoutPage.jsx";
@@ -231,6 +233,8 @@ const router = createBrowserRouter([
       { path: "payments/gateways/add", element: protectedElement(<AddGatewayPage />) },
       { path: "payments/gateways/edit/:id", element: protectedElement(<EditGatewayPage />) },
       { path: "sourcing/providers", element: protectedElement(<ProvidersPage />) },
+      { path: "sourcing/find", element: protectedElement(<FindProductsPage />) },
+      { path: "sourcing/find/:id", element: protectedElement(<FoundProductPage />) },
       { path: "sourcing/providers/add", element: protectedElement(<AddProviderPage />) },
       { path: "sourcing/providers/edit/:id", element: protectedElement(<EditProviderPage />) },
       { path: "payments/payouts", element: protectedElement(<PayoutsPage />) },

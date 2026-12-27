@@ -25,6 +25,7 @@ use App\Http\Controllers\AdminPurchaseOrderController;
 use App\Http\Controllers\AdminReportController;
 use App\Http\Controllers\AdminReturnController;
 use App\Http\Controllers\AdminReviewController;
+use App\Http\Controllers\AdminSourcingProductController;
 use App\Http\Controllers\AdminSourcingProviderController;
 use App\Http\Controllers\AdminStoreSettingController;
 use App\Http\Controllers\AdminSupplierController;
@@ -353,6 +354,12 @@ Route::prefix('v1')->group(function () {
         Route::put('updateSourcingProvider/{id}', [AdminSourcingProviderController::class, 'updateSourcingProvider']);
         Route::post('testSourcingProvider/{id}', [AdminSourcingProviderController::class, 'testSourcingProvider'])->middleware('throttle:10,1');
         Route::delete('deleteSourcingProvider/{id}', [AdminSourcingProviderController::class, 'deleteSourcingProvider']);
+        Route::middleware('throttle:60,1')->group(function () {
+            Route::get('searchSourcingProducts', [AdminSourcingProductController::class, 'searchSourcingProducts']);
+            Route::get('getSourcingProduct', [AdminSourcingProductController::class, 'getSourcingProduct']);
+            Route::get('getSourcingShipping', [AdminSourcingProductController::class, 'getSourcingShipping']);
+            Route::post('addSourcingProduct', [AdminSourcingProductController::class, 'addSourcingProduct']);
+        });
 
         // Payout records
         Route::get('getPayouts', [AdminPayoutController::class, 'getPayouts']);

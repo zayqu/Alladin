@@ -23,7 +23,7 @@ Read this first, before any work. Update it after every job. Owner: Maziku. The 
 - 2.0 design in the admin and the shop
 - Colour choice per product; the minimum order counts all colours together
 - Report a problem with an order; forgot password
-- Sourcing providers page: facts, keys and connection class of every provider are in `SourcingProviders`; "Connected" only after a real test (`CjDropshipping::test`). A new provider that can be connected gets its own service class and a `connector` there. Nothing is ordered or published by it
+- Sourcing providers page: facts, keys and connection class of every provider are in `SourcingProviders`; "Connected" only after a real test (`CjDropshipping::test`). A new provider that can be connected gets its own service class and a `connector` there. Nothing is ordered or published by it. `AdminSourcingProductController` searches CJ and copies one product as a draft; `product_sources` keeps where it came from and is never sent to customers. An empty list of shipping routes means "cannot be sent", never free
 - Support number for customers (Admin > General Settings > Support Phone)
 - Sign out in the shop
 - "Download from" store icons in the footer instead of the app message on the profile page; links in Admin > General Settings

@@ -104,10 +104,11 @@ export default function ProvidersPage() {
                       </div>
                       <p className="text-sm text-zinc-600 dark:text-zinc-300">{provider.description || provider.guide?.about}</p>
                       <ProviderTestResult provider={provider} />
+                      {provider.check_ok ? <Link to="/sourcing/find" className="admin-btn-primary w-full">Find products</Link> : null}
                       <div className="flex items-center gap-2 pt-4 border-t border-zinc-200 dark:border-zinc-800">
                         <PermissionGate submenu={SUBMENU} action="edit">
                           {provider.can_connect ? (
-                            <button type="button" onClick={() => testProvider(provider.id)} disabled={testing !== null} className="admin-btn-primary flex-1">
+                            <button type="button" onClick={() => testProvider(provider.id)} disabled={testing !== null} className={`${provider.check_ok ? "admin-btn-outline" : "admin-btn-primary"} flex-1`}>
                               {testing === provider.id ? "Testing…" : "Test connection"}
                             </button>
                           ) : null}

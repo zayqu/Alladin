@@ -24,6 +24,7 @@ How to use it: work from top to bottom, one thing at a time. A new small request
 | Old WordPress moved out of the live shop folder into `~/old-wordpress-20261227` on the server | 27 Dec |
 | Google Search Console: `https://alladinevents.com/` added for the owner's account, sitemap sent in, Google read 10 pages | 27 Dec |
 | Sourcing providers page: what all five offer, cost and ask; only the keys each needs; a real connection test. CJ answers with the owner's key | update 38 |
+| Find products on CJ: search by words, real cost with shipping, "Add to shop" as a draft with own photos and price; the product remembers its CJ number and cost, for staff only | update 39 |
 
 ## Next, in this order
 
@@ -40,7 +41,8 @@ How to use it: work from top to bottom, one thing at a time. A new small request
      | Tablecloth, 750 g | $7.18 | from $23.71 | $143.60 | $624.98, DHL only |
      | Folding chair | $29.46 | $248.45, DHL only | $589.20 | $2,224.29, DHL only |
 
-   - Advice: do not build more on CJ now; apply to 1688 and ship with an agent. The owner decides. If CJ after all, then the search page (words or photo) with price, stock and shipping cost, and "Add to shop" as a draft with the owner's own price. Nothing is published or ordered by itself
+   - The owner wanted the CJ search all the same (27 Dec): live with update 39. Orders are placed at CJ by hand. Search by photo waits for account level 3
+   - Next provider: 1688, when the owner has applied and is approved. It is the best fit for chairs
    - CJ's free limit: 50,000 points a day, one word search 50, one photo search 1,000. No purchase on CJ for 30 days pauses the access
 2. **App update in the stores.** New version number, new App Store text (it still says phones and chargers), Google upload key. Ask the owner before sending it in
 3. **Shipping agents**: a page customers can see and an own dashboard for each agent. They offer their price in `order_shipping_quotes`, which already keeps several prices per order. Still to add: the agent on the price and the order, sign-in and rights, only their own orders visible
@@ -61,7 +63,6 @@ How to use it: work from top to bottom, one thing at a time. A new small request
 - Two products named "Open Oval Ring Chair" at different prices: which name and price is right
 - Apple developer account, for test builds on iPhone
 - Keys for signing in with Google and Apple
-- What to do with CJ, now we know it has almost no event chairs and dear shipping (see step 1)
 - Apply to 1688 as a company, if factory chairs should be found from the admin. It is the best fit of the five
 - The moved WordPress copy `~/old-wordpress-20261227` (3.2 GB, private): keep it, or delete it after a while
 - Softaculous in cPanel still lists the old WordPress. If it ever writes files back into the shop folder, remove that entry

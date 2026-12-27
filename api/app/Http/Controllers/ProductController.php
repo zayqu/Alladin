@@ -322,6 +322,7 @@ class ProductController extends Controller
                 'product' => $product,
                 'images' => $images,
                 'attribute_values' => $attributeValues,
+                'source' => DB::table('product_sources')->where('product_id', $id)->first(['provider_code', 'external_id', 'sku', 'option_name', 'cost_usd', 'created_at']),
             ], 200);
         } catch (Exception $e) {
             Log::error('Error fetching product (admin): '.$e->getMessage());

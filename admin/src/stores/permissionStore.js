@@ -88,6 +88,7 @@ const PATH_TO_SUBMENU = [
   ["/settings/shipping", "set-shipping"],
   ["/settings/tax", "set-tax"],
   ["/settings/users", "set-users"],
+  ["/sourcing", "src-providers"],
   ["/dashboard", "dashboard"],
 ];
 
