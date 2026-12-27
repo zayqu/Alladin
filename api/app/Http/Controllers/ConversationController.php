@@ -7,6 +7,7 @@ use App\Models\Message;
 use App\Models\Order;
 use App\Models\QuoteRequest;
 use App\Services\Conversations;
+use App\Services\CustomerNotices;
 use Illuminate\Http\Request;
 
 /**
@@ -37,7 +38,7 @@ class ConversationController extends Controller
 
     public function unread(Request $request)
     {
-        return response()->json(['unread' => (int) Conversations::withUnread(Conversation::where('user_id', $request->user()->id), false)->get()->sum('unread')]);
+        return response()->json(['unread' => (int) Conversations::withUnread(Conversation::where('user_id', $request->user()->id), false)->get()->sum('unread'), 'notices' => CustomerNotices::unread($request->user())]);
     }
 
     public function show(Request $request, string $topic)

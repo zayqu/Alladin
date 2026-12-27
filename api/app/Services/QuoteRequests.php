@@ -94,6 +94,7 @@ class QuoteRequests
             throw $e;
         }
         OrderMailer::queue(null, OrderMailer::QUOTE, $quote->id);
+        CustomerNotices::quote($quote);
 
         return $quote;
     }
@@ -140,15 +141,20 @@ class QuoteRequests
         Conversations::note(Conversations::aboutRequest($asked), trim($line."\n".$details), $asked->user_id, "quote-{$quote->id}-{$answer}-".Str::random(8));
     }
 
-    public function close(int $requestId, ?string $reason): void
+    public function close(int $requestId, ?string $reason, bool $byStaff = false): void
     {
-        DB::transaction(function () use ($requestId, $reason) {
+        $asked = DB::transaction(function () use ($requestId, $reason) {
             $asked = QuoteRequest::lockForUpdate()->findOrFail($requestId);
             if ($asked->load('quotes.order')->state() === 'ordered') {
                 $this->refuse('This request became an order, so it cannot be closed.');
             }
             $asked->update(['status' => 'closed', 'closed_reason' => $reason, 'waiting_since' => null]);
+
+            return $asked;
         });
+        if ($byStaff) {
+            CustomerNotices::requestClosed($asked);
+        }
     }
 
     /** The line that checkout sells: exactly the quote, whatever the shop's price is today. */

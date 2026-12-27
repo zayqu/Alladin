@@ -101,6 +101,15 @@ Read this first, before any work. Update it after every job. Owner: Maziku. The 
 
 What is done, what comes next and what waits for the owner is in [MILESTONES.md](MILESTONES.md). It is the only list; do not start another one here.
 
+## Notifications (27 December 2026, Figma screens 113 to 115)
+
+- One list for the customer: `customer_notices`, written by `CustomerNotices`. Order news comes from the order history (`OrderActivityLog`), so a new kind of history line is told there. Nobody gets news about what they did themselves. Messages are not copied: the list shows conversations with something unread
+- What can be done ("Review", "Send your receipt again") or what changed ("There is a newer price") is worked out when the list is read, never stored
+- Emails: two switches per customer. Invoices, receipts and password emails always go out
+- Phone notifications: `PushSender` sends through Expo, `mobile/src/utils/push.js` is the phone's side. The words of a message never stand on the lock screen. Part of the installed app: works from version 1.1.0, older apps do nothing
+- **Still needed for phones:** Android needs a Firebase project of the owner with its key (FCM V1) on expo.dev and `google-services.json` for the build; iPhone needs Apple's push key. Without them "Turn on" says it could not. Do this before the 1.1.0 build. Never put the key in the repository
+- The server must be allowed to reach `exp.host`
+
 ## Price requests (27 December 2026, Figma page "Sourcing & quotes", screens 70 to 79)
 
 - The customer asks (what, photos, quantity, target price, city, date), staff answer in Admin > Sourcing > Price requests, the customer compares, asks for changes, refuses or accepts. Accepting goes to the ordinary checkout with `quote_id`; the order is what accepts the price, once, under a lock (`QuoteRequests::accept`)

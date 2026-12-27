@@ -30,6 +30,8 @@ const RequestsPage = later(() => import("@/pages/account/RequestsPage.jsx"));
 const NewRequestPage = later(() => import("@/pages/account/NewRequestPage.jsx"));
 const RequestPage = later(() => import("@/pages/account/RequestPage.jsx"));
 const QuotePage = later(() => import("@/pages/account/QuotePage.jsx"));
+const NotificationsPage = later(() => import("@/pages/account/NotificationsPage.jsx"));
+const NoticeSettingsPage = later(() => import("@/pages/account/NoticeSettingsPage.jsx"));
 const PrivacyPolicyPage = later(() => import("@/pages/shop/PrivacyPolicyPage.jsx"));
 const LoginPage = later(() => import("@/pages/auth/LoginPage.jsx"));
 const RegisterPage = later(() => import("@/pages/auth/RegisterPage.jsx"));
@@ -116,6 +118,22 @@ const router = createBrowserRouter([
             element: (
               <RequireAuth>
                 <QuotePage />
+              </RequireAuth>
+            ),
+          },
+          {
+            path: "notifications",
+            element: (
+              <RequireAuth>
+                <NotificationsPage />
+              </RequireAuth>
+            ),
+          },
+          {
+            path: "notifications/settings",
+            element: (
+              <RequireAuth>
+                <NoticeSettingsPage />
               </RequireAuth>
             ),
           },

@@ -4,6 +4,7 @@ import {
   DarkTheme,
   DefaultTheme,
   useNavigation,
+  useNavigationContainerRef,
 } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { Image, Platform, StyleSheet, View } from "react-native";
@@ -25,6 +26,8 @@ import RequestsScreen from "../screens/RequestsScreen";
 import NewRequestScreen from "../screens/NewRequestScreen";
 import RequestScreen from "../screens/RequestScreen";
 import QuoteScreen from "../screens/QuoteScreen";
+import NotificationsScreen from "../screens/NotificationsScreen";
+import NoticeSettingsScreen from "../screens/NoticeSettingsScreen";
 import ReturnsPolicyScreen from "../screens/ReturnsPolicyScreen";
 import HelpScreen from "../screens/HelpScreen";
 import ReportProblemScreen from "../screens/ReportProblemScreen";
@@ -46,6 +49,8 @@ import { useAppTheme } from "../hooks/useAppTheme";
 import { fontFor } from "../components/Text";
 import ToastHost from "../components/ToastHost";
 import { linking } from "./linking";
+import { onPushTap, registerPhone } from "../utils/push";
+import { NOTICES, noticeScreen } from "@shared/notices.js";
 import { canSearchByPhoto } from "../utils/photoParts";
 import BannerPopup from "../components/shop/BannerPopup";
 import UpdateNotice from "../components/shop/UpdateNotice";
@@ -217,6 +222,8 @@ function MainStack() {
       <Stack.Screen name="NewRequest" component={NewRequestScreen} options={{ title: "Ask for a price" }} />
       <Stack.Screen name="Request" component={RequestScreen} options={{ title: "Request" }} />
       <Stack.Screen name="Quote" component={QuoteScreen} options={{ title: "Price" }} />
+      <Stack.Screen name="Notifications" component={NotificationsScreen} options={{ title: NOTICES.title }} />
+      <Stack.Screen name="NoticeSettings" component={NoticeSettingsScreen} options={{ title: NOTICES.settingsTitle }} />
       <Stack.Screen name="Messages" component={MessagesScreen} options={{ title: "Messages" }} />
       <Stack.Screen name="Conversation" component={ConversationScreen} options={{ title: "Messages" }} />
       <Stack.Screen name="ReturnsPolicy" component={ReturnsPolicyScreen} options={{ title: "Returns" }} />
@@ -237,6 +244,12 @@ export default function RootNavigator() {
   const token = useUserStore((s) => s.token);
   const hydrate = useThemePreferencesStore((s) => s.hydrate);
   const { isDark, colors } = useAppTheme();
+  const container = useNavigationContainerRef();
+  const [ready, setReady] = React.useState(false);
+
+  // A tapped notification opens what it is about.
+  React.useEffect(() => (ready ? onPushTap((target) => container.navigate(...noticeScreen(target))) : undefined), [ready, container]);
+  React.useEffect(() => { if (token) void registerPhone().catch(() => {}); }, [token]);
 
   React.useEffect(() => {
     void hydrate();
@@ -275,7 +288,7 @@ export default function RootNavigator() {
 
   return (
     <SafeAreaProvider>
-      <NavigationContainer theme={navigationTheme} linking={linking}>
+      <NavigationContainer ref={container} onReady={() => setReady(true)} theme={navigationTheme} linking={linking}>
         <View style={{ flex: 1 }}>
           <MainStack />
           <ToastHost />

@@ -3,6 +3,7 @@ import { Outlet, Link, useLocation } from "react-router-dom";
 import { usePagePosition } from "@/hooks/usePagePosition.js";
 import {
   ShoppingCartIcon,
+  BellIcon,
   UserIcon,
   ChatBubbleLeftEllipsisIcon,
   HeartIcon,
@@ -49,6 +50,7 @@ const ShopLayout = () => {
   const clearWishlist = useWishlistStore((s) => s.clearWishlist);
   const token = useUserStore((s) => s.token);
   const unread = useUnreadStore((s) => s.unread);
+  const notices = useUnreadStore((s) => s.notices);
   const { pathname } = useLocation();
   const currencies = useCurrencyStore((s) => s.list);
   const selectedCurrencyId = useCurrencyStore((s) => s.selectedCurrencyId);
@@ -129,6 +131,10 @@ const ShopLayout = () => {
             <Link to="/account/wishlist" className="relative p-2.5 lg:hidden" aria-label="Wishlist">
               <HeartIcon className="h-6 w-6" />
               <CountBadge count={isAuthenticated ? wishlistCount : 0} />
+            </Link>
+            <Link to="/account/notifications" className="relative p-2.5" aria-label={notices ? `Notifications, ${notices} new` : "Notifications"}>
+              <BellIcon className="h-6 w-6" />
+              <CountBadge count={isAuthenticated ? notices : 0} />
             </Link>
             <Link to="/account/messages" className="relative p-2.5" aria-label={unread ? `Messages, ${unread} new` : "Messages"}>
               <ChatBubbleLeftEllipsisIcon className="h-6 w-6" />

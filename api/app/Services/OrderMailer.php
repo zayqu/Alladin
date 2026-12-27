@@ -135,11 +135,13 @@ class OrderMailer
         if ($email->kind === self::QUOTE) {
             $quote = Quote::with('request.user')->find($email->ref);
 
-            return [$quote?->request->user?->email, $quote?->status === 'offered' && $quote->request->user ? new QuoteMail($quote->request, $quote) : null];
+            return [$quote?->request->user?->email, $quote?->status === 'offered' && $quote->request->user?->email_messages ? new QuoteMail($quote->request, $quote) : null];
         }
         $order = $email->order;
         // customer_email is normally the account's own email, but it may have been cleared before ordering.
         $customer = $order->customer_email ?: $order->guest_email ?: $order->user?->email;
+        // Invoices and receipts always go out; news only to customers who want it.
+        $wantsNews = $order->user?->email_order_news ?? true;
         $quote = str_starts_with($email->kind, 'shipping_') ? ShippingQuote::with('order')->find($email->ref) : null;
         $proof = in_array($email->kind, [self::OWNER_PROOF, self::PROOF_REJECTED], true) ? PaymentProof::with('order')->find($email->ref) : null;
 
@@ -149,10 +151,10 @@ class OrderMailer
             self::RECEIPT => [$customer, $order->payment_status === 'paid' ? $this->confirmation($order) : null],
             self::OWNER_NEW => [PanelRoles::administratorEmails(), $order->order_status === 'pending_payment' ? new OwnerOrderMail($order) : null],
             self::OWNER_PAID => [PanelRoles::administratorEmails(), $order->payment_status === 'paid' ? new OwnerOrderMail($order) : null],
-            self::SHIPPING_PRICE => [$customer, $quote?->status === 'offered' ? new ShippingQuoteMail($quote) : null],
+            self::SHIPPING_PRICE => [$customer, $wantsNews && $quote?->status === 'offered' ? new ShippingQuoteMail($quote) : null],
             self::SHIPPING_ANSWER => [PanelRoles::administratorEmails(), in_array($quote?->status, ['accepted', 'declined'], true) ? new ShippingQuoteMail($quote, true) : null],
             self::OWNER_PROOF => [PanelRoles::administratorEmails(), $proof?->status === 'sent' ? new PaymentProofMail($proof, true) : null],
-            self::PROOF_REJECTED => [$customer, $proof?->status === 'rejected' && $order->payment_status !== 'paid' ? new PaymentProofMail($proof) : null],
+            self::PROOF_REJECTED => [$customer, $wantsNews && $proof?->status === 'rejected' && $order->payment_status !== 'paid' ? new PaymentProofMail($proof) : null],
             default => [null, null],
         };
     }
@@ -161,7 +163,7 @@ class OrderMailer
     private function message(?Message $message): array
     {
         $conversation = $message?->conversation;
-        if (! $conversation?->user || $message->id <= $conversation->{$message->from_staff ? 'customer_read_id' : 'staff_read_id'}) {
+        if (! $conversation?->user || ($message->from_staff && ! $conversation->user->email_messages) || $message->id <= $conversation->{$message->from_staff ? 'customer_read_id' : 'staff_read_id'}) {
             return [null, null];
         }
 

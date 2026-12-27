@@ -4,6 +4,7 @@ import { useUnreadStore } from "@/stores/unreadStore.js";
 const LINKS = [
   { to: "/account/orders", label: "Orders" },
   { to: "/account/requests", label: "Requests" },
+  { to: "/account/notifications", label: "Notifications" },
   { to: "/account/messages", label: "Messages" },
   { to: "/account/wishlist", label: "Wishlist" },
   { to: "/account/profile", label: "Profile" },
@@ -12,6 +13,8 @@ const LINKS = [
 const AccountNav = () => {
   const location = useLocation();
   const unread = useUnreadStore((s) => s.unread);
+  const notices = useUnreadStore((s) => s.notices);
+  const waiting = { "/account/messages": unread, "/account/notifications": notices };
   return (
     <nav
       className="flex gap-0 mb-8 flex-wrap border-b"
@@ -31,7 +34,7 @@ const AccountNav = () => {
               borderColor: active ? "var(--brand-primary)" : "transparent",
             }}
           >
-            {link.label}{link.to === "/account/messages" && unread ? ` (${unread})` : ""}
+            {link.label}{waiting[link.to] ? ` (${waiting[link.to]})` : ""}
           </Link>
         );
       })}

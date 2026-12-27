@@ -78,3 +78,7 @@ The live App Store page names only email, name and phone number. With this versi
 5. Show the owner everything, then send it in
 
 Picture sizes: iPhone 1242 x 2688, iPad 2752 x 2064, Google phone 1080 x 1920 or taller.
+
+## Added with notifications (27 December 2026)
+
+Both stores: the app keeps a device number for notifications (Google: "Device or other IDs", Apple: "Device ID"), linked to the account, only for app functionality, not for ads. It is deleted at sign-out and with the account.

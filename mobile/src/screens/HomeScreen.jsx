@@ -19,6 +19,7 @@ import HomeHeroBanner from "../components/shop/HomeHeroBanner";
 import ProductCard from "../components/shop/ProductCard";
 import ScreenHeader from "../components/shop/ScreenHeader";
 import ShopSearchBar from "../components/shop/ShopSearchBar";
+import NoticeBell from "../components/shop/NoticeBell";
 import WishlistHeaderButton from "../components/shop/WishlistHeaderButton";
 import { BANNER_PLACEMENTS } from "../constants/bannerPlacements";
 import { getRootNavigation } from "../navigation/getRootNavigation";
@@ -164,7 +165,12 @@ export default function HomeScreen({ navigation }) {
         preferredId={preferredCurrencyId}
         onSelect={setSelectedCurrencyId}
       />
-      <ScreenHeader title="Shop" rightSlot={<WishlistHeaderButton navigation={navigation} colors={colors} />} />
+      <ScreenHeader title="Shop" rightSlot={(
+        <View style={{ flexDirection: "row" }}>
+          <NoticeBell navigation={navigation} colors={colors} />
+          <WishlistHeaderButton navigation={navigation} colors={colors} />
+        </View>
+      )} />
       <View style={{ paddingHorizontal: 16, zIndex: 20 }}>
         <ShopSearchBar
           colors={colors}

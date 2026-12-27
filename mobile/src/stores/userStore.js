@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import http from "../api/http";
+import { forgetPhone } from "../utils/push";
 import { normalizePhonePair } from "../utils/phone";
 import { useToastStore } from "./toastStore";
 
@@ -49,7 +50,10 @@ export const useUserStore = create(
 
       signOut: async () => {
         try {
-          if (get().token) await http.post("/logout");
+          if (get().token) {
+            await forgetPhone().catch(() => {});
+            await http.post("/logout");
+          }
         } catch {
           /* noop */
         }

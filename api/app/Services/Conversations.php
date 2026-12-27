@@ -135,6 +135,7 @@ class Conversations
     {
         if (self::worthAnEmail($conversation, $message)) {
             OrderMailer::queue($conversation->order_id, $message->from_staff ? OrderMailer::MESSAGE : OrderMailer::OWNER_MESSAGE, $message->id);
+            $message->from_staff && CustomerNotices::message($message);
         }
     }
 

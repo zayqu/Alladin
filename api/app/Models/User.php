@@ -56,6 +56,9 @@ class User extends Authenticatable
             'customer_group_id' => 'integer',
             'privacy_policy_accepted_version' => 'integer',
             'privacy_policy_accepted_at' => 'datetime',
+            'notices_read_id' => 'integer',
+            'email_order_news' => 'boolean',
+            'email_messages' => 'boolean',
         ];
     }
 

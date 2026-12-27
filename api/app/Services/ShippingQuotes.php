@@ -66,6 +66,7 @@ class ShippingQuotes
             return $quote;
         });
         OrderMailer::queue($orderId, OrderMailer::SHIPPING_PRICE, $quote->id);
+        CustomerNotices::shippingPrice($quote);
 
         return $quote;
     }

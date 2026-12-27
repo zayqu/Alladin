@@ -73,7 +73,7 @@ class AdminQuoteRequestController extends Controller
 
     public function close(Request $request, int $id)
     {
-        $this->requests->close($id, $request->validate(['reason' => 'required|string|max:300'])['reason']);
+        $this->requests->close($id, $request->validate(['reason' => 'required|string|max:300'])['reason'], byStaff: true);
 
         return $this->show($id);
     }

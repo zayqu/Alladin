@@ -90,6 +90,7 @@ Smaller drawn parts to check against the shop when Figma is open: search by word
 ## Built, waiting for the server to be reachable (update 44)
 
 - **Price requests** (part A) in shop, app and admin, tested from the request to the order. After it is live: one try by the owner, then add the photo of the offer to the order line
+- **Notifications** (part B): list, needs action, email choices, in shop and app. Phone notifications are built; they wait for the owner's Firebase key, and must be tried on his phone before 1.1.0
 - "New version" message with its three boxes in General Settings, and the honest "We can't reach the shop" screen. Fill the Google Play version only after Google approves 1.1.0
 - Store pictures: need the real product photos from the shop, so after the block is gone. Version 1.1.0 after the owner's phone test
 - Owner said yes on 27 Dec to sending the app to Google **after** he has seen everything (texts, pictures, answers)
@@ -105,4 +106,5 @@ Smaller drawn parts to check against the shop when Figma is open: search by word
 - Softaculous in cPanel still lists the old WordPress. If it ever writes files back into the shop folder, remove that entry
 - Four older Google verification files lie in the shop folder. On 27 Dec Search Console listed only the owner for `https://alladinevents.com/`. The files do no harm; leave them unless the owner wants them gone
 - Decisions in `feedback.md`: FB-005, FB-010, FB-015, FB-024, FB-025, FB-027, FB-028, FB-033, FB-036, FB-037
+- Firebase project and key for Android notifications (his own Google account), before version 1.1.0 is built
 - Asura: why does the firewall block visitors, and can it stop for the web ports? (27 Dec, second time)

@@ -51,6 +51,7 @@ class OrderPaymentFulfillmentService
 
         if ($justPaid) {
             OrderMailer::queue($order->id, OrderMailer::RECEIPT);
+            CustomerNotices::paid($order);
             // A bank transfer is marked paid by the owner, who knows already.
             if (! CheckoutGateways::needsInstructions((string) $order->payment_method)) {
                 OrderMailer::queue($order->id, OrderMailer::OWNER_PAID);

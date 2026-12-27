@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\CustomerNotices;
 use Illuminate\Database\Eloquent\Model;
 
 class OrderActivityLog extends Model
@@ -16,6 +17,11 @@ class OrderActivityLog extends Model
         'changed_by_user_id',
         'show_to_customer',
     ];
+
+    protected static function booted(): void
+    {
+        static::created(fn (self $log) => CustomerNotices::fromActivity($log));
+    }
 
     protected function casts(): array
     {

@@ -33,6 +33,8 @@ const config = {
     NewRequest: "account/requests/new",
     Request: "account/requests/:id",
     Quote: "account/requests/:id/prices/:quoteId",
+    Notifications: "account/notifications",
+    NoticeSettings: "account/notifications/settings",
     Messages: "account/messages",
     Conversation: "account/messages/:topic",
     Profile: "account/profile",

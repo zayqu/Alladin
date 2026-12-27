@@ -9,6 +9,7 @@ import { ListRows } from "../components/shop/Rows";
 import ScreenHeader from "../components/shop/ScreenHeader";
 import { primaryButtonStyle, primaryButtonTextStyle, screenSubtitleStyle, outlineButtonStyle, outlineButtonTextStyle } from "../theme/ui";
 import { ACCOUNT_GUEST, APPEARANCE, getAppearanceHint } from "@shared/storefrontLabels.js";
+import { NOTICES } from "@shared/notices.js";
 import { useTabScreenPadding } from "../hooks/useTabScreenPadding";
 import {
   navigateToLogin,
@@ -88,8 +89,9 @@ export default function AccountScreen({ navigation }) {
               style={{ marginTop: 12 }}
               rows={[
                 { icon: "cube-outline", title: "My orders", onPress: () => navigateToOrders(navigation) },
+                { icon: "notifications-outline", title: NOTICES.title, hint: unread.notices ? `${unread.notices} new` : undefined, onPress: () => navigateToStack(navigation, "Notifications") },
                 { icon: "pricetags-outline", title: "Price requests", onPress: () => navigateToStack(navigation, "Requests") },
-                { icon: "chatbubble-ellipses-outline", title: "Messages", hint: unread ? `${unread} new` : undefined, onPress: () => navigateToStack(navigation, "Messages") },
+                { icon: "chatbubble-ellipses-outline", title: "Messages", hint: unread.messages ? `${unread.messages} new` : undefined, onPress: () => navigateToStack(navigation, "Messages") },
                 { icon: "heart-outline", title: "Wishlist", onPress: () => navigateToWishlist(navigation) },
                 { icon: "person-outline", title: "Profile and password", onPress: () => navigateToProfile(navigation) },
               ]}
