@@ -5,6 +5,7 @@ export const CHAT = {
   title: "Messages",
   general: "Questions and requests",
   order: (number) => `Order ${number}`,
+  request: (number) => `Price request ${number}`,
   emptyTitle: "No messages yet",
   emptyBody: "Ask about a product or an order, or send a photo of something you are looking for.",
   start: "Write to us",
@@ -32,8 +33,7 @@ export const CHAT = {
   missing: "This order is not in your account.",
   signIn: "Sign in to write to us, so we both know who we talk to.",
   findTitle: "Can’t find what you need?",
-  findBody: "Send us a photo or a description and we’ll look for it.",
-  findAction: "Send a photo",
+  findBody: "Send us a photo or a description and we’ll look for it and send you a price.",
 };
 
 /** The one line under a conversation's name in a list. */

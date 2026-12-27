@@ -7,6 +7,7 @@ import api from "@/api/http.js";
 import { usePageHead } from "@/hooks/usePageHead.js";
 import { useStoreThemeStore } from "@/stores/storeThemeStore.js";
 import WriteToUs from "@/components/shop/WriteToUs.jsx";
+import { REQUESTS } from "@shared/requests.js";
 import { CHAT } from "@shared/messages.js";
 import NotFoundPage from "@/pages/shop/NotFoundPage.jsx";
 import { useCartStore } from "@/stores/cartStore.js";
@@ -350,6 +351,7 @@ const ProductDetailPage = () => {
           )}
 
           <div className="hidden space-y-3 lg:block">{buttons}</div>
+          <Link to={`/account/requests/new?${new URLSearchParams({ product: product.id, name: product.name })}`} className="btn-soft block w-full text-center">{REQUESTS.askProduct}</Link>
           <WriteToUs product={product.id} label={CHAT.about} className="btn-outline w-full" />
         </div>
       </div>

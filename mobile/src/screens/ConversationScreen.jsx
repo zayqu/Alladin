@@ -43,17 +43,19 @@ function Conversation({ topic, product, navigation, colors }) {
   const [photo, setPhoto] = React.useState(null);
   const [about, setAbout] = React.useState(true);
   const orderNumber = chat.order?.order_number;
+  const requestNumber = chat.request?.number;
+  const requestId = topic.startsWith("request-") ? topic.slice(8) : null;
 
   React.useLayoutEffect(() => {
     navigation.setOptions({
-      title: topic === "general" ? CHAT.general : orderNumber ? CHAT.order(orderNumber) : "Your order",
+      title: topic === "general" ? CHAT.general : requestId ? (requestNumber ? CHAT.request(requestNumber) : "Price request") : orderNumber ? CHAT.order(orderNumber) : "Your order",
       headerRight: topic === "general" ? undefined : () => (
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open the order" onPress={() => navigateToAccountOrderDetail(navigation, Number(topic))} style={{ padding: 10 }}>
-          <Ionicons name="cube-outline" size={22} color={colors.text} />
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={requestId ? "Open the request" : "Open the order"} onPress={() => (requestId ? navigation.navigate("Request", { id: requestId }) : navigateToAccountOrderDetail(navigation, Number(topic)))} style={{ padding: 10 }}>
+          <Ionicons name={requestId ? "pricetags-outline" : "cube-outline"} size={22} color={colors.text} />
         </TouchableOpacity>
       ),
     });
-  }, [navigation, topic, orderNumber, colors.text]);
+  }, [navigation, topic, orderNumber, requestNumber, requestId, colors.text]);
 
   const pick = async () => {
     try {

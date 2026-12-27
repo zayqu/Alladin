@@ -55,7 +55,7 @@ export default function MessagesScreen({ navigation }) {
           <TouchableOpacity accessibilityRole="button" onPress={() => navigateToConversation(navigation, { topic: item.topic })} style={panelStyle(colors, { padding: 16, flexDirection: "row", alignItems: "center", gap: 12 })}>
             <View style={{ flex: 1, minWidth: 0 }}>
               <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 12 }}>
-                <Text numberOfLines={1} style={{ flex: 1, color: colors.text, fontSize: 16, fontWeight: "600" }}>{item.topic === "general" ? CHAT.general : CHAT.order(item.order_number)}</Text>
+                <Text numberOfLines={1} style={{ flex: 1, color: colors.text, fontSize: 16, fontWeight: "600" }}>{item.topic === "general" ? CHAT.general : item.request_number ? CHAT.request(item.request_number) : CHAT.order(item.order_number)}</Text>
                 <Text style={{ color: colors.muted, fontSize: 13 }}>{shortTime(item.last_message_at)}</Text>
               </View>
               <Text numberOfLines={1} style={{ color: item.unread ? colors.text : colors.muted, fontWeight: item.unread ? "600" : "400", fontSize: 15, marginTop: 3 }}>{previewText(item)}</Text>

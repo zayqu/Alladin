@@ -88,6 +88,7 @@ export default function AccountScreen({ navigation }) {
               style={{ marginTop: 12 }}
               rows={[
                 { icon: "cube-outline", title: "My orders", onPress: () => navigateToOrders(navigation) },
+                { icon: "pricetags-outline", title: "Price requests", onPress: () => navigateToStack(navigation, "Requests") },
                 { icon: "chatbubble-ellipses-outline", title: "Messages", hint: unread ? `${unread} new` : undefined, onPress: () => navigateToStack(navigation, "Messages") },
                 { icon: "heart-outline", title: "Wishlist", onPress: () => navigateToWishlist(navigation) },
                 { icon: "person-outline", title: "Profile and password", onPress: () => navigateToProfile(navigation) },

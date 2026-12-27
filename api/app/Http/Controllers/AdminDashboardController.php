@@ -140,6 +140,7 @@ class AdminDashboardController extends Controller
         $queues = [
             'proofs' => DB::table('payment_proofs as pp')->join('orders as o', 'o.id', '=', 'pp.order_id')->whereNull('o.deleted_at')->where('o.order_status', 'pending_payment')->where('pp.status', 'sent'),
             'messages' => DB::table('conversations as c')->join('users as u', 'u.id', '=', 'c.user_id')->whereNull('u.deleted_at')->where('c.needs_answer', true),
+            'price_requests' => DB::table('quote_requests as qr')->join('users as u', 'u.id', '=', 'qr.user_id')->whereNull('u.deleted_at')->where('qr.status', 'waiting'),
             'transfers' => $orders()->where('order_status', 'pending_payment')->where('payment_method', 'manual_transfer')->whereIn('payment_status', ['pending', 'unpaid']),
             'prepare' => $orders()->where('order_status', 'awaiting_fulfillment')->where('payment_status', 'paid'),
             'stock_short' => $orders()->where('stock_short', true),
@@ -158,7 +159,7 @@ class AdminDashboardController extends Controller
         foreach ($queues as $code => $query) {
             if ($waiting = (clone $query)->count()) {
                 $timed = ! in_array($code, ['out_of_stock', 'no_photo'], true);
-                $out[] = ['code' => $code, 'waiting' => $waiting, 'oldest' => $timed ? $query->min(['proofs' => 'pp.created_at', 'messages' => 'c.last_message_at'][$code] ?? 'created_at') : null];
+                $out[] = ['code' => $code, 'waiting' => $waiting, 'oldest' => $timed ? $query->min(['proofs' => 'pp.created_at', 'messages' => 'c.last_message_at', 'price_requests' => 'qr.waiting_since'][$code] ?? 'created_at') : null];
             }
         }
 

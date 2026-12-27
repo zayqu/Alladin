@@ -6,6 +6,7 @@ use App\Models\Conversation;
 use App\Models\Message;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\QuoteRequest;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -30,6 +31,28 @@ class Conversations
             ['user_id' => $userId, 'topic' => $order ? 'order-'.$order->id : 'general'],
             ['order_id' => $order?->id],
         );
+    }
+
+    public static function aboutRequest(QuoteRequest $asked): Conversation
+    {
+        return Conversation::firstOrNew(['user_id' => $asked->user_id, 'topic' => 'request-'.$asked->id], ['quote_request_id' => $asked->id]);
+    }
+
+    /** Words the shop writes in the customer's name, such as which price to change. */
+    public static function note(Conversation $conversation, string $body, int $customerId, string $key): Message
+    {
+        $conversation = self::saved($conversation);
+        $message = $conversation->messages()->create(['from_staff' => false, 'sender_id' => $customerId, 'body' => $body, 'client_key' => $key]);
+        $conversation->update(['last_message_at' => now(), 'needs_answer' => true]);
+        self::tell($conversation, $message);
+
+        return $message;
+    }
+
+    private static function saved(Conversation $conversation): Conversation
+    {
+        return $conversation->exists ? $conversation
+            : Conversation::firstOrCreate($conversation->only(['user_id', 'topic']), $conversation->only(['order_id', 'quote_request_id']));
     }
 
     /** The newest messages; `after` asks only for what is new, `before` for older ones. Reading marks them as read. */
@@ -57,6 +80,7 @@ class Conversations
             'messages' => $rows->map(fn (Message $m) => $m->present($forStaff)),
             'more' => $more,
             'order' => $conversation->order?->only(['id', 'order_number', 'order_status']),
+            'request' => $conversation->quoteRequest ? ['id' => $conversation->quote_request_id, 'number' => $conversation->quoteRequest->number(), 'what' => $conversation->quoteRequest->what] : null,
             'about' => isset($data['product']) ? Product::where('status', 'active')->find($data['product'])?->only(['id', 'name', 'slug']) : null,
         ];
     }
@@ -82,9 +106,7 @@ class Conversations
         if ($file && ! $fromStaff && Message::whereNotNull('file_path')->where('sender_id', $request->user()->id)->where('created_at', '>', now()->subDay())->count() >= self::FILES_A_DAY) {
             throw ValidationException::withMessages(['file' => 'You sent many files today. Write a message, or send this one tomorrow.']);
         }
-        if (! $conversation->exists) {
-            $conversation = Conversation::firstOrCreate($conversation->only(['user_id', 'topic']), $conversation->only(['order_id']));
-        }
+        $conversation = self::saved($conversation);
 
         $path = $file?->store('messages/'.$conversation->id, 'local');
         try {
@@ -104,11 +126,16 @@ class Conversations
             return $conversation->messages()->where('client_key', $data['key'])->firstOrFail();
         }
 
-        if (self::worthAnEmail($conversation, $message)) {
-            OrderMailer::queue($conversation->order_id, $fromStaff ? OrderMailer::MESSAGE : OrderMailer::OWNER_MESSAGE, $message->id);
-        }
+        self::tell($conversation, $message);
 
         return $message;
+    }
+
+    private static function tell(Conversation $conversation, Message $message): void
+    {
+        if (self::worthAnEmail($conversation, $message)) {
+            OrderMailer::queue($conversation->order_id, $message->from_staff ? OrderMailer::MESSAGE : OrderMailer::OWNER_MESSAGE, $message->id);
+        }
     }
 
     /** One email for a row of messages, not one for each: only when nothing else from this side waits unread since an hour. */

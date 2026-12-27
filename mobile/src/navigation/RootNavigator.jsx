@@ -21,6 +21,10 @@ import RegisterScreen from "../screens/auth/RegisterScreen";
 import ForgotPasswordScreen from "../screens/auth/ForgotPasswordScreen";
 import MessagesScreen from "../screens/MessagesScreen";
 import ConversationScreen from "../screens/ConversationScreen";
+import RequestsScreen from "../screens/RequestsScreen";
+import NewRequestScreen from "../screens/NewRequestScreen";
+import RequestScreen from "../screens/RequestScreen";
+import QuoteScreen from "../screens/QuoteScreen";
 import ReturnsPolicyScreen from "../screens/ReturnsPolicyScreen";
 import HelpScreen from "../screens/HelpScreen";
 import ReportProblemScreen from "../screens/ReportProblemScreen";
@@ -209,6 +213,10 @@ function MainStack() {
       <Stack.Screen name="Orders" component={OrdersScreen} options={{ title: "My orders" }} />
       <Stack.Screen name="AccountOrderDetail" component={AccountOrderDetailScreen} options={{ title: "Order" }} />
       <Stack.Screen name="ReportProblem" component={ReportProblemScreen} options={{ title: "Report a problem" }} />
+      <Stack.Screen name="Requests" component={RequestsScreen} options={{ title: "Requests" }} />
+      <Stack.Screen name="NewRequest" component={NewRequestScreen} options={{ title: "Ask for a price" }} />
+      <Stack.Screen name="Request" component={RequestScreen} options={{ title: "Request" }} />
+      <Stack.Screen name="Quote" component={QuoteScreen} options={{ title: "Price" }} />
       <Stack.Screen name="Messages" component={MessagesScreen} options={{ title: "Messages" }} />
       <Stack.Screen name="Conversation" component={ConversationScreen} options={{ title: "Messages" }} />
       <Stack.Screen name="ReturnsPolicy" component={ReturnsPolicyScreen} options={{ title: "Returns" }} />

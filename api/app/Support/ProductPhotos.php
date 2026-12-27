@@ -25,6 +25,15 @@ class ProductPhotos
             ->all();
     }
 
+    /** @return array<int, string> the shop photo of the product each quote is about, if it is one of ours */
+    public static function ofQuotes(iterable $quoteIds): array
+    {
+        $products = DB::table('quotes')->whereIn('id', collect($quoteIds)->filter()->unique()->values())->whereNotNull('product_id')->pluck('product_id', 'id');
+        $main = self::main($products);
+
+        return $products->map(fn ($id) => $main[$id] ?? null)->filter()->all();
+    }
+
     /**
      * Puts each cart or order line's photo on it: the chosen colour's, or else the product's main one.
      *
@@ -33,7 +42,8 @@ class ProductPhotos
     public static function onLines(iterable $lines, string ...$fields): void
     {
         $lines = collect($lines);
-        $main = self::main($lines->pluck('product_id'));
+        $main = self::main($lines->pluck('product_id')->filter());
+        $quoted = self::ofQuotes($lines->map(fn ($line) => $line->quote_id ?? null));
         $colored = DB::table('product_images')
             ->whereIn('product_id', $lines->filter(fn ($line) => filled($line->color))->pluck('product_id')->unique()->values())
             ->whereNull('deleted_at')
@@ -46,7 +56,7 @@ class ProductPhotos
 
         foreach ($lines as $line) {
             $photo = $colored[$line->product_id.'|'.$line->color] ?? null;
-            $url = $photo ? PublicMediaUrl::resolve($photo->image_url ?: $photo->path) : ($main[$line->product_id] ?? null);
+            $url = $photo ? PublicMediaUrl::resolve($photo->image_url ?: $photo->path) : ($main[$line->product_id] ?? $quoted[$line->quote_id ?? 0] ?? null);
             foreach ($fields as $field) {
                 $line->$field = $url;
             }

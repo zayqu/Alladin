@@ -123,6 +123,7 @@ class AdminPermissionSeeder extends Seeder
                 'path' => null,
                 'sort_order' => 75,
                 'submenus' => [
+                    ['code' => 'src-requests', 'name' => 'Price requests', 'icon' => 'ClipboardDocumentListIcon', 'path' => '/sourcing/requests', 'sort_order' => 5],
                     ['code' => 'src-providers', 'name' => 'Providers', 'icon' => 'ShoppingBagIcon', 'path' => '/sourcing/providers', 'sort_order' => 10],
                 ],
             ],

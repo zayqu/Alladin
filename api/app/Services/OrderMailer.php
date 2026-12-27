@@ -6,11 +6,14 @@ use App\Mail\MessageMail;
 use App\Mail\OrderConfirmationMail;
 use App\Mail\OwnerOrderMail;
 use App\Mail\PaymentProofMail;
+use App\Mail\QuoteMail;
 use App\Mail\ShippingQuoteMail;
 use App\Models\Message;
 use App\Models\Order;
 use App\Models\OrderEmail;
 use App\Models\PaymentProof;
+use App\Models\Quote;
+use App\Models\QuoteRequest;
 use App\Models\ShippingQuote;
 use App\Support\CheckoutGateways;
 use App\Support\PanelRoles;
@@ -48,6 +51,11 @@ class OrderMailer
     public const MESSAGE = 'message';
 
     public const OWNER_MESSAGE = 'owner_message';
+
+    /** Somebody asks for a price (`ref` is the request), and the price is there (`ref` is the quote). */
+    public const OWNER_REQUEST = 'owner_request';
+
+    public const QUOTE = 'quote';
 
     /** Minutes to wait after each failed try; after the last one a person has to look. */
     private const WAIT = [5, 30, 120, 720];
@@ -118,6 +126,16 @@ class OrderMailer
     {
         if (in_array($email->kind, [self::MESSAGE, self::OWNER_MESSAGE], true)) {
             return $this->message(Message::with(['conversation.user', 'conversation.order', 'product'])->find($email->ref));
+        }
+        if ($email->kind === self::OWNER_REQUEST) {
+            $asked = QuoteRequest::with('user')->whereHas('user')->find($email->ref);
+
+            return [PanelRoles::administratorEmails(), $asked?->status === 'waiting' ? new QuoteMail($asked) : null];
+        }
+        if ($email->kind === self::QUOTE) {
+            $quote = Quote::with('request.user')->find($email->ref);
+
+            return [$quote?->request->user?->email, $quote?->status === 'offered' && $quote->request->user ? new QuoteMail($quote->request, $quote) : null];
         }
         $order = $email->order;
         // customer_email is normally the account's own email, but it may have been cleared before ordering.

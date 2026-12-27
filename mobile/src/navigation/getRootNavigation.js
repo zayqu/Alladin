@@ -16,6 +16,8 @@ const STACK_ROUTE_MARKERS = [
   "PrivacyPolicy",
   "Messages",
   "Conversation",
+  "Requests",
+  "Request",
 ];
 
 /**
@@ -113,7 +115,12 @@ export function navigateToAccountOrderDetail(navigation, orderId) {
   navigateToStack(navigation, "AccountOrderDetail", { orderId });
 }
 
-/** The conversation about one order (its id), or the general one. `product` is what the question is about. */
+/** The form to ask for a price; a product page brings its product along. */
+export function navigateToNewRequest(navigation, params) {
+  navigateToStack(navigation, "NewRequest", params);
+}
+
+/** The conversation about one order (its id), one price request ("request-5"), or the general one. `product` is what the question is about. */
 export function navigateToConversation(navigation, { topic = "general", product } = {}) {
   navigateToStack(navigation, "Conversation", { topic: String(topic), product });
 }

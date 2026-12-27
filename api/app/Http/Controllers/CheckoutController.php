@@ -12,6 +12,7 @@ use App\Models\Product;
 use App\Models\StoreSetting;
 use App\Services\OrderPaymentStarter;
 use App\Services\OrderStock;
+use App\Services\QuoteRequests;
 use App\Support\CartPrice;
 use App\Support\CheckoutGateways;
 use App\Support\DeliveryDetails;
@@ -210,7 +211,12 @@ class CheckoutController extends Controller
     /** POST /getBuyNow: what "Buy now" would order, with prices. Saves nothing and leaves the cart alone. */
     public function getBuyNow(Request $request)
     {
-        $data = $request->validate(['items' => 'required|array|max:50', 'currency_id' => 'nullable|integer|exists:currencies,id'] + self::CHOSEN_RULES);
+        $data = $request->validate(['quote_id' => 'nullable|integer', 'items' => 'required_without:quote_id|array|max:50', 'currency_id' => 'nullable|integer|exists:currencies,id'] + self::CHOSEN_RULES);
+        if (! empty($data['quote_id'])) {
+            $line = app(QuoteRequests::class)->line((int) $data['quote_id'], $request->user()?->id);
+
+            return response()->json(['items' => [['id' => 'quote', 'product_image' => ProductPhotos::ofQuotes([$line->quote_id])[$line->quote_id] ?? null] + (array) $line]]);
+        }
         $items = $this->priced($this->chosenLines($data['items']), CartPrice::forCurrency(isset($data['currency_id']) ? (int) $data['currency_id'] : null));
         if ($problem = $this->orderProblem($items)) {
             return response()->json($problem, 422);
@@ -504,6 +510,7 @@ class CheckoutController extends Controller
                 'payment_method' => 'required|string|max:64',
                 'currency_id' => 'nullable|integer|exists:currencies,id',
                 'coupon_code' => 'nullable|string|max:64',
+                'quote_id' => 'nullable|integer',
                 'notes' => 'nullable|string|max:500',
                 'privacy_policy_accepted' => 'sometimes|boolean',
             ] + self::CHOSEN_RULES + ShippingChoice::RULES);
@@ -557,7 +564,12 @@ class CheckoutController extends Controller
                 }
             }
 
-            $direct = ! empty($data['items']);
+            // An accepted price request brings its own line and price; stock and coupons do not touch it.
+            $quoteId = $data['quote_id'] ?? null;
+            if ($quoteId) {
+                $data['items'] = $data['coupon_code'] = null;
+            }
+            $direct = $quoteId || ! empty($data['items']);
             $cart = $direct ? null : $this->resolveCart($request);
             if (! $direct && ! $cart) {
                 return response()->json(['error' => 'Cart not found. Call getCart or addCartItem first.'], 404);
@@ -565,12 +577,13 @@ class CheckoutController extends Controller
 
             $currencyId = $data['currency_id'] ?? $cart?->currency_id;
             $prices = CartPrice::forCurrency($currencyId === null ? null : (int) $currencyId);
-            $items = $this->priced($direct ? $this->chosenLines($data['items']) : $this->savedLines($cart), $prices);
+            $items = $quoteId ? collect([app(QuoteRequests::class)->line((int) $quoteId, $user->id)])
+                : $this->priced($direct ? $this->chosenLines($data['items']) : $this->savedLines($cart), $prices);
 
             if ($items->isEmpty()) {
                 return response()->json(['error' => 'Cart is empty'], 422);
             }
-            if ($problem = $this->orderProblem($items)) {
+            if (! $quoteId && $problem = $this->orderProblem($items)) {
                 return response()->json($problem, 422);
             }
 
@@ -610,10 +623,10 @@ class CheckoutController extends Controller
 
             $order = null;
 
-            DB::transaction(function () use ($data, $items, $currencyId, $user, $subtotal, $discountTzs, $total, $coupon, &$order) {
+            DB::transaction(function () use ($data, $items, $currencyId, $user, $subtotal, $discountTzs, $total, $coupon, $quoteId, &$order) {
                 // Checked again with the products locked: two people may order the last pieces at the same moment.
-                $free = OrderStock::lockFree($items->pluck('product_id'));
-                foreach ($items->groupBy('product_id') as $productId => $lines) {
+                $free = OrderStock::lockFree($items->pluck('product_id')->filter());
+                foreach ($items->whereNotNull('product_id')->groupBy('product_id') as $productId => $lines) {
                     if (($free[$productId] ?? 0) < $lines->sum('quantity')) {
                         throw ValidationException::withMessages(['items' => 'Someone else just ordered '.$lines[0]->plain_name.'. '.($free[$productId] ?? 0).' left.']);
                     }
@@ -648,7 +661,7 @@ class CheckoutController extends Controller
                     'subtotal_tzs' => $subtotal,
                     'discount_tzs' => $discountTzs,
                     'total_tzs' => $total,
-                    'reserved_until' => OrderStock::holdEnds(),
+                    'reserved_until' => $quoteId ? null : OrderStock::holdEnds(),
                 ]);
 
                 foreach ($items as $line) {
@@ -657,6 +670,7 @@ class CheckoutController extends Controller
                     OrderItem::create([
                         'order_id' => $order->id,
                         'product_id' => $line->product_id,
+                        'quote_id' => $line->quote_id ?? null,
                         'product_name' => $line->product_name,
                         'color' => $line->color ?: null,
                         'sku' => '',
@@ -664,6 +678,10 @@ class CheckoutController extends Controller
                         'unit_price_tzs' => $unit,
                         'line_total_tzs' => $unit * $qty,
                     ]);
+                }
+
+                if ($quoteId) {
+                    app(QuoteRequests::class)->accept((int) $quoteId, $order);
                 }
 
                 Payment::create([

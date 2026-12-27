@@ -32,11 +32,15 @@ import {
 } from "../theme/ui";
 import { useStoreThemeStore } from "../stores/storeThemeStore";
 import { BUY_NOW, CART, CHECKOUT, ORDERS_PAUSED, PRIVACY, ORDER_CONFIRM } from "@shared/storefrontLabels.js";
+import { REQUESTS } from "@shared/requests.js";
 import { AGENT_FIELDS, EMPTY_AGENT, OWN_AGENT, SHIPPING, SHIPPING_CHOICES, shippingConsent, shippingPayload } from "@shared/shipping.js";
 import { clearCheckoutForm, readCheckoutForm, saveCheckoutForm } from "@shared/checkoutForm.js";
 import { usePrivacyPolicyStore, userNeedsPolicyAcceptance } from "../stores/privacyPolicyStore";
 
 const fmt = (amount) => formatMoney(amount, { code: "TZS", decimal_places: 0 });
+
+/** An accepted price is bought like "Buy now", but the server brings its line. */
+const NO_ITEMS = [];
 
 const accountPhone = (user) => (user?.phone ? `${user.country_code ?? ""}${user.phone}` : "");
 
@@ -91,7 +95,8 @@ export default function CheckoutScreen({ navigation, route }) {
 
   const state = route.params ?? {};
   // "Buy now" brings its own products; otherwise the cart is what is bought.
-  const buyNow = state.buyNow;
+  const quote = state.quote;
+  const buyNow = quote ? NO_ITEMS : state.buyNow;
   const [buyNowItems, setBuyNowItems] = React.useState([]);
   const items = buyNow ? buyNowItems : cartItems;
 
@@ -160,7 +165,7 @@ export default function CheckoutScreen({ navigation, route }) {
     }
     let current = true;
     http
-      .post("/v1/getBuyNow", { items: buyNow, currency_id: selectedCurrencyId ?? undefined })
+      .post("/v1/getBuyNow", { ...(quote ? { quote_id: quote } : { items: buyNow }), currency_id: selectedCurrencyId ?? undefined })
       .then(({ data }) => {
         if (!current) return;
         setBuyNowItems(data.items);
@@ -172,7 +177,7 @@ export default function CheckoutScreen({ navigation, route }) {
         navigation.goBack();
       });
     return () => { current = false; };
-  }, [authed, buyNow, fetchCart, selectedCurrencyId, navigation]);
+  }, [authed, buyNow, quote, fetchCart, selectedCurrencyId, navigation]);
 
   const loadPaymentMethods = React.useCallback(
     () =>
@@ -324,7 +329,8 @@ export default function CheckoutScreen({ navigation, route }) {
           payment_method: form.payment_method,
           from_app: true,
           currency_id: selectedCurrencyId,
-          items: buyNow,
+          items: quote ? undefined : buyNow,
+          quote_id: quote,
           coupon_code: couponCode.trim() ? couponCode.trim().toUpperCase() : undefined,
           privacy_policy_accepted: mustAcceptPolicy ? policyAccepted : undefined,
         }
@@ -508,7 +514,7 @@ export default function CheckoutScreen({ navigation, route }) {
                   </Text>
                 </View>
               ))}
-              <View style={{ flexDirection: "row", gap: 8, marginBottom: 10 }}>
+              {quote ? <Text style={{ color: colors.muted, fontSize: 14, lineHeight: 20, marginVertical: 8 }}>{REQUESTS.fixedLine}</Text> : <View style={{ flexDirection: "row", gap: 8, marginBottom: 10 }}>
                 <TextInput
                   value={couponCode}
                   onChangeText={(t) => {
@@ -528,7 +534,7 @@ export default function CheckoutScreen({ navigation, route }) {
                 >
                   <Text style={primaryButtonTextStyle(colors)}>{couponBusy ? "…" : "Apply"}</Text>
                 </TouchableOpacity>
-              </View>
+              </View>}
               {couponError ? <Text style={{ color: colors.dangerText, fontSize: 12, marginBottom: 8 }}>{couponError}</Text> : null}
               <SummaryRow colors={colors} label="Subtotal" value={fmt(subtotalTzs)} />
               {discountTzs > 0 && couponCode.trim() ? (

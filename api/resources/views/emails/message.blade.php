@@ -11,6 +11,7 @@
       <h1 style="margin:0 0 12px; font-size:22px;">{{ $forOwner ? $conversation->user->name.' wrote to you' : 'We wrote to you' }}</h1>
       @if ($conversation->order)<p style="margin:0 0 16px;">About order {{ $conversation->order->order_number }}</p>@endif
       @if ($chat->product)<p style="margin:0 0 16px;">About {{ $chat->product->name }}</p>@endif
+      @if ($conversation->quoteRequest)<p style="margin:0 0 16px;">About price request {{ $conversation->quoteRequest->number() }}: {{ $conversation->quoteRequest->what }}</p>@endif
       @if ($chat->body)<p style="margin:0 0 16px; padding:14px; background:#f5f5f5; border-radius:8px; white-space:pre-line; overflow-wrap:anywhere;">{{ $chat->body }}</p>@endif
       @if ($chat->file_path)<p style="margin:0 0 16px;">There is a {{ $chat->fileKind() === 'pdf' ? 'PDF' : 'photo' }} with this message.</p>@endif
       <a href="{{ $url }}" style="display:block; margin-top:20px; background:#EAAE36; color:#0A0A0A; font-weight:700; text-align:center; text-decoration:none; padding:14px; border-radius:8px; font-size:16px;">Read and answer</a>

@@ -26,6 +26,10 @@ const PhotoSearchPage = later(() => import("@/pages/shop/PhotoSearchPage.jsx"));
 const ReturnsPolicyPage = later(() => import("@/pages/shop/ReturnsPolicyPage.jsx"));
 const HelpPage = later(() => import("@/pages/shop/HelpPage.jsx"));
 const MessagesPage = later(() => import("@/pages/account/MessagesPage.jsx"));
+const RequestsPage = later(() => import("@/pages/account/RequestsPage.jsx"));
+const NewRequestPage = later(() => import("@/pages/account/NewRequestPage.jsx"));
+const RequestPage = later(() => import("@/pages/account/RequestPage.jsx"));
+const QuotePage = later(() => import("@/pages/account/QuotePage.jsx"));
 const PrivacyPolicyPage = later(() => import("@/pages/shop/PrivacyPolicyPage.jsx"));
 const LoginPage = later(() => import("@/pages/auth/LoginPage.jsx"));
 const RegisterPage = later(() => import("@/pages/auth/RegisterPage.jsx"));
@@ -80,6 +84,38 @@ const router = createBrowserRouter([
             element: (
               <RequireAuth>
                 <OrderDetailPage />
+              </RequireAuth>
+            ),
+          },
+          {
+            path: "requests",
+            element: (
+              <RequireAuth>
+                <RequestsPage />
+              </RequireAuth>
+            ),
+          },
+          {
+            path: "requests/new",
+            element: (
+              <RequireAuth>
+                <NewRequestPage />
+              </RequireAuth>
+            ),
+          },
+          {
+            path: "requests/:id",
+            element: (
+              <RequireAuth>
+                <RequestPage />
+              </RequireAuth>
+            ),
+          },
+          {
+            path: "requests/:id/prices/:quoteId",
+            element: (
+              <RequireAuth>
+                <QuotePage />
               </RequireAuth>
             ),
           },

@@ -3,6 +3,7 @@ import { useUnreadStore } from "@/stores/unreadStore.js";
 
 const LINKS = [
   { to: "/account/orders", label: "Orders" },
+  { to: "/account/requests", label: "Requests" },
   { to: "/account/messages", label: "Messages" },
   { to: "/account/wishlist", label: "Wishlist" },
   { to: "/account/profile", label: "Profile" },

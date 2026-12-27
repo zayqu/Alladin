@@ -27,9 +27,10 @@ const MessagesPage = () => {
   // Again when another one is opened and when something new was read.
   React.useEffect(load, [load, topic, unread]);
 
-  const known = topic === undefined || topic === "general" || /^\d{1,12}$/.test(topic) ? topic : "general";
+  const known = topic === undefined || topic === "general" || /^(request-)?\d{1,12}$/.test(topic) ? topic : "general";
   const open = rows?.find((row) => row.topic === known);
-  const name = (row) => (row.topic === "general" ? CHAT.general : CHAT.order(row.order_number));
+  const name = (row) => (row.topic === "general" ? CHAT.general : row.request_number ? CHAT.request(row.request_number) : CHAT.order(row.order_number));
+  const asked = known?.startsWith("request-");
   const list = rows ?? [];
 
   return (
@@ -73,9 +74,9 @@ const MessagesPage = () => {
               <header className="flex items-center justify-between gap-3 border-b px-4 py-3" style={{ borderColor: "var(--border)" }}>
                 <div className="flex min-w-0 items-center gap-3">
                   <Link to="/account/messages" className="py-1 lg:hidden" aria-label="All messages">‹ Back</Link>
-                  <h2 className="truncate font-semibold">{known === "general" ? CHAT.general : open ? name(open) : "Your order"}</h2>
+                  <h2 className="truncate font-semibold">{known === "general" ? CHAT.general : open ? name(open) : asked ? "Your price request" : "Your order"}</h2>
                 </div>
-                {known === "general" ? null : <Link to={`/account/orders/${known}`} className="shrink-0 py-1 text-sm font-semibold underline underline-offset-4">Open the order</Link>}
+                {known === "general" ? null : <Link to={asked ? `/account/requests/${known.slice(8)}` : `/account/orders/${known}`} className="shrink-0 py-1 text-sm font-semibold underline underline-offset-4">{asked ? "Open the request" : "Open the order"}</Link>}
               </header>
               <Conversation key={known} topic={known} product={params.get("product") ?? undefined} />
             </section>

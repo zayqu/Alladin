@@ -17,6 +17,7 @@ import { useRecentlyViewedStore } from "../stores/recentlyViewedStore";
 import ProductPrice from "../components/shop/ProductPrice";
 import { formatLinePrice, formatProductPrice } from "../utils/formatProductPrice";
 import { CHAT } from "@shared/messages.js";
+import { REQUESTS } from "@shared/requests.js";
 import { BUY_NOW, quantityHelp } from "@shared/storefrontLabels.js";
 import { useAppTheme } from "../hooks/useAppTheme";
 import { useToastStore } from "../stores/toastStore";
@@ -24,7 +25,7 @@ import { hapticSuccess } from "../utils/haptics";
 import ProductCard from "../components/shop/ProductCard";
 import { useStoreThemeStore } from "../stores/storeThemeStore";
 import { navigateToProductDetail } from "../navigation/navigateProductDetail";
-import { navigateToCheckout, navigateToConversation, navigateToLogin } from "../navigation/getRootNavigation";
+import { navigateToCheckout, navigateToConversation, navigateToLogin, navigateToNewRequest } from "../navigation/getRootNavigation";
 import { imagesForColor, productColors, unitsInCart } from "@shared/productColors.js";
 import { canOrderMinimum, minimumOrderQuantity, stockQuantity } from "@shared/productStock.js";
 import {
@@ -546,7 +547,10 @@ export default function ProductDetailScreen({ route, navigation }) {
         <View style={{ marginTop: 24 }}>
           <Text style={sectionTitleStyle(colors, { marginBottom: 10 })}>Specifications</Text>
           <Specifications colors={colors} rows={specifications} />
-          <TouchableOpacity accessibilityRole="button" onPress={() => navigateToConversation(navigation, { product: product.id })} style={outlineButtonStyle(colors, { marginTop: 16 })}>
+          <TouchableOpacity accessibilityRole="button" onPress={() => navigateToNewRequest(navigation, { product: product.id, name: product.name })} style={tintButtonStyle(colors, { marginTop: 16 })}>
+            <Text style={outlineButtonTextStyle(colors)}>{REQUESTS.askProduct}</Text>
+          </TouchableOpacity>
+          <TouchableOpacity accessibilityRole="button" onPress={() => navigateToConversation(navigation, { product: product.id })} style={outlineButtonStyle(colors, { marginTop: 10 })}>
             <Text style={outlineButtonTextStyle(colors)}>{CHAT.about}</Text>
           </TouchableOpacity>
           <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 18, marginTop: 10 }}>

@@ -39,7 +39,7 @@ export default function MessagesPage() {
                   <span className="truncate font-medium">{row.customer}</span>
                   <span className="shrink-0 text-sm text-zinc-500">{shortTime(row.last_message_at)}</span>
                 </span>
-                <span className="block truncate text-sm text-zinc-500">{row.order_number ?? "General question"}</span>
+                <span className="block truncate text-sm text-zinc-500">{row.order_number ?? (row.request_number ? `Price request ${row.request_number}` : "General question")}</span>
                 <span className="mt-1 flex items-center justify-between gap-3">
                   <span className={`min-w-0 truncate text-sm ${row.unread ? "font-medium" : "text-zinc-600 dark:text-zinc-300"}`}>{previewText(row)}</span>
                   {row.needs_answer ? <span className="admin-badge is-wait shrink-0">{row.unread ? `${row.unread} new` : "To answer"}</span> : null}

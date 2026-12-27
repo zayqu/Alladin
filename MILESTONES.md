@@ -49,7 +49,7 @@ How to use it: work from top to bottom, one thing at a time. A new small request
    - Next provider: 1688, when the owner has applied and is approved. It is the best fit for chairs
    - CJ's free limit: 50,000 points a day, one word search 50, one photo search 1,000. No purchase on CJ for 30 days pauses the access
 2. **App update in the stores.** New version number, new App Store text (it still says phones and chargers), Google upload key. Ask the owner before sending it in
-3. **Requests and quotes** (part A below): the first big Figma part. It uses the messages that are ready now
+3. **Requests and quotes** (part A below): built on 27 Dec, waits for the server (update 44)
 4. **Shipping agents** (the owner wants Silent Ocean as the first partner, China to Tanzania): a page customers can see and an own dashboard for each agent. They offer their price in `order_shipping_quotes`, which already keeps several prices per order. Still to add: the agent on the price and the order, sign-in and rights, only their own orders visible
 5. **Warehouses**: the same, a page and an own dashboard: goods in, storage, goods out. A `warehouses` table and stock per warehouse exist
 6. **Then** the other parts of the table below
@@ -89,6 +89,7 @@ Smaller drawn parts to check against the shop when Figma is open: search by word
 
 ## Built, waiting for the server to be reachable (update 44)
 
+- **Price requests** (part A) in shop, app and admin, tested from the request to the order. After it is live: one try by the owner, then add the photo of the offer to the order line
 - "New version" message with its three boxes in General Settings, and the honest "We can't reach the shop" screen. Fill the Google Play version only after Google approves 1.1.0
 - Store pictures: need the real product photos from the shop, so after the block is gone. Version 1.1.0 after the owner's phone test
 - Owner said yes on 27 Dec to sending the app to Google **after** he has seen everything (texts, pictures, answers)

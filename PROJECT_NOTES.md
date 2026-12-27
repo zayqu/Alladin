@@ -101,6 +101,16 @@ Read this first, before any work. Update it after every job. Owner: Maziku. The 
 
 What is done, what comes next and what waits for the owner is in [MILESTONES.md](MILESTONES.md). It is the only list; do not start another one here.
 
+## Price requests (27 December 2026, Figma page "Sourcing & quotes", screens 70 to 79)
+
+- The customer asks (what, photos, quantity, target price, city, date), staff answer in Admin > Sourcing > Price requests, the customer compares, asks for changes, refuses or accepts. Accepting goes to the ordinary checkout with `quote_id`; the order is what accepts the price, once, under a lock (`QuoteRequests::accept`)
+- Staff type the price in any active currency. It is fixed in shillings when it is sent, for 7 days by default (owner, 27 Dec). A changed price is a new version; the older one can no longer be accepted. A cancelled order frees the price until its date
+- An order line from a price has no `product_id` (it is made to order), so it takes nothing from the stock and no coupon applies
+- Messages about a request are an ordinary conversation, topic `request-12`. Changes and refusals are written there too
+- We promise the customer that suppliers never get their name, phone, email or address
+- Left out of Figma on purpose, because only Alladin sells today: the choice to share with suppliers, other sellers, "who is responsible", shipping prices inside the price. They belong to parts C and H
+- Words and rules for shop and app: `shared/requests.js`
+
 ## New version message, and "data is on but no products" (27 December 2026)
 
 - **New version message.** Admin > General Settings has three boxes: version in Google Play, version in the App Store, oldest version that still works. Fill a store's version only **after** that store approved it; older apps then show "A new version of Alladin is ready" with Update and Later (Later: asked again after 3 days). "Oldest version that still works" takes Later away; leave it empty normally. Rules are in `shared/appUpdate.js`

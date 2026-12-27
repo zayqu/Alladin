@@ -86,7 +86,7 @@ export default function CustomerConversation({ name, canEdit, onChanged }) {
       toast.error(formatApiErrorMessage(e, "Could not save"));
     }
   };
-  const { customer, order } = chat;
+  const { customer, order, request } = chat;
 
   return (
     <>
@@ -97,6 +97,7 @@ export default function CustomerConversation({ name, canEdit, onChanged }) {
         </div>
         <div className="flex flex-wrap gap-2">
           {order ? <Link to={`/orders/view/${order.id}`} className="admin-btn-outline">{order.order_number}</Link> : null}
+          {request ? <Link to={`/sourcing/requests/${request.id}`} className="admin-btn-outline">{request.number}</Link> : null}
           {chat.needs_answer && canEdit ? <button type="button" onClick={() => void close()} className="admin-btn-outline">No answer needed</button> : null}
         </div>
       </header>

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Conversation;
 use App\Models\Message;
 use App\Models\Order;
+use App\Models\QuoteRequest;
 use App\Models\User;
 use App\Services\Conversations;
 use Illuminate\Http\Request;
@@ -16,6 +17,9 @@ class AdminConversationController extends Controller
     private function find(string $key): Conversation
     {
         [$kind, $id] = explode('-', $key);
+        if ($kind === 'request') {
+            return Conversations::aboutRequest(QuoteRequest::whereHas('user')->findOrFail($id));
+        }
         $order = $kind === 'order' ? Order::findOrFail($id) : null;
         $customer = User::whereIn('role_id', DB::table('roles')->where('name', 'customer')->select('id'))->find($order ? $order->user_id : $id);
         abort_unless($customer !== null, 404, 'This customer has no account, so messages cannot reach them.');
@@ -27,7 +31,7 @@ class AdminConversationController extends Controller
     {
         $data = $request->validate(['waiting' => 'nullable|boolean', 'search' => 'nullable|string|max:100']);
         $like = '%'.addcslashes($data['search'] ?? '', '%_\\').'%';
-        $rows = Conversations::withUnread(Conversation::query(), true)->with(['lastMessage', 'order', 'user'])->whereHas('user')
+        $rows = Conversations::withUnread(Conversation::query(), true)->with(['lastMessage', 'order', 'user', 'quoteRequest'])->whereHas('user')
             ->when($data['waiting'] ?? false, fn ($q) => $q->where('needs_answer', true))
             ->when($data['search'] ?? null, fn ($q) => $q->where(fn ($q) => $q
                 ->whereHas('user', fn ($q) => $q->where('name', 'like', $like)->orWhere('email', 'like', $like)->orWhere('phone', 'like', $like))
@@ -35,7 +39,7 @@ class AdminConversationController extends Controller
             ->orderByDesc('needs_answer')->orderByDesc('last_message_at')->orderByDesc('id')->paginate(20);
 
         return response()->json(['conversations' => $rows->through(fn (Conversation $c) => [
-            'id' => $c->id, 'key' => $c->staffKey(), 'customer' => $c->user->name, 'order_number' => $c->order?->order_number, 'needs_answer' => $c->needs_answer,
+            'id' => $c->id, 'key' => $c->staffKey(), 'customer' => $c->user->name, 'order_number' => $c->order?->order_number, 'request_number' => $c->quoteRequest?->number(), 'needs_answer' => $c->needs_answer,
         ] + Conversations::preview($c, true))]);
     }
 

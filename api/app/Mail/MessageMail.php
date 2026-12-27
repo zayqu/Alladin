@@ -20,9 +20,10 @@ class MessageMail extends Mailable
     public function envelope(): Envelope
     {
         $order = $this->chat->conversation->order;
+        $asked = $this->chat->conversation->quoteRequest;
 
         return new Envelope(subject: ($this->chat->from_staff ? 'New message from '.StoreSetting::current()->store_name : 'Message from '.$this->chat->conversation->user->name)
-            .($order ? ' about order '.$order->order_number : ''));
+            .($order ? ' about order '.$order->order_number : ($asked ? ' about price request '.$asked->number() : '')));
     }
 
     public function content(): Content
@@ -33,7 +34,7 @@ class MessageMail extends Mailable
             'conversation' => $conversation,
             'forOwner' => ! $this->chat->from_staff,
             'url' => $this->chat->from_staff
-                ? rtrim((string) config('app.storefront_url'), '/').'/account/messages/'.($conversation->order_id ?? 'general')
+                ? rtrim((string) config('app.storefront_url'), '/').'/account/messages/'.$conversation->customerKey()
                 : rtrim((string) config('app.admin_url'), '/').'/customers/messages/'.$conversation->staffKey(),
         ]);
     }

@@ -9,6 +9,7 @@ use App\Models\Wishlist;
 use App\Services\Conversations;
 use App\Services\OrderActivityService;
 use App\Services\OrderStock;
+use App\Services\QuoteRequests;
 use App\Services\ShippingQuotes;
 use App\Support\CheckoutGateways;
 use App\Support\MinimumOrderQuantity;
@@ -466,6 +467,7 @@ class CustomerController extends Controller
                 }
 
                 Conversations::forget($user);
+                QuoteRequests::forget($user);
                 Wishlist::where('user_id', $user->id)->forceDelete();
                 ProductReview::where('user_id', $user->id)->forceDelete();
 

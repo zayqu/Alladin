@@ -70,6 +70,8 @@ import TransactionDetailPage from "@/pages/payments/TransactionDetailPage.jsx";
 import GatewaysPage from "@/pages/payments/GatewaysPage.jsx";
 import AddGatewayPage from "@/pages/payments/AddGatewayPage.jsx";
 import EditGatewayPage from "@/pages/payments/EditGatewayPage.jsx";
+import RequestsPage from "@/pages/sourcing/RequestsPage.jsx";
+import RequestPage from "@/pages/sourcing/RequestPage.jsx";
 import ProvidersPage from "@/pages/sourcing/ProvidersPage.jsx";
 import AddProviderPage from "@/pages/sourcing/AddProviderPage.jsx";
 import FindProductsPage from "@/pages/sourcing/FindProductsPage.jsx";
@@ -234,6 +236,8 @@ const router = createBrowserRouter([
       { path: "payments/gateways", element: protectedElement(<GatewaysPage />) },
       { path: "payments/gateways/add", element: protectedElement(<AddGatewayPage />) },
       { path: "payments/gateways/edit/:id", element: protectedElement(<EditGatewayPage />) },
+      { path: "sourcing/requests", element: protectedElement(<RequestsPage />) },
+      { path: "sourcing/requests/:id", element: protectedElement(<RequestPage />) },
       { path: "sourcing/providers", element: protectedElement(<ProvidersPage />) },
       { path: "sourcing/find", element: protectedElement(<FindProductsPage />) },
       { path: "sourcing/find/:id", element: protectedElement(<FoundProductPage />) },

@@ -120,6 +120,15 @@ final class AdminRoutePermissions
         'sendMessage' => ['cus-messages', 'edit'],
         'closeConversation' => ['cus-messages', 'edit'],
 
+        // Price requests
+        'getQuoteRequests' => ['src-requests', 'view'],
+        'getQuoteRequest' => ['src-requests', 'view'],
+        'getRequestPhoto' => ['src-requests', 'view'],
+        'getQuotePhoto' => ['src-requests', 'view'],
+        'sendQuote' => ['src-requests', 'edit'],
+        'withdrawQuote' => ['src-requests', 'edit'],
+        'closeQuoteRequest' => ['src-requests', 'edit'],
+
         // Customers
         'getCustomers' => ['cus-list', 'view'],
         'getCustomer' => ['cus-list', 'view'],

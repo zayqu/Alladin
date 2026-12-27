@@ -21,6 +21,7 @@ import PaymentIcon from "@/components/shop/PaymentIcon.jsx";
 import PayPalButton from "@/components/shop/PayPalButton.jsx";
 import { BUY_NOW, CART, CHECKOUT, PRIVACY, ORDER_CONFIRM } from "@shared/storefrontLabels.js";
 import { AGENT_FIELDS, EMPTY_AGENT, OWN_AGENT, SHIPPING, SHIPPING_CHOICES, shippingConsent, shippingPayload } from "@shared/shipping.js";
+import { REQUESTS } from "@shared/requests.js";
 import { chargeNote, exactTzs } from "@shared/settlement.js";
 import { clearCheckoutForm, readCheckoutForm, saveCheckoutForm } from "@shared/checkoutForm.js";
 import { useStoreThemeStore } from "@/stores/storeThemeStore.js";
@@ -120,7 +121,7 @@ const CheckoutPage = () => {
     }
     let current = true;
     api
-      .post("/api/v1/getBuyNow", { items: buyNow.items, currency_id: selectedCurrencyId ?? undefined })
+      .post("/api/v1/getBuyNow", { ...(buyNow.quote ? { quote_id: buyNow.quote } : { items: buyNow.items }), currency_id: selectedCurrencyId ?? undefined })
       .then(({ data }) => {
         if (!current) return;
         setBuyNowItems(data.items);
@@ -301,7 +302,8 @@ const CheckoutPage = () => {
           notes: form.shipping_notes || undefined,
           payment_method: form.payment_method,
           currency_id: selectedCurrencyId,
-          items: buying ? buyNow.items : undefined,
+          items: buying && !buyNow.quote ? buyNow.items : undefined,
+          quote_id: buyNow?.quote,
           coupon_code: couponCode.trim() ? couponCode.trim().toUpperCase() : undefined,
           privacy_policy_accepted: mustAcceptPolicy ? policyAccepted : undefined,
         },
@@ -602,7 +604,7 @@ const CheckoutPage = () => {
                 ))}
               </div>
 
-              <div className="flex gap-2">
+              {buyNow?.quote ? <p className="text-sm" style={{ color: "var(--text-secondary)" }}>{REQUESTS.fixedLine}</p> : <div className="flex gap-2">
                 <input
                   value={couponCode}
                   onChange={(e) => {
@@ -621,7 +623,7 @@ const CheckoutPage = () => {
                 >
                   {couponBusy ? "…" : "Apply"}
                 </button>
-              </div>
+              </div>}
               {couponError && <p className="text-xs text-red-600">{couponError}</p>}
 
               <div className="space-y-2 pt-3 border-t text-sm" style={{ borderColor: "var(--border)" }}>
@@ -699,7 +701,7 @@ const CheckoutPage = () => {
               )}
 
               <Link to={buying ? buyNow.from : "/cart"} className="block text-center text-sm hover:underline" style={{ color: "var(--text-muted)" }}>
-                {buying ? "Back to product" : "Back to cart"}
+                {buyNow?.quote ? "Back to your request" : buying ? "Back to product" : "Back to cart"}
               </Link>
             </StorePanel>
           </div>
