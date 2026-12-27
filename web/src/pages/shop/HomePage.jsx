@@ -40,8 +40,9 @@ export default function HomePage() {
   const [{ categories, rows }, setData] = React.useState({ categories: [], rows: [] });
   const [status, setStatus] = React.useState("loading");
   const [attempt, setAttempt] = React.useState(0);
-  const tagline = useStoreThemeStore((s) => s.brand.tagline);
-  usePageHead(banners[0]?.title || tagline);
+  const welcome = useStoreThemeStore((s) => s.brand.welcome_message);
+  // The shop as a whole, not this week's banner. The same words as StorefrontPage.php.
+  usePageHead(welcome?.split(". ")[0].replace(/\.$/, ""));
 
   React.useEffect(() => {
     let cancelled = false;

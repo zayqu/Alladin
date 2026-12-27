@@ -26,6 +26,7 @@ Read this first, before any work. Update it after every job. Owner: Maziku. The 
 - Sourcing providers page: facts, keys and connection class of every provider are in `SourcingProviders`; "Connected" only after a real test (`CjDropshipping::test`). A new provider that can be connected gets its own service class and a `connector` there. Nothing is ordered or published by it. `AdminSourcingProductController` searches CJ and copies one product as a draft; `product_sources` keeps where it came from and is never sent to customers. An empty list of shipping routes means "cannot be sent", never free
 - Support number for customers (Admin > General Settings > Support Phone)
 - Sign out in the shop
+- What Alladin is (owner, 27 Dec): a general shop. Event chairs are the start; it will sell everything from China to the whole world, and bank transfer is temporary. Texts that stay (stores, app name, page titles) name no single product and no payment method. Texts about what is on sale today (home banner, Help) may, and change with it
 - Messages (update 42): the owner wants all contact inside the shop and the app, only with an account, so nobody can pretend to be Alladin. Do not put a WhatsApp number or another outside contact back
   - One conversation for each order and one general one per customer (`conversations`, `messages`, `Conversations`). In the admin: Customers > Messages, and "Message customer" on an order
   - The open page asks for new messages every 15 seconds, only while it is on screen (no background jobs on the server). Shared by shop, app and admin: `shared/thread.js`, words in `shared/messages.js`, common answers in `shared/help.js`
@@ -75,7 +76,7 @@ Read this first, before any work. Update it after every job. Owner: Maziku. The 
   - The website's `photo-engine.html` is used by the app, hidden. The deploy must copy it next to `index.html`
 
 - Price filter (update 35, FB-009): a price range stays in the currency it was typed in (`cur` in the address, `price_currency` to the server); on screen it is shown in the customer's currency (`priceRangeIn`)
-- Search words (update 35, FB-011): English and Kiswahili, singular and plural, colours ("viti vya harusi", "gold oval"). The word lists are in `api/app/Support/SearchWords.php`; add new words there
+- Search words: common product words in 13 languages, plurals, colours, no accents needed, Chinese without spaces. New words only in `api/app/Support/search-words.php`. The focus is worldwide: never write that the shop is for one or two languages
 
 - Last pieces (update 36, FB-016): an unpaid order keeps its pieces for some days (Admin > General Settings, 3 by default). Customers only see and order free pieces (`OrderStock`). Late money is always accepted; if the pieces are gone, the order gets the note "Not enough stock" and shows on the dashboard. Cancelled or refunded before shipping: the pieces come back, once (`order_items.stock_taken`)
 - Order emails (update 36, FB-032): written down in `order_emails`, sent after the customer has the answer, tried 5 times on ordinary shop visits (no background jobs on the server). The order page in the admin shows each one with "Send again". New order emails always go through `OrderMailer::queue`

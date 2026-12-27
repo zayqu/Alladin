@@ -1,26 +1,79 @@
-# Alladin — App Store screenshot pack
+# AlladinB2B: store texts for version 1.1.0
 
-Same sizes as Minza / FabConnect listings. Brand: black + gold (`#E9AC46`).
+Draft of 27 December 2026. Nothing is sent to a store before the owner says yes. Say only what the shop really does.
 
-## Apple App Store (`apple/` — mirrored under `store-assets/apple/`)
+## App Store
 
-| Asset | Spec | File |
-|-------|------|------|
-| iPhone 6.5" ×4 | 1242×2688 | `apple/iphone-6.5/01` … `04` |
-| iPad 13" ×2 | 2752×2064 | `apple/ipad-13/01` … `02` |
+The owner, 27 December: the shop is general. Chairs are only the start; it will sell everything from China to the whole world, and bank transfer is temporary. So no single product and no payment method in these texts.
 
-Zip: `../alladin-apple-app-store-assets.zip`
+**Name** (30): AlladinB2B
 
-App icon for Apple: use `assets/icon.png` (1024×1024) from Expo / App Store Connect.
+**Subtitle** (30): Buy from China, worldwide
 
-Screenshot order: Home → Shop → Product → Cart (iPad: Home → Shop).
+**Promotional text** (170): Products from China for your business, wherever you are. Search with a photo, order in bulk, choose who ships and follow every step in the app.
 
-### Suggested subtitle (max 30)
-```
-Shop events & everyday finds
-```
+**Keywords** (100): wholesale,bulk,import,supplier,sourcing,business,shop,shipping,trade,products,order,global,jumla
 
-### Suggested promotional text (short)
-```
-ALLADIN — We Got You All, You All Got Us. Browse products, save favourites, and checkout in a few taps.
-```
+**Description** (4000):
+
+AlladinB2B brings products from China to businesses around the world. Find what you need, order in bulk and follow your order from start to finish, all in one app.
+
+FIND IT FAST
+- Search in your own language
+- Take a photo of a product and find similar ones. The photo stays on your phone
+- Can't find it? Send us a photo and we will look for it
+
+ORDER FOR YOUR BUSINESS
+- See the price for each piece and the smallest number you can order
+- Mix colours on selected products
+- See prices in your currency
+
+CHOOSE HOW IT SHIPS
+- We ship it to you, or we bring it to your own agent in China
+- You get the shipping price before you pay for shipping
+
+ALWAYS KNOW WHERE YOU STAND
+- Every step of your order is on one page
+- Pay with the options shown at checkout
+- Write to us in the app about a product or an order, with photos
+
+We got you all, you all got us.
+
+**What's new** (4000):
+- A new design, in light and dark
+- Find a product with a photo
+- Write to us in the app about a product or an order
+- Send your payment receipt inside your order
+- Mix colours in one order on selected products
+- See the delivery time before you order
+
+## Google Play
+
+**App name** (30): AlladinB2B: Buy from China
+
+**Short description** (80): Products from China for your business. Order in bulk, shipped worldwide.
+
+**Full description** (4000): the same as the App Store description.
+
+**What's new** (500): New design in light and dark. Find a product with a photo. Write to us in the app. Send your payment receipt inside your order. Mix colours on selected products. See the delivery time before you order.
+
+## Answers both stores ask for
+
+The live App Store page names only email, name and phone number. With this version it must also name:
+
+- Address (delivery), purchase history (orders)
+- Photos: only those a customer sends in a message or as a receipt. Photos used for search stay on the phone
+- Messages a customer writes to the shop
+- All of it is linked to the account and used to run the shop. Nothing is used for tracking or advertising
+- Account and data can be deleted in the app: Account > Profile
+- Both reviewers need a customer account to sign in with. The owner makes it and types it into the store page himself; never write it here
+
+## Order of work
+
+1. The owner tests messages and receipts with photos in the test app on his phone
+2. New pictures of the app (the ones in this folder show the old design)
+3. Version 1.1.0 in `app.json`. From then on the old test app gets no more updates, so make a new one
+4. Google: the upload key must be the one Play knows. Apple: sign-in of the owner's developer account
+5. Show the owner everything, then send it in
+
+Picture sizes: iPhone 1242 x 2688, iPad 2752 x 2064, Google phone 1080 x 1920 or taller.

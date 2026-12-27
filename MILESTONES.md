@@ -73,6 +73,9 @@ Smaller drawn parts to check against the shop when Figma is open: search by word
 
 ## Small list
 
+- Worldwide is the focus (owner, 27 Dec). Search knows common product words in 13 languages (`search-words.php`). For any word in any language it needs automatic translation, which costs money at most providers: choose one with the owner when more kinds of products are on sale
+- The shop and the app themselves are in English only. Other languages for buttons and pages: ask the owner which first
+- Help says "By bank transfer" and "to Tanzania": right today. When another way to pay is switched on, or delivery times for other countries are known, make these answers follow the settings
 - Express at checkout: today the customer reads the 7 days and asks for it in the messages. Let him choose normal or express himself; the shipping price can then be sent for the chosen one
 - The old order that says Refunded (PayPal, a test by the owner): look it up in PayPal, then add the reference or set it back to paid
 - Returns page: built with update 42, empty until the owner says yes to `returns-policy-draft.md`. He wants to change it himself later: Admin > General Settings

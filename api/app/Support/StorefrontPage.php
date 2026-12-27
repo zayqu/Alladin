@@ -132,9 +132,10 @@ class StorefrontPage
 
         return [
             'path' => '/',
-            'title' => $this->title($banner->title ?? $this->store->tagline),
+            // The shop as a whole, not this week's banner. The same words as HomePage.jsx.
+            'title' => $this->title(rtrim(explode('. ', (string) $this->store->welcome_message)[0], '.')),
             'heading' => $banner->title ?? $this->store->store_name,
-            'description' => $this->sentence($banner->subtitle ?? null, $this->store->welcome_message),
+            'description' => $this->sentence($this->store->welcome_message, $banner->subtitle ?? null),
             'text' => $banner->subtitle ?? $this->store->welcome_message,
             'image' => PublicMediaUrl::resolve($banner->image_url ?? null),
             'products' => $products->unique('id'),

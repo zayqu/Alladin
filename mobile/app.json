@@ -40,8 +40,8 @@
       [
         "expo-image-picker",
         {
-          "cameraPermission": "Alladin uses the camera to find products that look like your photo.",
-          "photosPermission": "Alladin uses the photo you choose to find products that look like it.",
+          "cameraPermission": "Alladin uses the camera when you take a photo to find products that look like it.",
+          "photosPermission": "Alladin uses the photo you choose to find products that look like it, or to send it to us in a message or as a receipt.",
           "microphonePermission": false
         }
       ],

@@ -83,7 +83,7 @@ class StorefrontPageTest extends TestCase
     {
         DB::table('banners')->insert(['title' => 'Event chairs', 'subtitle' => 'From 10 pieces.', 'placement' => 'home_hero', 'is_active' => true, 'image_url' => 'banners/a.jpg']);
         $home = $this->page('/');
-        $this->assertStringContainsString('<title>Event chairs | Alladin</title>', $home['head']);
+        $this->assertStringContainsString('<title>Products from China, delivered worldwide | Alladin</title>', $home['head']);
         $this->assertArrayHasKey('/api/v1/getProductsPublic?category_id=1&per_page=4', $home['data']);
         $this->assertSame('https://shop.test/', $this->schema($home, 'WebSite')['url']);
 
