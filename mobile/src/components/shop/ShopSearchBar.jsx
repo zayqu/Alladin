@@ -148,7 +148,7 @@ export default function ShopSearchBar({
                 }}
               >
                 <View style={{ width: 40, height: 40, borderRadius: 6, overflow: "hidden", backgroundColor: colors.bgMuted ?? colors.bg }}>
-                  <RemoteImage uri={p.primary_image} resizeMode="contain" containerStyle={{ flex: 1, backgroundColor: PHOTO_SURFACE.bg }} accessibilityLabel={p.name} />
+                  <RemoteImage uri={p.primary_image} width={56} resizeMode="contain" containerStyle={{ flex: 1, backgroundColor: PHOTO_SURFACE.bg }} accessibilityLabel={p.name} />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={{ color: colors.text, fontWeight: "600", fontSize: 13 }} numberOfLines={1}>

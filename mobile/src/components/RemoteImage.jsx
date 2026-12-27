@@ -1,17 +1,21 @@
 import React from "react";
-import { ActivityIndicator, Image, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Image, PixelRatio, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useAppTheme } from "../hooks/useAppTheme";
 import { resolveMediaUrl } from "../utils/mediaUrl";
+import { sizedPhoto } from "@shared/mediaUrl.js";
+
+/** `width` in points: a smaller copy is loaded that is still sharp on this screen, to save mobile data. */
+const photoFor = (url, width) => (width ? sizedPhoto(url, PixelRatio.getPixelSizeForLayoutSize(width)) : url);
 
 /**
  * Remote image with loading spinner and error fallback (no extra native deps).
  */
-export default function RemoteImage({ uri, containerStyle, resizeMode = "cover", accessibilityLabel }) {
+export default function RemoteImage({ uri, containerStyle, resizeMode = "cover", accessibilityLabel, width }) {
   const { colors } = useAppTheme();
   const [loaded, setLoaded] = React.useState(false);
   const [failed, setFailed] = React.useState(false);
-  const resolvedUri = React.useMemo(() => (uri ? resolveMediaUrl(uri) : ""), [uri]);
+  const resolvedUri = React.useMemo(() => (uri ? photoFor(resolveMediaUrl(uri), width) : ""), [uri, width]);
 
   React.useEffect(() => {
     setLoaded(false);

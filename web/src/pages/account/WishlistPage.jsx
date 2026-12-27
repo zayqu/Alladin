@@ -1,4 +1,5 @@
 import React from "react";
+import { usePageHead } from "@/hooks/usePageHead.js";
 import { Link } from "react-router-dom";
 import { HeartIcon } from "@heroicons/react/24/outline";
 import AccountShell from "@/components/shop/AccountShell.jsx";
@@ -16,6 +17,7 @@ function wishlistItemAsProduct(item) {
 }
 
 const WishlistPage = () => {
+  usePageHead("Wishlist", { noindex: true });
   const items = useWishlistStore((s) => s.items);
   const loading = useWishlistStore((s) => s.loading);
   const fetchWishlist = useWishlistStore((s) => s.fetchWishlist);

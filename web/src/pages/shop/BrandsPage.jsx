@@ -1,12 +1,14 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import api from "@/api/http.js";
+import { usePageHead } from "@/hooks/usePageHead.js";
 import { asList } from "@/utils/apiList.js";
 import PageSpinner from "@/components/shop/PageSpinner.jsx";
 import BrandCard from "@/components/shop/BrandCard.jsx";
 import { CATALOG_CROSS_LINKS, CATALOG_LIST } from "@shared/storefrontLabels.js";
 
 const BrandsPage = () => {
+  usePageHead("Brands");
   const [brands, setBrands] = React.useState([]);
   const [loading, setLoading] = React.useState(true);
   const [loadError, setLoadError] = React.useState(false);

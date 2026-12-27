@@ -1,0 +1,7 @@
+User-agent: *
+Disallow: /account
+Disallow: /auth/
+Disallow: /checkout
+Disallow: /order-confirm/
+
+Sitemap: https://alladinevents.com/sitemap.xml

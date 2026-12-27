@@ -1,4 +1,5 @@
 import React from "react";
+import { usePageHead } from "@/hooks/usePageHead.js";
 import { useCurrencyStore } from "@/stores/currencyStore.js";
 import { Link } from "react-router-dom";
 import { useStoreThemeStore } from "@/stores/storeThemeStore.js";
@@ -11,6 +12,8 @@ export default function AuthShell({ title, subtitle, children, footer }) {
   React.useEffect(() => {
     if (!useCurrencyStore.getState().country) void fetchCurrencies();
   }, [fetchCurrencies]);
+
+  usePageHead(title, { noindex: true });
 
   const brand = useStoreThemeStore((s) => s.brand);
 

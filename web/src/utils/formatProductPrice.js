@@ -14,13 +14,13 @@ export function formatProductPrice(amount, fromCurrencyCode, currencyOverride = 
   const currency =
     currencyOverride ?? useCurrencyStore.getState().getSelectedCurrency();
   const list = ratesList ?? useCurrencyStore.getState().list ?? [];
+  // Until the currencies are loaded: the shop's own price, with its currency.
+  if (!currency) return fromCurrencyCode === "TZS" ? exactTzs(amount) : `${fromCurrencyCode} ${Number(amount).toFixed(2)}`;
 
   return formatWithRates(amount, fromCurrencyCode, currency, list);
 }
 
 export function formatMoneyTzs(amountTzs, currencyOverride = null, ratesList = null) {
-  // Before the currencies are loaded, an amount in shillings must still say so.
-  if (!currencyOverride && !useCurrencyStore.getState().getSelectedCurrency()) return exactTzs(amountTzs);
   return formatProductPrice(amountTzs, "TZS", currencyOverride, ratesList);
 }
 

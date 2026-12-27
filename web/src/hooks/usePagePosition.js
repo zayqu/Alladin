@@ -5,7 +5,8 @@ const places = new Map();
 
 /** A new page opens at the top. Going back returns to the same place, once the list there has loaded again. */
 export function usePagePosition() {
-  const { pathname, key } = useLocation();
+  const { pathname, search, key } = useLocation();
+  const page = new URLSearchParams(search).get("page");
   const navigation = useNavigationType();
 
   React.useLayoutEffect(() => {
@@ -30,5 +31,5 @@ export function usePagePosition() {
     };
     // Filters change the address but not the page, so only a new page moves the position.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pathname]);
+  }, [pathname, page]);
 }

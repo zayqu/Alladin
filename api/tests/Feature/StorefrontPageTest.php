@@ -1,0 +1,104 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Product;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+class StorefrontPageTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['app.storefront_url' => 'https://shop.test']);
+        DB::table('categories')->insert([
+            ['id' => 1, 'name' => 'Chairs', 'slug' => 'chairs', 'is_active' => true],
+            ['id' => 2, 'name' => 'Tables', 'slug' => 'tables', 'is_active' => true],
+        ]);
+        foreach (range(1, 21) as $n) {
+            Product::create(['category_id' => 1, 'name' => "Chair {$n}", 'slug' => "chair-{$n}", 'description' => $n === 1 ? 'Gold </script><script>alert(1)</script> frame' : null, 'price' => 22.77, 'currency_code' => 'USD', 'stock_quantity' => 100, 'minimum_order_quantity' => 10, 'status' => 'active']);
+        }
+        Product::create(['category_id' => 2, 'name' => 'Draft table', 'slug' => 'draft-table', 'price' => 5, 'currency_code' => 'USD', 'status' => 'draft']);
+        DB::table('product_images')->insert(['product_id' => 1, 'path' => 'products/a.jpg', 'color' => 'Gold', 'is_primary' => true]);
+    }
+
+    private function page(string $path, int $page = 1): array
+    {
+        return $this->getJson('/api/v1/storefront/page?'.http_build_query(['path' => $path, 'page' => $page]))->assertOk()->json();
+    }
+
+    private function schema(array $page, string $type): array
+    {
+        preg_match('~ld\+json">(.*?)</script>~s', $page['head'], $m);
+
+        $data = json_decode($m[1], true);
+        $this->assertSame(['@context', '@graph'], array_keys($data));
+
+        return collect($data['@graph'])->firstWhere('@type', $type);
+    }
+
+    public function test_a_product_page_names_itself_and_its_real_offer(): void
+    {
+        $page = $this->page('/products/chair-1');
+        $this->assertStringContainsString('<title>Chair 1 | Alladin</title>', $page['head']);
+        $this->assertStringContainsString('<link rel="canonical" href="https://shop.test/products/chair-1">', $page['head']);
+        $this->assertStringContainsString('USD 22.77 each, from 10 pieces. Colours: Gold.', $page['head']);
+        $this->assertStringContainsString('<h1 class="store-page-title mb-4">Chair 1</h1>', $page['body']);
+        $this->assertStringNotContainsString('<script>alert', $page['head'].$page['body']);
+
+        $offer = $this->schema($page, 'Product')['offers'];
+        $this->assertSame(['22.77', 'USD', 'https://schema.org/InStock', 10], [$offer['price'], $offer['priceCurrency'], $offer['availability'], $offer['eligibleQuantity']['minValue']]);
+        $this->assertSame('https://shop.test/categories/chairs', $this->schema($page, 'BreadcrumbList')['itemListElement'][1]['item']);
+
+        // The website finds exactly the answer it would have asked for.
+        $this->assertEquals($this->getJson('/api/v1/getProductPublic/chair-1')->json('product.name'), $page['data']['/api/v1/getProductPublic/chair-1']['product']['name']);
+        $this->assertArrayHasKey('/api/v1/getProductReviews/chair-1', $page['data']);
+        $this->assertArrayHasKey('/api/v1/getCategoriesPublic?per_page=100', $page['data']);
+    }
+
+    public function test_lists_have_pages_and_empty_or_missing_ones_are_not_offered(): void
+    {
+        $first = $this->page('/categories/chairs');
+        $this->assertStringContainsString('<title>Chairs | Alladin</title>', $first['head']);
+        $this->assertStringContainsString('href="/categories/chairs?page=2"', $first['body']);
+        $this->assertCount(20, $first['data']['/api/v1/getProductsPublic?category=chairs&page=1&per_page=20']['products']['data']);
+        $second = $this->page('/categories/chairs', 2);
+        $this->assertStringContainsString('href="https://shop.test/categories/chairs?page=2"', $second['head']);
+        $this->assertStringContainsString('Chairs, page 2', $second['head']);
+
+        $this->assertStringContainsString('noindex', $this->page('/categories/tables')['head']);
+        foreach (['/categories/chairs?3' => 3, '/products/draft-table' => 1, '/products/none' => 1, '/categories/none' => 1, '/whatever' => 1] as $path => $number) {
+            $this->assertSame(['status' => 404], $this->page(strtok($path, '?'), $number), $path);
+        }
+        $this->assertSame(['status' => 301, 'location' => 'https://shop.test/products/chair-1'], $this->page('/products/1'));
+        $this->assertSame(['status' => 301, 'location' => 'https://shop.test/categories/chairs'], $this->page('/categories/1'));
+    }
+
+    public function test_the_home_page_and_the_sitemap_hold_only_what_can_be_bought(): void
+    {
+        DB::table('banners')->insert(['title' => 'Event chairs', 'subtitle' => 'From 10 pieces.', 'placement' => 'home_hero', 'is_active' => true, 'image_url' => 'banners/a.jpg']);
+        $home = $this->page('/');
+        $this->assertStringContainsString('<title>Event chairs | Alladin</title>', $home['head']);
+        $this->assertArrayHasKey('/api/v1/getProductsPublic?category_id=1&per_page=4', $home['data']);
+        $this->assertSame('https://shop.test/', $this->schema($home, 'WebSite')['url']);
+
+        $map = $this->get('/api/v1/storefront/sitemap')->assertOk();
+        $this->assertStringContainsString('application/xml', $map->headers->get('Content-Type'));
+        $urls = [];
+        foreach (simplexml_load_string($map->getContent())->url as $url) {
+            $urls[] = (string) $url->loc;
+        }
+        $this->assertContains('https://shop.test/products/chair-21', $urls);
+        $this->assertContains('https://shop.test/categories/chairs', $urls);
+        $this->assertNotContains('https://shop.test/products/draft-table', $urls);
+        $this->assertNotContains('https://shop.test/categories/tables', $urls);
+        // Every address in it really opens.
+        foreach ($urls as $url) {
+            $this->assertSame(200, $this->page(parse_url($url, PHP_URL_PATH) ?: '/')['status'], $url);
+        }
+    }
+}

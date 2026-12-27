@@ -89,6 +89,8 @@ Route::prefix('v1')->group(function () {
     Route::get('getCategoriesPublic', [CategoryController::class, 'getCategoriesPublic']);
     Route::get('getBrandsPublic', [BrandController::class, 'getBrandsPublic']);
     Route::get('getBannersPublic', [StorefrontBannerController::class, 'getBannersPublic']);
+    Route::get('storefront/page', [StorefrontStoreController::class, 'page']);
+    Route::get('storefront/sitemap', [StorefrontStoreController::class, 'sitemap']);
     Route::get('getStoreThemePublic', [StorefrontStoreController::class, 'getStoreThemePublic']);
     Route::get('getPrivacyPolicyPublic', [StorefrontStoreController::class, 'getPrivacyPolicyPublic']);
     Route::get('media/{path}', [StorefrontMediaController::class, 'show'])->where('path', '.*');

@@ -2,6 +2,7 @@ import React from "react";
 import { ChevronLeftIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
 import { HiOutlineCube } from "react-icons/hi2";
 import { resolveMediaUrl } from "@/utils/mediaUrl.js";
+import { photoSources } from "@shared/mediaUrl.js";
 
 export function productImageUrl(img) {
   if (!img) return null;
@@ -12,8 +13,7 @@ export function productImageUrl(img) {
 
 export default function ProductImageGallery({ images = [], alt = "Product", className = "" }) {
   const gallery = React.useMemo(() => {
-    const urls = images.map(productImageUrl).filter(Boolean);
-    return urls;
+    return images.map((image) => ({ src: productImageUrl(image), color: image?.color || "" })).filter((photo) => photo.src);
   }, [images]);
 
   const [index, setIndex] = React.useState(0);
@@ -34,6 +34,8 @@ export default function ProductImageGallery({ images = [], alt = "Product", clas
     el.scrollTo({ left: clamped * width, behavior: "smooth" });
   };
 
+  const photoName = (i) => `Photo ${i + 1} of ${gallery.length}${gallery[i]?.color ? `, ${gallery[i].color}` : ""}`;
+
   if (!gallery.length) {
     return (
       <div
@@ -46,10 +48,14 @@ export default function ProductImageGallery({ images = [], alt = "Product", clas
   }
 
   return (
-    <div className={`space-y-3 ${className}`}>
+    <div role="group" aria-label="Product photos" className={`space-y-3 ${className}`}>
+      {gallery.length > 1 ? <p role="status" className="sr-only">{photoName(Math.min(index, gallery.length - 1))}</p> : null}
       <div className="relative group">
         <div
           ref={scrollRef}
+          tabIndex={gallery.length > 1 ? 0 : undefined}
+          aria-label={gallery.length > 1 ? "Photos, use the arrow keys" : undefined}
+          role={gallery.length > 1 ? "region" : undefined}
           className="product-photo flex snap-x snap-mandatory overflow-x-auto scroll-smooth border"
           style={{ background: "var(--photo-bg)", borderColor: "var(--border)", borderRadius: "var(--radius-md)", scrollbarWidth: "none" }}
           onScroll={(e) => {
@@ -60,14 +66,14 @@ export default function ProductImageGallery({ images = [], alt = "Product", clas
             setIndex(Math.min(Math.max(0, Math.round(el.scrollLeft / width)), gallery.length - 1));
           }}
         >
-          {gallery.map((src, i) => (
+          {gallery.map(({ src }, i) => (
             <div
               key={`${src}-${i}`}
               data-gallery-slide
               className="w-full shrink-0 snap-center snap-always"
               style={{ minWidth: "100%" }}
             >
-              <img src={src} alt={alt} className="h-full w-full object-contain" draggable={false} />
+              <img {...photoSources(src, "(min-width: 1024px) 640px, 100vw")} alt={i === 0 ? alt : `${alt}, photo ${i + 1}`} loading={i === 0 ? "eager" : "lazy"} className="h-full w-full object-contain" draggable={false} />
             </div>
           ))}
         </div>
@@ -78,7 +84,7 @@ export default function ProductImageGallery({ images = [], alt = "Product", clas
               type="button"
               onClick={() => goTo(index - 1)}
               disabled={index === 0}
-              className="absolute left-2 top-1/2 -translate-y-1/2 p-2 rounded-full opacity-0 group-hover:opacity-100 disabled:opacity-0 transition-opacity"
+              className="absolute left-2 top-1/2 -translate-y-1/2 p-2.5 rounded-full opacity-0 group-hover:opacity-100 focus-visible:opacity-100 disabled:opacity-0 transition-opacity"
               style={{ background: "color-mix(in srgb, var(--bg-surface) 90%, transparent)", color: "var(--text-primary)" }}
               aria-label="Previous image"
             >
@@ -88,7 +94,7 @@ export default function ProductImageGallery({ images = [], alt = "Product", clas
               type="button"
               onClick={() => goTo(index + 1)}
               disabled={index >= gallery.length - 1}
-              className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-full opacity-0 group-hover:opacity-100 disabled:opacity-0 transition-opacity"
+              className="absolute right-2 top-1/2 -translate-y-1/2 p-2.5 rounded-full opacity-0 group-hover:opacity-100 focus-visible:opacity-100 disabled:opacity-0 transition-opacity"
               style={{ background: "color-mix(in srgb, var(--bg-surface) 90%, transparent)", color: "var(--text-primary)" }}
               aria-label="Next image"
             >
@@ -112,18 +118,20 @@ export default function ProductImageGallery({ images = [], alt = "Product", clas
 
       {gallery.length > 1 ? (
         <div className="flex gap-2 overflow-x-auto pb-1">
-          {gallery.map((src, i) => (
+          {gallery.map(({ src }, i) => (
             <button
               key={`thumb-${src}-${i}`}
               type="button"
               onClick={() => goTo(i)}
+              aria-label={photoName(i)}
+              aria-current={i === index ? "true" : undefined}
               className="h-16 w-16 shrink-0 overflow-hidden border-2 bg-white transition-colors"
               style={{
                 borderRadius: "var(--radius-sm)",
-                borderColor: i === index ? "var(--brand-primary)" : "var(--border)",
+                borderColor: i === index ? "var(--brand-ink)" : "var(--border)",
               }}
             >
-              <img src={src} alt="" className="h-full w-full object-contain" />
+              <img {...photoSources(src, "64px")} alt="" className="h-full w-full object-contain" />
             </button>
           ))}
         </div>

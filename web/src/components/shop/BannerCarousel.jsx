@@ -2,6 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { PauseIcon, PlayIcon } from "@heroicons/react/24/solid";
 import { resolveMediaUrl } from "@/utils/mediaUrl.js";
+import { photoSources } from "@shared/mediaUrl.js";
 import { isExternalBannerUrl, normalizeBannerHref } from "@/utils/bannerLink.js";
 
 const GAP_PX = 12;
@@ -56,7 +57,7 @@ function HeroSlide({ banner }) {
       </div>
       <div className="hero-banner__photo">
         {banner.image_url ? (
-          <img src={resolveMediaUrl(banner.image_url)} alt="" className={whole ? "is-whole" : ""} onLoad={(e) => setWhole(e.currentTarget.naturalWidth < e.currentTarget.naturalHeight * 1.25)} />
+          <img {...photoSources(resolveMediaUrl(banner.image_url), "(min-width: 640px) 50vw, 45vw")} alt="" fetchPriority="high" className={whole ? "is-whole" : ""} onLoad={(e) => setWhole(e.currentTarget.naturalWidth < e.currentTarget.naturalHeight * 1.25)} />
         ) : null}
       </div>
     </div>
@@ -228,24 +229,21 @@ export default function BannerCarousel({ banners, className = "", forceSingle = 
         <button type="button" onClick={() => setStopped((v) => !v)} aria-label={stopped ? "Play banners" : "Pause banners"} className="flex h-11 w-11 items-center justify-center">
           {stopped ? <PlayIcon className="h-4 w-4" /> : <PauseIcon className="h-4 w-4" />}
         </button>
-        <div className="flex gap-1.5" role="tablist" aria-label="Banner slides">
+        <div className="flex" role="group" aria-label="Banners">
           {banners.map((b, i) => (
             <button
               key={b.id}
               type="button"
-              role="tab"
-              aria-selected={i === activeDot}
-              aria-label={`Go to slide ${i + 1}`}
+              aria-current={i === activeDot ? "true" : undefined}
+              aria-label={`Banner ${i + 1} of ${banners.length}`}
               onClick={() => {
                 setAnimate(true);
                 setIndex(i);
               }}
-              className="h-1.5 rounded-full transition-all duration-300"
-              style={{
-                width: i === activeDot ? 20 : 6,
-                background: i === activeDot ? "var(--accent)" : "var(--border)",
-              }}
-            />
+              className="flex h-6 min-w-6 items-center justify-center"
+            >
+              <span className="h-1.5 rounded-full transition-all duration-300" style={{ width: i === activeDot ? 20 : 6, background: i === activeDot ? "var(--brand-ink)" : "var(--border-strong)" }} />
+            </button>
           ))}
         </div>
         </div>

@@ -1,7 +1,9 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import api from "@/api/http.js";
-import { useCurrencyStore } from "@/stores/currencyStore.js";
+import { fetchCategories } from "@/api/catalogue.js";
+import { usePageHead } from "@/hooks/usePageHead.js";
+import { useStoreThemeStore } from "@/stores/storeThemeStore.js";
 import { useRecentlyViewedStore } from "@/stores/recentlyViewedStore.js";
 import { asList } from "@/utils/apiList.js";
 import ProductCard from "@/components/shop/ProductCard.jsx";
@@ -38,29 +40,36 @@ export default function HomePage() {
   const [{ categories, rows }, setData] = React.useState({ categories: [], rows: [] });
   const [status, setStatus] = React.useState("loading");
   const [attempt, setAttempt] = React.useState(0);
-  const currencyId = useCurrencyStore((s) => s.selectedCurrencyId);
+  const tagline = useStoreThemeStore((s) => s.brand.tagline);
+  usePageHead(banners[0]?.title || tagline);
 
   React.useEffect(() => {
     let cancelled = false;
     void (async () => {
       try {
-        const res = await api.get("/api/v1/getCategoriesPublic", { params: { per_page: 100 } });
-        const all = asList(res.data.categories);
+        const all = await fetchCategories();
         const main = all.filter((c) => !all.some((parent) => parent.id === c.parent_id))
           .sort((a, b) => a.sort_order - b.sort_order || b.product_count - a.product_count);
-        const loaded = await Promise.all(main.slice(0, ROWS).map(async (category) => {
-          const { data } = await api.get("/api/v1/getProductsPublic", { params: { category_id: category.id, per_page: 4, currency_id: currencyId } });
-          return { category, products: asList(data.products) };
+        const shown = main.slice(0, ROWS);
+        if (cancelled) return;
+        // Rows appear as they arrive, in their own order. One that fails leaves the others alone.
+        const loaded = {};
+        const show = () => !cancelled && setData({ categories: main, rows: shown.filter((c) => loaded[c.id]?.length > 0).map((category) => ({ category, products: loaded[category.id] })) });
+        show();
+        const results = await Promise.allSettled(shown.map(async (category) => {
+          const { data } = await api.get("/api/v1/getProductsPublic", { params: { category_id: category.id, per_page: 4 } });
+          loaded[category.id] = asList(data.products);
+          show();
         }));
         if (cancelled) return;
-        setData({ categories: main, rows: loaded.filter((row) => row.products.length > 0) });
+        if (results.length > 0 && results.every((r) => r.status === "rejected")) throw results[0].reason;
         setStatus("ready");
       } catch {
         if (!cancelled) setStatus("error");
       }
     })();
     return () => { cancelled = true; };
-  }, [currencyId, attempt]);
+  }, [attempt]);
 
   // The connection often comes back by itself: load again without the customer having to tap.
   React.useEffect(() => {
@@ -72,7 +81,7 @@ export default function HomePage() {
   return (
     <div className="space-y-8 md:space-y-10">
       <h1 className="store-page-title md:sr-only">Shop</h1>
-      {status === "ready" && banners.length > 0 ? <HomeHeroBanners banners={banners} /> : null}
+      {banners.length > 0 ? <HomeHeroBanners banners={banners} /> : null}
 
       {categories.length > 1 && (
         <nav aria-label="Categories" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0" style={{ scrollbarWidth: "none" }}>
@@ -81,8 +90,9 @@ export default function HomePage() {
         </nav>
       )}
 
-      {status === "loading" && <PageSpinner />}
       {rows.map(({ category, products }) => <ProductRow key={category.id} title={category.name} to={categoryPath(category)} products={products} />)}
+
+      {status === "loading" && rows.length === 0 && <PageSpinner />}
 
       {rows.length === 0 && status !== "loading" && (
         <div className="py-16 text-center">

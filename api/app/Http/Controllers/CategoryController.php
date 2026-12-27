@@ -46,10 +46,16 @@ class CategoryController extends Controller
             ->where(fn ($q) => $q->whereIn('own.id', $bare->pluck('id'))->orWhereIn('own.parent_id', $bare->pluck('id')))
             ->orderBy('pr.sort_order')->orderBy('pr.name')->orderBy('pr.id')
             ->get(['pr.id', 'own.id as category_id', 'own.parent_id']);
-        $photos = ProductPhotos::main($products->pluck('id'));
+        // A few products of each are enough to find a photo, however many there are.
+        $of = $products->groupBy('category_id');
+        foreach ($products->whereNotNull('parent_id')->groupBy('parent_id') as $id => $rows) {
+            $of[$id] = ($of[$id] ?? collect())->concat($rows);
+        }
+        $of = $of->map->take(12);
+        $photos = ProductPhotos::main($of->flatten(1)->pluck('id'));
         $used = [];
         foreach ($bare as $category) {
-            $choices = $products->filter(fn ($p) => in_array($category->id, [$p->category_id, $p->parent_id]))
+            $choices = ($of[$category->id] ?? collect())
                 ->map(fn ($p) => $photos[$p->id] ?? null)->filter();
             $photo = $choices->first(fn ($url) => ! in_array($url, $used, true)) ?? $choices->first();
             $category->image_url = $category->image = $used[] = $photo;

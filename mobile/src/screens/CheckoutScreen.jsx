@@ -491,7 +491,7 @@ export default function CheckoutScreen({ navigation, route }) {
                       backgroundColor: colors.bgMuted ?? colors.surface,
                     }}
                   >
-                    <RemoteImage uri={item.primary_image ?? item.product_image} resizeMode="contain" containerStyle={{ flex: 1, backgroundColor: PHOTO_SURFACE.bg }} accessibilityLabel={item.product_name} />
+                    <RemoteImage uri={item.primary_image ?? item.product_image} width={64} resizeMode="contain" containerStyle={{ flex: 1, backgroundColor: PHOTO_SURFACE.bg }} accessibilityLabel={item.product_name} />
                   </View>
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <Text style={{ fontSize: 14, fontWeight: "500", color: colors.text }} numberOfLines={2}>

@@ -1,6 +1,9 @@
+import { useCurrencyStore } from "@/stores/currencyStore.js";
 import { formatProductPrice, convertProductAmount } from "@/utils/formatProductPrice.js";
 
 export function ProductPrice({ product, className = "", showSale = true }) {
+  // Drawn again when the currencies arrive or the customer picks another one.
+  useCurrencyStore((s) => s.getSelectedCurrency());
   const currencyCode = product?.currency_code ?? "TZS";
   const selling = formatProductPrice(product?.price, currencyCode);
   const originalCurrency = product?.original_price_currency || currencyCode;

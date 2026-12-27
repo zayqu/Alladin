@@ -1,3 +1,4 @@
+import React from "react";
 import { createBrowserRouter, Navigate } from "react-router-dom";
 import ShopLayout from "@/layouts/ShopLayout.jsx";
 import RequireAuth from "@/components/RequireAuth.jsx";
@@ -8,23 +9,35 @@ import ProductDetailPage from "@/pages/shop/ProductDetailPage.jsx";
 import CategoriesPage from "@/pages/shop/CategoriesPage.jsx";
 import BrandsPage from "@/pages/shop/BrandsPage.jsx";
 import CartPage from "@/pages/shop/CartPage.jsx";
-import CheckoutPage from "@/pages/shop/CheckoutPage.jsx";
-import OrderConfirmPage from "@/pages/shop/OrderConfirmPage.jsx";
-import PhotoSearchPage from "@/pages/shop/PhotoSearchPage.jsx";
-import PrivacyPolicyPage from "@/pages/shop/PrivacyPolicyPage.jsx";
-import LoginPage from "@/pages/auth/LoginPage.jsx";
-import RegisterPage from "@/pages/auth/RegisterPage.jsx";
-import ForgotPasswordPage from "@/pages/auth/ForgotPasswordPage.jsx";
-import ResetPasswordPage from "@/pages/auth/ResetPasswordPage.jsx";
-import OrdersPage from "@/pages/account/OrdersPage.jsx";
-import OrderDetailPage from "@/pages/account/OrderDetailPage.jsx";
-import ProfilePage from "@/pages/account/ProfilePage.jsx";
-import WishlistPage from "@/pages/account/WishlistPage.jsx";
+import NotFoundPage from "@/pages/shop/NotFoundPage.jsx";
+import PageProblem from "@/pages/PageProblem.jsx";
+import PageSpinner from "@/components/shop/PageSpinner.jsx";
+
+/** Loaded when it is opened, so the shop itself starts faster. */
+function later(load) {
+  const Page = React.lazy(load);
+  return function LaterPage() {
+    return <React.Suspense fallback={<PageSpinner />}><Page /></React.Suspense>;
+  };
+}
+const CheckoutPage = later(() => import("@/pages/shop/CheckoutPage.jsx"));
+const OrderConfirmPage = later(() => import("@/pages/shop/OrderConfirmPage.jsx"));
+const PhotoSearchPage = later(() => import("@/pages/shop/PhotoSearchPage.jsx"));
+const PrivacyPolicyPage = later(() => import("@/pages/shop/PrivacyPolicyPage.jsx"));
+const LoginPage = later(() => import("@/pages/auth/LoginPage.jsx"));
+const RegisterPage = later(() => import("@/pages/auth/RegisterPage.jsx"));
+const ForgotPasswordPage = later(() => import("@/pages/auth/ForgotPasswordPage.jsx"));
+const ResetPasswordPage = later(() => import("@/pages/auth/ResetPasswordPage.jsx"));
+const OrdersPage = later(() => import("@/pages/account/OrdersPage.jsx"));
+const OrderDetailPage = later(() => import("@/pages/account/OrderDetailPage.jsx"));
+const ProfilePage = later(() => import("@/pages/account/ProfilePage.jsx"));
+const WishlistPage = later(() => import("@/pages/account/WishlistPage.jsx"));
 
 const router = createBrowserRouter([
   {
     path: "/",
     element: <ShopLayout />,
+    errorElement: <PageProblem />,
     children: [
       { index: true, element: <HomePage /> },
       { path: "products", element: <ProductsPage /> },
@@ -83,10 +96,12 @@ const router = createBrowserRouter([
           },
         ],
       },
+      { path: "*", element: <NotFoundPage /> },
     ],
   },
   {
     path: "/auth",
+    errorElement: <PageProblem />,
     children: [
       { path: "login", element: <LoginPage /> },
       { path: "register", element: <RegisterPage /> },
@@ -94,7 +109,6 @@ const router = createBrowserRouter([
       { path: "reset-password", element: <ResetPasswordPage /> },
     ],
   },
-  { path: "*", element: <Navigate to="/" replace /> },
 ]);
 
 export default router;

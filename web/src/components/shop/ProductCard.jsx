@@ -12,6 +12,7 @@ import { useToast } from "@/hooks/toast.js";
 import { productColors } from "@shared/productColors.js";
 import { canOrderMinimum, isOutOfStock, minimumOrderQuantity } from "@shared/productStock.js";
 import { resolveMediaUrl } from "@/utils/mediaUrl.js";
+import { photoSources } from "@shared/mediaUrl.js";
 import { productImageUrl } from "@/components/shop/ProductImageGallery.jsx";
 
 /** Photo, name, price, minimum order. Colour, quantity and buying are on the product page, as in the app. */
@@ -51,7 +52,7 @@ export default function ProductCard({ product }) {
       <Link to={`/products/${product.slug ?? product.id}`} className="block min-w-0">
         <div className="product-card__image-wrap">
           {photo ? (
-            <img src={photo} alt="" loading="lazy" className="h-full w-full object-contain" />
+            <img {...photoSources(photo, "(min-width: 1280px) 290px, (min-width: 640px) 30vw, 45vw")} alt="" loading="lazy" decoding="async" className="h-full w-full object-contain" />
           ) : (
             <span className="flex h-full items-center justify-center"><HiOutlineCube className="h-12 w-12" style={{ color: "var(--text-muted)" }} aria-hidden /></span>
           )}

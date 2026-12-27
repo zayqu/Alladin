@@ -76,10 +76,11 @@ const ResetPasswordPage = () => {
             {error ? <AuthFormAlert message={error} /> : null}
 
             <div>
-              <label className="block text-sm font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>
+              <label htmlFor="reset-new-password" className="block text-sm font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>
                 New password
               </label>
               <input
+                id="reset-new-password"
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -92,10 +93,11 @@ const ResetPasswordPage = () => {
             </div>
 
             <div>
-              <label className="block text-sm font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>
+              <label htmlFor="reset-confirm-new-password" className="block text-sm font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>
                 Confirm new password
               </label>
               <input
+                id="reset-confirm-new-password"
                 type="password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}

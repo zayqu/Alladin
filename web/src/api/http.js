@@ -1,4 +1,5 @@
 import axios from "axios";
+import { takeAnswer } from "@/api/pageData.js";
 import { useUserStore } from "@/stores/userStore.js";
 
 const api = axios.create({
@@ -8,6 +9,13 @@ const api = axios.create({
     Accept: "application/json",
     "Content-Type": "application/json",
   },
+});
+
+// What came with the first page does not have to be asked for again.
+api.interceptors.request.use((config) => {
+  const answer = config.method === "get" ? takeAnswer(config.url, config.params) : undefined;
+  if (answer) config.adapter = async () => ({ data: answer, status: 200, statusText: "OK", headers: {}, config });
+  return config;
 });
 
 api.interceptors.request.use((config) => {

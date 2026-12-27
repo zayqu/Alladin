@@ -4,6 +4,8 @@ import { useReturnHere } from "@/utils/signInReturn.js";
 import { HeartIcon, StarIcon } from "@heroicons/react/24/outline";
 import { HeartIcon as HeartSolid, StarIcon as StarSolid } from "@heroicons/react/24/solid";
 import api from "@/api/http.js";
+import { usePageHead } from "@/hooks/usePageHead.js";
+import NotFoundPage from "@/pages/shop/NotFoundPage.jsx";
 import { useCartStore } from "@/stores/cartStore.js";
 import { useUserStore } from "@/stores/userStore.js";
 import { useWishlistStore } from "@/stores/wishlistStore.js";
@@ -21,12 +23,12 @@ import ProductImageGallery from "@/components/shop/ProductImageGallery.jsx";
 import { canOrderMinimum, minimumOrderQuantity, stockQuantity } from "@shared/productStock.js";
 import { imagesForColor, productColors, unitsInCart } from "@shared/productColors.js";
 import { saveBuyNow } from "@/utils/buyNow.js";
-import { BUY_NOW, CATALOG_LIST } from "@shared/storefrontLabels.js";
+import { BUY_NOW, CATALOG_LIST, quantityHelp } from "@shared/storefrontLabels.js";
 import ColorQuantities from "@/components/shop/ColorQuantities.jsx";
 import { serverDate } from "@shared/serverTime.js";
 
 const StarRating = ({ rating, size = "w-4 h-4" }) => (
-  <div className="flex items-center gap-0.5">
+  <div role="img" aria-label={`${rating} of 5 stars`} className="flex items-center gap-0.5">
     {[1, 2, 3, 4, 5].map((n) =>
       n <= rating ? (
         <StarSolid key={n} className={`${size}`} style={{ color: "var(--brand-ink)" }} />
@@ -78,7 +80,7 @@ const ProductDetailPage = () => {
     ? colors.map(({ name }) => ({ color: name, quantity: own.quantities[name] ?? 0 })).filter((line) => line.quantity > 0)
     : [{ color, quantity: Math.max(minimum, requestedQty ?? 1) }];
   const qty = lines.reduce((sum, line) => sum + line.quantity, 0);
-  const needed = Math.max(0, minimum - inCart - qty);
+  const help = quantityHelp({ chosen: qty, inCart, minimum, anyColor: mixing });
   const shownImages = React.useMemo(() => imagesForColor(images, color), [images, color]);
 
   const wishlisted = React.useMemo(
@@ -90,6 +92,8 @@ const ProductDetailPage = () => {
   const [reviewForm, setReviewForm] = React.useState({ rating: 5, title: "", body: "" });
   const [submittingReview, setSubmittingReview] = React.useState(false);
 
+  usePageHead(product ? product.name : "");
+
   React.useEffect(() => {
     let cancelled = false;
     void (async () => {
@@ -97,21 +101,20 @@ const ProductDetailPage = () => {
       if (cancelled) return;
       setLoading(true);
       try {
-        const [pRes, rRes] = await Promise.all([
-          api.get(`/api/v1/getProductPublic/${idOrSlug}`, { params: { currency_id: selectedCurrencyId } }),
-          api.get(`/api/v1/getProductReviews/${idOrSlug}`),
-        ]);
+        const pRes = await api.get(`/api/v1/getProductPublic/${idOrSlug}`);
         if (cancelled) return;
         const p = pRes.data.product ?? pRes.data;
         setProduct(p);
         trackView(p);
         const imgs = pRes.data.images ?? [];
         setImages(imgs);
-        setReviews(rRes.data.reviews ?? []);
+        setLoadError(false);
+        // Reviews come by themselves; without them the product can still be bought.
+        api.get(`/api/v1/getProductReviews/${idOrSlug}`).then((r) => !cancelled && setReviews(r.data.reviews ?? [])).catch(() => {});
         if (p.category_id) {
           api
             .get("/api/v1/getProductsPublic", {
-              params: { category_id: p.category_id, per_page: 5, currency_id: selectedCurrencyId },
+              params: { category_id: p.category_id, per_page: 5 },
             })
             .then((relRes) => {
               if (cancelled) return;
@@ -126,6 +129,7 @@ const ProductDetailPage = () => {
       } catch (error) {
         if (cancelled) return;
         const gone = error.response?.status === 404;
+        setProduct(null);
         setLoadError(!gone);
         if (gone) useRecentlyViewedStore.getState().forget(idOrSlug);
       } finally {
@@ -135,7 +139,7 @@ const ProductDetailPage = () => {
     return () => {
       cancelled = true;
     };
-  }, [idOrSlug, selectedCurrencyId, trackView, attempt]);
+  }, [idOrSlug, trackView, attempt]);
 
   const showColor = (name) => setPicked({ ...own, product: product.id, color: name });
   const setColorQuantity = (name, quantity) => {
@@ -223,21 +227,12 @@ const ProductDetailPage = () => {
 
   if (loading) return <PageSpinner />;
 
+  if (!product && !loadError) return <NotFoundPage title="Product not found" body="We no longer sell this product, or the address has a typing mistake." />;
   if (!product) {
     return (
-      <div className="text-center py-24">
-        <p className="text-lg" style={{ color: "var(--text-muted)" }}>
-          {loadError ? CATALOG_LIST.loadErrorBody : "Product not found"}
-        </p>
-        {loadError ? (
-          <button type="button" onClick={() => setAttempt((n) => n + 1)} className="mt-4 btn-primary text-sm">
-            {CATALOG_LIST.retry}
-          </button>
-        ) : (
-          <Link to="/products" className="mt-4 inline-block btn-primary text-sm">
-            Back to shop
-          </Link>
-        )}
+      <div role="alert" className="py-24 text-center">
+        <p className="text-lg" style={{ color: "var(--text-secondary)" }}>{CATALOG_LIST.loadErrorBody}</p>
+        <button type="button" onClick={() => setAttempt((n) => n + 1)} className="btn-primary mt-4">{CATALOG_LIST.retry}</button>
       </div>
     );
   }
@@ -252,15 +247,15 @@ const ProductDetailPage = () => {
   const orderPrice = formatLinePrice(product.price, qty, product.currency_code ?? "TZS");
   const buttons = (
     <>
-      <button type="button" onClick={handleAddToCart} disabled={adding || !inStock} className="btn-primary w-full disabled:opacity-50" style={{ minHeight: "3.125rem", fontSize: "1.0625rem" }}>
+      <button type="button" onClick={handleAddToCart} disabled={adding || !inStock} className="btn-soft w-full !px-2 disabled:opacity-50">
         {!inStock ? "Out of stock" : adding ? "Adding…" : "Add to cart"}
       </button>
-      {inStock && <button type="button" onClick={handleBuyNow} disabled={adding} className="btn-soft w-full disabled:opacity-50">Buy now</button>}
+      {inStock && <button type="button" onClick={handleBuyNow} disabled={adding} className="btn-primary !min-h-12 w-full !px-2 !text-base disabled:opacity-50">Buy now</button>}
     </>
   );
 
   return (
-    <div className="space-y-10 pb-28 lg:pb-0">
+    <div className="space-y-10 pb-36 lg:pb-0">
       <nav className="store-breadcrumb !mb-6" aria-label="Breadcrumb">
         <Link to="/">Shop</Link>
         {product.category_name && (
@@ -271,7 +266,7 @@ const ProductDetailPage = () => {
         )}
       </nav>
 
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1.28fr)_minmax(0,1fr)] lg:gap-16">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1.28fr)_minmax(0,1fr)] lg:gap-16">
         <ProductImageGallery images={shownImages} alt={color ? `${product.name}, ${color}` : product.name} />
 
         <div className="space-y-6">
@@ -310,7 +305,7 @@ const ProductDetailPage = () => {
               <div className="mt-4 flex items-baseline justify-between gap-4" aria-live="polite">
                 <span style={{ color: "var(--text-secondary)" }}>
                   {qty} {qty === 1 ? "piece" : "pieces"}{inCart > 0 ? `, ${inCart} in your cart` : ""}
-                  {needed > 0 && <strong className="block text-sm" style={{ color: "var(--text-primary)" }}>Add {needed} more to reach the minimum, any colour</strong>}
+                  {help && <strong className="block text-sm" style={{ color: "var(--text-primary)" }}>{help}</strong>}
                 </span>
                 <span className="text-[1.375rem] font-bold leading-tight">{orderPrice}</span>
               </div>
@@ -336,7 +331,13 @@ const ProductDetailPage = () => {
 
       {/* Phones: always within reach, above the tab bar */}
       <div className="pdp-sticky-actions lg:hidden">
-        <div className="grid grid-cols-2 gap-2">{buttons}</div>
+        {inStock && (
+          <div className="mb-2 flex items-center justify-between gap-3" aria-hidden>
+            <span className="text-sm" style={{ color: "var(--text-secondary)" }}>{help || `${qty} ${qty === 1 ? "piece" : "pieces"}`}</span>
+            <span className="shrink-0 font-bold">{orderPrice}</span>
+          </div>
+        )}
+        <div className={inStock ? "grid grid-cols-2 gap-2" : ""}>{buttons}</div>
       </div>
 
       <section className="lg:max-w-[42rem]">
@@ -368,12 +369,10 @@ const ProductDetailPage = () => {
         {showReviewForm && (
           <form onSubmit={handleReviewSubmit} className="space-y-4 p-4 border" style={{ borderColor: "var(--border)", borderRadius: "var(--radius-sm)", background: "var(--bg-muted)" }}>
             <div>
-              <label className="text-sm font-medium mb-2 block" style={{ color: "var(--text-secondary)" }}>
-                Rating
-              </label>
-              <div className="flex gap-1">
+              <p id="review-rating" className="mb-1 text-sm font-medium" style={{ color: "var(--text-secondary)" }}>Rating</p>
+              <div className="flex" role="group" aria-labelledby="review-rating">
                 {[1, 2, 3, 4, 5].map((n) => (
-                  <button key={n} type="button" onClick={() => setReviewForm((f) => ({ ...f, rating: n }))}>
+                  <button key={n} type="button" className="p-1.5" aria-label={`${n} of 5 stars`} aria-pressed={n === reviewForm.rating} onClick={() => setReviewForm((f) => ({ ...f, rating: n }))}>
                     {n <= reviewForm.rating ? (
                       <StarSolid className="w-6 h-6" style={{ color: "var(--brand-ink)" }} />
                     ) : (
@@ -384,10 +383,11 @@ const ProductDetailPage = () => {
               </div>
             </div>
             <div>
-              <label className="text-sm font-medium mb-1.5 block" style={{ color: "var(--text-secondary)" }}>
+              <label htmlFor="review-title" className="text-sm font-medium mb-1.5 block" style={{ color: "var(--text-secondary)" }}>
                 Title
               </label>
               <input
+                id="review-title"
                 value={reviewForm.title}
                 onChange={(e) => setReviewForm((f) => ({ ...f, title: e.target.value }))}
                 className="store-input"
@@ -395,10 +395,11 @@ const ProductDetailPage = () => {
               />
             </div>
             <div>
-              <label className="text-sm font-medium mb-1.5 block" style={{ color: "var(--text-secondary)" }}>
+              <label htmlFor="review-review" className="text-sm font-medium mb-1.5 block" style={{ color: "var(--text-secondary)" }}>
                 Review
               </label>
               <textarea
+                id="review-review"
                 value={reviewForm.body}
                 onChange={(e) => setReviewForm((f) => ({ ...f, body: e.target.value }))}
                 rows={3}

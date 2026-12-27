@@ -187,6 +187,16 @@ export const PHOTO_SEARCH = {
   retry: "Try again",
 };
 
+/** What is still missing before these pieces can be ordered; empty when nothing is. */
+export function quantityHelp({ chosen, inCart = 0, minimum, anyColor = false }) {
+  const colors = anyColor ? ", any colour" : "";
+  const missing = minimum - chosen;
+  if (missing <= 0) return "";
+  if (chosen === 0 && inCart === 0) return `Choose at least ${minimum} pieces${colors}`;
+  if (inCart + chosen >= minimum) return chosen === 0 ? "" : `Enough together with your cart. Buy now alone needs ${missing} more`;
+  return `Add ${minimum - inCart - chosen} more to order${colors}`;
+}
+
 export const BUY_NOW = {
   tooFew: (minimum, chosen) => `Buy now needs at least ${minimum} pieces. You chose ${chosen}, add ${minimum - chosen} more.`,
   cartStays: "Only this product. What is in your cart stays there.",

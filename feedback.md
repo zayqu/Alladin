@@ -216,6 +216,8 @@
 - **Recommendation.** Associate labels with unique IDs, use appropriate autocomplete values, connect inline errors, focus the first problem and announce photo position, colour and selected state. Reveal arrows on keyboard focus. Keep decorative alt empty where the surrounding link already names the product.
 - **Accept when** each text control and thumbnail has a distinct accessible name, labels focus their inputs, errors are read once, and a keyboard-only and TalkBack or VoiceOver pass covers entry, recovery, selection and correction.
 
+**Answer (27 December 2026, update 37): done.** Labels belong to their fields on every form, with autocomplete values; the first wrong field gets the focus and its message. Photos and thumbnails have names ("Photo 2 of 3, Gold") and the change is announced; arrows show on focus. Star rating, cart numbers and windows over the page are named too. axe-core (WCAG 2.2 A and AA) finds nothing on 18 pages in light and dark, phone and laptop. A pass with TalkBack or VoiceOver by a person is still open.
+
 ### FB-019 — Focus can disappear on light surfaces
 
 **Accessibility · P1 · NEW** — `web/src/index.css:8,173–176`, search, navigation, sticky controls and loading state.
@@ -225,6 +227,8 @@
 - **Recommendation.** Preserve brand gold on dark. Use a light-mode focus token such as #8B5C06 on white (5.78:1). Give menus keyboard open/close and focus-return behavior. Support Escape and accessible suggestion selection. Announce pending, loaded and failed states without stealing focus.
 - **Accept when** measured adjacent focus contrast is at least 3:1, normal text reaches 4.5:1, focus stays visible above sticky bars at 200% zoom, and Tab, Shift+Tab, Enter and Escape work without a mouse. Check 320 CSS px reflow and 24 px minimum targets or valid exceptions. See [WCAG 2.2](https://www.w3.org/TR/WCAG22/) and [form labels](https://www.w3.org/WAI/tutorials/forms/labels/).
 
+**Answer (27 December 2026, update 37): done.** Focus is a deep gold on light (over 5:1) and the brand gold on dark. "Skip to the page", a categories list that opens with a button and closes with Escape, search suggestions with arrow keys, Enter and Escape, windows that keep the focus. Loading, results and errors are announced. Tested without a mouse, and at 320 px: no sideways scrolling, focus never behind the header or the bars.
+
 ### FB-020 — Purchase action emphasis differs by client
 
 **Product design · P2 · NEW** — Web `ProductDetailPage.jsx:249–253` vs `ProductDetailScreen.jsx:652–665`.
@@ -233,6 +237,8 @@
 - **Impact.** Shoppers cannot predict whether the next tap buys immediately, reviews a basket or requests more units.
 - **Recommendation.** Resolve FB-008 first. Use a gold direct action only when its scope is explicit and minimum satisfied. Keep cart secondary. Below the minimum show the remaining count and retain the ability to save a partial basket if intended.
 - **Accept when** identical 0, 9, 10 and mixed-colour states explain the next step across platforms and themes, with no silent no-op, overlap or loss of entered quantities.
+
+**Answer (27 December 2026, update 37): done.** Web and app: "Add to cart" soft, "Buy now" gold, same order, same words. Below the minimum the bar says what is missing: 0 pieces "Choose at least 10 pieces, any colour", 9 pieces "Add 1 more to order, any colour", 10 nothing. The rest can still be saved in the cart. Test: `shared/quantityHelp.test.mjs`.
 
 ## 5. SEO
 
@@ -245,6 +251,8 @@
 - **Recommendation.** Serve both files on the canonical storefront host before the SPA fallback. List the absolute sitemap URL in robots. Generate the sitemap from published categories, products and useful content only, with accurate modification dates. Keep private routes protected independently.
 - **Accept when** each file independently returns 200, expected plain text or valid XML, without a homepage redirect. Every listed URL resolves to an indexable canonical page. No drafts, account paths, filters or empty brands. Verify removal and republication, then submit in the verified property. [Robots guidance](https://developers.google.com/search/docs/crawling-indexing/robots/create-robots-txt) · [Sitemaps](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap).
 
+**Answer (27 December 2026, update 37): done.** `robots.txt` is a real text file and names the sitemap. `sitemap.xml` is made from published products, their categories and brands, with their last change; drafts, empty groups, filters and account pages are not in it. The test opens every address in it. Sending it in with Search Console needs the owner.
+
 ### FB-022 — Search engines receive generic page identity
 
 **On-page SEO · P1 · NEW** — Home, categories, product, cart and account routes.
@@ -254,6 +262,8 @@
 - **Recommendation.** Generate initial HTML for public inventory at build time or on a cacheable server route. Include a descriptive title, description, self-canonical, language, H1, text, image, price, minimum and real product links. Keep it synchronized on price, stock or content changes. On single-product pages, emit valid Product and Offer data, including identifiers where genuine, image, canonical URL, priceCurrency, price and availability. Use BreadcrumbList for hierarchy. Do not invent ratings or include draft items.
 - **Accept when** initial HTML and rendered output agree for home, category and three products. Each has a unique title, description and canonical. Product price, minimum and currency match the actual purchasable offer. Do not suggest single-unit purchase if ten are required. Keep incompatible offers out of shopping feeds until eligibility is checked. Validate representative public pages with the Rich Results Test and URL Inspection after release. [JavaScript SEO](https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics) · [Product guidance](https://developers.google.com/search/docs/appearance/structured-data/product) · [Merchant listings](https://developers.google.com/search/docs/appearance/structured-data/merchant-listing).
 
+**Answer (27 December 2026, update 37): done, with one part open.** The first HTML of home, lists, categories, brands, products and the privacy policy has its own title, description, canonical, heading, text, prices, links and photo, and Product, Offer (with the minimum of ten), BreadcrumbList, Organization and WebSite data. Nothing is invented: no ratings, no drafts. It is at most ten minutes old. Open: check with the Rich Results Test and URL Inspection. Test: `StorefrontPageTest`.
+
 ### FB-023 — Duplicate and missing URLs lack a clear policy
 
 **Discovery and links · P2 · NEW** — `web/src/router/index.jsx`, `ProductsPage.jsx:238–242`, `ProductDetailPage.jsx:220–236`.
@@ -262,6 +272,8 @@
 - **Impact.** Potential soft 404s, duplicated inventory, unreachable deeper products and low-value filter pages.
 - **Recommendation.** Use one stable slug per actual product. Redirect retired duplicates only after FB-010. Give truly missing content a real 404 or 410 with helpful navigation. Use crawlable previous/next links with self-canonicals by page. Keep internal search, thin filters, cart, auth and confirmation pages out of the index. Consolidate equivalent sort and campaign URLs. Keep distinct useful categories indexable.
 - **Accept when** a staging link check over 41 synthetic items finds all 41 from category links. Test a removed slug, a renamed product, page 2, a sort URL and a private page. No unintended redirect chains, broken internal destinations, or canonicals resolving to errors. [Pagination](https://developers.google.com/search/docs/specialty/ecommerce/pagination-and-incremental-page-loading) · [Canonicalization](https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls).
+
+**Answer (27 December 2026, update 37): done, except the two ring chairs (FB-010, owner).** Unknown addresses, products and categories answer 404 with a helpful page. Number addresses go to the name address (301). Pages of a list are real links with their own canonical; a page past the end is 404. Search, sorting, filters, cart, sign-in and account are kept out of search results.
 
 ### FB-024 — Index coverage and local demand are unmeasured
 
@@ -367,6 +379,8 @@ Draft until the relevant stock and policies are confirmed. Apply through editabl
 - **Recommendation.** Render the hero and first useful product independently. Share category data, key requests by actual filter inputs, retain usable rows on partial failure and add local retry. Defer reviews and secondary rows. Keep price and stock fresh at checkout. Reserve dimensions and announce progress.
 - **Accept when** synthetic delayed reviews do not delay the product and one failed category leaves the rest usable. A production-mode trace shows one equivalent request per stable query. Compare cold and warm loads on a low-end Android profile, including offline cache, changed currency and recovery.
 
+**Answer (27 December 2026, update 37): done.** The first page brings its own data, so nothing waits for a second trip. Measured on a slow phone connection (400 ms delay, 0.7 Mbit/s, slow processor): products visible after 0.6 s instead of 8.6 s; requests at the start 3 instead of 9. Banner and rows appear by themselves, one failed row or missing reviews leave the rest usable, categories are asked for once, and changing the currency no longer loads lists again. The app still loads as before.
+
 ### FB-030 — Large source images and eager code increase mobile work
 
 **Performance and mobile SEO · P2 · NEW** — `ProductCard.jsx:52`, `ProductImageGallery.jsx:62–70,116–127`, `web/src/router/index.jsx`, `web/src/index.css:1`.
@@ -376,6 +390,8 @@ Draft until the relevant stock and policies are confirmed. Apply through editabl
 - **Recommendation.** Supply responsive renditions such as 180/360/540 px for cards, plus appropriate large detail sizes. Use image dimensions, sizes and srcset, WebP/AVIF where supported, descriptive photo names, deferred offscreen slides and high priority only for the measured LCP asset. Split rarely used routes and measure font subsetting or local hosting. Check encoding and cache lifetimes before buying infrastructure.
 - **Accept when** the selected image fits rendered width × device density, full-product framing and zoom remain intact, and comparable mobile traces show lower transferred bytes and decode time. Track field p75 LCP ≤2.5 s, INP ≤200 ms, CLS ≤0.1 separately on mobile and desktop over 28 days with sufficient observations. No field or Lighthouse scores were obtained. [Core Web Vitals](https://web.dev/articles/vitals).
 
+**Answer (27 December 2026, update 37): done.** Photos come in 180, 360, 540 and 1,000 px as WebP, chosen by the browser (`srcset`) and by screen in the app. The font is on our own server. Twelve seldom used pages load when opened. Real visitor numbers (LCP, INP, CLS) can only be read after some weeks of visits.
+
 ### FB-031 — Catalogue database work grows beyond what the screen displays
 
 **API and database · P2 · NEW** — `CategoryController.php:40–56,78–99`, `ProductController.php:24–43,74–110`, `CurrencyController.php:26–38`.
@@ -384,6 +400,8 @@ Draft until the relevant stock and policies are confirmed. Apply through editabl
 - **Impact.** More active SKUs can amplify database work and memory even when the UI shows four cards. This is a profiling hypothesis.
 - **Recommendation.** Trace database time and payload separately from queueing and network time. Bound category photo selection, project card fields and colour counts, reuse stable category/currency metadata with explicit invalidation. Inspect actual execution plans and row counts before changing indexes. Keep authoritative pricing and stock uncached at final confirmation.
 - **Accept when** the team compares 5, 427 and 5,000 synthetic SKUs on the same database engine. Report query count, rows examined, DB p95, peak memory and bytes per endpoint. No per-card query growth or change in stock, mixed-colour counts, search order or pricing. Require measured improvement before adding services.
+
+**Answer (27 December 2026, update 37): measured, one part changed.** With 5,000 published products (SQLite, one computer): row of four 15 ms, list of twenty 23 ms, search 19 ms, always 5 or 6 queries. Categories took 145 ms because the photos of all products were read; now at most twelve per category, 52 ms. No new services needed. Not measured on the live MySQL.
 
 ### FB-032 — Invoice sending is synchronous and delivery is not guaranteed
 

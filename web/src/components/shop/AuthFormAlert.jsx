@@ -4,7 +4,7 @@ import { Link, useLocation } from "react-router-dom";
 /**
  * Inline feedback on login / register forms (replaces toast-only errors).
  */
-export default function AuthFormAlert({ type = "error", message, children }) {
+export default function AuthFormAlert({ id, type = "error", message, children }) {
   if (!message && !children) return null;
 
   const isError = type === "error";
@@ -12,7 +12,8 @@ export default function AuthFormAlert({ type = "error", message, children }) {
 
   return (
     <div
-      role="alert"
+      id={id}
+      role={isError ? "alert" : "status"}
       className="rounded-lg px-3.5 py-3 text-sm leading-relaxed"
       style={{
         background: isError

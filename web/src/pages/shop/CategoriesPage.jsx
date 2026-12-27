@@ -1,7 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import api from "@/api/http.js";
-import { asList } from "@/utils/apiList.js";
+import { fetchCategories } from "@/api/catalogue.js";
+import { usePageHead } from "@/hooks/usePageHead.js";
 import PageSpinner from "@/components/shop/PageSpinner.jsx";
 import CantFind from "@/components/shop/CantFind.jsx";
 import CategoryCard from "@/components/shop/CategoryCard.jsx";
@@ -11,15 +11,15 @@ import { BANNER_PLACEMENTS } from "@/constants/bannerPlacements.js";
 import { CATALOG_CROSS_LINKS, CATALOG_LIST, HOME_SECTIONS } from "@shared/storefrontLabels.js";
 
 const CategoriesPage = () => {
+  usePageHead("Categories");
   const { banners: categoryBanners } = useBanners(BANNER_PLACEMENTS.CATEGORY_BANNER);
   const [categories, setCategories] = React.useState([]);
   const [loading, setLoading] = React.useState(true);
   const [loadError, setLoadError] = React.useState(false);
 
   React.useEffect(() => {
-    api
-      .get("/api/v1/getCategoriesPublic")
-      .then((r) => setCategories(asList(r.data.categories)))
+    fetchCategories()
+      .then(setCategories)
       .catch(() => setLoadError(true))
       .finally(() => setLoading(false));
   }, []);

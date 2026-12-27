@@ -1,4 +1,5 @@
 import React from "react";
+import { usePageHead } from "@/hooks/usePageHead.js";
 import { Link } from "react-router-dom";
 import { ChevronRightIcon } from "@heroicons/react/24/outline";
 import { HiOutlineCube } from "react-icons/hi2";
@@ -9,9 +10,11 @@ import api from "@/api/http.js";
 import { useCurrencyStore } from "@/stores/currencyStore.js";
 import { formatMoneyTzs } from "@/hooks/formatMoney.js";
 import { ORDER_GROUPS } from "@shared/storefrontLabels.js";
+import { photoSources } from "@shared/mediaUrl.js";
 import { serverDate } from "@shared/serverTime.js";
 
 const OrdersPage = () => {
+  usePageHead("Orders", { noindex: true });
   // Draw the prices again when the currencies arrive or change.
   useCurrencyStore((s) => s.getSelectedCurrency());
   const [group, setGroup] = React.useState("");
@@ -90,7 +93,7 @@ const OrdersPage = () => {
           <div className="store-group">
             {orders.map((order) => (
               <Link key={order.id} to={`/account/orders/${order.id}`} className="store-group__row !items-start !py-4">
-                {order.photo ? <img src={order.photo} alt="" className="h-16 w-16 shrink-0 rounded-lg bg-white object-contain" loading="lazy" /> : null}
+                {order.photo ? <img {...photoSources(order.photo, "64px")} alt="" className="h-16 w-16 shrink-0 rounded-lg bg-white object-contain" loading="lazy" /> : null}
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
                     <span className="break-words font-semibold">{order.first_item ?? order.order_number}{order.item_count > 1 ? ` and ${order.item_count - 1} more` : ""}</span>

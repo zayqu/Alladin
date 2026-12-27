@@ -48,3 +48,18 @@ export function resolveMediaUrlForApi(value, apiOrigin) {
 
   return buildApiMediaUrl(trimmed, apiOrigin);
 }
+
+/** Widths the server makes smaller copies in (StorefrontMediaController::WIDTHS). */
+const PHOTO_WIDTHS = [180, 360, 540, 1000];
+
+/** The smallest copy that is still sharp at this width in pixels. Photos of other websites stay as they are. */
+export function sizedPhoto(url, pixels) {
+  if (!url || !url.includes("/api/v1/media/") || url.includes("?") || /\.(svg|gif)$/i.test(url)) return url;
+  return `${url}?w=${PHOTO_WIDTHS.find((width) => width >= pixels) ?? PHOTO_WIDTHS.at(-1)}`;
+}
+
+/** For `<img>`: the browser picks the copy that fits. `sizes` says how wide the photo is on the page. */
+export function photoSources(url, sizes) {
+  if (sizedPhoto(url, 1) === url) return { src: url };
+  return { src: sizedPhoto(url, 540), srcSet: PHOTO_WIDTHS.map((width) => `${sizedPhoto(url, width)} ${width}w`).join(", "), sizes };
+}

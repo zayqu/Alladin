@@ -178,7 +178,7 @@ export default function AccountOrderDetailScreen({ navigation, route }) {
           {lineItems.map((line, i) => (
             <View key={line.id} style={{ flexDirection: "row", marginTop: i ? 14 : 0, gap: 12, alignItems: "center" }}>
               <View style={{ width: 60, height: 60, borderRadius: RADIUS.sm, overflow: "hidden", backgroundColor: colors.bgMuted }}>
-                <RemoteImage uri={line.product_image} resizeMode="contain" containerStyle={{ flex: 1, backgroundColor: PHOTO_SURFACE.bg }} accessibilityLabel={line.product_name} />
+                <RemoteImage uri={line.product_image} width={60} resizeMode="contain" containerStyle={{ flex: 1, backgroundColor: PHOTO_SURFACE.bg }} accessibilityLabel={line.product_name} />
               </View>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={{ color: colors.text, fontSize: 15, lineHeight: 20 }} numberOfLines={2}>{line.product_name}</Text>

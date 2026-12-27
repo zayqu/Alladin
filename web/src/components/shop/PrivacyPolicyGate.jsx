@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import toast from "react-hot-toast";
 import { useUserStore } from "@/stores/userStore.js";
 import { usePrivacyPolicyStore, userNeedsPolicyAcceptance } from "@/stores/privacyPolicyStore.js";
+import { useModalFocus } from "@/hooks/useModalFocus.js";
 import { PRIVACY } from "@shared/storefrontLabels.js";
 
 /**
@@ -29,6 +30,8 @@ export default function PrivacyPolicyGate() {
   const visible =
     needsAcceptance && !onPolicyPage && dismissedVersion < Number(policy?.version ?? 0);
 
+  const box = useModalFocus(visible, () => setDismissedVersion(Number(policy?.version ?? 0)));
+
   if (!visible) return null;
 
   const handleAccept = async () => {
@@ -41,6 +44,8 @@ export default function PrivacyPolicyGate() {
     <div
       className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-4"
       style={{ background: "rgba(0,0,0,0.55)" }}
+      ref={box}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-label={PRIVACY.popupTitle}

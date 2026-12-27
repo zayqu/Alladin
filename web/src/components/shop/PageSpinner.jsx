@@ -1,10 +1,12 @@
-export default function PageSpinner() {
+export default function PageSpinner({ label = "Loading…" }) {
   return (
-    <div className="flex justify-center py-24">
+    <div role="status" className="flex justify-center py-24">
       <div
-        className="w-8 h-8 border-2 border-t-transparent rounded-full animate-spin"
-        style={{ borderColor: "var(--brand-primary)", borderTopColor: "transparent" }}
+        className="h-8 w-8 animate-spin rounded-full border-2 border-t-transparent"
+        style={{ borderColor: "var(--brand-ink)", borderTopColor: "transparent" }}
+        aria-hidden
       />
+      <span className="sr-only">{label}</span>
     </div>
   );
 }

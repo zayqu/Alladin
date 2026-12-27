@@ -75,6 +75,12 @@ Read this first, before any work. Update it after every job. Owner: Maziku. The 
 - Sign-in (update 36, FB-012): always brings the customer back to where they were, also after a new account or a password reset. Email and phone both have a button
 - Times: the server writes UTC. Show them with `serverDate` (`shared/serverTime.js`), never `new Date(...)`
 
+- Reading and keyboard (update 37, FB-018 to FB-020): every field has its label, the whole shop works without a mouse, focus is deep gold on light. Windows over the page use `useModalFocus`. "Buy now" is gold and "Add to cart" soft on web and app; the words about missing pieces come from `quantityHelp`. Check changes with axe-core
+- First page from the server (update 37, FB-021 to FB-023, FB-029): `web/public/page.php` answers every address that is not a file. For pages that Google may show it asks `storefront/page` (`StorefrontPage`) for title, description, text, Google data and the answers the page needs (`web/src/api/pageData.js`), and keeps them 10 minutes. If the API is down it sends plain `index.html`. It runs on PHP 7.4 on the hosting. A page that asks something new at the start: add it in `StorefrontPage` with the same parameters
+- `.htaccess` of the shop (on the server, not in this repository) needs `RewriteRule ^$ /page.php [L]` above the rule for existing files, and `RewriteRule . /page.php [L]` as the last rule
+- Wrong addresses show "Page not found" with a real 404. `robots.txt` is a file, `sitemap.xml` is made from what is on sale. Every page sets its title with `usePageHead`
+- Photos (update 37, FB-030): ask for a size with `photoSources` (web) or `width` on `RemoteImage` (app); the server makes 180, 360, 540 and 1000 px copies
+
 ## How an update goes live
 
 1. The change goes to `maziku`: straight on the GitHub website in the owner's signed-in Chrome (github.com/zayqu/Alladin/upload/maziku takes many files with their folders in one commit). ChatGPT is not needed.

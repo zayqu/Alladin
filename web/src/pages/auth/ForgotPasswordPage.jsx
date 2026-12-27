@@ -54,10 +54,11 @@ const ForgotPasswordPage = () => {
             {error ? <AuthFormAlert message={error} /> : null}
 
             <div>
-              <label className="block text-sm font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>
+              <label htmlFor="recover-email" className="block text-sm font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>
                 Email
               </label>
               <input
+                id="recover-email"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}

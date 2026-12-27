@@ -16,7 +16,7 @@ import { useWishlistStore } from "../stores/wishlistStore";
 import { useRecentlyViewedStore } from "../stores/recentlyViewedStore";
 import ProductPrice from "../components/shop/ProductPrice";
 import { formatLinePrice, formatProductPrice } from "../utils/formatProductPrice";
-import { BUY_NOW } from "@shared/storefrontLabels.js";
+import { BUY_NOW, quantityHelp } from "@shared/storefrontLabels.js";
 import { useAppTheme } from "../hooks/useAppTheme";
 import { useToastStore } from "../stores/toastStore";
 import { hapticSuccess } from "../utils/haptics";
@@ -85,7 +85,7 @@ function ColorQuantities({ options, quantities, total, max, shown, onShow, onCha
             <View key={name} style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 10, borderTopWidth: i ? StyleSheet.hairlineWidth : 0, borderTopColor: colors.border }}>
               <TouchableOpacity onPress={() => onShow(name)} accessibilityRole="button" accessibilityLabel={`Show ${name}`} style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 10 }}>
                 <View style={{ width: 52, height: 52, borderRadius: RADIUS.sm, overflow: "hidden", borderWidth: 2, borderColor: shown === name ? colors.accent : colors.border }}>
-                  <RemoteImage uri={normalizeImageUrl(image)} resizeMode="contain" containerStyle={{ flex: 1 }} />
+                  <RemoteImage uri={normalizeImageUrl(image)} width={64} resizeMode="contain" containerStyle={{ flex: 1 }} />
                 </View>
                 <Text style={{ flex: 1, fontSize: 15, fontWeight: "600", color: colors.text }}>{name}</Text>
               </TouchableOpacity>
@@ -165,7 +165,7 @@ export default function ProductDetailScreen({ route, navigation }) {
     ? colorOptions.map(({ name }) => ({ color: name, quantity: quantities[name] ?? 0 })).filter((line) => line.quantity > 0)
     : [{ color, quantity: Math.max(minimum, requestedQty ?? 1) }];
   const qty = lines.reduce((sum, line) => sum + line.quantity, 0);
-  const needed = Math.max(0, minimum - inCart - qty);
+  const help = quantityHelp({ chosen: qty, inCart, minimum, anyColor: mixing });
   const addItem = useCartStore((s) => s.addItem);
   const selectedCurrencyId = useCurrencyStore((s) => s.selectedCurrencyId);
   const token = useUserStore((s) => s.token);
@@ -460,7 +460,7 @@ export default function ProductDetailScreen({ route, navigation }) {
                           borderColor: i === carouselIndex ? colors.accent : colors.border,
                         }}
                       >
-                        <RemoteImage uri={uri} resizeMode="contain" containerStyle={{ flex: 1 }} accessibilityLabel={`Image ${i + 1}`} />
+                        <RemoteImage uri={uri} width={72} resizeMode="contain" containerStyle={{ flex: 1 }} accessibilityLabel={`Image ${i + 1}`} />
                       </TouchableOpacity>
                     ))}
                   </ScrollView>
@@ -653,7 +653,7 @@ export default function ProductDetailScreen({ route, navigation }) {
         >
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
             <Text accessibilityLiveRegion="polite" style={{ flex: 1, color: colors.muted, fontSize: 14 }}>
-              {qty} {qty === 1 ? "piece" : "pieces"}{mixing && inCart > 0 ? `, ${inCart} in your cart` : ""}{mixing && needed > 0 ? `\nAdd ${needed} more to reach the minimum` : ""}
+              {qty} {qty === 1 ? "piece" : "pieces"}{mixing && inCart > 0 ? `, ${inCart} in your cart` : ""}{help ? `\n${help}` : ""}
             </Text>
             <Text style={{ color: colors.text, fontSize: 17, fontWeight: "700" }}>
               {formatLinePrice(product.price, qty, product.currency_code)}

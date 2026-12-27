@@ -5,7 +5,19 @@
     <link rel="icon" href="/favicon.ico" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Alladin Store</title>
+    <title>Alladin</title>
+    <meta name="description" content="Event chairs, tables and decor from China, delivered worldwide." />
+    <meta name="theme-color" content="#0a0a0a" />
+    <!-- Read by page.php, which fills in the page before it is sent. -->
+    <meta name="api-origin" content="%VITE_API_URL%" />
+    <link rel="preconnect" href="%VITE_API_URL%" crossorigin />
+    <script>
+      // The customer's light or dark choice, before anything is drawn (see useThemePreferences.js).
+      try {
+        var mode = localStorage.getItem("alladin-shop-dark");
+        if (mode === "dark" || mode === "true" || (mode !== "light" && mode !== "false" && matchMedia("(prefers-color-scheme: dark)").matches)) document.documentElement.classList.add("dark");
+      } catch (e) { /* storage is off */ }
+    </script>
   </head>
   <body>
     <div id="root"></div>

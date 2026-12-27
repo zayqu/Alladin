@@ -1,6 +1,7 @@
 import { canOrderMinimum, minimumOrderQuantity, stockQuantity } from "@shared/productStock.js";
 import { unitsInCart } from "@shared/productColors.js";
 import React from "react";
+import { usePageHead } from "@/hooks/usePageHead.js";
 import { Link, useNavigate } from "react-router-dom";
 import { CheckIcon, TagIcon } from "@heroicons/react/24/outline";
 import { HiOutlineCube, HiOutlineShoppingCart } from "react-icons/hi2";
@@ -18,6 +19,7 @@ import QuantityStepper from "@/components/shop/QuantityStepper.jsx";
 import { CART } from "@shared/storefrontLabels.js";
 
 const CartPage = () => {
+  usePageHead("Cart", { noindex: true });
   const navigate = useNavigate();
   const token = useUserStore((s) => s.token);
   const { items, cart, fetchCart, updateItem, removeItem, guestToken, getGuestToken } = useCartStore();

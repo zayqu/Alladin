@@ -1,6 +1,7 @@
 import { COUNTRY_CODES, countrySelectShortLabel } from "@shared/countryCodes.js";
 
 export default function PhoneNumberField({
+  id,
   countryId,
   onCountryIdChange,
   phone,
@@ -24,6 +25,7 @@ export default function PhoneNumberField({
         ))}
       </select>
       <input
+        id={id}
         type="tel"
         inputMode="tel"
         autoComplete="tel-national"

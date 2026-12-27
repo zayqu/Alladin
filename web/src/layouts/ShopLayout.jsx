@@ -77,6 +77,7 @@ const ShopLayout = () => {
 
   return (
     <div className="min-h-screen flex flex-col" style={{ background: "var(--bg-base)", color: "var(--text-primary)" }}>
+      <a href="#content" className="skip-link">Skip to the page</a>
       <Toaster position="top-right" />
       <BannerPopup />
       <PrivacyPolicyGate />
@@ -130,7 +131,7 @@ const ShopLayout = () => {
         </div>
       </header>
 
-      <main className="flex-1 store-container store-main-with-mobile-nav md:py-8">
+      <main id="content" tabIndex={-1} className="flex-1 store-container store-main-with-mobile-nav md:py-8">
         <Outlet />
       </main>
 

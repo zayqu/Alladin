@@ -97,10 +97,11 @@ const LoginPage = () => {
           ) : null}
 
           {byPhone ? <div>
-            <label className="block text-sm font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>
+            <label htmlFor="sign-in-phone-number" className="block text-sm font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>
               Phone number
             </label>
             <PhoneNumberField
+              id="sign-in-phone-number"
               countryId={countryId}
               onCountryIdChange={(v) => set("country_id", v)}
               phone={form.phone}
@@ -126,7 +127,7 @@ const LoginPage = () => {
 
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label className="block text-sm font-medium" style={{ color: "var(--text-secondary)" }}>
+              <label htmlFor="sign-in-password" className="block text-sm font-medium" style={{ color: "var(--text-secondary)" }}>
                 Password
               </label>
               <Link
@@ -139,9 +140,9 @@ const LoginPage = () => {
               </Link>
             </div>
             <input
+              id="sign-in-password"
               type="password"
               autoComplete="current-password"
-              aria-label="Password"
               value={form.password}
               onChange={(e) => set("password", e.target.value)}
               placeholder="••••••••"

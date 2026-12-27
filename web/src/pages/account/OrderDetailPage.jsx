@@ -1,4 +1,5 @@
 import React from "react";
+import { usePageHead } from "@/hooks/usePageHead.js";
 import { Link, useParams } from "react-router-dom";
 import { HiOutlineCube } from "react-icons/hi2";
 import api from "@/api/http.js";
@@ -18,6 +19,7 @@ import { OWN_AGENT, agentLines, shippingText, showsShippingQuote } from "@shared
 import { serverDate } from "@shared/serverTime.js";
 
 const OrderDetailPage = () => {
+  usePageHead("Order", { noindex: true });
   // Draw the prices again when the currencies arrive or change.
   useCurrencyStore((s) => s.getSelectedCurrency());
   const { id } = useParams();

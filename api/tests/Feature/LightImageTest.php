@@ -27,6 +27,12 @@ class LightImageTest extends TestCase
         $body = $response->streamedContent();
         $this->assertLessThan(strlen($png), strlen($body));
         $this->assertSame(1000, imagesx(imagecreatefromstring($body)));
+        $small = $this->get('/api/v1/media/products/big.png?w=360')->assertOk()->streamedContent();
+        $this->assertSame(360, imagesx(imagecreatefromstring($small)));
+        $this->assertLessThan(strlen($body), strlen($small));
+        // Only sizes on the list are made.
+        $this->assertSame(1000, imagesx(imagecreatefromstring($this->get('/api/v1/media/products/big.png?w=361')->streamedContent())));
+        $this->assertCount(2, Storage::disk('public')->files('light'));
         $this->assertSame('tiny', $this->get('/api/v1/media/products/small.jpg')->streamedContent());
         $this->get('/api/v1/media/products/none.png')->assertNotFound();
     }

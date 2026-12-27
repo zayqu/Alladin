@@ -1,4 +1,5 @@
 import React from "react";
+import { usePageHead } from "@/hooks/usePageHead.js";
 import { Link } from "react-router-dom";
 import AccountShell from "@/components/shop/AccountShell.jsx";
 import StorePanel from "@/components/shop/StorePanel.jsx";
@@ -8,6 +9,7 @@ import toast from "react-hot-toast";
 import AccountAppearanceSection from "@/components/shop/AccountAppearanceSection.jsx";
 
 const ProfilePage = () => {
+  usePageHead("Profile", { noindex: true });
   const user = useUserStore((s) => s.user);
 
   const [form, setForm] = React.useState({
@@ -135,10 +137,12 @@ const ProfilePage = () => {
         <StorePanel title="Profile details">
           <form onSubmit={handleProfile} className="space-y-4">
             <div>
-              <label className="text-sm font-medium mb-1.5 block" style={{ color: "var(--text-secondary)" }}>
+              <label htmlFor="profile-full-name" className="text-sm font-medium mb-1.5 block" style={{ color: "var(--text-secondary)" }}>
                 Full name *
               </label>
               <input
+                id="profile-full-name"
+                autoComplete="name"
                 required
                 value={form.name}
                 onChange={(e) => set("name", e.target.value)}
@@ -147,10 +151,11 @@ const ProfilePage = () => {
             </div>
 
             <div>
-              <label className="text-sm font-medium mb-1.5 block" style={{ color: "var(--text-secondary)" }}>
+              <label htmlFor="profile-email" className="text-sm font-medium mb-1.5 block" style={{ color: "var(--text-secondary)" }}>
                 Email *
               </label>
               <input
+                id="profile-email"
                 required
                 type="email"
                 value={form.email}
@@ -162,10 +167,12 @@ const ProfilePage = () => {
 
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
-                <label className="text-sm font-medium mb-1.5 block" style={{ color: "var(--text-secondary)" }}>
+                <label htmlFor="profile-country-code" className="text-sm font-medium mb-1.5 block" style={{ color: "var(--text-secondary)" }}>
                   Country code *
                 </label>
                 <input
+                  id="profile-country-code"
+                  autoComplete="tel-country-code"
                   required
                   value={form.country_code}
                   onChange={(e) => set("country_code", e.target.value)}
@@ -173,10 +180,12 @@ const ProfilePage = () => {
                 />
               </div>
               <div>
-                <label className="text-sm font-medium mb-1.5 block" style={{ color: "var(--text-secondary)" }}>
+                <label htmlFor="profile-phone" className="text-sm font-medium mb-1.5 block" style={{ color: "var(--text-secondary)" }}>
                   Phone *
                 </label>
                 <input
+                  id="profile-phone"
+                  autoComplete="tel-national"
                   required
                   value={form.phone}
                   onChange={(e) => set("phone", e.target.value)}
@@ -195,10 +204,12 @@ const ProfilePage = () => {
         <StorePanel title="Change password">
           <form onSubmit={handlePassword} className="space-y-4">
             <div>
-              <label className="text-sm font-medium mb-1.5 block" style={{ color: "var(--text-secondary)" }}>
+              <label htmlFor="profile-current-password" className="text-sm font-medium mb-1.5 block" style={{ color: "var(--text-secondary)" }}>
                 Current password *
               </label>
               <input
+                id="profile-current-password"
+                autoComplete="current-password"
                 required
                 type="password"
                 value={pwd.current_password}
@@ -208,10 +219,12 @@ const ProfilePage = () => {
             </div>
 
             <div>
-              <label className="text-sm font-medium mb-1.5 block" style={{ color: "var(--text-secondary)" }}>
+              <label htmlFor="profile-new-password" className="text-sm font-medium mb-1.5 block" style={{ color: "var(--text-secondary)" }}>
                 New password *
               </label>
               <input
+                id="profile-new-password"
+                autoComplete="new-password"
                 required
                 type="password"
                 minLength={6}
@@ -222,10 +235,12 @@ const ProfilePage = () => {
             </div>
 
             <div>
-              <label className="text-sm font-medium mb-1.5 block" style={{ color: "var(--text-secondary)" }}>
+              <label htmlFor="profile-confirm-new-password" className="text-sm font-medium mb-1.5 block" style={{ color: "var(--text-secondary)" }}>
                 Confirm new password *
               </label>
               <input
+                id="profile-confirm-new-password"
+                autoComplete="new-password"
                 required
                 type="password"
                 minLength={6}
@@ -248,10 +263,11 @@ const ProfilePage = () => {
             Permanently delete your account and personal profile. This is not a temporary deactivation. Orders already placed stay with the store so they can be fulfilled.
           </p>
           <div>
-            <label className="text-sm font-medium mb-1.5 block" style={{ color: "var(--text-secondary)" }}>
+            <label htmlFor="profile-password" className="text-sm font-medium mb-1.5 block" style={{ color: "var(--text-secondary)" }}>
               Password *
             </label>
             <input
+              id="profile-password"
               required
               type="password"
               value={deletePassword}

@@ -30,7 +30,7 @@ export default function CategoryTile({ category, colors, onPress, width }) {
           <Ionicons name="arrow-forward" size={18} color={colors.btnOnPrimary} />
         </View>
       </View>
-      {src ? <RemoteImage uri={src} resizeMode="contain" containerStyle={{ width: 148, height: 148 }} /> : null}
+      {src ? <RemoteImage uri={src} width={148} resizeMode="contain" containerStyle={{ width: 148, height: 148 }} /> : null}
     </TouchableOpacity>
   );
 }

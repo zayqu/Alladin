@@ -1,4 +1,5 @@
 import React from "react";
+import { usePageHead } from "@/hooks/usePageHead.js";
 import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import { HiOutlineCube } from "react-icons/hi2";
 import { useCartStore } from "@/stores/cartStore.js";
@@ -49,6 +50,7 @@ const Choice = ({ name, choice, selected, onSelect, icon }) => (
 );
 
 const CheckoutPage = () => {
+  usePageHead("Checkout", { noindex: true });
   const navigate = useNavigate();
   const user = useUserStore((s) => s.user);
   const token = useUserStore((s) => s.token);
@@ -381,10 +383,11 @@ const CheckoutPage = () => {
             <StorePanel title={ownAgent ? "Your details" : "Delivery"}>
               <div className="grid sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="text-sm font-medium mb-1.5 block" style={{ color: "var(--text-secondary)" }}>
+                  <label htmlFor="checkout-full-name" className="text-sm font-medium mb-1.5 block" style={{ color: "var(--text-secondary)" }}>
                     Full name *
                   </label>
                   <input
+                    id="checkout-full-name"
                     value={form.customer_name}
                     onChange={(e) => set("customer_name", e.target.value)}
                     required
@@ -395,10 +398,11 @@ const CheckoutPage = () => {
                   <FieldError name="customer_name" errors={fieldErrors} />
                 </div>
                 <div>
-                  <label className="text-sm font-medium mb-1.5 block" style={{ color: "var(--text-secondary)" }}>
+                  <label htmlFor="checkout-phone" className="text-sm font-medium mb-1.5 block" style={{ color: "var(--text-secondary)" }}>
                     Phone *
                   </label>
                   <input
+                    id="checkout-phone"
                     value={form.customer_phone}
                     onChange={(e) => set("customer_phone", e.target.value)}
                     required
@@ -411,10 +415,11 @@ const CheckoutPage = () => {
                 </div>
               </div>
               <div>
-                <label className="text-sm font-medium mb-1.5 block" style={{ color: "var(--text-secondary)" }}>
+                <label htmlFor="checkout-email" className="text-sm font-medium mb-1.5 block" style={{ color: "var(--text-secondary)" }}>
                   Email for the invoice and receipt
                 </label>
                 <input
+                  id="checkout-email"
                   value={form.customer_email}
                   onChange={(e) => set("customer_email", e.target.value)}
                   type="email"
@@ -444,10 +449,11 @@ const CheckoutPage = () => {
                 <FieldError name="shipping_country" errors={fieldErrors} />
               </div>
               <div>
-                <label className="text-sm font-medium mb-1.5 block" style={{ color: "var(--text-secondary)" }}>
+                <label htmlFor="checkout-address" className="text-sm font-medium mb-1.5 block" style={{ color: "var(--text-secondary)" }}>
                   Street, area, or landmark *
                 </label>
                 <input
+                  id="checkout-address"
                   value={form.shipping_address_line1}
                   onChange={(e) => set("shipping_address_line1", e.target.value)}
                   required
@@ -460,10 +466,11 @@ const CheckoutPage = () => {
               </div>
               <div className="grid sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="text-sm font-medium mb-1.5 block" style={{ color: "var(--text-secondary)" }}>
+                  <label htmlFor="checkout-city" className="text-sm font-medium mb-1.5 block" style={{ color: "var(--text-secondary)" }}>
                     City *
                   </label>
                   <input
+                    id="checkout-city"
                     value={form.shipping_city}
                     onChange={(e) => set("shipping_city", e.target.value)}
                     required
@@ -475,15 +482,15 @@ const CheckoutPage = () => {
                   <FieldError name="shipping_city" errors={fieldErrors} />
                 </div>
                 <div>
-                  <label className="text-sm font-medium mb-1.5 block" style={{ color: "var(--text-secondary)" }}>
+                  <label htmlFor="checkout-region" className="text-sm font-medium mb-1.5 block" style={{ color: "var(--text-secondary)" }}>
                     {regions ? "Region *" : "State / region"}
                   </label>
                   {regions ? (
                     <select
+                      id="checkout-region"
                       value={form.shipping_region}
                       onChange={(e) => set("shipping_region", e.target.value)}
                       required
-                      aria-label="Region"
                       className="store-input"
                       {...invalid("shipping_region")}
                     >
@@ -494,11 +501,11 @@ const CheckoutPage = () => {
                     </select>
                   ) : (
                     <input
+                      id="checkout-region"
                       value={form.shipping_region}
                       onChange={(e) => set("shipping_region", e.target.value)}
                       autoComplete="address-level1"
                       placeholder="Optional"
-                      aria-label="Region"
                       className="store-input"
                     />
                   )}
@@ -508,10 +515,11 @@ const CheckoutPage = () => {
                 </>
               )}
               <div>
-                <label className="text-sm font-medium mb-1.5 block" style={{ color: "var(--text-secondary)" }}>
+                <label htmlFor="checkout-notes" className="text-sm font-medium mb-1.5 block" style={{ color: "var(--text-secondary)" }}>
                   Delivery notes (optional)
                 </label>
                 <textarea
+                  id="checkout-notes"
                   value={form.shipping_notes}
                   onChange={(e) => set("shipping_notes", e.target.value)}
                   rows={2}

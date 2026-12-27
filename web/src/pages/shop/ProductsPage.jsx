@@ -1,6 +1,9 @@
 import React from "react";
 import { Link, useSearchParams, useParams, useNavigate, useLocation } from "react-router-dom";
 import api from "@/api/http.js";
+import { fetchCategories } from "@/api/catalogue.js";
+import { usePageHead } from "@/hooks/usePageHead.js";
+import NotFoundPage from "@/pages/shop/NotFoundPage.jsx";
 import { useCurrencyStore } from "@/stores/currencyStore.js";
 import { asList, paginatorMeta } from "@/utils/apiList.js";
 import ProductCard from "@/components/shop/ProductCard.jsx";
@@ -44,7 +47,9 @@ const ProductsPage = () => {
   // The currency the limits were typed in: it stays the same when the customer looks in another currency.
   const priceCurrency = searchParams.get("cur") ?? "";
   const shownPrice = priceRangeIn({ min: minPrice, max: maxPrice, code: priceCurrency }, currency, currencies);
-  const page = Number(searchParams.get("page") ?? 1);
+  // Only a price limit depends on the currency, so changing it does not load the list again.
+  const limitCurrencyId = (minPrice || maxPrice) && !priceCurrency ? selectedCurrencyId : null;
+  const page = Math.max(1, Number(searchParams.get("page")) || 1);
   const categoryParam = isBrandRoute
     ? ""
     : (searchParams.get("category") ?? "").trim() || (idOrSlug ?? "").trim() || "";
@@ -53,15 +58,8 @@ const ProductsPage = () => {
     : (searchParams.get("brand") ?? "").trim();
 
   React.useEffect(() => {
-    void Promise.all([
-      api.get("/api/v1/getCategoriesPublic", { params: { per_page: 100 } }),
-      api.get("/api/v1/getBrandsPublic", { params: { per_page: 100 } }),
-    ])
-      .then(([catRes, brandRes]) => {
-        setCategories(asList(catRes.data.categories));
-        setBrands(asList(brandRes.data.brands));
-      })
-      .catch(() => {});
+    fetchCategories().then(setCategories).catch(() => {});
+    api.get("/api/v1/getBrandsPublic", { params: { per_page: 100 } }).then((r) => setBrands(asList(r.data.brands))).catch(() => {});
   }, []);
 
   React.useEffect(() => {
@@ -71,19 +69,16 @@ const ProductsPage = () => {
       if (cancelled) return;
       setLoading(true);
       setLoadError(false);
-      const params = { page, per_page: 20, currency_id: selectedCurrencyId };
+      const params = { page, per_page: 20 };
       if (search) params.search = search;
       if (sort) params.sort = sort;
       if (color) params.color = color;
       if (minPrice) params.min_price = minPrice;
       if (maxPrice) params.max_price = maxPrice;
-      if (priceCurrency && (minPrice || maxPrice)) params.price_currency = priceCurrency;
+      // The limits are in the currency they were typed in; an older link without it means the one on screen.
+      if (minPrice || maxPrice) Object.assign(params, priceCurrency ? { price_currency: priceCurrency } : { currency_id: limitCurrencyId });
       if (categoryParam) params.category = categoryParam;
-      if (brandParam) {
-        const b = brands.find((x) => x.slug === brandParam || String(x.id) === brandParam);
-        if (b?.id) params.brand_id = b.id;
-        else params.brand = brandParam;
-      }
+      if (brandParam) params.brand = brandParam;
       try {
         const r = await api.get("/api/v1/getProductsPublic", { params });
         if (cancelled) return;
@@ -104,7 +99,7 @@ const ProductsPage = () => {
     return () => {
       cancelled = true;
     };
-  }, [search, sort, page, categoryParam, brandParam, color, minPrice, maxPrice, priceCurrency, brands, selectedCurrencyId, retryToken]);
+  }, [search, sort, page, categoryParam, brandParam, color, minPrice, maxPrice, priceCurrency, limitCurrencyId, retryToken]);
 
   const setParam = (key, val) => {
     const next = new URLSearchParams(searchParams);
@@ -155,11 +150,12 @@ const ProductsPage = () => {
     setSearchParams(next);
   };
 
-  const setPage = (p) => {
+  const pageLink = (p) => {
     const next = new URLSearchParams(searchParams);
-    next.set("page", p);
-    setSearchParams(next);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (p > 1) next.set("page", p);
+    else next.delete("page");
+    const query = next.toString();
+    return `${location.pathname}${query ? `?${query}` : ""}`;
   };
 
   const activeCategory = categories.find(
@@ -168,6 +164,9 @@ const ProductsPage = () => {
   const activeBrand = brands.find((b) => b.slug === brandParam || String(b.id) === String(brandParam));
 
   const title = activeBrand?.name ?? activeCategory?.name ?? (search ? `Results for “${search}”` : "All products");
+  const filtered = Boolean(search || sort || color || minPrice || maxPrice || (!idOrSlug && (categoryParam || brandParam)));
+  const known = !idOrSlug || activeCategory || activeBrand;
+  usePageHead(known ? `${title}${page > 1 ? `, page ${page}` : ""}` : "", { noindex: filtered || (!loading && !loadError && products.length === 0), page });
   // On a category or brand page, that page itself is not a filter to clear.
   const active = [idOrSlug ? "" : categoryParam, idOrSlug ? "" : brandParam, color, minPrice || maxPrice].filter(Boolean).length;
   const clearFilters = () => {
@@ -189,6 +188,9 @@ const ProductsPage = () => {
       onClear={clearFilters}
     />
   );
+
+  // A category or brand that does not exist: the lists are here and it is not in them.
+  if (idOrSlug && !known && !loading && !loadError && products.length === 0 && (isBrandRoute ? brands : categories).length > 0) return <NotFoundPage />;
 
   return (
     <div className="min-w-0 w-full">
@@ -250,11 +252,11 @@ const ProductsPage = () => {
                 {products.map((p) => <ProductCard key={p.id} product={p} />)}
               </div>
               {meta && meta.last_page > 1 && (
-                <div className="mt-10 flex items-center justify-center gap-3">
-                  <button type="button" onClick={() => setPage(page - 1)} disabled={page <= 1} className="btn-outline disabled:opacity-40">Previous</button>
+                <nav aria-label="Pages" className="mt-10 flex items-center justify-center gap-3">
+                  {page > 1 ? <Link to={pageLink(page - 1)} rel="prev" className="btn-outline">Previous</Link> : null}
                   <span className="px-2 text-sm" style={{ color: "var(--text-secondary)" }}>Page {page} of {meta.last_page}</span>
-                  <button type="button" onClick={() => setPage(page + 1)} disabled={page >= meta.last_page} className="btn-outline disabled:opacity-40">Next</button>
-                </div>
+                  {page < meta.last_page ? <Link to={pageLink(page + 1)} rel="next" className="btn-outline">Next</Link> : null}
+                </nav>
               )}
             </>
           )}

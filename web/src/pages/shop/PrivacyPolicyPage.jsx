@@ -1,4 +1,5 @@
 import React from "react";
+import { usePageHead } from "@/hooks/usePageHead.js";
 import { usePrivacyPolicyStore, userNeedsPolicyAcceptance } from "@/stores/privacyPolicyStore.js";
 import { useUserStore } from "@/stores/userStore.js";
 import StorePanel from "@/components/shop/StorePanel.jsx";
@@ -8,6 +9,7 @@ import { PRIVACY } from "@shared/storefrontLabels.js";
 import { serverDate } from "@shared/serverTime.js";
 
 const PrivacyPolicyPage = () => {
+  usePageHead(PRIVACY.pageTitle);
   const policy = usePrivacyPolicyStore((s) => s.policy);
   const loaded = usePrivacyPolicyStore((s) => s.loaded);
   const accepting = usePrivacyPolicyStore((s) => s.accepting);

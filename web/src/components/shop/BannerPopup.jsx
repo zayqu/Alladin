@@ -1,6 +1,7 @@
 import React from "react";
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import { Link } from "react-router-dom";
+import { useModalFocus } from "@/hooks/useModalFocus.js";
 import { useBanners } from "@/hooks/useBanners.js";
 import { BANNER_PLACEMENTS } from "@/constants/bannerPlacements.js";
 import { resolveMediaUrl } from "@/utils/mediaUrl.js";
@@ -33,15 +34,17 @@ export default function BannerPopup() {
     [banners, dismissed]
   );
 
-  if (loading || !banner) return null;
+  const close = () => {
+    dismissBanner(banner?.id);
+    setDismissed((prev) => new Set([...prev, banner?.id]));
+  };
+  const visible = !loading && Boolean(banner);
+  const box = useModalFocus(visible, close);
+
+  if (!visible) return null;
 
   const href = normalizeBannerHref(banner.link_url);
   const external = href && isExternalBannerUrl(href);
-
-  const close = () => {
-    dismissBanner(banner.id);
-    setDismissed((prev) => new Set([...prev, banner.id]));
-  };
 
   const cta =
     href && banner.button_label?.trim() ? (
@@ -63,8 +66,8 @@ export default function BannerPopup() {
     ) : null;
 
   return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={banner.title || "Promotion"}>
-      <button type="button" className="absolute inset-0 bg-black/60" aria-label="Close promotion" onClick={close} />
+    <div ref={box} tabIndex={-1} className="fixed inset-0 z-[200] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={banner.title || "Promotion"}>
+      <button type="button" tabIndex={-1} aria-hidden className="absolute inset-0 bg-black/60" onClick={close} />
       <div
         className="relative w-full max-w-lg rounded-xl overflow-hidden border shadow-2xl"
         style={{ background: "var(--bg-elevated)", borderColor: "var(--border)" }}

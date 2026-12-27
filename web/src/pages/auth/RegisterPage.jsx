@@ -30,6 +30,15 @@ const RegisterPage = () => {
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState("");
   const [errorHint, setErrorHint] = React.useState(null);
+  /** The field the message is about, so it can be marked and focused. */
+  const [wrongField, setWrongField] = React.useState("");
+  const refuse = (message, field) => {
+    setError(message);
+    setErrorHint(null);
+    setWrongField(field);
+    document.getElementById(field)?.focus();
+  };
+  const wrong = (field) => (wrongField === field ? { "aria-invalid": true, "aria-describedby": "form-problem" } : {});
   const [policyAccepted, setPolicyAccepted] = React.useState(false);
   const policy = usePrivacyPolicyStore((s) => s.policy);
   const fetchPolicy = usePrivacyPolicyStore((s) => s.fetchPolicy);
@@ -41,6 +50,7 @@ const RegisterPage = () => {
 
   const set = (k, v) => {
     setForm((f) => ({ ...f, [k]: v }));
+    setWrongField("");
     setError("");
     setErrorHint(null);
   };
@@ -48,27 +58,24 @@ const RegisterPage = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (form.password !== form.confirm_password) {
-      setError("Passwords do not match.");
-      setErrorHint(null);
+      refuse("Passwords do not match.", "register-confirm-password");
       return;
     }
     if (form.password.length < 6) {
-      setError("Password must be at least 6 characters.");
-      setErrorHint(null);
+      refuse("Password must be at least 6 characters.", "register-password");
       return;
     }
     if (!form.email.trim()) {
-      setError("Email is required.");
-      setErrorHint(null);
+      refuse("Email is required.", "register-email");
       return;
     }
     if (policyPublished && !policyAccepted) {
-      setError(PRIVACY.registerRequired);
-      setErrorHint(null);
+      refuse(PRIVACY.registerRequired, "register-policy");
       return;
     }
     setError("");
     setErrorHint(null);
+    setWrongField("");
     setLoading(true);
     try {
       const result = await signUp({
@@ -85,6 +92,7 @@ const RegisterPage = () => {
         const err = result.error;
         setError(getAuthErrorMessage(err, "Could not create your account. Please try again."));
         if (isPhoneAlreadyRegistered(err)) {
+          setWrongField("register-phone-number");
           setErrorHint(
             <span>
               You already have an account with this number. <AuthFormAlertLoginLink /> and use your
@@ -92,6 +100,7 @@ const RegisterPage = () => {
             </span>
           );
         } else if (String(err?.response?.data?.error ?? "").toLowerCase().includes("email")) {
+          setWrongField("register-email");
           setErrorHint(
             <span>
               <AuthFormAlertLoginLink /> if this email is already yours.
@@ -120,16 +129,18 @@ const RegisterPage = () => {
       <StorePanel className="auth-panel">
         <form onSubmit={handleSubmit} className="space-y-4">
           {error ? (
-            <AuthFormAlert message={error}>
+            <AuthFormAlert id="form-problem" message={error}>
               {errorHint}
             </AuthFormAlert>
           ) : null}
 
           <div>
-            <label className="block text-sm font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>
+            <label htmlFor="register-full-name" className="block text-sm font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>
               Full name
             </label>
             <input
+              id="register-full-name"
+              autoComplete="name"
               type="text"
               value={form.name}
               onChange={(e) => set("name", e.target.value)}
@@ -140,10 +151,12 @@ const RegisterPage = () => {
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>
+            <label htmlFor="register-email" className="block text-sm font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>
               Email
             </label>
             <input
+              id="register-email"
+              {...wrong("register-email")}
               type="email"
               value={form.email}
               onChange={(e) => set("email", e.target.value)}
@@ -155,23 +168,27 @@ const RegisterPage = () => {
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>
+            <label htmlFor="register-phone-number" className="block text-sm font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>
               Phone number
             </label>
             <PhoneNumberField
+              id="register-phone-number"
               countryId={countryId}
               onCountryIdChange={(v) => set("country_id", v)}
               phone={form.phone}
               onPhoneChange={(v) => set("phone", v)}
-              invalid={!!error}
+              invalid={wrongField === "register-phone-number"}
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>
+            <label htmlFor="register-password" className="block text-sm font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>
               Password
             </label>
             <input
+              id="register-password"
+              autoComplete="new-password"
+              {...wrong("register-password")}
               type="password"
               value={form.password}
               onChange={(e) => set("password", e.target.value)}
@@ -183,24 +200,28 @@ const RegisterPage = () => {
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>
+            <label htmlFor="register-confirm-password" className="block text-sm font-medium mb-1.5" style={{ color: "var(--text-secondary)" }}>
               Confirm password
             </label>
             <input
+              id="register-confirm-password"
+              autoComplete="new-password"
+              {...wrong("register-confirm-password")}
               type="password"
               value={form.confirm_password}
               onChange={(e) => set("confirm_password", e.target.value)}
               placeholder="••••••••"
               required
               className="store-input w-full"
-              aria-invalid={!!error}
             />
           </div>
 
           {policyPublished && (
             <label className="flex items-start gap-2.5 text-sm cursor-pointer" style={{ color: "var(--text-secondary)" }}>
               <input
+                id="register-policy"
                 type="checkbox"
+                {...wrong("register-policy")}
                 checked={policyAccepted}
                 onChange={(e) => {
                   setPolicyAccepted(e.target.checked);

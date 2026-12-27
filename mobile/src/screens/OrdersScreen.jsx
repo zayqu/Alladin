@@ -145,7 +145,7 @@ export default function OrdersScreen({ navigation, route }) {
             onPress={() => navigateToAccountOrderDetail(navigation, item.id)}
             style={panelStyle(colors, { padding: 14, flexDirection: "row", gap: 14 })}
           >
-            <RemoteImage uri={item.photo} resizeMode="contain" containerStyle={{ width: 64, height: 64, borderRadius: RADIUS.sm, backgroundColor: PHOTO_SURFACE.bg }} />
+            <RemoteImage uri={item.photo} width={64} resizeMode="contain" containerStyle={{ width: 64, height: 64, borderRadius: RADIUS.sm, backgroundColor: PHOTO_SURFACE.bg }} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={{ fontWeight: "600", color: colors.text, fontSize: 16, lineHeight: 21 }} numberOfLines={2}>
                 {item.first_item ?? item.order_number}{item.item_count > 1 ? ` and ${item.item_count - 1} more` : ""}

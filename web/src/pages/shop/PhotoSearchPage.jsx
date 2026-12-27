@@ -1,4 +1,5 @@
 import React from "react";
+import { usePageHead } from "@/hooks/usePageHead.js";
 import api from "@/api/http.js";
 import CantFind from "@/components/shop/CantFind.jsx";
 import PhotoCrop from "@/components/shop/PhotoCrop.jsx";
@@ -13,6 +14,7 @@ import { PHOTO_SEARCH } from "@shared/storefrontLabels.js";
 
 /** Search by photo: frame the product, then see what looks like it. The photo never leaves this device. */
 export default function PhotoSearchPage() {
+  usePageHead(PHOTO_SEARCH.pageTitle, { noindex: true });
   const photo = usePhotoSearchStore((s) => s.photo);
   // A new photo starts from the beginning.
   return <PhotoSearch key={photo?.url ?? "none"} url={photo?.url} />;

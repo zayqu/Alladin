@@ -2,7 +2,7 @@ import { STATUS_LABELS } from "@shared/storefrontLabels.js";
 
 const ORDER_STATUS = {
   pending: "bg-yellow-500/15 text-yellow-700 dark:text-yellow-400",
-  pending_payment: "bg-amber-500/15 text-amber-700 dark:text-amber-400",
+  pending_payment: "bg-amber-500/15 text-amber-800 dark:text-amber-400",
   awaiting_fulfillment: "bg-sky-500/15 text-sky-700 dark:text-sky-400",
   processing: "bg-blue-500/15 text-blue-700 dark:text-blue-400",
   shipped: "bg-purple-500/15 text-purple-700 dark:text-purple-400",

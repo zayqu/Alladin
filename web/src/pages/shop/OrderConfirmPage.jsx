@@ -1,4 +1,5 @@
 import React from "react";
+import { usePageHead } from "@/hooks/usePageHead.js";
 import { Link, useParams } from "react-router-dom";
 import { CheckCircleIcon } from "@heroicons/react/24/solid";
 import { ArrowUturnLeftIcon, ClockIcon, XCircleIcon } from "@heroicons/react/24/outline";
@@ -50,6 +51,7 @@ function nextSteps({ order, paid, transfer }) {
 }
 
 const OrderConfirmPage = () => {
+  usePageHead("Your order", { noindex: true });
   // Draw the prices again when the currencies arrive or change.
   useCurrencyStore((s) => s.getSelectedCurrency());
   const { orderId } = useParams();
