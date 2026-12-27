@@ -26,6 +26,12 @@ Read this first, before any work. Update it after every job. Owner: Maziku. The 
 - Sourcing providers page: facts, keys and connection class of every provider are in `SourcingProviders`; "Connected" only after a real test (`CjDropshipping::test`). A new provider that can be connected gets its own service class and a `connector` there. Nothing is ordered or published by it. `AdminSourcingProductController` searches CJ and copies one product as a draft; `product_sources` keeps where it came from and is never sent to customers. An empty list of shipping routes means "cannot be sent", never free
 - Support number for customers (Admin > General Settings > Support Phone)
 - Sign out in the shop
+- Messages (update 42): the owner wants all contact inside the shop and the app, only with an account, so nobody can pretend to be Alladin. Do not put a WhatsApp number or another outside contact back
+  - One conversation for each order and one general one per customer (`conversations`, `messages`, `Conversations`). In the admin: Customers > Messages, and "Message customer" on an order
+  - The open page asks for new messages every 15 seconds, only while it is on screen (no background jobs on the server). Shared by shop, app and admin: `shared/thread.js`, words in `shared/messages.js`, common answers in `shared/help.js`
+  - Emails go through `OrderMailer`: one for a row of messages, not one for each. Photos lie on the private disk
+  - Followed from Figma: list, conversation of an order, photo, "Sending", "Not sent, tap to try again", empty list, sign-in first, list beside conversation on computers. Left out: mute, report and block, which are for other sellers. Figma itself has no general conversation, help answers or admin side yet; draw them there
+- Bank transfer: the customer presses "I have paid" inside the order and sends a photo or PDF of the receipt, or the bank's message. The owner gets it by email and sees it on the order; Confirm payment or Not received. It never changes the payment by itself. Files lie on the private disk (`payment_proofs`, `PaymentProofController`). App: photo only, with the next store version
 - Share button on the product page (app and shop): the phone's own share menu, or the link is copied
 - "Download the app from" store icons only in the footer on computers and tablets. Not on phones: the owner does not want them there (27 Dec). They replace the app message on the profile page; links in Admin > General Settings
 - A main category also shows the products of its sub-categories
@@ -35,7 +41,7 @@ Read this first, before any work. Update it after every job. Owner: Maziku. The 
 - Admin on phones: every list shows its rows as cards, nothing to drag sideways (`useTableCards.js`)
 - Big banner at the top of the home page (shop and app), text and photo from Admin > Marketing > Banners
 - The customer gets an invoice by email when they choose bank transfer: items, total, bank details, order number as reference. Then a receipt once it is marked Paid
-- Emails come from no-reply@alladinevents.com and show the support WhatsApp number. At the release, change MAIL_FROM_ADDRESS on the server
+- Emails come from no-reply@alladinevents.com and send questions to the messages in the account. At the release, change MAIL_FROM_ADDRESS on the server
 - The owner gets an email for each bank transfer order (amount, reference, customer, link) and for each order paid online. It goes to every administrator account
 - A category or brand that still has products cannot be deleted
 - Product page (app and shop): a number for each colour, so one order can hold several colours in one go
@@ -85,6 +91,7 @@ Read this first, before any work. Update it after every job. Owner: Maziku. The 
 ## How an update goes live
 
 1. The change goes to `maziku`: straight on the GitHub website in the owner's signed-in Chrome (github.com/zayqu/Alladin/upload/maziku takes many files with their folders in one commit). ChatGPT is not needed.
+   **First look who saved last.** `git fetch origin maziku`: when its last commit is not the one you started from, somebody else (often the reviewer, in `feedback.md`) saved in between. Bring that in before you send your files, because sending a file replaces it whole. On 27 Dec a review note was overwritten this way and had to be put back.
 2. GitHub tests, builds and makes the release `build-<commit>`.
 3. On the server: check the load, download the release, verify `SHA256SUMS`, back up, copy the files, check the shop.
 

@@ -13,9 +13,12 @@ import { PHOTO_SURFACE } from "@shared/design-tokens/theme.js";
 import { useAppTheme } from "../hooks/useAppTheme";
 import { useFormatMoney } from "../hooks/useFormatMoney";
 import { useRequireAuth } from "../navigation/useRequireAuth";
+import { proofWaiting } from "@shared/paymentProof.js";
 import { ORDER_LOAD, orderNext } from "@shared/orderHelp.js";
 import { OrderStatusBadge, PaymentStatusBadge } from "../components/shop/StatusBadge";
 import { panelStyle, screenSubtitleStyle, screenTitleStyle, sectionTitleStyle, RADIUS } from "../theme/ui";
+import { navigateToConversation } from "../navigation/getRootNavigation";
+import { CHAT } from "@shared/messages.js";
 import CancelOrder from "../components/shop/CancelOrder";
 import PendingPayment from "../components/shop/PendingPayment";
 import ShippingQuote from "../components/shop/ShippingQuote";
@@ -212,11 +215,12 @@ export default function AccountOrderDetailScreen({ navigation, route }) {
           </>
         ) : null}
 
-        {canReportProblem(order) ? (
-          <ListRows
-            colors={colors}
-            style={{ marginTop: 20 }}
-            rows={[
+        <ListRows
+          colors={colors}
+          style={{ marginTop: 20 }}
+          rows={[
+            { icon: "chatbubble-ellipses-outline", title: CHAT.aboutOrder, onPress: () => navigateToConversation(navigation, { topic: order.id }) },
+            ...(canReportProblem(order) ? [
               {
                 icon: "alert-circle-outline",
                 title: "Report a problem",
@@ -228,9 +232,9 @@ export default function AccountOrderDetailScreen({ navigation, route }) {
                     items: lineItems.map(({ id, product_name, quantity }) => ({ id, product_name, quantity: Number(quantity) })),
                   }),
               },
-            ]}
-          />
-        ) : null}
+            ] : []),
+          ]}
+        />
 
         <Text style={heading}>{ownAgent ? "Your agent in China" : "Delivery"}</Text>
         <View style={panelStyle(colors, { padding: 16, flexDirection: "row", gap: 14 })}>
@@ -249,7 +253,7 @@ export default function AccountOrderDetailScreen({ navigation, route }) {
             ) : null}
           </View>
         </View>
-        {pending ? <CancelOrder orderId={order.id} colors={colors} onCancelled={refresh} /> : null}
+        {pending && !proofWaiting(order) ? <CancelOrder orderId={order.id} colors={colors} onCancelled={refresh} /> : null}
       </ScrollView>
     </SafeAreaView>
   );

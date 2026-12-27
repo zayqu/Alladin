@@ -14,6 +14,8 @@ const STACK_ROUTE_MARKERS = [
   "Profile",
   "DeleteAccount",
   "PrivacyPolicy",
+  "Messages",
+  "Conversation",
 ];
 
 /**
@@ -109,4 +111,9 @@ export function navigateToDeleteAccount(navigation) {
 
 export function navigateToAccountOrderDetail(navigation, orderId) {
   navigateToStack(navigation, "AccountOrderDetail", { orderId });
+}
+
+/** The conversation about one order (its id), or the general one. `product` is what the question is about. */
+export function navigateToConversation(navigation, { topic = "general", product } = {}) {
+  navigateToStack(navigation, "Conversation", { topic: String(topic), product });
 }

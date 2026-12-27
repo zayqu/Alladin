@@ -25,6 +25,9 @@ How to use it: work from top to bottom, one thing at a time. A new small request
 | Google Search Console: `https://alladinevents.com/` added for the owner's account, sitemap sent in, Google read 10 pages | 27 Dec |
 | Sourcing providers page: what all five offer, cost and ask; only the keys each needs; a real connection test. CJ answers with the owner's key | update 38 |
 | Find products on CJ: search by words, real cost with shipping, "Add to shop" as a draft with own photos and price; the product remembers its CJ number and cost, for staff only | update 39 |
+| Bank receipt inside the order: the customer sends it, the owner gets an email and confirms or refuses in the admin | update 42 |
+| Messages between customer and Alladin (shop, app, admin), help page, WhatsApp number taken away | update 42 |
+| Delivery time before ordering (owner: 30 to 35 days to Tanzania, 7 days by express), changed in General Settings | update 42 |
 
 ## Next, in this order
 
@@ -45,14 +48,39 @@ How to use it: work from top to bottom, one thing at a time. A new small request
    - Next provider: 1688, when the owner has applied and is approved. It is the best fit for chairs
    - CJ's free limit: 50,000 points a day, one word search 50, one photo search 1,000. No purchase on CJ for 30 days pauses the access
 2. **App update in the stores.** New version number, new App Store text (it still says phones and chargers), Google upload key. Ask the owner before sending it in
-3. **Shipping agents**: a page customers can see and an own dashboard for each agent. They offer their price in `order_shipping_quotes`, which already keeps several prices per order. Still to add: the agent on the price and the order, sign-in and rights, only their own orders visible
-4. **Warehouses**: the same, a page and an own dashboard: goods in, storage, goods out. A `warehouses` table and stock per warehouse exist
-5. **Later**: messages, logistics
+3. **Requests and quotes** (part A below): the first big Figma part. It uses the messages that are ready now
+4. **Shipping agents** (the owner wants Silent Ocean as the first partner, China to Tanzania): a page customers can see and an own dashboard for each agent. They offer their price in `order_shipping_quotes`, which already keeps several prices per order. Still to add: the agent on the price and the order, sign-in and rights, only their own orders visible
+5. **Warehouses**: the same, a page and an own dashboard: goods in, storage, goods out. A `warehouses` table and stock per warehouse exist
+6. **Then** the other parts of the table below
+
+## The bigger parts of Alladin 2.0 (designed in Figma, not built)
+
+All of them are drawn in "Alladin Adaptive Design". Look at the screens before building each one, and take one at a time to the end. The order is a proposal of 27 December; the owner may change it.
+
+| Part | What it gives | Leans on | Decision needed from the owner |
+| --- | --- | --- | --- |
+| A. Requests and quotes | A customer asks for a product or a big quantity with photos; Alladin sends a price; the customer compares, accepts, and it becomes an order | Messages (built), bank payment, shipping price | Decided 27 Dec: a price stays valid for 7 days |
+| B. Notifications | One list of what happened: order, price, message, payment. On phones as real notifications | Messages, orders | None |
+| C. Shipping agents | Public page and own dashboard; agents offer a price on an order | A, sign-in with rights | Silent Ocean's agreement and prices |
+| D. Warehouses | Goods in, storage, goods out, stock per place | C | Which warehouses, who works there |
+| E. Purchasing | Orders to suppliers in China, joined to customer orders and quotes | A | Who approves a purchase |
+| F. Business accounts | Several people of one company order together, with roles | Sign-in with rights | What a company must prove |
+| G. Finance | Money in, money out, refunds and reports in one place | C, E | None yet |
+| H. Marketplace | Other sellers with checked profiles; Alladin stays between buyer and seller | All of the above | Rules, checks and fee for sellers. Not before A to G work |
+
+Smaller drawn parts to check against the shop when Figma is open: search by words with AI, saved addresses, return steps (100 to 109), payment result screens 05b to 05e.
 
 ## Small list
 
-- Guest checkout is not built
-- Admin switches that do nothing yet: guest checkout, maintenance mode, show out of stock
+- Express at checkout: today the customer reads the 7 days and asks for it in the messages. Let him choose normal or express himself; the shipping price can then be sent for the chosen one
+- The old order that says Refunded (PayPal, a test by the owner): look it up in PayPal, then add the reference or set it back to paid
+- Returns page: built with update 42, empty until the owner says yes to `returns-policy-draft.md`. He wants to change it himself later: Admin > General Settings
+- Business details (name, address, phone, email; asked for by Tanzania's Electronic Transactions Act, section 28) show on Help, Returns and in the footer, from Admin > General Settings. The owner wants the China ones (27 Dec): phone +86 131 8746 1495, address still to come. **Before update 42 goes live, put the China address in General Settings**, or the old Dar es Salaam line shows
+- Two products named "Open Oval Ring Chair" (owner, 27 Dec: "choose one"): look at the photos. The same chair: keep the cheaper one, set the other to draft. Different chairs: keep both and give one its own name
+- The privacy policy text (Admin > Settings) does not speak of messages, photos and receipts yet; the owner approves the text
+- Apps installed before the next store update still show the WhatsApp number, because they turn the phone number in General Settings into a WhatsApp link. The number stays there as business details, so this ends only when people update the app
+- Ordering without an account is not built, and its switch is gone from the admin. Everything now goes through an account; ask the owner before building it
+- **Before update 42 goes live, look at two switches in General Settings, because they start to work:** "Pause new orders" (was Maintenance) must be off, "Show out of stock products" on
 - Terms of Service page is missing
 - Photos for the draft products
 - A customer who chose Alladin shipping cannot change to an own agent after ordering
@@ -61,7 +89,6 @@ How to use it: work from top to bottom, one thing at a time. A new small request
 
 - "Influencer-style Makeup Chair" (from CJ, active since 27 Dec): CJ has no way to ship it to Tanzania and it earns $3.75. Back to draft, or an own agent in China?
 - Check the bank account number shown at checkout against the bank papers
-- Two products named "Open Oval Ring Chair" at different prices: which name and price is right
 - Apple developer account, for test builds on iPhone
 - Keys for signing in with Google and Apple
 - Apply to 1688 as a company, if factory chairs should be found from the admin. It is the best fit of the five

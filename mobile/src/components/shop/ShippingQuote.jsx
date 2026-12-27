@@ -1,17 +1,18 @@
 import React from "react";
-import { Linking, TouchableOpacity, View } from "react-native";
+import { TouchableOpacity, View } from "react-native";
 import { Text } from "../Text";
 import http from "../../api/http";
-import { useStoreThemeStore } from "../../stores/storeThemeStore";
+import { useNavigation } from "@react-navigation/native";
+import { navigateToConversation } from "../../navigation/getRootNavigation";
 import { useToastStore } from "../../stores/toastStore";
 import { RADIUS, outlineButtonStyle, outlineButtonTextStyle, panelStyle, primaryButtonStyle, primaryButtonTextStyle, tintButtonStyle } from "../../theme/ui";
-import { supportLinks } from "@shared/contact.js";
+import { CHAT } from "@shared/messages.js";
 import { SHIPPING } from "@shared/shipping.js";
 import { exactTzs } from "@shared/settlement.js";
 
 /** The shipping price of a paid order: wait for it, answer it, pay it. */
 export default function ShippingQuote({ order, quote, colors, onChanged }) {
-  const support = supportLinks(useStoreThemeStore((s) => s.brand.phone));
+  const navigation = useNavigation();
   const [busy, setBusy] = React.useState("");
 
   const answer = async (accept) => {
@@ -39,11 +40,9 @@ export default function ShippingQuote({ order, quote, colors, onChanged }) {
       {status === "expired" || status === "declined" ? (
         <>
           <Text style={body}>{SHIPPING[status]}</Text>
-          {support ? (
-            <TouchableOpacity accessibilityRole="link" onPress={() => void Linking.openURL(`${support.whatsapp}?text=${encodeURIComponent(`Hello, about the shipping of my order ${order.order_number}:`)}`)} style={tintButtonStyle(colors)}>
-              <Text style={outlineButtonTextStyle(colors)}>WhatsApp us</Text>
-            </TouchableOpacity>
-          ) : null}
+          <TouchableOpacity accessibilityRole="button" onPress={() => navigateToConversation(navigation, { topic: order.id })} style={tintButtonStyle(colors)}>
+            <Text style={outlineButtonTextStyle(colors)}>{CHAT.start}</Text>
+          </TouchableOpacity>
         </>
       ) : null}
       {status === "accepted" ? (

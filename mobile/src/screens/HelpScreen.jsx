@@ -1,49 +1,56 @@
-import { Linking, ScrollView } from "react-native";
+import React from "react";
+import { ScrollView, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
 import { Text } from "../components/Text";
 import { ListRows } from "../components/shop/Rows";
 import { useAppTheme } from "../hooks/useAppTheme";
-import { navigateToOrders, navigateToPrivacyPolicy, navigateToProfile, navigateToStack } from "../navigation/getRootNavigation";
-import { useStoreThemeStore } from "../stores/storeThemeStore";
+import { navigateToConversation, navigateToOrders, navigateToPrivacyPolicy, navigateToProfile, navigateToStack } from "../navigation/getRootNavigation";
 import { useUserStore } from "../stores/userStore";
-import { screenSubtitleStyle, screenTitleStyle } from "../theme/ui";
-import { supportLinks } from "@shared/contact.js";
+import { panelStyle, screenSubtitleStyle, screenTitleStyle, sectionTitleStyle } from "../theme/ui";
+import { useStoreThemeStore } from "../stores/storeThemeStore";
+import { HELP, RETURNS, businessLines, helpQuestions } from "@shared/help.js";
+import { CHAT } from "@shared/messages.js";
 
 export default function HelpScreen({ navigation }) {
   const { colors } = useAppTheme();
   const token = useUserStore((s) => s.token);
-  const support = supportLinks(useStoreThemeStore((s) => s.brand.phone));
+  const brand = useStoreThemeStore((s) => s.brand);
+  const hasReturns = brand.has_returns_policy;
+  const business = businessLines(brand);
+  const [open, setOpen] = React.useState(null);
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={["bottom", "left", "right"]}>
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
         <Text style={screenTitleStyle(colors)}>What do you need help with?</Text>
-        <Text style={screenSubtitleStyle(colors)}>Pick a topic and we’ll take you to the right place.</Text>
+        <Text style={screenSubtitleStyle(colors)}>{HELP.intro}</Text>
+        <View style={panelStyle(colors, { marginTop: 20, paddingHorizontal: 16 })}>
+          {helpQuestions(brand).map(([question, answer], n) => (
+            <View key={question} style={{ borderTopWidth: n ? 1 : 0, borderTopColor: colors.border }}>
+              <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: open === n }} onPress={() => setOpen(open === n ? null : n)} style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingVertical: 12 }}>
+                <Text style={{ flex: 1, color: colors.text, fontSize: 16, fontWeight: "600" }}>{question}</Text>
+                <Ionicons name={open === n ? "chevron-up" : "chevron-down"} size={18} color={colors.muted} />
+              </TouchableOpacity>
+              {open === n ? <Text style={{ color: colors.muted, fontSize: 15, lineHeight: 22, paddingBottom: 16 }}>{answer}</Text> : null}
+            </View>
+          ))}
+        </View>
+
+        <Text style={sectionTitleStyle(colors, { marginTop: 28 })}>{HELP.more}</Text>
         <ListRows
           colors={colors}
-          style={{ marginTop: 20 }}
+          style={{ marginTop: 10 }}
           rows={[
-            { icon: "cube-outline", title: "Where is my order?", hint: "Open the order to see its updates", onPress: () => navigateToOrders(navigation) },
-            { icon: "alert-circle-outline", title: "Something is wrong with my order", hint: "Open the order, then Report a problem", onPress: () => navigateToOrders(navigation) },
-            { icon: "card-outline", title: "I need to pay for an order", hint: "Open the order to see how to pay", onPress: () => navigateToOrders(navigation) },
+            { icon: "chatbubble-ellipses-outline", title: CHAT.start, hint: token ? "We answer in your messages" : "Sign in first", onPress: () => navigateToConversation(navigation) },
+            { icon: "cube-outline", title: "My orders", hint: "Updates, payment and problems", onPress: () => navigateToOrders(navigation) },
             token
               ? { icon: "key-outline", title: "Change my password", hint: "In your profile", onPress: () => navigateToProfile(navigation) }
               : { icon: "key-outline", title: "I forgot my password", hint: "Get a link by email", onPress: () => navigateToStack(navigation, "ForgotPassword") },
+            ...(hasReturns ? [{ icon: "return-down-back-outline", title: RETURNS.title, hint: RETURNS.hint, onPress: () => navigateToStack(navigation, "ReturnsPolicy") }] : []),
             { icon: "document-text-outline", title: "My data and privacy", hint: "Read the privacy policy", onPress: () => navigateToPrivacyPolicy(navigation) },
           ]}
         />
-        {support ? (
-          <>
-            <Text style={[screenSubtitleStyle(colors), { marginTop: 24 }]}>Or talk to us</Text>
-            <ListRows
-              colors={colors}
-              style={{ marginTop: 8 }}
-              rows={[
-                { icon: "logo-whatsapp", title: "WhatsApp", hint: support.number, onPress: () => void Linking.openURL(support.whatsapp).catch(() => {}) },
-                { icon: "call-outline", title: "Call us", hint: support.number, onPress: () => void Linking.openURL(support.call).catch(() => {}) },
-              ]}
-            />
-          </>
-        ) : null}
+        {business.length ? <Text selectable style={{ color: colors.muted, fontSize: 13, lineHeight: 20, marginTop: 24 }}>{business.join("\n")}</Text> : null}
       </ScrollView>
     </SafeAreaView>
   );

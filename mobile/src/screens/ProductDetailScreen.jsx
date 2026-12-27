@@ -16,13 +16,15 @@ import { useWishlistStore } from "../stores/wishlistStore";
 import { useRecentlyViewedStore } from "../stores/recentlyViewedStore";
 import ProductPrice from "../components/shop/ProductPrice";
 import { formatLinePrice, formatProductPrice } from "../utils/formatProductPrice";
+import { CHAT } from "@shared/messages.js";
 import { BUY_NOW, quantityHelp } from "@shared/storefrontLabels.js";
 import { useAppTheme } from "../hooks/useAppTheme";
 import { useToastStore } from "../stores/toastStore";
 import { hapticSuccess } from "../utils/haptics";
 import ProductCard from "../components/shop/ProductCard";
+import { useStoreThemeStore } from "../stores/storeThemeStore";
 import { navigateToProductDetail } from "../navigation/navigateProductDetail";
-import { navigateToCheckout, navigateToLogin } from "../navigation/getRootNavigation";
+import { navigateToCheckout, navigateToConversation, navigateToLogin } from "../navigation/getRootNavigation";
 import { imagesForColor, productColors, unitsInCart } from "@shared/productColors.js";
 import { canOrderMinimum, minimumOrderQuantity, stockQuantity } from "@shared/productStock.js";
 import {
@@ -36,6 +38,8 @@ import {
   sectionTitleStyle,
   tintButtonStyle,
   RADIUS,
+  outlineButtonStyle,
+  outlineButtonTextStyle,
 } from "../theme/ui";
 
 function normalizeImageUrl(row) {
@@ -127,6 +131,7 @@ function Specifications({ rows, colors }) {
 }
 
 export default function ProductDetailScreen({ route, navigation }) {
+  const deliveryTime = useStoreThemeStore((s) => s.brand.delivery_time);
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const slideWidth = Math.max(260, windowWidth - 32);
@@ -408,6 +413,7 @@ export default function ProductDetailScreen({ route, navigation }) {
     ["Category", product.category_name],
     ["Brand", product.brand_name],
     ["Minimum order", `${minimum} ${minimum === 1 ? "piece" : "pieces"}`],
+    ["Delivery", deliveryTime && `About ${deliveryTime}`],
     ["Availability", inStock ? (stockQty === null ? "In stock" : `${stockQty} in stock`) : "Out of stock"],
   ].filter(([, value]) => value);
   const stickyBottom = Math.max(insets.bottom, 8);
@@ -540,6 +546,9 @@ export default function ProductDetailScreen({ route, navigation }) {
         <View style={{ marginTop: 24 }}>
           <Text style={sectionTitleStyle(colors, { marginBottom: 10 })}>Specifications</Text>
           <Specifications colors={colors} rows={specifications} />
+          <TouchableOpacity accessibilityRole="button" onPress={() => navigateToConversation(navigation, { product: product.id })} style={outlineButtonStyle(colors, { marginTop: 16 })}>
+            <Text style={outlineButtonTextStyle(colors)}>{CHAT.about}</Text>
+          </TouchableOpacity>
           <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 18, marginTop: 10 }}>
             Shipping, import duties and taxes are not included in this price.
           </Text>

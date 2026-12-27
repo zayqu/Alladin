@@ -29,10 +29,13 @@ const config = {
     Orders: "account/orders",
     AccountOrderDetail: "account/orders/:orderId",
     Wishlist: "account/wishlist",
+    Messages: "account/messages",
+    Conversation: "account/messages/:topic",
     Profile: "account/profile",
     DeleteAccount: "account/delete",
     Brands: "brands",
     Help: "help",
+    ReturnsPolicy: "returns",
     ForgotPassword: "auth/forgot-password",
   },
 };

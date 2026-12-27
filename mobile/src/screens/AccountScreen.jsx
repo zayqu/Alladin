@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
 import { Text } from "../components/Text";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useUserStore } from "../stores/userStore";
+import { useUnread } from "../hooks/useUnread";
 import { useAppTheme } from "../hooks/useAppTheme";
 import { ListRows } from "../components/shop/Rows";
 import ScreenHeader from "../components/shop/ScreenHeader";
@@ -53,6 +54,7 @@ export default function AccountScreen({ navigation }) {
   const { colors, mode, setMode, isDark } = useAppTheme();
 
   const palette = { ...colors, isDark };
+  const unread = useUnread();
   const bottomPad = useTabScreenPadding(16);
 
   return (
@@ -86,6 +88,7 @@ export default function AccountScreen({ navigation }) {
               style={{ marginTop: 12 }}
               rows={[
                 { icon: "cube-outline", title: "My orders", onPress: () => navigateToOrders(navigation) },
+                { icon: "chatbubble-ellipses-outline", title: "Messages", hint: unread ? `${unread} new` : undefined, onPress: () => navigateToStack(navigation, "Messages") },
                 { icon: "heart-outline", title: "Wishlist", onPress: () => navigateToWishlist(navigation) },
                 { icon: "person-outline", title: "Profile and password", onPress: () => navigateToProfile(navigation) },
               ]}

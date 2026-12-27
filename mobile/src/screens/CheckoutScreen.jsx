@@ -30,8 +30,9 @@ import {
   sectionTitleStyle,
   RADIUS,
 } from "../theme/ui";
-import { BUY_NOW, CART, CHECKOUT, PRIVACY, ORDER_CONFIRM } from "@shared/storefrontLabels.js";
-import { AGENT_FIELDS, EMPTY_AGENT, OWN_AGENT, SHIPPING, SHIPPING_CHOICES, shippingPayload } from "@shared/shipping.js";
+import { useStoreThemeStore } from "../stores/storeThemeStore";
+import { BUY_NOW, CART, CHECKOUT, ORDERS_PAUSED, PRIVACY, ORDER_CONFIRM } from "@shared/storefrontLabels.js";
+import { AGENT_FIELDS, EMPTY_AGENT, OWN_AGENT, SHIPPING, SHIPPING_CHOICES, shippingConsent, shippingPayload } from "@shared/shipping.js";
 import { clearCheckoutForm, readCheckoutForm, saveCheckoutForm } from "@shared/checkoutForm.js";
 import { usePrivacyPolicyStore, userNeedsPolicyAcceptance } from "../stores/privacyPolicyStore";
 
@@ -128,6 +129,8 @@ export default function CheckoutScreen({ navigation, route }) {
   const [couponBusy, setCouponBusy] = React.useState(false);
   const draftCouponAutoApplied = React.useRef(false);
   const [policyAccepted, setPolicyAccepted] = React.useState(false);
+  const brand = useStoreThemeStore((s) => s.brand);
+  const ordersPaused = brand.orders_paused;
   const policy = usePrivacyPolicyStore((s) => s.policy);
   const fetchPolicy = usePrivacyPolicyStore((s) => s.fetchPolicy);
 
@@ -406,6 +409,7 @@ export default function CheckoutScreen({ navigation, route }) {
           keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
         >
+          {ordersPaused ? <Text accessibilityLiveRegion="polite" style={{ color: colors.text, backgroundColor: colors.accentSoft, borderRadius: RADIUS.md, padding: 14, fontSize: 15, lineHeight: 21, marginBottom: 16 }}>{ORDERS_PAUSED}</Text> : null}
           {!buyNow && combined ? <Text style={{ color: colors.text, fontSize: 14, lineHeight: 20, marginBottom: 12 }}>{CART.combined}</Text> : null}
           <View>
             <Section title={SHIPPING.question} colors={colors}>
@@ -539,7 +543,7 @@ export default function CheckoutScreen({ navigation, route }) {
               By placing your order you agree to our delivery and payment terms.
             </Text>
 
-            {ownAgent ? null : <Tick checked={shippingUnderstood} onChange={setShippingUnderstood} colors={colors}>{SHIPPING.consent}</Tick>}
+            {ownAgent ? null : <Tick checked={shippingUnderstood} onChange={setShippingUnderstood} colors={colors}>{shippingConsent(brand)}</Tick>}
             {mustAcceptPolicy ? (
               <Tick checked={policyAccepted} onChange={setPolicyAccepted} colors={colors}>
                 {PRIVACY.checkoutCheckbox}{" "}

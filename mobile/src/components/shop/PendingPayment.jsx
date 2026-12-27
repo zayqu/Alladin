@@ -1,11 +1,13 @@
 import React from "react";
 import { Alert, TouchableOpacity, View } from "react-native";
 import { Text } from "../Text";
+import PaymentProof from "./PaymentProof";
 import http from "../../api/http";
 import { openPayment } from "../../utils/openPayment";
 import { useToastStore } from "../../stores/toastStore";
 import { panelStyle, primaryButtonStyle, primaryButtonTextStyle, outlineButtonStyle, outlineButtonTextStyle } from "../../theme/ui";
 import { HOLD, holdState } from "@shared/orderHelp.js";
+import { proofWaiting } from "@shared/paymentProof.js";
 import { exactTzs } from "@shared/settlement.js";
 import { CHECKOUT, ORDER_CONFIRM } from "@shared/storefrontLabels.js";
 
@@ -48,6 +50,9 @@ export default function PendingPayment({ order, colors, onChanged }) {
   const buttonStyle = instructions ? outlineButtonStyle : primaryButtonStyle;
   const buttonTextStyle = instructions ? outlineButtonTextStyle : primaryButtonTextStyle;
 
+  const proof = order.payment_method === "manual_transfer" ? <PaymentProof order={order} colors={colors} onSent={() => onChanged?.()} /> : null;
+  if (proofWaiting(order)) return <View style={{ marginTop: 16 }}>{proof}</View>;
+
   if (hold === "ended") {
     return (
       <View style={panelStyle(colors, { marginTop: 16, padding: 16, gap: 14 })}>
@@ -55,6 +60,7 @@ export default function PendingPayment({ order, colors, onChanged }) {
         <TouchableOpacity accessibilityRole="button" onPress={() => void pay(order.payment_method)} disabled={busy !== ""} style={primaryButtonStyle(colors, { opacity: busy ? 0.6 : 1 })}>
           <Text style={primaryButtonTextStyle(colors)}>{busy ? HOLD.checking : HOLD.check}</Text>
         </TouchableOpacity>
+        {proof}
       </View>
     );
   }
@@ -71,6 +77,7 @@ export default function PendingPayment({ order, colors, onChanged }) {
           <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 18 }}>{ORDER_CONFIRM.bankDetailsNote}</Text>
         </View>
       ) : null}
+      {instructions ? proof : null}
       {options.length > 0 ? (
         <>
           <Text style={{ color: colors.muted, fontWeight: "600" }}>
