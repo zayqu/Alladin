@@ -23,13 +23,24 @@ How to use it: work from top to bottom, one thing at a time. A new small request
 | Reading and keyboard use, same buttons on web and app (FB-018, FB-019, FB-020); Google: titles, sitemap, real 404 (FB-021, FB-022, FB-023); faster first page and smaller photos (FB-029, FB-030, FB-031) | update 37 |
 | Old WordPress moved out of the live shop folder into `~/old-wordpress-20261227` on the server | 27 Dec |
 | Google Search Console: `https://alladinevents.com/` added for the owner's account, sitemap sent in, Google read 10 pages | 27 Dec |
+| Sourcing providers page: what all five offer, cost and ask; only the keys each needs; a real connection test. CJ answers with the owner's key | update 38 |
 
 ## Next, in this order
 
 1. **The whole Sourcing and Providers page** (owner, 27 Dec; FB-001): not only CJ. Read the official documentation of every provider on the page (CJdropshipping, 1688, Alibaba.com, AliExpress, GullTrans and any other listed), then make the page really work for each one that can be connected.
-   - Done in the code, not yet on GitHub or live (update 38): documentation of all five read; every provider shows what it offers, costs, its limits and what the owner must do; only the keys it needs; a real "Test connection"; the four without a connection say "Not available yet"
-   - CJdropshipping, tried on 27 Dec with the owner's key: sign-in and word search work. **Event chairs: hardly any.** "Event chair" gives sets of 4 folding chairs for about $95 to $113 with 28 to 90 in stock; a folding chair is $29 to $408. Wedding decorations are plenty and cheap ($0.26 to $10, stock 20,000 and more). For a big folding table CJ had no way to ship from China to Tanzania (see FB-001). Still to check: shipping of small decorations, photo search (CJ's guide asks for account level 3)
-   - The owner decides: CJ for decorations, or leave CJ. Only then the search page (words or photo) with price, stock and shipping cost, and "Add to shop" as a draft with the owner's own price. Nothing is published or ordered by itself
+   - First part is live (update 38). Which provider to build next waits for the owner
+   - CJdropshipping, tried on 27 Dec with the owner's key: sign-in and word search work. **Event chairs: hardly any.** "Event chair" gives sets of 4 folding chairs for about $95 to $113 with 28 to 90 in stock; a folding chair is $29 to $408. Wedding decorations are plenty and cheap ($0.26 to $10, stock 20,000 and more). Photo search is refused for this account (level 3 needed)
+   - Shipping from China to Tanzania by CJ, asked on 27 Dec, costs more than the goods:
+
+     | Product | 1 piece | Shipping for 1 | 20 pieces | Shipping for 20 |
+     | --- | --- | --- | --- | --- |
+     | Wedding decoration, 45 g | $0.75 | from $2.65 | $15.00 | from $28.18 |
+     | Artificial flower, 65 g | $0.94 | from $3.25 | $18.80 | from $40.13 |
+     | Chair cover, 245 g | $2.07 | from $8.63 | $41.40 | $268.79, DHL only |
+     | Tablecloth, 750 g | $7.18 | from $23.71 | $143.60 | $624.98, DHL only |
+     | Folding chair | $29.46 | $248.45, DHL only | $589.20 | $2,224.29, DHL only |
+
+   - Advice: do not build more on CJ now; apply to 1688 and ship with an agent. The owner decides. If CJ after all, then the search page (words or photo) with price, stock and shipping cost, and "Add to shop" as a draft with the owner's own price. Nothing is published or ordered by itself
    - CJ's free limit: 50,000 points a day, one word search 50, one photo search 1,000. No purchase on CJ for 30 days pauses the access
 2. **App update in the stores.** New version number, new App Store text (it still says phones and chargers), Google upload key. Ask the owner before sending it in
 3. **Shipping agents**: a page customers can see and an own dashboard for each agent. They offer their price in `order_shipping_quotes`, which already keeps several prices per order. Still to add: the agent on the price and the order, sign-in and rights, only their own orders visible
@@ -50,9 +61,9 @@ How to use it: work from top to bottom, one thing at a time. A new small request
 - Two products named "Open Oval Ring Chair" at different prices: which name and price is right
 - Apple developer account, for test builds on iPhone
 - Keys for signing in with Google and Apple
-- What to do with CJ, now we know it has almost no event chairs (see step 1)
+- What to do with CJ, now we know it has almost no event chairs and dear shipping (see step 1)
 - Apply to 1688 as a company, if factory chairs should be found from the admin. It is the best fit of the five
 - The moved WordPress copy `~/old-wordpress-20261227` (3.2 GB, private): keep it, or delete it after a while
 - Softaculous in cPanel still lists the old WordPress. If it ever writes files back into the shop folder, remove that entry
-- Four Google verification files from other accounts lie in the shop folder. Whose are they? Those accounts can see the shop's Google search numbers
+- Four older Google verification files lie in the shop folder. On 27 Dec Search Console listed only the owner for `https://alladinevents.com/`. The files do no harm; leave them unless the owner wants them gone
 - Decisions in `feedback.md`: FB-005, FB-010, FB-015, FB-024, FB-025, FB-027, FB-028, FB-033, FB-036, FB-037

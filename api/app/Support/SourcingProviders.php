@@ -23,7 +23,7 @@ class SourcingProviders
             'fields' => ['api_key' => ['API key', true]],
             'about' => 'Product search with prices in US dollars, stock and shipping prices. Many wedding decorations, few event chairs.',
             'cost' => 'Free. 50,000 points a day: a word search costs 50, a photo search 1,000.',
-            'limits' => 'CJ pauses the API after 30 days without a purchase. Its guide says photo search needs account level 3.',
+            'limits' => 'Shipping to Tanzania usually costs more than the goods. CJ pauses the API after 30 days without a purchase, and photo search needs account level 3.',
             'steps' => ['Sign in on CJ and install the app named API', 'On the API page choose Add API, with type API Key', 'Copy the key, paste it here and press Test connection'],
             'docs' => 'https://developers.cjdropshipping.com/en/api/introduction.html',
         ],

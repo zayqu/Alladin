@@ -11,7 +11,7 @@ Read on 27 December 2026 in each provider's own documentation. The same facts ar
 
 | Provider | What its API gives | Access and cost | Fit for Alladin |
 | --- | --- | --- | --- |
-| [CJdropshipping](https://developers.cjdropshipping.com/en/api/introduction.html) | Search, stock, shipping price, orders | One API key, free, [points](https://developers.cjdropshipping.com/en/api/api2/standard/points.html); paused after 30 days without a purchase | Works with the owner's key. Decorations yes, event chairs hardly |
+| [CJdropshipping](https://developers.cjdropshipping.com/en/api/introduction.html) | Search, stock, shipping price, orders | One API key, free, [points](https://developers.cjdropshipping.com/en/api/api2/standard/points.html); paused after 30 days without a purchase | Works with the owner's key. Decorations yes, event chairs hardly, and shipping to Tanzania costs more than the goods (prices in `MILESTONES.md`) |
 | [1688](https://open.1688.com/solution/detail?key=1675408994871) | Word and photo search in English, tier prices, orders inside China | Company account, approved as a purchasing service provider. Price not public | Best for chairs. An agent must ship from China |
 | [Alibaba.com](https://myconnections.alibaba.com/buyer/ds/center/isv-quick-start) | Dropshipping programme: goods in warehouses in the USA, Mexico, EU, India, Vietnam | Buyer account outside China, app of type ISV-Dropshipping, approval, buyer sign-in | Low. No open search of all suppliers |
 | [AliExpress](https://openservice.aliexpress.com/doc/doc.htm) | Word and photo search, stock, shipping price, orders | Buyer account, dropshipping agreement, checked developer account, app, sign-in to renew | Small quantities only, retail prices |
