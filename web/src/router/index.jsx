@@ -23,6 +23,9 @@ function later(load) {
 const CheckoutPage = later(() => import("@/pages/shop/CheckoutPage.jsx"));
 const OrderConfirmPage = later(() => import("@/pages/shop/OrderConfirmPage.jsx"));
 const PhotoSearchPage = later(() => import("@/pages/shop/PhotoSearchPage.jsx"));
+const ReturnsPolicyPage = later(() => import("@/pages/shop/ReturnsPolicyPage.jsx"));
+const HelpPage = later(() => import("@/pages/shop/HelpPage.jsx"));
+const MessagesPage = later(() => import("@/pages/account/MessagesPage.jsx"));
 const PrivacyPolicyPage = later(() => import("@/pages/shop/PrivacyPolicyPage.jsx"));
 const LoginPage = later(() => import("@/pages/auth/LoginPage.jsx"));
 const RegisterPage = later(() => import("@/pages/auth/RegisterPage.jsx"));
@@ -57,6 +60,8 @@ const router = createBrowserRouter([
       },
       { path: "order-confirm/:orderId", element: <OrderConfirmPage /> },
       { path: "photo-search", element: <PhotoSearchPage /> },
+      { path: "returns", element: <ReturnsPolicyPage /> },
+      { path: "help", element: <HelpPage /> },
       { path: "privacy-policy", element: <PrivacyPolicyPage /> },
       {
         path: "account",
@@ -75,6 +80,14 @@ const router = createBrowserRouter([
             element: (
               <RequireAuth>
                 <OrderDetailPage />
+              </RequireAuth>
+            ),
+          },
+          {
+            path: "messages/:topic?",
+            element: (
+              <RequireAuth>
+                <MessagesPage />
               </RequireAuth>
             ),
           },

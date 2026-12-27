@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use Exception;
 use App\Services\ShippingQuotes;
+use Exception;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -138,10 +138,12 @@ class AdminDashboardController extends Controller
         $orders = fn () => DB::table('orders')->whereNull('deleted_at');
         $shipping = fn () => DB::table('orders as o')->whereNull('o.deleted_at');
         $queues = [
+            'proofs' => DB::table('payment_proofs as pp')->join('orders as o', 'o.id', '=', 'pp.order_id')->whereNull('o.deleted_at')->where('o.order_status', 'pending_payment')->where('pp.status', 'sent'),
+            'messages' => DB::table('conversations as c')->join('users as u', 'u.id', '=', 'c.user_id')->whereNull('u.deleted_at')->where('c.needs_answer', true),
             'transfers' => $orders()->where('order_status', 'pending_payment')->where('payment_method', 'manual_transfer')->whereIn('payment_status', ['pending', 'unpaid']),
             'prepare' => $orders()->where('order_status', 'awaiting_fulfillment')->where('payment_status', 'paid'),
             'stock_short' => $orders()->where('stock_short', true),
-            'failed_emails' => DB::table('order_emails')->where('status', 'failed'),
+            'failed_emails' => DB::table('order_emails')->where('status', 'failed')->whereNotNull('order_id'),
             'shipping_price' => ShippingQuotes::needingPrice($shipping()),
             'shipping_money' => ShippingQuotes::awaitingMoney($shipping()),
             'ship' => ShippingQuotes::readyToShip($shipping()),
@@ -156,7 +158,7 @@ class AdminDashboardController extends Controller
         foreach ($queues as $code => $query) {
             if ($waiting = (clone $query)->count()) {
                 $timed = ! in_array($code, ['out_of_stock', 'no_photo'], true);
-                $out[] = ['code' => $code, 'waiting' => $waiting, 'oldest' => $timed ? $query->min('created_at') : null];
+                $out[] = ['code' => $code, 'waiting' => $waiting, 'oldest' => $timed ? $query->min(['proofs' => 'pp.created_at', 'messages' => 'c.last_message_at'][$code] ?? 'created_at') : null];
             }
         }
 

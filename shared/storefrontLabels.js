@@ -138,6 +138,9 @@ export function getAppearanceHint(mode, isDark) {
   return "Always using dark theme.";
 }
 
+/** The owner paused new orders in the admin. */
+export const ORDERS_PAUSED = "We take no new orders right now. Your cart and your orders are safe, and you can still write to us.";
+
 export const PRIVACY = {
   pageTitle: "Privacy Policy",
   emptyBody: "The privacy policy has not been published yet. Please check back soon.",

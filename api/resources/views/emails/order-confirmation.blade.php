@@ -114,8 +114,7 @@
       {{ $order->shipping_by === 'own_agent' ? 'Your agent’s address' : 'Shipping to' }}: {{ $order->shipping_address_line1 }}, {{ $order->shipping_city }}@if($order->shipping_region), {{ $order->shipping_region }}@endif, {{ $order->shipping_country }}
     </p>
     <p style="text-align:center; font-size:12px; color:#a1a1aa; margin-top:6px;">
-      This address cannot receive replies.@if ($support) Questions? WhatsApp us on <a href="{{ $support['whatsapp'] }}" style="color:#52525b; font-weight:600; white-space:nowrap;">{{ $support['number'] }}</a>@endif
-
+      This address cannot receive replies. Questions? <a href="{{ $storefrontUrl }}/account/messages/{{ $order->id }}" style="color:#52525b; font-weight:600;">Write to us in your account</a>. We only talk with you there.
     </p>
   </div>
 </body>

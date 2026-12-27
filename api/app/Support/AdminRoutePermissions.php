@@ -105,11 +105,20 @@ final class AdminRoutePermissions
         'sendShippingQuote' => ['ord-shipping', 'edit'],
         'markShippingPaid' => ['ord-shipping', 'edit'],
         'withdrawShippingQuote' => ['ord-shipping', 'edit'],
+        'getPaymentProofFile' => ['ord-all', 'view'],
+        'rejectPaymentProof' => ['ord-all', 'edit'],
         'markPaymentPaid' => ['ord-all', 'edit'],
         'updateOrderPaymentStatus' => ['ord-all', 'edit'],
         'updateOrderStatus' => ['ord-all', 'edit'],
         'takeOrderStock' => ['ord-all', 'edit'],
         'sendOrderEmail' => ['ord-all', 'edit'],
+
+        // Messages
+        'getConversations' => ['cus-messages', 'view'],
+        'getConversation' => ['cus-messages', 'view'],
+        'getMessageFile' => ['cus-messages', 'view'],
+        'sendMessage' => ['cus-messages', 'edit'],
+        'closeConversation' => ['cus-messages', 'edit'],
 
         // Customers
         'getCustomers' => ['cus-list', 'view'],

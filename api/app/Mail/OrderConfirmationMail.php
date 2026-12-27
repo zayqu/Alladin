@@ -5,7 +5,6 @@ namespace App\Mail;
 use App\Models\Order;
 use App\Support\CheckoutGateways;
 use App\Support\MoneyConverter;
-use App\Support\SupportContact;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -55,7 +54,6 @@ class OrderConfirmationMail extends Mailable
                 'items' => $this->order->items()->get(),
                 'format' => $format,
                 'bankDetails' => $this->bankDetails,
-                'support' => SupportContact::current(),
                 'storefrontUrl' => rtrim((string) config('app.storefront_url'), '/'),
             ],
         );

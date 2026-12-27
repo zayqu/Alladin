@@ -1,5 +1,5 @@
 import React from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeftIcon } from "@heroicons/react/24/outline";
 import api from "@/api/http";
 import { useFormatMoney } from "@/hooks/formatMoney.js";
@@ -12,9 +12,9 @@ import { usePermissions } from "@/hooks/permission.js";
 import StatusBadge from "@/components/StatusBadge.jsx";
 import RecordRefund from "@/components/RecordRefund.jsx";
 import OrderEmails from "@/components/OrderEmails.jsx";
+import PaymentProofs from "@/components/PaymentProofs.jsx";
 import ShippingPrice from "@/components/ShippingPrice.jsx";
 import { OWN_AGENT } from "@shared/shipping.js";
-import { supportLinks } from "@shared/contact.js";
 import { serverDate } from "@shared/serverTime.js";
 import { exactTzs } from "@shared/settlement.js";
 
@@ -61,6 +61,7 @@ function formatActivityRow(log) {
     return { when, who, summary: `Shipping price ${what}${log.note ? `: ${log.note}` : ""}` };
   }
 
+  if (log.activity_type === "payment_proof") return { when, who, summary: `Payment not received: ${log.note}` };
   if (log.activity_type === "refund_reference") return { when, who, summary: `Refund reference: ${log.note}` };
 
   return { when, who, summary: "Order updated" };
@@ -74,6 +75,7 @@ const OrderDetailPage = () => {
   const [order, setOrder] = React.useState(null);
   const [items, setItems] = React.useState([]);
   const [payments, setPayments] = React.useState([]);
+  const [proofs, setProofs] = React.useState([]);
   const [quote, setQuote] = React.useState(null);
   const [activityLogs, setActivityLogs] = React.useState([]);
   const [emails, setEmails] = React.useState([]);
@@ -100,6 +102,7 @@ const OrderDetailPage = () => {
       setOrder(data.order);
       setItems(data.items ?? []);
       setPayments(data.payments ?? []);
+      setProofs(data.payment_proofs ?? []);
       setQuote(data.shipping_quote ?? null);
       setActivityLogs(data.activity_logs ?? []);
       setEmails(data.emails ?? []);
@@ -120,6 +123,7 @@ const OrderDetailPage = () => {
 
   const { canAction } = usePermissions();
   const canEdit = canAction("ord-all", "edit");
+  const canMessage = canAction("cus-messages", "edit");
 
   const markPaid = async () => {
     const ok = await confirm({
@@ -208,7 +212,6 @@ const OrderDetailPage = () => {
 
   if (!order) return null;
 
-  const contact = String(order.customer_phone ?? "").startsWith("+") ? supportLinks(order.customer_phone) : null;
   const method = PAYMENT_METHODS[order.payment_method] ?? statusText(order.payment_method);
   const unpaid = order.order_status === "pending_payment" && ["pending", "unpaid"].includes(order.payment_status);
   const waitingTransfer = unpaid && order.payment_method === "manual_transfer";
@@ -225,11 +228,7 @@ const OrderDetailPage = () => {
           <h1 className="admin-page-title">{order.order_number} · {order.customer_name}</h1>
           <p className="admin-page-subtitle">{pieces} {pieces === 1 ? "piece" : "pieces"} · placed {dateTime(order.created_at)}</p>
         </div>
-        {contact ? (
-          <a href={`${contact.whatsapp}?text=${encodeURIComponent(`Hello ${order.customer_name}, about your Alladin order ${order.order_number}:`)}`} target="_blank" rel="noopener noreferrer" className="admin-btn-outline">
-            Message customer
-          </a>
-        ) : null}
+        {order.user_id && canMessage ? <Link to={`/customers/messages/order-${order.id}`} className="admin-btn-outline">Message customer</Link> : null}
       </div>
 
       {order.stock_short ? (
@@ -244,9 +243,9 @@ const OrderDetailPage = () => {
       {waitingTransfer ? (
         <div className="admin-notice" role="status">
           <p className="min-w-0 flex-1 basis-72">
-            Waiting for a bank transfer of <strong>{exactTzs(order.total_tzs)}</strong> with reference <strong>{order.order_number}</strong>. Send nothing until the money is in your account.{order.reserved_until ? (isPast(order.reserved_until) ? " The pieces are no longer kept for this customer." : ` The pieces are kept until ${dateTime(order.reserved_until)}.`) : ""}
+            {proofs[0]?.status === "sent" ? <><strong>Payment sent, please check.</strong> The customer sent a receipt, see below. </> : null}Waiting for a bank transfer of <strong>{exactTzs(order.total_tzs)}</strong> with reference <strong>{order.order_number}</strong>. Send nothing until the money is in your account.{order.reserved_until ? (isPast(order.reserved_until) ? " The pieces are no longer kept for this customer." : ` The pieces are kept until ${dateTime(order.reserved_until)}.`) : ""}
           </p>
-          {canEdit ? (
+          {canEdit && proofs[0]?.status !== "sent" ? (
             <button type="button" onClick={() => void markPaid()} disabled={savingPayment} className="admin-btn-primary">
               {savingPayment ? "Saving…" : "Mark as paid"}
             </button>
@@ -265,6 +264,7 @@ const OrderDetailPage = () => {
 
       <div className="grid items-start gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
+          <PaymentProofs proofs={proofs} amount={exactTzs(order.total_tzs)} reference={order.order_number} canEdit={canEdit && waitingTransfer} busy={savingPayment} onConfirm={() => void markPaid()} onChanged={() => void fetchOrder()} />
           <dl className="admin-card px-5 py-1">
             {[
               ["Payment", method, <StatusBadge key="p" status={order.payment_status} />],

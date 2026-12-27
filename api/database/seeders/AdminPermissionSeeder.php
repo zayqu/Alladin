@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Services\AdminPermissionService;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -84,6 +85,7 @@ class AdminPermissionSeeder extends Seeder
                 'path' => null,
                 'sort_order' => 50,
                 'submenus' => [
+                    ['code' => 'cus-messages', 'name' => 'Messages', 'icon' => 'ChatBubbleOvalLeftEllipsisIcon', 'path' => '/customers/messages', 'sort_order' => 5],
                     ['code' => 'cus-groups', 'name' => 'Groups', 'icon' => 'UserCircleIcon', 'path' => '/customers/groups', 'sort_order' => 10],
                     ['code' => 'cus-list', 'name' => 'All Customers', 'icon' => 'UserGroupIcon', 'path' => '/customers/all', 'sort_order' => 20],
                     ['code' => 'cus-reviews', 'name' => 'Reviews', 'icon' => 'ChatBubbleLeftRightIcon', 'path' => '/customers/reviews', 'sort_order' => 30],
@@ -241,7 +243,7 @@ class AdminPermissionSeeder extends Seeder
         return DB::table('user_rights')->where('user_id', $userId)->exists();
     }
 
-    /** @param  \Illuminate\Support\Collection<string, int>  $actionIds */
+    /** @param  Collection<string, int>  $actionIds */
     private function seedRightsForUser(int $userId, $actionIds, array $matrix): void
     {
         $now = now();

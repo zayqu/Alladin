@@ -73,7 +73,7 @@ if ($private || ($filtered && preg_match('~^/(products|categories|brands)(/|$)~'
     send($html, 200, false);
 }
 
-if (!preg_match('~^/$|^/(products|categories|brands)(/[^/]+)?$|^/privacy-policy$~', $path)) {
+if (!preg_match('~^/$|^/(products|categories|brands)(/[^/]+)?$|^/(privacy-policy|help|returns)$~', $path)) {
     send($html, 404, false);
 }
 

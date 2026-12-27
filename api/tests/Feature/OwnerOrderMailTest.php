@@ -67,7 +67,7 @@ class OwnerOrderMailTest extends TestCase
         Mail::assertSent(OrderConfirmationMail::class, 1);
         Mail::assertSent(OrderConfirmationMail::class, function ($mail) use ($order) {
             $html = $mail->render();
-            foreach (['Invoice', 'Bank details', $order->order_number, 'TZS 20,000', 'Lamp', 'wa.me/8613187461495', 'cannot receive replies'] as $text) {
+            foreach (['Invoice', 'Bank details', $order->order_number, 'TZS 20,000', 'Lamp', '/account/messages/'.$order->id, 'cannot receive replies'] as $text) {
                 $this->assertStringContainsString($text, $html);
             }
 

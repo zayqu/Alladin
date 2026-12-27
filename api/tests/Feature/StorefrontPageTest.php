@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Product;
+use App\Models\StoreSetting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -100,5 +101,15 @@ class StorefrontPageTest extends TestCase
         foreach ($urls as $url) {
             $this->assertSame(200, $this->page(parse_url($url, PHP_URL_PATH) ?: '/')['status'], $url);
         }
+    }
+
+    public function test_the_returns_page_exists_only_when_the_owner_wrote_it(): void
+    {
+        $this->getJson('/api/v1/storefront/page?path=/returns')->assertJsonPath('status', 404);
+        $this->getJson('/api/v1/getStoreThemePublic')->assertJsonPath('theme.has_returns_policy', false);
+        StoreSetting::current()->update(['returns_policy' => 'Tell us within 7 days.']);
+        $this->getJson('/api/v1/storefront/page?path=/returns')->assertJsonPath('status', 200)->assertSee('Tell us within 7 days.');
+        $this->getJson('/api/v1/getReturnsPolicyPublic')->assertJsonPath('policy.content', 'Tell us within 7 days.');
+        $this->get('/api/v1/storefront/sitemap')->assertSee('/returns');
     }
 }

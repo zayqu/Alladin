@@ -1,13 +1,16 @@
 import { Link, useLocation } from "react-router-dom";
+import { useUnreadStore } from "@/stores/unreadStore.js";
 
 const LINKS = [
   { to: "/account/orders", label: "Orders" },
+  { to: "/account/messages", label: "Messages" },
   { to: "/account/wishlist", label: "Wishlist" },
   { to: "/account/profile", label: "Profile" },
 ];
 
 const AccountNav = () => {
   const location = useLocation();
+  const unread = useUnreadStore((s) => s.unread);
   return (
     <nav
       className="flex gap-0 mb-8 flex-wrap border-b"
@@ -21,13 +24,13 @@ const AccountNav = () => {
           <Link
             key={link.to}
             to={link.to}
-            className="text-sm font-semibold px-4 py-3 -mb-px border-b-2 transition-colors"
+            className="text-sm font-semibold px-3 py-3 sm:px-4 -mb-px border-b-2 transition-colors"
             style={{
               color: active ? "var(--text-primary)" : "var(--text-muted)",
               borderColor: active ? "var(--brand-primary)" : "transparent",
             }}
           >
-            {link.label}
+            {link.label}{link.to === "/account/messages" && unread ? ` (${unread})` : ""}
           </Link>
         );
       })}

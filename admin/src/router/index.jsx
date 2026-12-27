@@ -46,6 +46,7 @@ import EditCustomerPage from "@/pages/customers/EditCustomerPage.jsx";
 import GroupsPage from "@/pages/customers/GroupsPage.jsx";
 import AddGroupPage from "@/pages/customers/AddGroupPage.jsx";
 import EditGroupPage from "@/pages/customers/EditGroupPage.jsx";
+import MessagesPage from "@/pages/customers/MessagesPage.jsx";
 import ReviewsPage from "@/pages/customers/ReviewsPage.jsx";
 import EditReviewPage from "@/pages/customers/EditReviewPage.jsx";
 import CouponsPage from "@/pages/marketing/CouponsPage.jsx";
@@ -209,6 +210,7 @@ const router = createBrowserRouter([
       { path: "customers/groups", element: protectedElement(<GroupsPage />) },
       { path: "customers/groups/add", element: protectedElement(<AddGroupPage />) },
       { path: "customers/groups/edit/:id", element: protectedElement(<EditGroupPage />) },
+      { path: "customers/messages/:key?", element: protectedElement(<MessagesPage />) },
       { path: "customers/reviews", element: protectedElement(<ReviewsPage />) },
       { path: "customers/reviews/edit/:id", element: protectedElement(<EditReviewPage />) },
       { path: "marketing/coupons", element: protectedElement(<CouponsPage />) },

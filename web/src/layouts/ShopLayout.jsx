@@ -1,9 +1,10 @@
 import React from "react";
-import { Outlet, Link } from "react-router-dom";
+import { Outlet, Link, useLocation } from "react-router-dom";
 import { usePagePosition } from "@/hooks/usePagePosition.js";
 import {
   ShoppingCartIcon,
   UserIcon,
+  ChatBubbleLeftEllipsisIcon,
   HeartIcon,
   MapPinIcon,
 } from "@heroicons/react/24/outline";
@@ -19,8 +20,11 @@ import NavCategoriesMenu from "@/components/shop/NavCategoriesMenu.jsx";
 import ShopSearchWithSuggestions from "@/components/shop/ShopSearchWithSuggestions.jsx";
 import PhotoSearchDialog from "@/components/shop/PhotoSearchDialog.jsx";
 import StoreLogo from "@/components/shop/StoreLogo.jsx";
+import BusinessDetails from "@/components/shop/BusinessDetails.jsx";
+import StoreNotice from "@/components/shop/StoreNotice.jsx";
+import { ORDERS_PAUSED } from "@shared/storefrontLabels.js";
 import AppLinks from "@/components/shop/AppLinks.jsx";
-import SupportContact from "@/components/shop/SupportContact.jsx";
+import { useUnreadStore } from "@/stores/unreadStore.js";
 import BannerPlacementStrip from "@/components/shop/BannerPlacementStrip.jsx";
 import BannerPopup from "@/components/shop/BannerPopup.jsx";
 import PrivacyPolicyGate from "@/components/shop/PrivacyPolicyGate.jsx";
@@ -44,6 +48,8 @@ const ShopLayout = () => {
   const fetchWishlist = useWishlistStore((s) => s.fetchWishlist);
   const clearWishlist = useWishlistStore((s) => s.clearWishlist);
   const token = useUserStore((s) => s.token);
+  const unread = useUnreadStore((s) => s.unread);
+  const { pathname } = useLocation();
   const currencies = useCurrencyStore((s) => s.list);
   const selectedCurrencyId = useCurrencyStore((s) => s.selectedCurrencyId);
   const preferredCurrencyId = useCurrencyStore((s) => s.preferredCurrencyId);
@@ -74,6 +80,15 @@ const ShopLayout = () => {
     if (token) void fetchWishlist({ silent: true });
     else clearWishlist();
   }, [token, fetchWishlist, clearWishlist]);
+
+  // New messages: looked for on each page the customer opens and when they come back to this window.
+  React.useEffect(() => {
+    const { check, clear } = useUnreadStore.getState();
+    if (!token) return clear();
+    void check();
+    window.addEventListener("focus", check);
+    return () => window.removeEventListener("focus", check);
+  }, [token, pathname]);
 
   return (
     <div className="min-h-screen flex flex-col" style={{ background: "var(--bg-base)", color: "var(--text-primary)" }}>
@@ -115,6 +130,10 @@ const ShopLayout = () => {
               <HeartIcon className="h-6 w-6" />
               <CountBadge count={isAuthenticated ? wishlistCount : 0} />
             </Link>
+            <Link to="/account/messages" className="relative p-2.5" aria-label={unread ? `Messages, ${unread} new` : "Messages"}>
+              <ChatBubbleLeftEllipsisIcon className="h-6 w-6" />
+              <CountBadge count={isAuthenticated ? unread : 0} />
+            </Link>
             <Link to="/account/profile" className="hidden p-2.5 lg:block" aria-label="Account">
               <UserIcon className="h-6 w-6" />
             </Link>
@@ -132,6 +151,7 @@ const ShopLayout = () => {
       </header>
 
       <main id="content" tabIndex={-1} className="flex-1 store-container store-main-with-mobile-nav md:py-8">
+        {brand.orders_paused ? <StoreNotice className="mb-6">{ORDERS_PAUSED}</StoreNotice> : null}
         <Outlet />
       </main>
 
@@ -178,8 +198,9 @@ const ShopLayout = () => {
             <p className="leading-relaxed">
               Questions about a product or an order?
             </p>
-            <SupportContact className="mt-2" />
+            <p className="mt-2 flex gap-4"><Link to="/account/messages/general" className="py-1 font-semibold underline underline-offset-4">Write to us</Link><Link to="/help" className="py-1 underline underline-offset-4">Help</Link>{brand.has_returns_policy ? <Link to="/returns" className="py-1 underline underline-offset-4">Returns</Link> : null}</p>
             <AppLinks className="mt-2" />
+            <BusinessDetails className="mt-3" />
           </div>
         </div>
         {footerBanners.length > 0 ? (
@@ -194,7 +215,7 @@ const ShopLayout = () => {
           >
             <ThemeToggleButton className="p-2.5" />
             <p className="hidden md:block">© {new Date().getFullYear()} {storeName}. All rights reserved.</p>
-            <SupportContact className="justify-center text-sm md:hidden" />
+            <p className="flex gap-4 text-sm md:hidden"><Link to="/account/messages/general" className="py-1 font-semibold underline underline-offset-4">Write to us</Link><Link to="/help" className="py-1 underline underline-offset-4">Help</Link>{brand.has_returns_policy ? <Link to="/returns" className="py-1 underline underline-offset-4">Returns</Link> : null}</p>
             <p>{welcomeMsg}</p>
           </div>
         </div>

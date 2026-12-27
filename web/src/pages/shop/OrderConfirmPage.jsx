@@ -12,6 +12,7 @@ import { readOrderReceipt } from "@/utils/checkoutDraft.js";
 import PageSpinner from "@/components/shop/PageSpinner.jsx";
 import StorePanel from "@/components/shop/StorePanel.jsx";
 import PendingPayment from "@/components/shop/PendingPayment.jsx";
+import { proofWaiting } from "@shared/paymentProof.js";
 import { orderOutcome } from "@shared/orderOutcome.js";
 import { ORDER_LOAD } from "@shared/orderHelp.js";
 import { ORDER_CONFIRM } from "@shared/storefrontLabels.js";
@@ -42,7 +43,7 @@ function cityLine(order) {
 
 function nextSteps({ order, paid, transfer }) {
   return [
-    ...(paid ? [] : transfer
+    ...(paid ? [] : proofWaiting(order) ? ["We look for your money in our bank account, then email you."] : transfer
       ? ["Send the payment to our bank account, with your order number as the reference.", "We confirm your order when the money arrives, and email you."]
       : ["Finish the payment. We confirm your order as soon as it arrives."]),
     ...packingSteps(order),

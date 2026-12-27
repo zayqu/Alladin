@@ -11,6 +11,10 @@ const KINDS = {
   owner_new: "New order, to you",
   owner_paid: "Paid order, to you",
   shipping_answer: "Shipping answer, to you",
+  owner_proof: "Payment receipt, to you",
+  proof_rejected: "Payment not received",
+  message: "Your message",
+  owner_message: "Message from the customer, to you",
 };
 const when = (value) => serverDate(value).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 

@@ -6,6 +6,7 @@ use App\Models\Order;
 use App\Models\OrderEmail;
 use App\Models\OrderShipmentEvent;
 use App\Models\Payment;
+use App\Models\PaymentProof;
 use App\Services\OrderActivityService;
 use App\Services\OrderMailer;
 use App\Services\OrderPaymentFulfillmentService;
@@ -55,6 +56,7 @@ class OrderAdminController extends Controller
             match ($request->input('needs')) {
                 'stock' => $query->where('o.stock_short', true),
                 'email' => $query->whereExists(fn ($q) => $q->selectRaw('1')->from('order_emails as oe')->whereColumn('oe.order_id', 'o.id')->where('oe.status', 'failed')),
+                'proof' => $query->where('o.order_status', 'pending_payment')->whereExists(fn ($q) => $q->selectRaw('1')->from('payment_proofs as pp')->whereColumn('pp.order_id', 'o.id')->where('pp.status', 'sent')),
                 default => null,
             };
 
@@ -128,6 +130,7 @@ class OrderAdminController extends Controller
                 'payments' => $payments,
                 'shipment_events' => $events,
                 'shipping_quote' => ShippingQuotes::current($id),
+                'payment_proofs' => PaymentProof::where('order_id', $id)->latest('id')->get()->map->present(),
                 'activity_logs' => OrderActivityService::adminLogsForOrder($id),
                 'emails' => OrderEmail::where('order_id', $id)->orderBy('id')->get(['id', 'kind', 'ref', 'sent_to', 'status', 'attempts', 'next_try_at', 'sent_at', 'created_at']),
             ], 200);
@@ -363,7 +366,7 @@ class OrderAdminController extends Controller
     /** POST /admin/sendOrderEmail/{id}: send the invoice or receipt now, or again. */
     public function sendOrderEmail(Request $request, int $id, OrderMailer $mailer)
     {
-        $data = $request->validate(['kind' => 'required|in:invoice,receipt,owner_new,owner_paid,shipping_price,shipping_answer', 'ref' => 'nullable|integer|min:0']);
+        $data = $request->validate(['kind' => 'required|in:invoice,receipt,owner_new,owner_paid,shipping_price,shipping_answer,owner_proof,proof_rejected,message,owner_message', 'ref' => 'nullable|integer|min:0']);
         $email = $mailer->sendNow(Order::findOrFail($id), $data['kind'], (int) ($data['ref'] ?? 0));
 
         return match ($email->status) {

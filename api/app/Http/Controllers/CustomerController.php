@@ -6,6 +6,7 @@ use App\Models\Cart;
 use App\Models\ProductReview;
 use App\Models\StoreSetting;
 use App\Models\Wishlist;
+use App\Services\Conversations;
 use App\Services\OrderActivityService;
 use App\Services\OrderStock;
 use App\Services\ShippingQuotes;
@@ -155,6 +156,7 @@ class CustomerController extends Controller
             // With its time zone, so every device shows its own local time.
             $order->reserved_until = $order->reserved_until ? Carbon::parse($order->reserved_until)->toIso8601String() : null;
             unset($order->stock_short);
+            $order->payment_proof = PaymentProofController::latest($id);
 
             $shipmentEvents = DB::table('order_shipment_events as ose')
                 ->leftJoin('shipping_locations as sl', 'ose.shipping_location_id', '=', 'sl.id')
@@ -463,6 +465,7 @@ class CustomerController extends Controller
                     DB::table('password_reset_tokens')->where('email', $user->email)->delete();
                 }
 
+                Conversations::forget($user);
                 Wishlist::where('user_id', $user->id)->forceDelete();
                 ProductReview::where('user_id', $user->id)->forceDelete();
 

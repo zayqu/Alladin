@@ -2,7 +2,7 @@ import React from "react";
 import api from "@/api/http.js";
 import { formatMoneyTzs } from "@/hooks/formatMoney.js";
 import { useToast } from "@/hooks/toast.js";
-import SupportContact from "@/components/shop/SupportContact.jsx";
+import WriteToUs from "@/components/shop/WriteToUs.jsx";
 import { useCurrencyStore } from "@/stores/currencyStore.js";
 import { SHIPPING } from "@shared/shipping.js";
 import { exactTzs } from "@shared/settlement.js";
@@ -31,7 +31,7 @@ export default function ShippingQuote({ order, quote, onChanged }) {
     return (
       <>
         <p className="text-sm">{SHIPPING[quote.status]}</p>
-        <SupportContact />
+        <WriteToUs order={order.id} className="btn-soft w-full" />
       </>
     );
   }

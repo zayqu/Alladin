@@ -2,9 +2,11 @@ import React from "react";
 import api from "@/api/http.js";
 import { formatMoneyTzs } from "@/hooks/formatMoney.js";
 import { useToast } from "@/hooks/toast.js";
+import PaymentProof from "@/components/shop/PaymentProof.jsx";
 import PayPalButton from "@/components/shop/PayPalButton.jsx";
 import { useCurrencyStore } from "@/stores/currencyStore.js";
 import { HOLD, holdState } from "@shared/orderHelp.js";
+import { proofWaiting } from "@shared/paymentProof.js";
 import { exactTzs } from "@shared/settlement.js";
 import { CHECKOUT, ORDER_CONFIRM } from "@shared/storefrontLabels.js";
 
@@ -71,11 +73,15 @@ export default function PendingPayment({ order, onChanged }) {
 
   const options = (methods ?? []).filter((m) => !(instructions && m.value === order.payment_method));
 
+  const proof = order.payment_method === "manual_transfer" ? <PaymentProof order={order} onSent={() => onChanged?.()} /> : null;
+  if (proofWaiting(order)) return proof;
+
   if (hold === "ended") {
     return (
       <div className="space-y-3 text-left">
         <p className="font-semibold">{HOLD.ended}</p>
         <button type="button" onClick={() => void pay(order.payment_method)} disabled={busy !== ""} className="btn-primary w-full disabled:opacity-50">{busy ? HOLD.checking : HOLD.check}</button>
+        {proof}
       </div>
     );
   }
@@ -98,6 +104,7 @@ export default function PendingPayment({ order, onChanged }) {
           <p className="text-sm" style={{ color: "var(--text-secondary)" }}>{ORDER_CONFIRM.bankDetailsNote}</p>
         </div>
       ) : null}
+      {instructions ? proof : null}
 
       {options.length > 0 ? (
         <div className="space-y-2">

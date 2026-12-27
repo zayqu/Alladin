@@ -247,8 +247,13 @@ export function normalizeBrandFromApi(settings) {
     tagline: settings.tagline,
     logo_url: settings.logo_url,
     phone: settings.phone,
+    email: settings.email,
+    address: settings.address,
     android_app_url: settings.android_app_url,
     ios_app_url: settings.ios_app_url,
+    delivery_time: settings.delivery_time || "",
+    orders_paused: settings.orders_paused === true,
+    has_returns_policy: settings.has_returns_policy === true,
   };
 }
 

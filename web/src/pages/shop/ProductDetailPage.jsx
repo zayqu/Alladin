@@ -5,6 +5,9 @@ import { HeartIcon, ShareIcon, StarIcon } from "@heroicons/react/24/outline";
 import { HeartIcon as HeartSolid, StarIcon as StarSolid } from "@heroicons/react/24/solid";
 import api from "@/api/http.js";
 import { usePageHead } from "@/hooks/usePageHead.js";
+import { useStoreThemeStore } from "@/stores/storeThemeStore.js";
+import WriteToUs from "@/components/shop/WriteToUs.jsx";
+import { CHAT } from "@shared/messages.js";
 import NotFoundPage from "@/pages/shop/NotFoundPage.jsx";
 import { useCartStore } from "@/stores/cartStore.js";
 import { useUserStore } from "@/stores/userStore.js";
@@ -48,6 +51,7 @@ function Fact({ label, value }) {
 const ProductDetailPage = () => {
   const { idOrSlug } = useParams();
   const navigate = useNavigate();
+  const deliveryTime = useStoreThemeStore((s) => s.brand.delivery_time);
   const here = useReturnHere();
   const { showToast } = useToast();
   const addItem = useCartStore((s) => s.addItem);
@@ -346,6 +350,7 @@ const ProductDetailPage = () => {
           )}
 
           <div className="hidden space-y-3 lg:block">{buttons}</div>
+          <WriteToUs product={product.id} label={CHAT.about} className="btn-outline w-full" />
         </div>
       </div>
 
@@ -366,6 +371,7 @@ const ProductDetailPage = () => {
           <Fact label="Colours" value={colors.map((c) => c.name).join(", ")} />
           <Fact label="Minimum order" value={`${minimum} ${minimum === 1 ? "piece" : "pieces"}`} />
           <Fact label="Brand" value={product.brand_name} />
+          <Fact label="Delivery" value={deliveryTime ? `About ${deliveryTime}` : null} />
           <Fact label="Availability" value={inStock ? "In stock" : "Out of stock"} />
         </dl>
       </section>

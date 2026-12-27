@@ -72,6 +72,7 @@ const PATH_TO_SUBMENU = [
   ["/customers/add", "cus-list"],
   ["/customers/edit", "cus-list"],
   ["/customers/reviews", "cus-reviews"],
+  ["/customers/messages", "cus-messages"],
   ["/marketing/coupons", "mkt-coupons"],
   ["/marketing/discounts", "mkt-discounts"],
   ["/marketing/banners", "mkt-banners"],

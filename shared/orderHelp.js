@@ -1,4 +1,5 @@
 /* What an order page says when it cannot be read, what happens next, and how long the pieces are kept. */
+import { proofWaiting } from "./paymentProof.js";
 import { serverDate } from "./serverTime.js";
 import { OWN_AGENT } from "./shipping.js";
 
@@ -34,6 +35,7 @@ export function orderNext(order, quote) {
   const agent = order.agent_name || "your agent";
   switch (order.order_status) {
     case "pending_payment":
+      if (proofWaiting(order)) return "We look for your money in our bank account, then email you.";
       return order.payment_method === "manual_transfer" ? "We confirm your order when your money arrives, and email you." : "Finish the payment. Then we confirm your order.";
     case "awaiting_fulfillment":
       return own ? `We pack your order, then bring it to ${agent}.` : "We pack your order, then send you the shipping price.";

@@ -35,7 +35,6 @@ const GeneralSettingsPage = () => {
     weightUnit: "g",
     dimensionUnit: "cm",
     maintenanceMode: false,
-    guestCheckout: true,
     priceLockDays: 7,
     stockHoldDays: 3,
     adminIdleMinutes: 120,
@@ -44,6 +43,8 @@ const GeneralSettingsPage = () => {
     primaryColor: "#eaae36",
     secondaryColor: "#0a0a0a",
     welcomeMessage: "",
+    deliveryTime: "",
+    returnsPolicy: "",
     privacyPolicy: "",
     privacyPolicyVersion: 0,
     privacyPolicyUpdatedAt: null,
@@ -70,7 +71,6 @@ const GeneralSettingsPage = () => {
     form.value.weightUnit = s.weight_unit ?? "g";
     form.value.dimensionUnit = s.dimension_unit ?? "cm";
     form.value.maintenanceMode = Boolean(s.maintenance_mode);
-    form.value.guestCheckout = s.guest_checkout !== false;
     form.value.priceLockDays = s.price_lock_days ?? 7;
     form.value.stockHoldDays = s.stock_hold_days ?? 3;
     form.value.adminIdleMinutes = s.admin_idle_minutes ?? 120;
@@ -79,6 +79,8 @@ const GeneralSettingsPage = () => {
     form.value.primaryColor = s.primary_color ?? "#eaae36";
     form.value.secondaryColor = s.secondary_color ?? "#0a0a0a";
     form.value.welcomeMessage = s.welcome_message ?? "";
+    form.value.deliveryTime = s.delivery_time ?? "";
+    form.value.returnsPolicy = s.returns_policy ?? "";
     form.value.privacyPolicy = s.privacy_policy ?? "";
     form.value.privacyPolicyVersion = Number(s.privacy_policy_version ?? 0);
     form.value.privacyPolicyUpdatedAt = s.privacy_policy_updated_at ?? null;
@@ -99,7 +101,6 @@ const GeneralSettingsPage = () => {
     weight_unit: form.value.weightUnit || "g",
     dimension_unit: form.value.dimensionUnit || "cm",
     maintenance_mode: Boolean(form.value.maintenanceMode),
-    guest_checkout: Boolean(form.value.guestCheckout),
     price_lock_days: Number(form.value.priceLockDays),
     stock_hold_days: Number(form.value.stockHoldDays),
     admin_idle_minutes: Number(form.value.adminIdleMinutes),
@@ -108,6 +109,8 @@ const GeneralSettingsPage = () => {
     primary_color: emptyToNull(form.value.primaryColor) ?? "#eaae36",
     secondary_color: emptyToNull(form.value.secondaryColor) ?? "#0a0a0a",
     welcome_message: emptyToNull(form.value.welcomeMessage),
+    delivery_time: emptyToNull(form.value.deliveryTime),
+    returns_policy: emptyToNull(form.value.returnsPolicy),
     privacy_policy: emptyToNull(form.value.privacyPolicy),
   });
 
@@ -607,6 +610,40 @@ const GeneralSettingsPage = () => {
           </div>
         </div>
 
+        <div className={classList("admin-card p-5 space-y-4")}>
+          <h2 className={classList("admin-section-title")}>Delivery time</h2>
+          <p className={classList("text-xs text-zinc-500 -mt-1")}>
+            Customers read “About …” with this text on the product, at checkout and in Help. While it is empty, they see nothing.
+          </p>
+          <input
+            type="text"
+            aria-label="Delivery time"
+            maxLength={120}
+            value={form.value.deliveryTime ?? ""}
+            onChange={(event) => {
+              form.value.deliveryTime = event.target.value;
+            }}
+            placeholder="30 to 35 days to Tanzania after payment, or 7 days by express"
+            className={classList("admin-input w-full")}
+          />
+        </div>
+
+        <div className={classList("admin-card p-5 space-y-4")}>
+          <h2 className={classList("admin-section-title")}>Returns and refunds</h2>
+          <p className={classList("text-xs text-zinc-500 -mt-1")}>
+            Customers read this in the shop and the app. Change it whenever you want. While it is empty, they see no such page.
+          </p>
+          <textarea
+            aria-label="Returns and refunds"
+            value={form.value.returnsPolicy ?? ""}
+            onChange={(event) => {
+              form.value.returnsPolicy = event.target.value;
+            }}
+            rows={12}
+            className={classList("admin-input w-full")}
+          />
+        </div>
+
         <div
           className={classList(
             "admin-card p-5 space-y-4"
@@ -665,11 +702,14 @@ const GeneralSettingsPage = () => {
               )}
             >
               <div>
-                <p className={classList("text-sm font-medium text-zinc-800 dark:text-zinc-200")}>Maintenance Mode</p>
-                <p className={classList("text-xs text-zinc-500")}>Temporarily closes the store to customers</p>
+                <p className={classList("text-sm font-medium text-zinc-800 dark:text-zinc-200")}>Pause new orders</p>
+                <p className={classList("text-xs text-zinc-500")}>Customers can look around, open their orders, pay for them and write to you, but not place a new order</p>
               </div>
               <button
                 type="button"
+                role="switch"
+                aria-checked={form.value.maintenanceMode}
+                aria-label="Pause new orders"
                 onClick={() => {
                   form.value.maintenanceMode = !form.value.maintenanceMode;
                 }}
@@ -692,42 +732,18 @@ const GeneralSettingsPage = () => {
               )}
             >
               <div>
-                <p className={classList("text-sm font-medium text-zinc-800 dark:text-zinc-200")}>Guest Checkout</p>
-                <p className={classList("text-xs text-zinc-500")}>Allow customers to checkout without an account</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  form.value.guestCheckout = !form.value.guestCheckout;
-                }}
-                className={classList(
-                  "relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-200",
-                  form.value.guestCheckout ? "bg-brand" : "bg-zinc-200 dark:bg-zinc-700"
-                )}
-              >
-                <span
-                  className={classList(
-                    "inline-block h-4 w-4 transform rounded-full bg-white transition-transform duration-200",
-                    form.value.guestCheckout ? "translate-x-6" : "translate-x-1"
-                  )}
-                />
-              </button>
-            </label>
-            <label
-              className={classList(
-                "flex items-center justify-between cursor-pointer p-3 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800/50 transition-colors"
-              )}
-            >
-              <div>
                 <p className={classList("text-sm font-medium text-zinc-800 dark:text-zinc-200")}>
                   Show Out of Stock Products
                 </p>
                 <p className={classList("text-xs text-zinc-500")}>
-                  Display products with zero inventory on the storefront
+                  When this is off, products without enough pieces for one order are hidden from the shop and the app
                 </p>
               </div>
               <button
                 type="button"
+                role="switch"
+                aria-checked={form.value.showOutOfStock}
+                aria-label="Show out of stock products"
                 onClick={() => {
                   form.value.showOutOfStock = !form.value.showOutOfStock;
                 }}

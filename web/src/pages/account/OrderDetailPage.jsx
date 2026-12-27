@@ -9,11 +9,13 @@ import PageSpinner from "@/components/shop/PageSpinner.jsx";
 import StorePanel from "@/components/shop/StorePanel.jsx";
 import { OrderStatusBadge, PaymentStatusBadge } from "@/components/shop/StatusBadge.jsx";
 import OrderProblems from "@/components/shop/OrderProblems.jsx";
-import SupportContact from "@/components/shop/SupportContact.jsx";
+import WriteToUs from "@/components/shop/WriteToUs.jsx";
+import { CHAT } from "@shared/messages.js";
 import CancelOrder from "@/components/shop/CancelOrder.jsx";
 import PendingPayment from "@/components/shop/PendingPayment.jsx";
 import ShippingQuote from "@/components/shop/ShippingQuote.jsx";
 import StoreNotice from "@/components/shop/StoreNotice.jsx";
+import { proofWaiting } from "@shared/paymentProof.js";
 import { ORDER_LOAD, orderNext } from "@shared/orderHelp.js";
 import { OWN_AGENT, agentLines, shippingText, showsShippingQuote } from "@shared/shipping.js";
 import { serverDate } from "@shared/serverTime.js";
@@ -69,7 +71,7 @@ const OrderDetailPage = () => {
         <p style={{ color: "var(--text-secondary)" }}>{failed ? ORDER_LOAD.failedBody : ORDER_LOAD.missingBody}</p>
         {failed ? <button type="button" onClick={retry} className="btn-primary w-full">{ORDER_LOAD.retry}</button> : null}
         <Link to="/account/orders" className={`${failed ? "btn-outline" : "btn-primary"} w-full`}>{ORDER_LOAD.orders}</Link>
-        <SupportContact className="justify-center text-sm" message={`Hello, I can't open my order ${id}.`} />
+        <WriteToUs className="block py-2 text-sm font-semibold underline underline-offset-4" />
       </div>
     );
   }
@@ -225,14 +227,14 @@ const OrderDetailPage = () => {
             {pending ? (
               <div className="mt-4">
                 <PendingPayment key={version} order={order} onChanged={refresh} />
-                <CancelOrder orderId={order.id} onCancelled={refresh} />
+                {proofWaiting(order) ? null : <CancelOrder orderId={order.id} onCancelled={refresh} />}
               </div>
             ) : null}
           </StorePanel>
 
           <OrderProblems key={order.id} order={order} items={items} problems={problems} onReported={setProblems} />
           <StorePanel title="Need help?">
-            <SupportContact className="text-sm" message={`Hello, I need help with order ${order.order_number ?? order.id}.`} />
+            <WriteToUs order={order.id} label={CHAT.aboutOrder} className="btn-soft w-full" />
           </StorePanel>
         </div>
       </div>

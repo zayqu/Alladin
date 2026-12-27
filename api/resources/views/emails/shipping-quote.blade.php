@@ -26,7 +26,7 @@
       <div style="text-align:center;"><a href="{{ $url }}" style="display:inline-block; background:#EAAE36; color:#0A0A0A; font-weight:700; text-decoration:none; padding:12px 28px; border-radius:8px;">Open the order</a></div>
     </div>
     @if (! $forOwner)
-    <p style="text-align:center; font-size:12px; color:#a1a1aa; margin-top:20px;">This address cannot receive replies.@if ($support) Questions? WhatsApp us on <a href="{{ $support['whatsapp'] }}" style="color:#52525b; font-weight:600; white-space:nowrap;">{{ $support['number'] }}</a>@endif
+    <p style="text-align:center; font-size:12px; color:#a1a1aa; margin-top:20px;">This address cannot receive replies. Questions? <a href="{{ $messagesUrl }}" style="color:#52525b; font-weight:600;">Write to us in your account</a>. We only talk with you there.
     </p>
     @endif
   </div>

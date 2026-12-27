@@ -18,7 +18,7 @@ const STATUS_FILTERS = [
 
 /** Opened from the dashboard. */
 const SHIPPING_FILTERS = { needs_price: "Need a shipping price", accepted: "Shipping payments to check", ready: "Ready to ship" };
-const NEEDS_FILTERS = { stock: "Not enough stock", email: "Email not delivered" };
+const NEEDS_FILTERS = { proof: "Payment receipt to check", stock: "Not enough stock", email: "Email not delivered" };
 
 const AllOrdersPage = () => {
   const { formatMoneyTzs } = useFormatMoney();

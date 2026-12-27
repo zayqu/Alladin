@@ -10,12 +10,13 @@ use App\Support\ProductImageSource;
 use App\Support\ProductPhotos;
 use App\Support\PublicMediaUrl;
 use App\Support\SearchWords;
-use Exception;
 use App\Support\UniqueSlug;
+use Exception;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class ProductController extends Controller
@@ -66,7 +67,12 @@ class ProductController extends Controller
             }
 
             if ($request->filled('ids')) {
+                // Products the customer already knows (recently viewed, wishlist) stay, marked as out of stock.
                 $query->whereIn('p.id', array_map('intval', array_slice(explode(',', (string) $request->input('ids')), 0, 100)));
+            }
+
+            if (! $request->filled('ids')) {
+                OrderStock::hideSoldOut($query, 'p');
             }
 
             if ($request->filled('search')) {
@@ -510,7 +516,7 @@ class ProductController extends Controller
     }
 
     /**
-     * @param  \Illuminate\Contracts\Pagination\LengthAwarePaginator|\Illuminate\Support\Collection  $products
+     * @param  LengthAwarePaginator|Collection  $products
      */
     private function attachGalleryImagesToCollection($products): void
     {

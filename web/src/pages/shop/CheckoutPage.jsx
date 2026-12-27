@@ -20,9 +20,10 @@ import StorePanel from "@/components/shop/StorePanel.jsx";
 import PaymentIcon from "@/components/shop/PaymentIcon.jsx";
 import PayPalButton from "@/components/shop/PayPalButton.jsx";
 import { BUY_NOW, CART, CHECKOUT, PRIVACY, ORDER_CONFIRM } from "@shared/storefrontLabels.js";
-import { AGENT_FIELDS, EMPTY_AGENT, OWN_AGENT, SHIPPING, SHIPPING_CHOICES, shippingPayload } from "@shared/shipping.js";
+import { AGENT_FIELDS, EMPTY_AGENT, OWN_AGENT, SHIPPING, SHIPPING_CHOICES, shippingConsent, shippingPayload } from "@shared/shipping.js";
 import { chargeNote, exactTzs } from "@shared/settlement.js";
 import { clearCheckoutForm, readCheckoutForm, saveCheckoutForm } from "@shared/checkoutForm.js";
+import { useStoreThemeStore } from "@/stores/storeThemeStore.js";
 import { usePrivacyPolicyStore, userNeedsPolicyAcceptance } from "@/stores/privacyPolicyStore.js";
 
 const accountPhone = (user) => (user?.phone ? `${user.country_code ?? ""}${user.phone}` : "");
@@ -98,6 +99,7 @@ const CheckoutPage = () => {
   const [couponError, setCouponError] = React.useState("");
   const [couponBusy, setCouponBusy] = React.useState(false);
   const [policyAccepted, setPolicyAccepted] = React.useState(false);
+  const brand = useStoreThemeStore((s) => s.brand);
   const policy = usePrivacyPolicyStore((s) => s.policy);
   const fetchPolicy = usePrivacyPolicyStore((s) => s.fetchPolicy);
 
@@ -654,7 +656,7 @@ const CheckoutPage = () => {
               {ownAgent ? null : (
                 <label className="flex items-start gap-2.5 text-sm cursor-pointer" style={{ color: "var(--text-secondary)" }}>
                   <input type="checkbox" checked={shippingUnderstood} onChange={(e) => setShippingUnderstood(e.target.checked)} required className="mt-0.5 w-4 h-4 shrink-0 accent-(--brand-primary)" />
-                  <span>{SHIPPING.consent}</span>
+                  <span>{shippingConsent(brand)}</span>
                 </label>
               )}
 

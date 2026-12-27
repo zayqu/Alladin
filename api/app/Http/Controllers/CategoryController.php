@@ -3,10 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\Category;
+use App\Services\OrderStock;
 use App\Support\ProductPhotos;
 use App\Support\PublicMediaUrl;
-use Exception;
 use App\Support\UniqueSlug;
+use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -86,6 +87,7 @@ class CategoryController extends Controller
                     ->where('pr.status', 'active')->whereNull('pr.deleted_at')
                     ->where('own.is_active', true)->whereNull('own.deleted_at')
                     ->where(fn ($q) => $q->whereColumn('own.id', 'c.id')->orWhereColumn('own.parent_id', 'c.id'));
+                OrderStock::hideSoldOut($onSale, 'pr');
                 $query->where('c.is_active', true)->whereExists((clone $onSale)->selectRaw('1'))
                     ->selectSub($onSale->selectRaw('COUNT(*)'), 'product_count');
             }

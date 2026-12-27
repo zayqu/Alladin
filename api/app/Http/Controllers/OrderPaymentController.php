@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Order;
 use App\Models\Payment;
+use App\Models\PaymentProof;
 use App\Services\AzamPayGateway;
 use App\Services\OrderActivityService;
 use App\Services\OrderPaymentFulfillmentService;
@@ -64,6 +65,10 @@ class OrderPaymentController extends Controller
 
             if (! in_array($order->payment_status, ['pending', 'unpaid', 'failed'], true) || $order->order_status !== 'pending_payment') {
                 return response()->json(['error' => 'This order can no longer be cancelled here. Please contact us.'], 422);
+            }
+
+            if (PaymentProof::where('order_id', $order->id)->where('status', 'sent')->exists()) {
+                return response()->json(['error' => 'You told us that you paid. We check your payment first, so this order cannot be cancelled now.'], 422);
             }
 
             $order->update(['order_status' => 'cancelled']);

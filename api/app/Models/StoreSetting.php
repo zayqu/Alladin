@@ -31,6 +31,9 @@ class StoreSetting extends Model
         'privacy_policy',
         'privacy_policy_version',
         'privacy_policy_updated_at',
+        'delivery_time',
+        'returns_policy',
+        'returns_policy_updated_at',
         'price_lock_days',
         'admin_idle_minutes',
         'shilling_buffer_percent',
@@ -51,6 +54,7 @@ class StoreSetting extends Model
             'rate_jump_percent' => 'float',
             'stock_hold_days' => 'integer',
             'privacy_policy_updated_at' => 'datetime',
+            'returns_policy_updated_at' => 'datetime',
         ];
     }
 
@@ -101,8 +105,13 @@ class StoreSetting extends Model
             'secondary_color' => $this->secondary_color ?: '#0a0a0a',
             'welcome_message' => $this->welcome_message,
             'phone' => $this->phone,
+            'email' => $this->email,
+            'address' => $this->address,
             'android_app_url' => $this->android_app_url,
             'ios_app_url' => $this->ios_app_url,
+            'delivery_time' => $this->delivery_time,
+            'orders_paused' => (bool) $this->maintenance_mode,
+            'has_returns_policy' => filled($this->returns_policy),
         ];
     }
 }

@@ -2,11 +2,15 @@
 
 namespace App\Services;
 
+use App\Mail\MessageMail;
 use App\Mail\OrderConfirmationMail;
 use App\Mail\OwnerOrderMail;
+use App\Mail\PaymentProofMail;
 use App\Mail\ShippingQuoteMail;
+use App\Models\Message;
 use App\Models\Order;
 use App\Models\OrderEmail;
+use App\Models\PaymentProof;
 use App\Models\ShippingQuote;
 use App\Support\CheckoutGateways;
 use App\Support\PanelRoles;
@@ -17,7 +21,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 
 /**
- * Every email about an order. It is written down first, once per event, and sent after the customer has
+ * Every email about an order or a message. It is written down first, once per event, and sent after the customer has
  * the answer on screen, so a slow or broken mail service never delays or undoes an order or a payment.
  * What fails is tried again a few times on ordinary shop visits (the server runs no background jobs).
  */
@@ -36,10 +40,19 @@ class OrderMailer
 
     public const SHIPPING_ANSWER = 'shipping_answer';
 
+    public const OWNER_PROOF = 'owner_proof';
+
+    public const PROOF_REJECTED = 'proof_rejected';
+
+    /** A new message in a conversation, to the customer or to the administrators; `ref` is the message. */
+    public const MESSAGE = 'message';
+
+    public const OWNER_MESSAGE = 'owner_message';
+
     /** Minutes to wait after each failed try; after the last one a person has to look. */
     private const WAIT = [5, 30, 120, 720];
 
-    public static function queue(int $orderId, string $kind, int $ref = 0): void
+    public static function queue(?int $orderId, string $kind, int $ref = 0): void
     {
         try {
             $email = OrderEmail::firstOrCreate(['order_id' => $orderId, 'kind' => $kind, 'ref' => $ref], ['next_try_at' => now()]);
@@ -80,7 +93,7 @@ class OrderMailer
         $taken = OrderEmail::whereKey($id)->whereIn('status', ['waiting', 'sending'])->where('next_try_at', '<=', now())
             ->update(['status' => 'sending', 'attempts' => DB::raw('attempts + 1'), 'next_try_at' => now()->addMinutes(10)]);
         $email = $taken ? OrderEmail::with('order')->find($id) : null;
-        if (! $email?->order) {
+        if (! $email || ($email->order_id && ! $email->order)) {
             return;
         }
 
@@ -103,10 +116,14 @@ class OrderMailer
     /** @return array{0: string|list<string>|null, 1: ?Mailable} to whom and what; no mail when it is no longer true */
     private function compose(OrderEmail $email): array
     {
+        if (in_array($email->kind, [self::MESSAGE, self::OWNER_MESSAGE], true)) {
+            return $this->message(Message::with(['conversation.user', 'conversation.order', 'product'])->find($email->ref));
+        }
         $order = $email->order;
         // customer_email is normally the account's own email, but it may have been cleared before ordering.
         $customer = $order->customer_email ?: $order->guest_email ?: $order->user?->email;
         $quote = str_starts_with($email->kind, 'shipping_') ? ShippingQuote::with('order')->find($email->ref) : null;
+        $proof = in_array($email->kind, [self::OWNER_PROOF, self::PROOF_REJECTED], true) ? PaymentProof::with('order')->find($email->ref) : null;
 
         return match ($email->kind) {
             self::INVOICE => [$customer, $order->order_status === 'pending_payment' && $order->payment_status !== 'paid' && CheckoutGateways::needsInstructions((string) $order->payment_method)
@@ -116,8 +133,21 @@ class OrderMailer
             self::OWNER_PAID => [PanelRoles::administratorEmails(), $order->payment_status === 'paid' ? new OwnerOrderMail($order) : null],
             self::SHIPPING_PRICE => [$customer, $quote?->status === 'offered' ? new ShippingQuoteMail($quote) : null],
             self::SHIPPING_ANSWER => [PanelRoles::administratorEmails(), in_array($quote?->status, ['accepted', 'declined'], true) ? new ShippingQuoteMail($quote, true) : null],
+            self::OWNER_PROOF => [PanelRoles::administratorEmails(), $proof?->status === 'sent' ? new PaymentProofMail($proof, true) : null],
+            self::PROOF_REJECTED => [$customer, $proof?->status === 'rejected' && $order->payment_status !== 'paid' ? new PaymentProofMail($proof) : null],
             default => [null, null],
         };
+    }
+
+    /** Only while it is unread, and never to an account that was closed. */
+    private function message(?Message $message): array
+    {
+        $conversation = $message?->conversation;
+        if (! $conversation?->user || $message->id <= $conversation->{$message->from_staff ? 'customer_read_id' : 'staff_read_id'}) {
+            return [null, null];
+        }
+
+        return [$message->from_staff ? ($conversation->user->email ?: $conversation->order?->customer_email) : PanelRoles::administratorEmails(), new MessageMail($message)];
     }
 
     private function confirmation(Order $order, ?string $bankDetails = null): OrderConfirmationMail

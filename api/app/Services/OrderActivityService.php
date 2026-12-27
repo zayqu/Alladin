@@ -101,6 +101,7 @@ class OrderActivityService
                 'paid' => 'Shipping paid',
                 default => 'Shipping price taken back',
             },
+            'payment_proof' => 'We could not find your payment yet',
             default => 'Order update',
         };
     }

@@ -3,7 +3,6 @@
 namespace App\Mail;
 
 use App\Models\ShippingQuote;
-use App\Support\SupportContact;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -42,7 +41,7 @@ class ShippingQuoteMail extends Mailable
             'order' => $order,
             'amount' => $this->amount(),
             'url' => $base.($this->forOwner ? '/orders/view/' : '/account/orders/').$order->id,
-            'support' => SupportContact::current(),
+            'messagesUrl' => $base.'/account/messages/'.$order->id,
         ]);
     }
 }

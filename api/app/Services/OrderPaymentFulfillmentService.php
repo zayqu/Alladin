@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\Payment;
+use App\Models\PaymentProof;
 use App\Support\CheckoutGateways;
 use App\Support\OrderedCartLines;
 use Illuminate\Support\Facades\DB;
@@ -34,6 +35,8 @@ class OrderPaymentFulfillmentService
                 ->where('order_id', $order->id)
                 ->whereNull('deleted_at')
                 ->update(['status' => 'completed']);
+
+            PaymentProof::where('order_id', $order->id)->where('status', 'sent')->update(['status' => 'confirmed', 'answered_at' => now()]);
 
             if ($firstTime && $order->coupon_id) {
                 Coupon::where('id', $order->coupon_id)->increment('usage_count');

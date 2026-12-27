@@ -486,6 +486,9 @@ class CheckoutController extends Controller
                     'code' => 'authentication_required',
                 ], 401);
             }
+            if (StoreSetting::current()->maintenance_mode) {
+                return response()->json(['error' => 'We take no new orders right now. Your cart is saved. Please come back soon.', 'code' => 'orders_paused'], 503);
+            }
 
             $data = $request->validate([
                 'customer_name' => 'required|string|max:191',

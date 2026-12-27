@@ -30,7 +30,10 @@ jobs:
           coverage: none
       - run: composer install --no-interaction --prefer-dist --no-progress
       - run: echo "APP_KEY=base64:$(openssl rand -base64 32)" >> "$GITHUB_ENV"
+      - run: touch .env # Laravel looks for it; without it every test ends with a warning
       - run: php artisan test
+      - run: node --test shared/*.test.mjs
+        working-directory: .
 
   site:
     needs: api

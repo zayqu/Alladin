@@ -9,6 +9,7 @@ use App\Http\Controllers\StorefrontBannerController;
 use App\Http\Controllers\StorefrontStoreController;
 use App\Models\StoreSetting;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -46,6 +47,8 @@ class StorefrontPage
             $section === 'categories' => $this->categories(),
             $section === 'brands' && $slug !== null => $this->group('brands', 'brand', $slug, $page),
             $section === 'brands' => $this->brands(),
+            $section === 'help' && $slug === null => $this->help(),
+            $section === 'returns' && $slug === null && filled($this->store->returns_policy) => $this->returns(),
             $section === 'privacy-policy' && $slug === null => $this->privacy(),
             default => null,
         };
@@ -104,11 +107,15 @@ class StorefrontPage
         foreach ($products as $product) {
             $pages[] = ["/products/{$product->slug}", $product->updated_at];
         }
+        $pages[] = ['/help', null];
+        if (filled(StoreSetting::current()->returns_policy)) {
+            $pages[] = ['/returns', StoreSetting::current()->returns_policy_updated_at];
+        }
         if (StoreSetting::privacyPolicyVersion() > 0) {
             $pages[] = ['/privacy-policy', StoreSetting::current()->privacy_policy_updated_at];
         }
 
-        return array_map(fn ($page) => [self::url($page[0]), $page[1] ? \Illuminate\Support\Carbon::parse($page[1])->toAtomString() : null], $pages);
+        return array_map(fn ($page) => [self::url($page[0]), $page[1] ? Carbon::parse($page[1])->toAtomString() : null], $pages);
     }
 
     private function home(): array
@@ -134,7 +141,7 @@ class StorefrontPage
             'groups' => $main->map(fn ($c) => ['/categories/'.$c->slug, $c->name]),
             'schema' => [
                 ['@type' => 'Organization', 'name' => $this->store->store_name, 'url' => self::url('/'), 'logo' => PublicMediaUrl::resolve($this->store->logo_url) ?: self::url('/icon03.png')]
-                    + ($this->store->phone ? ['contactPoint' => ['@type' => 'ContactPoint', 'contactType' => 'customer service', 'telephone' => $this->store->phone]] : []),
+                + ['contactPoint' => ['@type' => 'ContactPoint', 'contactType' => 'customer service', 'url' => self::url('/help')]],
                 ['@type' => 'WebSite', 'name' => $this->store->store_name, 'url' => self::url('/')],
             ],
         ];
@@ -254,6 +261,23 @@ class StorefrontPage
         return ['path' => '/brands', 'title' => $this->title('Brands'), 'heading' => 'Shop by brand',
             'description' => $this->sentence($brands->pluck('name')->implode(', '), $this->store->welcome_message),
             'groups' => $brands->map(fn ($b) => ['/brands/'.$b->slug, $b->name]), 'noindex' => $brands->isEmpty()];
+    }
+
+    private function help(): array
+    {
+        $this->allCategories();
+
+        return ['path' => '/help', 'title' => $this->title('Help'), 'heading' => 'Help',
+            'description' => "How ordering, bank payment and shipping work at {$this->store->store_name}, and how to write to us.", 'text' => 'How ordering, payment and shipping work.'];
+    }
+
+    private function returns(): array
+    {
+        $this->allCategories();
+        $this->ask(StorefrontStoreController::class, 'getReturnsPolicyPublic');
+
+        return ['path' => '/returns', 'title' => $this->title('Returns and refunds'), 'heading' => 'Returns and refunds',
+            'description' => "What {$this->store->store_name} accepts back, and how you get your money back.", 'text' => $this->store->returns_policy];
     }
 
     private function privacy(): array

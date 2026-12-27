@@ -6,6 +6,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\StoreSetting;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -30,6 +31,20 @@ class OrderStock
             ->when($exceptOrder, fn ($q) => $q->where('o.id', '!=', $exceptOrder))
             ->groupBy('oi.product_id')->selectRaw('oi.product_id, SUM(oi.quantity) as pieces')
             ->pluck('pieces', 'product_id')->map(fn ($pieces) => (int) $pieces)->all();
+    }
+
+    /** With "Show out of stock products" off, a list for customers holds only what has enough free pieces for one order. */
+    public static function hideSoldOut(Builder $query, string $products): Builder
+    {
+        if (StoreSetting::current()->show_out_of_stock) {
+            return $query;
+        }
+        $held = DB::table('order_items as oi')->join('orders as o', 'oi.order_id', '=', 'o.id')->whereColumn('oi.product_id', $products.'.id')
+            ->whereNull('o.deleted_at')->whereNull('oi.deleted_at')->where('o.order_status', 'pending_payment')->where('o.payment_status', '!=', 'paid')
+            ->where('o.reserved_until', '>', now())->selectRaw('COALESCE(SUM(oi.quantity), 0)');
+
+        return $query->where($products.'.stock_quantity', '>', 0)
+            ->whereRaw($products.'.stock_quantity - ('.$held->toSql().') >= COALESCE('.$products.'.minimum_order_quantity, 1)', $held->getBindings());
     }
 
     /** Shows customers only the pieces they can really order. */

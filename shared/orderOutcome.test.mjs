@@ -15,6 +15,16 @@ test("only a confirmed payment is called paid", () => {
   assert.equal(kind("refunded", "refunded"), "refunded");
   assert.equal(kind("pending_payment", "pending", false), "unknown");
   assert.equal(kind(undefined, undefined, false), "unknown");
+  assert.equal(kind("refunded", "refunded", false), "unknown", "a copy on the phone proves no refund");
+  assert.equal(kind("cancelled", "paid", false), "unknown");
+  assert.match(orderOutcome({ order_status: "pending_payment", payment_status: "failed" }).title, /did not go through/);
+});
+
+test("a receipt from the customer is never called a payment", () => {
+  const order = { order_status: "pending_payment", payment_status: "pending", payment_method: "manual_transfer", payment_proof: { status: "sent" } };
+  assert.equal(orderOutcome(order).kind, "pending");
+  assert.match(orderOutcome(order).body, /look for the money/);
+  assert.equal(orderOutcome({ ...order, payment_proof: { status: "rejected" } }).title, "Order placed");
 });
 
 test("the amount to pay is always the exact shillings", () => {

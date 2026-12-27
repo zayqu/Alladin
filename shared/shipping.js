@@ -30,6 +30,9 @@ export const SHIPPING = {
   failed: "Couldn’t save your answer. Check your connection and try again.",
 };
 
+/** What the customer agrees to when Alladin ships, with the delivery time from the admin. */
+export const shippingConsent = (brand) => `${SHIPPING.consent}${brand?.delivery_time ? ` Delivery takes about ${brand.delivery_time}.` : ""}`;
+
 /** The word in a summary's "Shipping" row. `money` formats shillings for the screen. */
 export function shippingText(order, quote, money) {
   if (order.shipping_by === OWN_AGENT) return "By your agent";
