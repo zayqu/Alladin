@@ -60,6 +60,9 @@ function resolveApiBaseUrl() {
   return resolveDevApiBaseUrl();
 }
 
+/** The version of the installed app, for example 1.1.0. */
+export const APP_VERSION = Constants.expoConfig?.version ?? null;
+
 /** Base URL for the Laravel API (no trailing slash). */
 export const API_BASE_URL = resolveApiBaseUrl();
 

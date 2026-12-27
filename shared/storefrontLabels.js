@@ -32,10 +32,12 @@ export const CATALOG_LIST = {
   emptyTitle: "No products found",
   emptyBody: "Try adjusting filters or search.",
   loadErrorTitle: "Couldn’t load products",
-  loadErrorBody: "Check your connection and try again.",
+  loadErrorBody: "Check your internet. If other pages open, the problem is on our side: please try again in a few minutes.",
   offlineTitle: "No internet connection",
   offlineSaved: "Showing your last visit. Prices may have changed.",
   offlineEmpty: "Turn on Wi-Fi or mobile data, then refresh.",
+  unreachableTitle: "We can’t reach the shop right now",
+  unreachableBody: "Your internet is working. The problem is on our side. Please try again in a few minutes.",
   retry: "Refresh",
 };
 

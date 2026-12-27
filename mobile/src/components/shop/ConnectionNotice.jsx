@@ -1,18 +1,35 @@
+import React from "react";
 import { ActivityIndicator, Image, TouchableOpacity, View } from "react-native";
 import { Text } from "../Text";
 import { useAppTheme } from "../../hooks/useAppTheme";
 import { panelStyle, primaryButtonStyle, primaryButtonTextStyle, tintButtonStyle } from "../../theme/ui";
+import { internetWorks } from "../../utils/internetWorks";
 import { CATALOG_LIST } from "@shared/storefrontLabels.js";
 import lamp from "../../../assets/offline-lamp.png";
 
 /**
  * Shown when the shop can't be reached. `compact` sits above saved products; otherwise it fills the empty space.
- * `reason` is "offline" or "server". `title` and `body` replace the words about products.
+ * `reason` is "offline" (no answer came) or "server" (the shop answered with an error). No answer does not prove
+ * that the internet is off, so that is checked before telling anybody to turn it on.
+ * `title` and `body` replace the words about products.
  */
 export default function ConnectionNotice({ reason = "offline", compact = false, busy = false, onRetry, style, title: givenTitle, body }) {
   const { colors } = useAppTheme();
-  const offline = reason === "offline";
-  const title = givenTitle ?? (offline ? CATALOG_LIST.offlineTitle : CATALOG_LIST.loadErrorTitle);
+  /** null while checking. */
+  const [internet, setInternet] = React.useState(null);
+  React.useEffect(() => {
+    if (busy) return undefined;
+    let current = true;
+    void internetWorks().then((works) => { if (current) setInternet(works); });
+    return () => { current = false; };
+  }, [busy]);
+
+  const [problem, advice] = reason === "server" || internet
+    ? [CATALOG_LIST.unreachableTitle, CATALOG_LIST.unreachableBody]
+    : internet === false
+      ? [CATALOG_LIST.offlineTitle, CATALOG_LIST.offlineEmpty]
+      : [CATALOG_LIST.loadErrorTitle, CATALOG_LIST.loadErrorBody];
+  const title = givenTitle ?? problem;
 
   if (compact) {
     return (
@@ -39,7 +56,7 @@ export default function ConnectionNotice({ reason = "offline", compact = false, 
       <Image source={lamp} style={{ width: 160, height: 120 }} accessibilityIgnoresInvertColors />
       <Text accessibilityLiveRegion="polite" style={{ color: colors.text, fontWeight: "700", fontSize: 20, marginTop: 20, textAlign: "center" }}>{title}</Text>
       <Text style={{ color: colors.muted, fontSize: 15, lineHeight: 21, marginTop: 8, textAlign: "center" }}>
-        {body ?? (offline ? CATALOG_LIST.offlineEmpty : CATALOG_LIST.loadErrorBody)}
+        {body ?? advice}
       </Text>
       <TouchableOpacity accessibilityRole="button" disabled={busy} onPress={onRetry} style={primaryButtonStyle(colors, { marginTop: 24, alignSelf: "stretch", minHeight: 50 })}>
         {busy ? <ActivityIndicator color={colors.btnOnPrimary} /> : <Text style={primaryButtonTextStyle(colors)}>{CATALOG_LIST.retry}</Text>}

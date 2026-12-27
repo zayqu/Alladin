@@ -100,3 +100,10 @@ Read this first, before any work. Update it after every job. Owner: Maziku. The 
 ## Milestones
 
 What is done, what comes next and what waits for the owner is in [MILESTONES.md](MILESTONES.md). It is the only list; do not start another one here.
+
+## New version message, and "data is on but no products" (27 December 2026)
+
+- **New version message.** Admin > General Settings has three boxes: version in Google Play, version in the App Store, oldest version that still works. Fill a store's version only **after** that store approved it; older apps then show "A new version of Alladin is ready" with Update and Later (Later: asked again after 3 days). "Oldest version that still works" takes Later away; leave it empty normally. Rules are in `shared/appUpdate.js`
+- Apps from before this message cannot show it. They get the same words as a popup banner (`StoreSetting::updatePopupFor`), known by sending no `X-App-Version`. The code of the July app in Google Play is not in this repository, so nobody can promise it shows popups
+- **Data on, no products.** Twice the server's firewall blocked the owner's own connection (last: 27 Dec, evening; the shop and API closed the connection while GitHub and Google worked). The app said "No internet connection", which was wrong. `ConnectionNotice` now checks the internet first (`internetWorks.js`) and says either "No internet connection" or "We can't reach the shop right now... The problem is on our side"
+- That is only the right message. **The cause is not fixed**: the host (Asura) blocks addresses. Phone companies give many customers the same address, so one block can hide the shop from many people. Asura must say what triggers it and stop blocking visitors on the web ports. Never work around a block

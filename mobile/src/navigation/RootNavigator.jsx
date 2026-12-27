@@ -44,6 +44,8 @@ import ToastHost from "../components/ToastHost";
 import { linking } from "./linking";
 import { canSearchByPhoto } from "../utils/photoParts";
 import BannerPopup from "../components/shop/BannerPopup";
+import UpdateNotice from "../components/shop/UpdateNotice";
+import { useAppUpdate } from "../hooks/useAppUpdate";
 import PrivacyPolicyGate from "../components/shop/PrivacyPolicyGate";
 
 const Tab = createBottomTabNavigator();
@@ -71,6 +73,7 @@ const TAB_BAR_BODY_HEIGHT = 56;
 
 function MainTabs() {
   const itemCount = useCartStore(selectCartItemCount);
+  const { update, postpone } = useAppUpdate();
   const { colors } = useAppTheme();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
@@ -159,8 +162,13 @@ function MainTabs() {
         }}
       />
     </Tab.Navigator>
-    <BannerPopup colors={colors} navigation={navigation} />
-    <PrivacyPolicyGate colors={colors} navigation={navigation} />
+    {/* One message at a time: a new version comes first. */}
+    {update ? <UpdateNotice colors={colors} update={update} onLater={postpone} /> : (
+      <>
+        <BannerPopup colors={colors} navigation={navigation} />
+        <PrivacyPolicyGate colors={colors} navigation={navigation} />
+      </>
+    )}
     </>
   );
 }

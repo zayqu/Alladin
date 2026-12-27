@@ -73,7 +73,8 @@ The live App Store page names only email, name and phone number. With this versi
 1. The owner tests messages and receipts with photos in the test app on his phone
 2. New pictures of the app (the ones in this folder show the old design)
 3. Version 1.1.0 in `app.json`. From then on the old test app gets no more updates, so make a new one
-4. Google: the upload key must be the one Play knows. Apple: sign-in of the owner's developer account
+4. Google: solved. Play Console (account "Daraja", mazikuholdings) has our new upload key, the same one as in Expo; Google accepts it from 27 December 2026, 11:44 PM. The app live in Play is from 23 July 2026. One change waits unsent there, the trader status declaration: ask the owner before sending it
+   Apple: the owner cannot sign in (code by SMS blocked, no iPhone). Baraka may be able to upload; Expo has no Apple keys yet
 5. Show the owner everything, then send it in
 
 Picture sizes: iPhone 1242 x 2688, iPad 2752 x 2064, Google phone 1080 x 1920 or taller.

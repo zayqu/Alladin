@@ -27,6 +27,9 @@ const GeneralSettingsPage = () => {
     phone: "",
     androidAppUrl: "",
     iosAppUrl: "",
+    androidAppVersion: "",
+    iosAppVersion: "",
+    appMinimumVersion: "",
     address: "",
     language: "en",
     timezone: "Africa/Dar_es_Salaam",
@@ -64,6 +67,9 @@ const GeneralSettingsPage = () => {
     form.value.phone = s.phone ?? "";
     form.value.androidAppUrl = s.android_app_url ?? "";
     form.value.iosAppUrl = s.ios_app_url ?? "";
+    form.value.androidAppVersion = s.android_app_version ?? "";
+    form.value.iosAppVersion = s.ios_app_version ?? "";
+    form.value.appMinimumVersion = s.app_minimum_version ?? "";
     form.value.address = s.address ?? "";
     form.value.language = s.language ?? "en";
     form.value.timezone = s.timezone ?? "Africa/Dar_es_Salaam";
@@ -94,6 +100,9 @@ const GeneralSettingsPage = () => {
     phone: emptyToNull(form.value.phone),
     android_app_url: emptyToNull(form.value.androidAppUrl),
     ios_app_url: emptyToNull(form.value.iosAppUrl),
+    android_app_version: emptyToNull(form.value.androidAppVersion),
+    ios_app_version: emptyToNull(form.value.iosAppVersion),
+    app_minimum_version: emptyToNull(form.value.appMinimumVersion),
     address: emptyToNull(form.value.address),
     language: form.value.language || "en",
     timezone: form.value.timezone || "UTC",
@@ -471,6 +480,60 @@ const GeneralSettingsPage = () => {
                 placeholder="https://"
                 className={classList("admin-input w-full")}
               />
+            </div>
+            <div>
+              <label htmlFor="android-app-version" className={classList("admin-label")}>
+                Version in Google Play
+              </label>
+              <input
+                id="android-app-version"
+                value={form.value.androidAppVersion ?? ""}
+                onChange={(event) => {
+                  form.value.androidAppVersion = event.target.value;
+                }}
+                type="text"
+                inputMode="decimal"
+                pattern="\d+\.\d+\.\d+"
+                placeholder="1.1.0"
+                className={classList("admin-input w-full")}
+              />
+              <p className={classList("text-xs text-zinc-500 mt-1")}>Fill this after Google approves an update, for example 1.1.0. Older apps then show "A new version is ready".</p>
+            </div>
+            <div>
+              <label htmlFor="ios-app-version" className={classList("admin-label")}>
+                Version in the App Store
+              </label>
+              <input
+                id="ios-app-version"
+                value={form.value.iosAppVersion ?? ""}
+                onChange={(event) => {
+                  form.value.iosAppVersion = event.target.value;
+                }}
+                type="text"
+                inputMode="decimal"
+                pattern="\d+\.\d+\.\d+"
+                placeholder="1.1.0"
+                className={classList("admin-input w-full")}
+              />
+              <p className={classList("text-xs text-zinc-500 mt-1")}>Fill this after Apple approves an update.</p>
+            </div>
+            <div>
+              <label htmlFor="app-minimum-version" className={classList("admin-label")}>
+                Oldest version that still works
+              </label>
+              <input
+                id="app-minimum-version"
+                value={form.value.appMinimumVersion ?? ""}
+                onChange={(event) => {
+                  form.value.appMinimumVersion = event.target.value;
+                }}
+                type="text"
+                inputMode="decimal"
+                pattern="\d+\.\d+\.\d+"
+                placeholder="1.1.0"
+                className={classList("admin-input w-full")}
+              />
+              <p className={classList("text-xs text-zinc-500 mt-1")}>Leave empty normally. Apps older than this must update before they can continue.</p>
             </div>
           </div>
         </div>

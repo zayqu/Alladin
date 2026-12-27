@@ -1,11 +1,14 @@
 import axios from "axios";
-import { API_BASE_URL } from "../constants/config";
+import { Platform } from "react-native";
+import { API_BASE_URL, APP_VERSION } from "../constants/config";
 
 const options = {
   baseURL: `${API_BASE_URL}/api`,
   headers: {
     Accept: "application/json",
     "Content-Type": "application/json",
+    // Tells the server this app shows its own "new version" message.
+    ...(Platform.OS !== "web" && APP_VERSION ? { "X-App-Version": APP_VERSION } : {}),
   },
 };
 

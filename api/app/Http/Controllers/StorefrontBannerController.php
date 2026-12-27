@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Banner;
+use App\Models\StoreSetting;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -36,6 +37,9 @@ class StorefrontBannerController extends Controller
             }
 
             $banners = $q->limit(50)->get();
+            if ($placement === 'popup' && ($update = StoreSetting::current()->updatePopupFor($request))) {
+                $banners = collect([$update])->concat($banners);
+            }
 
             return response()->json([
                 'message' => 'Banners fetched',

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Support\PublicMediaUrl;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
 
 class StoreSetting extends Model
 {
@@ -15,6 +16,9 @@ class StoreSetting extends Model
         'phone',
         'android_app_url',
         'ios_app_url',
+        'android_app_version',
+        'ios_app_version',
+        'app_minimum_version',
         'address',
         'language',
         'timezone',
@@ -94,6 +98,33 @@ class StoreSetting extends Model
         ])->refresh();
     }
 
+    /**
+     * Apps from before 27 December 2026 have no "new version" message of their own, but they show popup banners.
+     * They send no version, so this popup reaches only them.
+     */
+    public function updatePopupFor(Request $request): ?array
+    {
+        $agent = (string) $request->userAgent();
+        $platform = match (true) {
+            $request->hasHeader('X-App-Version') => null,
+            str_starts_with($agent, 'okhttp/') => 'android',
+            str_contains($agent, 'CFNetwork/') => 'ios',
+            default => null,
+        };
+        $version = $platform ? $this->{$platform.'_app_version'} : null;
+        $url = $platform ? $this->{$platform.'_app_url'} : null;
+
+        return $version && $url ? [
+            'id' => 'app-update-'.$version,
+            'title' => 'A new version of Alladin is ready',
+            'subtitle' => 'Update the app to get the latest features and fixes.',
+            'image_url' => null,
+            'link_url' => $url,
+            'button_label' => 'Update',
+            'placement' => 'popup',
+        ] : null;
+    }
+
     /** Branding + theme fields exposed to storefront clients. */
     public function toThemePayload(): array
     {
@@ -109,6 +140,9 @@ class StoreSetting extends Model
             'address' => $this->address,
             'android_app_url' => $this->android_app_url,
             'ios_app_url' => $this->ios_app_url,
+            'android_app_version' => $this->android_app_version,
+            'ios_app_version' => $this->ios_app_version,
+            'app_minimum_version' => $this->app_minimum_version,
             'delivery_time' => $this->delivery_time,
             'orders_paused' => (bool) $this->maintenance_mode,
             'has_returns_policy' => filled($this->returns_policy),
