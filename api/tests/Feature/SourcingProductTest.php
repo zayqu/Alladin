@@ -38,7 +38,7 @@ class SourcingProductTest extends TestCase
             '*/product/query*' => $ok([
                 'productNameEn' => 'Chair Cover ', 'productSku' => 'CJ1', 'bigImage' => 'https://cf.cjdropshipping.com/a.jpg',
                 'productImageSet' => ['https://cf.cjdropshipping.com/a.jpg', 'https://cf.cjdropshipping.com/broken.jpg', 'https://cf.cjdropshipping.com/b.jpg', 'http://127.0.0.1/secret', 'https://evil.example/x.jpg'],
-                'description' => '<p><b>Product information:</b><br>Fabric&nbsp;cotton &amp; silk</p><img src=x><script>',
+                'description' => '<p><b>Product information:</b><br>Fabric&nbsp;cotton &amp; silk</p><p>Product Image:</p><img src=x><script>',
                 'variants' => [['vid' => 'V-1', 'variantKey' => 'Red-M', 'variantSku' => 'CJ1-R', 'variantSellPrice' => 1.93, 'variantWeight' => 133]],
             ]),
             '*/freightCalculate' => fn () => $ok($this->routes),
@@ -59,7 +59,7 @@ class SourcingProductTest extends TestCase
             ->assertJsonPath('items.0.id', '1503039407719460864')->assertJsonPath('items.0.price_usd', '1.93 to 2.50')
             ->assertJsonPath('items.0.product_id', null)->assertJsonPath('last_page', 3);
         $this->getJson('/api/v1/admin/getSourcingProduct?id=1503039407719460864')->assertOk()
-            ->assertJsonPath('product.description', "Product information:\nFabric cotton & silk")
+            ->assertJsonPath('product.description', 'Fabric cotton & silk')
             ->assertJsonPath('product.images', ['https://cf.cjdropshipping.com/a.jpg', 'https://cf.cjdropshipping.com/broken.jpg', 'https://cf.cjdropshipping.com/b.jpg'])
             ->assertJsonPath('product.options.0.price_usd', 1.93);
         $this->getJson('/api/v1/admin/getSourcingShipping?option=V-1&quantity=1&country=tz')->assertOk()

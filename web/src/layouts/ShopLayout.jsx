@@ -195,7 +195,6 @@ const ShopLayout = () => {
             <ThemeToggleButton className="p-2.5" />
             <p className="hidden md:block">© {new Date().getFullYear()} {storeName}. All rights reserved.</p>
             <SupportContact className="justify-center text-sm md:hidden" />
-            <AppLinks className="justify-center text-sm md:hidden" />
             <p>{welcomeMsg}</p>
           </div>
         </div>

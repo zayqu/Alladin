@@ -313,6 +313,8 @@ Draft until the relevant stock and policies are confirmed. Apply through editabl
 - **Recommendation.** Confirm the actual V1 app and qualifying terms by market. If V1 differs, clarify the download links immediately in the next approved web release. Only update store screenshots and descriptions to capabilities shipped in the matching binary. Reconcile or withdraw obsolete shipping claims with owner approval.
 - **Accept when** both listings, footer, price policy and installed release agree in the target markets. Record store review and release versions before claiming parity. Suggested future short copy, subject to verification, “Compare event chairs, mix finishes and check minimum quantities before ordering.”
 
+**Answer (27 December 2026): partly.** On the owner's request the download line is gone from the phone view of the shop; computers and tablets still show it. New store texts come with the app update.
+
 ### FB-026 — The current traffic report cannot attribute a signup or first order
 
 **Measurement · P1 · NEW** — `AdminReportController.php:613–718` and `reports/TrafficReportPage.jsx`.

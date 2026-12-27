@@ -110,7 +110,8 @@ class CjDropshipping
         $text = html_entity_decode(strip_tags(preg_replace('~<br\s*/?>|</(p|div|li|tr|h\d)>~i', "\n", $html)), ENT_QUOTES | ENT_HTML5, 'UTF-8');
         $lines = array_filter(array_map(fn (string $line) => trim(preg_replace('/[\s\x{00A0}]+/u', ' ', $line)), explode("\n", $text)));
 
-        return implode("\n", $lines);
+        // CJ's own headings above nothing: the photos are taken out of the text.
+        return implode("\n", preg_grep('/^(product information|overview|product images?)\s*:?$/i', $lines, PREG_GREP_INVERT));
     }
 
     /** @return array<string, mixed> */
