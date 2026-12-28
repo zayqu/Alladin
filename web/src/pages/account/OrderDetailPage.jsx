@@ -12,6 +12,7 @@ import OrderProblems from "@/components/shop/OrderProblems.jsx";
 import WriteToUs from "@/components/shop/WriteToUs.jsx";
 import { CHAT } from "@shared/messages.js";
 import CancelOrder from "@/components/shop/CancelOrder.jsx";
+import HandoverFiles from "@/components/shop/HandoverFiles.jsx";
 import RouteLine from "@/components/shop/RouteLine.jsx";
 import PendingPayment from "@/components/shop/PendingPayment.jsx";
 import ShippingQuote from "@/components/shop/ShippingQuote.jsx";
@@ -189,6 +190,7 @@ const OrderDetailPage = () => {
               </ol>
             </StorePanel>
           ) : null}
+          <HandoverFiles order={order} files={known.data.handover} />
         </div>
 
         <div className="space-y-4">

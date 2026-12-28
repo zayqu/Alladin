@@ -114,6 +114,9 @@ What is done, what comes next and what waits for the owner is in [MILESTONES.md]
 - `OrderRoute::of` makes the route for shop, app and admin: start (General Settings > Orders leave from), destination, where it is now, and how far. Places come from Settings > Shipping, in their own order, and count only after "The goods have left"
 - Admin order page: `OrderStep` shows only the next step. A new step goes there, not in a new card. Changing a status by hand is under "Correct, cancel or refund"
 
+- Proof of handover (`HandoverController`, table `handover_files`): private files through `SafeUpload`. "Take away" hides a file and keeps it on the disk, because it is evidence
+- The search bar finds products only. On a phone it stands only where products are (`SHOPPING` in `ShopLayout`, `search` in the app's `ShopTopBar`)
+
 ## Files from customers, and the phone website (28 December 2026)
 
 - **Every private photo goes through `SafeUpload`** (messages, bank receipts, price requests, our price photos). It draws the photo again and keeps only that new picture: hidden code and the place where it was taken are gone. Limits: 5 MB, 50 megapixels. PDFs are kept as they are: open them only in the browser. Files are on the private disk with a random name, never in a public folder. Use `SafeUpload` for any new upload

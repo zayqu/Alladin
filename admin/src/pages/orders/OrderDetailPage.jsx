@@ -13,6 +13,7 @@ import StatusBadge from "@/components/StatusBadge.jsx";
 import RecordRefund from "@/components/RecordRefund.jsx";
 import OrderEmails from "@/components/OrderEmails.jsx";
 import PaymentProofs from "@/components/PaymentProofs.jsx";
+import HandoverFiles from "@/components/HandoverFiles.jsx";
 import OrderStep from "@/components/OrderStep.jsx";
 import { OWN_AGENT, agentLines } from "@shared/shipping.js";
 import { serverDate } from "@shared/serverTime.js";
@@ -59,6 +60,7 @@ function formatActivityRow(log) {
     return { when, who, summary: `Shipping price ${what}${log.note ? `: ${log.note}` : ""}` };
   }
 
+  if (log.activity_type === "handover") return { when, who, summary: `${log.new_value === "removed" ? "Proof of handover taken away" : `Proof of handover added (${log.new_value})`}${log.note ? `: ${log.note}` : ""}` };
   if (log.activity_type === "payment_proof") return { when, who, summary: `Payment not received: ${log.note}` };
   if (log.activity_type === "refund_reference") return { when, who, summary: `Refund reference: ${log.note}` };
 
@@ -86,6 +88,7 @@ const OrderDetailPage = () => {
   const [proofs, setProofs] = React.useState([]);
   const [quote, setQuote] = React.useState(null);
   const [route, setRoute] = React.useState(null);
+  const [handover, setHandover] = React.useState([]);
   /** Why the goods may not leave yet, or null. */
   const [dispatchProblem, setDispatchProblem] = React.useState(null);
   const [activityLogs, setActivityLogs] = React.useState([]);
@@ -112,6 +115,7 @@ const OrderDetailPage = () => {
       setProofs(data.payment_proofs ?? []);
       setQuote(data.shipping_quote ?? null);
       setRoute(data.route ?? null);
+      setHandover(data.handover ?? []);
       setDispatchProblem(data.order.dispatched_at ? null : data.dispatch_problem ?? null);
       setActivityLogs(data.activity_logs ?? []);
       setEmails(data.emails ?? []);
@@ -234,11 +238,12 @@ const OrderDetailPage = () => {
         <div className="admin-notice" role="status">This order is cancelled.{order.payment_status === "paid" ? " It was paid: give the money back, then record the refund below." : ""}</div>
       ) : null}
 
-      <OrderStep order={order} quote={quote} places={locations} proofSent={proofs[0]?.status === "sent"} dispatchProblem={dispatchProblem} busy={savingPayment || savingOrder} canEdit={canEdit} canPrice={canAction("ord-shipping", "edit")} onPaid={markPaid} onTakeStock={takeStock} onChanged={() => void fetchOrder()} />
+      <OrderStep order={order} quote={quote} places={locations} hasProof={handover.length > 0} proofSent={proofs[0]?.status === "sent"} dispatchProblem={dispatchProblem} busy={savingPayment || savingOrder} canEdit={canEdit} canPrice={canAction("ord-shipping", "edit")} onPaid={markPaid} onTakeStock={takeStock} onChanged={() => void fetchOrder()} />
 
       <div className="grid items-start gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
           {proofs[0]?.status === "sent" ? receipts : null}
+          <HandoverFiles order={order} files={handover} canEdit={canAction("ord-shipping", "edit")} onChanged={() => void fetchOrder()} />
           {route ? (
             <section className="admin-card p-5">
               <h2 className="admin-section-title mb-3">What the customer sees</h2>

@@ -134,6 +134,7 @@ class OrderAdminController extends Controller
                 'shipment_events' => $events,
                 'shipping_quote' => ShippingQuotes::current($id),
                 'route' => OrderRoute::of($order),
+                'handover' => HandoverController::forOrder($id),
                 'dispatch_problem' => OrderMoves::dispatchProblem(Order::findOrFail($id)),
                 'payment_proofs' => PaymentProof::where('order_id', $id)->latest('id')->get()->map->present(),
                 'activity_logs' => OrderActivityService::adminLogsForOrder($id),
@@ -370,7 +371,7 @@ class OrderAdminController extends Controller
     /** POST /admin/sendOrderEmail/{id}: send the invoice or receipt now, or again. */
     public function sendOrderEmail(Request $request, int $id, OrderMailer $mailer)
     {
-        $data = $request->validate(['kind' => 'required|in:invoice,receipt,owner_new,owner_paid,shipping_price,shipping_answer,owner_proof,proof_rejected,message,owner_message', 'ref' => 'nullable|integer|min:0']);
+        $data = $request->validate(['kind' => 'required|in:invoice,receipt,owner_new,owner_paid,shipping_price,shipping_answer,handover,owner_proof,proof_rejected,message,owner_message', 'ref' => 'nullable|integer|min:0']);
         $email = $mailer->sendNow(Order::findOrFail($id), $data['kind'], (int) ($data['ref'] ?? 0));
 
         return match ($email->status) {

@@ -32,6 +32,7 @@ How to use it: work from top to bottom, one thing at a time. A new small request
 | Customer photos cleaned before they are kept; phone website without a footer; the app has the same top part as the phone website | update 44 |
 | Money and stock safety: no "pay now" at the wrong moment, no receipt without payment, no order without a price, nothing shipped before it is settled, shipped goods never return to stock by themselves, Excel keeps photos (FB-040 to FB-045) | update 45 |
 | Route on the order page (from, to, and where the order is now) in shop and app; the admin order page shows one next step with one button, the rest is folded away (owner, 28 Dec) | update 46 |
+| Proof of handover: photos and signed papers kept in the order, seen by its customer, with an email (owner, 28 Dec). Search bar gone from Orders, Account and other pages without products | update 47 |
 | China business address (sent by the owner 28 Dec) on Help and in the footer | 28 Dec |
 | The three oval ring chairs have their own names (gold or silver, flat seat, curved seat); prices and links unchanged | 27 Dec |
 
@@ -78,6 +79,7 @@ Smaller drawn parts to check against the shop when Figma is open: search by word
 
 ## Small list
 
+- **Ask customers for a review** (owner, 28 Dec), for Google, App Store and Google Play. Plan: once, some days after "delivered", first in the order and by email, polite and short. Android and iPhone show their own star window inside the app, which needs a part that comes with version 1.1.0. For Google, the owner needs a Google Business Profile. Rules of all three: no reward for a review, and ask every customer, not only the happy ones. Next to it always "Something is wrong? Tell us", so problems reach us first. A customer can already review a product in the shop: use that too
 - Worldwide is the focus (owner, 27 Dec). Search knows common product words in 13 languages (`search-words.php`). For any word in any language it needs automatic translation, which costs money at most providers: choose one with the owner when more kinds of products are on sale
 - The shop and the app themselves are in English only. The reviewer notes the owner wants worldwide languages (FB-072): first the building work so any language can be added, then languages one by one, with payment and policy words checked by a person. It is a large job: after the six money and stock findings
 - Help says "By bank transfer" and "to Tanzania": right today. When another way to pay is switched on, or delivery times for other countries are known, make these answers follow the settings

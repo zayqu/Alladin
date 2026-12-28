@@ -14,12 +14,14 @@ import { useAppTheme } from "../hooks/useAppTheme";
 import { useFormatMoney } from "../hooks/useFormatMoney";
 import { useRequireAuth } from "../navigation/useRequireAuth";
 import { proofWaiting } from "@shared/paymentProof.js";
+import { HANDOVER } from "@shared/handover.js";
 import { ORDER_LOAD, orderNext, paymentKey } from "@shared/orderHelp.js";
 import { OrderStatusBadge, PaymentStatusBadge } from "../components/shop/StatusBadge";
 import { panelStyle, screenSubtitleStyle, screenTitleStyle, sectionTitleStyle, RADIUS } from "../theme/ui";
 import { navigateToConversation } from "../navigation/getRootNavigation";
 import { CHAT } from "@shared/messages.js";
 import CancelOrder from "../components/shop/CancelOrder";
+import HandoverFiles from "../components/shop/HandoverFiles";
 import RouteLine from "../components/shop/RouteLine";
 import PendingPayment from "../components/shop/PendingPayment";
 import ShippingQuote from "../components/shop/ShippingQuote";
@@ -44,6 +46,7 @@ export default function AccountOrderDetailScreen({ navigation, route }) {
   const [problems, setProblems] = React.useState([]);
   const [quote, setQuote] = React.useState(null);
   const [way, setWay] = React.useState(null);
+  const [handover, setHandover] = React.useState([]);
   const [loading, setLoading] = React.useState(true);
   const [version, setVersion] = React.useState(0);
   /** The last check failed; when it was read before, that stays on screen with its time. */
@@ -69,6 +72,7 @@ export default function AccountOrderDetailScreen({ navigation, route }) {
         setProblems(Array.isArray(r.data.problems) ? r.data.problems : []);
         setQuote(r.data.shipping_quote ?? null);
         setWay(r.data.route ?? null);
+        setHandover(r.data.handover ?? []);
       })
       .catch((e) => {
         const missing = e?.response?.status === 404;
@@ -177,6 +181,13 @@ export default function AccountOrderDetailScreen({ navigation, route }) {
                 );
               })}
             </View>
+          </>
+        ) : null}
+
+        {handover.length ? (
+          <>
+            <Text style={heading}>{HANDOVER.title}</Text>
+            <HandoverFiles order={order} files={handover} colors={colors} />
           </>
         ) : null}
 

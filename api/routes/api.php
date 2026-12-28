@@ -43,6 +43,7 @@ use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\ConversationController;
 use App\Http\Controllers\CurrencyController;
 use App\Http\Controllers\CustomerController;
+use App\Http\Controllers\HandoverController;
 use App\Http\Controllers\NoticeController;
 use App\Http\Controllers\OrderAdminController;
 use App\Http\Controllers\OrderPaymentController;
@@ -151,6 +152,7 @@ Route::prefix('v1')->group(function () {
         Route::post('addQuoteRequest', [QuoteRequestController::class, 'store'])->middleware('throttle:10,1');
         Route::post('answerQuote/{id}', [QuoteRequestController::class, 'answer'])->whereNumber('id')->middleware('throttle:10,1');
         Route::post('closeQuoteRequest/{id}', [QuoteRequestController::class, 'close'])->whereNumber('id');
+        Route::get('getHandoverFile/{id}', [HandoverController::class, 'customerFile'])->whereNumber('id');
         Route::get('getRequestPhoto/{id}', [QuoteRequestController::class, 'photo'])->whereNumber('id');
         Route::get('getQuotePhoto/{id}', [QuoteRequestController::class, 'quotePhoto'])->whereNumber('id');
         Route::post('answerShippingQuote/{orderId}', [ShippingQuoteController::class, 'answer'])->whereNumber('orderId');
@@ -287,6 +289,9 @@ Route::prefix('v1')->group(function () {
         Route::post('sendMessage/{key}', [AdminConversationController::class, 'send'])->where('key', '(order|customer|request)-[0-9]{1,12}');
         Route::post('closeConversation/{key}', [AdminConversationController::class, 'done'])->where('key', '(order|customer|request)-[0-9]{1,12}');
         Route::get('getMessageFile/{id}', [AdminConversationController::class, 'file'])->whereNumber('id');
+        Route::post('addHandoverFiles/{orderId}', [HandoverController::class, 'add'])->whereNumber('orderId');
+        Route::post('removeHandoverFile/{id}', [HandoverController::class, 'remove'])->whereNumber('id');
+        Route::get('getHandoverFile/{id}', [HandoverController::class, 'staffFile'])->whereNumber('id');
         Route::get('getPaymentProofFile/{id}', [PaymentProofController::class, 'file'])->whereNumber('id');
         Route::post('rejectPaymentProof/{id}', [PaymentProofController::class, 'reject'])->whereNumber('id');
         Route::post('markPaymentPaid/{id}', [OrderAdminController::class, 'markPaymentPaid']);

@@ -94,7 +94,8 @@ function MainTabs() {
     <>
     <Tab.Navigator
       screenOptions={{
-        header: ({ navigation: nav }) => <ShopTopBar navigation={nav} />,
+        // The search finds products, not orders: it is not on the Orders and Account tabs.
+        header: ({ navigation: nav, route }) => <ShopTopBar navigation={nav} search={!["OrdersTab", "AccountTab"].includes(route.name)} />,
         tabBarStyle: {
           borderTopWidth: StyleSheet.hairlineWidth,
           borderTopColor: colors.border,

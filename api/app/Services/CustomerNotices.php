@@ -45,6 +45,7 @@ class CustomerNotices
             $log->activity_type === 'order_status' && in_array($log->new_value, self::STATUSES, true) => self::order($order, 'order', 'log-'.$log->id, $title, $log->note),
             $log->activity_type === 'payment_proof' => self::order($order, 'proof_rejected', 'log-'.$log->id, $title, $log->note),
             $log->activity_type === 'shipping_quote' && $log->new_value === 'paid' => self::order($order, 'order', 'log-'.$log->id, $title),
+            $log->activity_type === 'handover' => self::order($order, 'order', 'log-'.$log->id, $title, $log->note),
             $log->activity_type === 'shipment' && filled($log->note) => self::order($order, 'order', 'log-'.$log->id, 'Shipment update', $log->note),
             default => null,
         };

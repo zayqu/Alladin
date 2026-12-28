@@ -2,12 +2,14 @@
 
 namespace App\Services;
 
+use App\Mail\HandoverMail;
 use App\Mail\MessageMail;
 use App\Mail\OrderConfirmationMail;
 use App\Mail\OwnerOrderMail;
 use App\Mail\PaymentProofMail;
 use App\Mail\QuoteMail;
 use App\Mail\ShippingQuoteMail;
+use App\Models\HandoverFile;
 use App\Models\Message;
 use App\Models\Order;
 use App\Models\OrderEmail;
@@ -40,6 +42,8 @@ class OrderMailer
     public const OWNER_PAID = 'owner_paid';
 
     public const SHIPPING_PRICE = 'shipping_price';
+
+    public const HANDOVER = 'handover';
 
     public const SHIPPING_ANSWER = 'shipping_answer';
 
@@ -151,6 +155,7 @@ class OrderMailer
             self::OWNER_NEW => [PanelRoles::administratorEmails(), $order->order_status === 'pending_payment' ? new OwnerOrderMail($order) : null],
             self::OWNER_PAID => [PanelRoles::administratorEmails(), $order->payment_status === 'paid' ? new OwnerOrderMail($order) : null],
             self::SHIPPING_PRICE => [$customer, $wantsNews && $quote?->status === 'offered' ? new ShippingQuoteMail($quote) : null],
+            self::HANDOVER => [$customer, $wantsNews && ($file = HandoverFile::find($email->ref)) ? new HandoverMail($order, $file->note) : null],
             self::SHIPPING_ANSWER => [PanelRoles::administratorEmails(), in_array($quote?->status, ['accepted', 'declined'], true) ? new ShippingQuoteMail($quote, true) : null],
             self::OWNER_PROOF => [PanelRoles::administratorEmails(), $proof?->status === 'sent' ? new PaymentProofMail($proof, true) : null],
             self::PROOF_REJECTED => [$customer, $wantsNews && $proof?->status === 'rejected' && $order->payment_status !== 'paid' ? new PaymentProofMail($proof) : null],

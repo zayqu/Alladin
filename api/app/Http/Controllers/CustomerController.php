@@ -176,6 +176,7 @@ class CustomerController extends Controller
                 'activities' => OrderActivityService::customerActivitiesForOrder($id, $order->shipping_by === ShippingChoice::OWN_AGENT),
                 'shipping_quote' => ShippingQuotes::current($id),
                 'route' => OrderRoute::of($order),
+                'handover' => HandoverController::forOrder($id),
                 'problems' => OrderProblemController::forOrder($id),
             ], 200);
         } catch (Exception $e) {

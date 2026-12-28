@@ -99,6 +99,7 @@ class OrderActivityService
                 'paid' => 'Shipping paid',
                 default => 'Shipping price taken back',
             },
+            'handover' => 'Photos and papers added',
             'payment_proof' => 'We could not find your payment yet',
             default => 'Order update',
         };

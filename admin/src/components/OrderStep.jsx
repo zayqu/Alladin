@@ -58,7 +58,7 @@ function Places({ order, places, busy, onSave }) {
 }
 
 /** The one thing to do now. Everything else about the order is below, folded away. */
-export default function OrderStep({ order, quote, places, proofSent, dispatchProblem, busy, canEdit, canPrice, onPaid, onTakeStock, onChanged }) {
+export default function OrderStep({ order, quote, places, hasProof, proofSent, dispatchProblem, busy, canEdit, canPrice, onPaid, onTakeStock, onChanged }) {
   const [saving, setSaving] = React.useState(false);
   const { key, own, names, at } = stepOf(order, quote);
   const agent = order.agent_name || "the agent";
@@ -115,8 +115,8 @@ export default function OrderStep({ order, quote, places, proofSent, dispatchPro
     action = dispatchProblem ? null : button("The goods have left", () => move("shipped", { title: "Have the goods left?", message: "The customer sees that the order is on the way.", confirmLabel: "Yes, they left" }, "The customer sees that the order is on the way"));
   } else if (key === "way") {
     title = own ? `Did ${agent} get the goods?` : "Where are the goods now?";
-    text = own ? null : "Tap the place. The customer sees it on the route.";
-    const arrived = button(own ? "The agent has them" : "The customer has them", () => move("delivered", { title: own ? "Does the agent have the goods?" : "Does the customer have the goods?", message: "This finishes the order.", confirmLabel: "Yes, finish the order" }, "The order is finished"), own ? undefined : "admin-btn-outline");
+    text = own ? (hasProof ? "Proof is saved in this order. Press the button when the agent has everything." : "First save photos of the cartons and the agent’s signed receipt below. Then press the button.") : "Tap the place. The customer sees it on the route.";
+    const arrived = button(own ? "The agent has them" : "The customer has them", () => move("delivered", { title: own ? "Does the agent have the goods?" : "Does the customer have the goods?", message: own && !hasProof ? "No photo or signed receipt is saved in this order yet. Without it you cannot show later that the agent got the goods. This finishes the order." : "This finishes the order.", confirmLabel: "Yes, finish the order" }, "The order is finished"), own ? undefined : "admin-btn-outline");
     action = own ? arrived : (
       <>
         {canEdit ? <Places key={order.current_shipping_location_id} order={order} places={places} busy={saving} onSave={(...a) => void tell(...a)} /> : null}

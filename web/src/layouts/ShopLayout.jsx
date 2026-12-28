@@ -41,6 +41,8 @@ function CountBadge({ count }) {
   );
 }
 
+const SHOPPING = /^\/($|products|categories|brands|cart|photo-search|account\/wishlist)/;
+
 const ShopLayout = () => {
   const isAuthenticated = useUserStore((s) => !!s.token);
   const cartItemCount = useCartStore(selectCartItemCount);
@@ -150,10 +152,12 @@ const ShopLayout = () => {
           </div>
         </div>
 
-        {/* Mobile search only — hidden from md up */}
-        <div className="store-container store-header-mobile-tools flex items-center gap-1.5 md:hidden">
-          <ShopSearchWithSuggestions className="flex-1 min-w-0" />
-        </div>
+        {/* On a phone the search stands only where products are: it finds products, not orders or messages. */}
+        {SHOPPING.test(pathname) ? (
+          <div className="store-container store-header-mobile-tools flex items-center gap-1.5 md:hidden">
+            <ShopSearchWithSuggestions className="flex-1 min-w-0" />
+          </div>
+        ) : null}
       </header>
 
       <main id="content" tabIndex={-1} className="flex-1 store-container store-main-with-mobile-nav md:py-8">

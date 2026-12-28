@@ -8,6 +8,7 @@ const KINDS = {
   invoice: "Invoice",
   receipt: "Receipt",
   shipping_price: "Shipping price",
+  handover: "Proof of handover",
   owner_new: "New order, to you",
   owner_paid: "Paid order, to you",
   shipping_answer: "Shipping answer, to you",
@@ -59,7 +60,7 @@ export default function OrderEmails({ order, emails, canEdit, onChanged }) {
       <ul>
         {rows.map((email, n) => {
           // One that failed can always be tried; the server leaves it out when it no longer fits the order.
-          const canSend = canEdit && (email.status === "failed" || email.kind === fits || (email.kind === "shipping_price" && email.status !== "skipped"));
+          const canSend = canEdit && (email.status === "failed" || email.kind === fits || (["shipping_price", "handover"].includes(email.kind) && email.status !== "skipped"));
           return (
             <li key={email.id} className="space-y-2 py-3" style={{ borderTop: n ? "1px solid var(--line)" : 0 }}>
               <div>

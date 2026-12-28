@@ -32,7 +32,7 @@ function IconButton({ icon, label, count = 0, onPress, colors, narrow }) {
 }
 
 /** The top of every tab: the same as the header of the shop in a phone's browser (web/src/layouts/ShopLayout.jsx). Change both together. */
-export default function ShopTopBar({ navigation }) {
+export default function ShopTopBar({ navigation, search = true }) {
   const { colors } = useAppTheme();
   // On a small phone the name and all icons still fit.
   const narrow = useWindowDimensions().width < 380;
@@ -76,12 +76,12 @@ export default function ShopTopBar({ navigation }) {
           <IconButton narrow={narrow} colors={colors} icon="chatbubble-ellipses-outline" label="Messages" count={messages} onPress={() => open("Messages")} />
         </View>
       </View>
-      <ShopSearchBar
+      {search ? <ShopSearchBar
         colors={colors}
         style={{ paddingHorizontal: 16, paddingBottom: 8 }}
         onSubmit={(query) => navigateToProductList(navigation, { title: "Search results", initialSearch: query })}
         onSelectProduct={(product) => navigateToProductDetail(navigation, product)}
-      />
+      /> : null}
     </View>
   );
 }
