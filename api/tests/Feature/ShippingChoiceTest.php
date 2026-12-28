@@ -165,7 +165,7 @@ class ShippingChoiceTest extends TestCase
 
     public function test_the_emails_say_who_ships(): void
     {
-        foreach ([[[], 'After packing we send you the shipping price'], [self::AGENT, 'We hand your goods to Silent Ocean']] as [$details, $words]) {
+        foreach ([[[], 'After packing we send you the shipping price'], [self::AGENT, 'We hand your goods to your agent: Silent Ocean']] as [$details, $words]) {
             $order = Order::findOrFail($this->order($details)->assertCreated()->json('order.id'));
             $this->assertStringContainsString($words, (new \App\Mail\OrderConfirmationMail($order, 'TZS', 'TZS', 'Pay here'))->render());
             $this->assertStringContainsString($details ? 'mark MAZ-01' : 'Send the price after packing', (new \App\Mail\OwnerOrderMail($order))->render());

@@ -36,7 +36,7 @@ class OrderRoute
 
         return [
             'from' => StoreSetting::current()->ships_from ?: 'China',
-            'to' => implode(', ', array_filter($agent ? [$order->agent_name, $order->shipping_city] : [$order->shipping_city, $order->shipping_country])),
+            'to' => implode(', ', array_filter($agent ? ['Your agent'.($order->agent_name ? ' ('.$order->agent_name.')' : ''), $order->shipping_city] : [$order->shipping_city, $order->shipping_country])),
             'now' => $now,
             'progress' => $progress,
         ];

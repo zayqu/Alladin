@@ -1,7 +1,7 @@
 /* What an order page says when it cannot be read, what happens next, and how long the pieces are kept. */
 import { proofWaiting } from "./paymentProof.js";
 import { serverDate } from "./serverTime.js";
-import { OWN_AGENT } from "./shipping.js";
+import { OWN_AGENT, agentWords } from "./shipping.js";
 
 export const ORDER_LOAD = {
   failedTitle: "We can’t load your order right now",
@@ -41,7 +41,7 @@ export const paymentKey = (order) => JSON.stringify([order.payment_method, order
 /** The next step of an order, also before its first update. Null when nothing is left to happen. */
 export function orderNext(order, quote) {
   const own = order.shipping_by === OWN_AGENT;
-  const agent = order.agent_name || "your agent";
+  const agent = agentWords(order);
   switch (order.order_status) {
     case "pending_payment":
       if (proofWaiting(order)) return "We look for your money in our bank account, then email you.";

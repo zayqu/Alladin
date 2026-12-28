@@ -4,7 +4,7 @@ import { CheckIcon } from "@heroicons/react/24/outline";
 import api from "@/api/http";
 import { confirm } from "@/hooks/confirm.js";
 import { formatApiErrorMessage } from "@/utils/apiError.js";
-import { OWN_AGENT } from "@shared/shipping.js";
+import { OWN_AGENT, agentWords } from "@shared/shipping.js";
 import { serverDate } from "@shared/serverTime.js";
 import { exactTzs } from "@shared/settlement.js";
 import ShippingPrice from "@/components/ShippingPrice.jsx";
@@ -61,7 +61,7 @@ function Places({ order, places, busy, onSave }) {
 export default function OrderStep({ order, quote, places, hasProof, proofSent, dispatchProblem, busy, canEdit, canPrice, onPaid, onTakeStock, onChanged }) {
   const [saving, setSaving] = React.useState(false);
   const { key, own, names, at } = stepOf(order, quote);
-  const agent = order.agent_name || "the agent";
+  const agent = agentWords(order, "the");
 
   const save = async (request, done) => {
     setSaving(true);
@@ -125,7 +125,7 @@ export default function OrderStep({ order, quote, places, hasProof, proofSent, d
     );
   } else {
     title = "This order is finished";
-    text = own ? `${agent} has the goods.` : "The customer has the goods.";
+    text = own ? `You handed the goods to ${agent}.` : "The customer has the goods.";
   }
 
   return (

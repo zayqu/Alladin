@@ -78,12 +78,15 @@ export const AGENT_FIELDS = [
 ];
 export const EMPTY_AGENT = Object.fromEntries(AGENT_FIELDS.map((f) => [f.key, ""]));
 
+/** The word "agent" always stands next to the name: customers write any name there. `whose` is "the" for the team. */
+export const agentWords = (order, whose = "your") => `${whose} agent${order.agent_name ? ` (${order.agent_name})` : ""}`;
+
 export const agentLines = (order) => [order.agent_name, order.agent_phone, order.agent_mark ? `Shipping mark: ${order.agent_mark}` : null].filter(Boolean);
 
 /** What happens after the money for the products arrives. */
 export function packingSteps(order) {
   if (order.shipping_by === OWN_AGENT) {
-    return ["We pack your order.", `We bring it to ${order.agent_name || "your agent"}${order.shipping_city ? ` in ${order.shipping_city}` : ""}. Your agent ships it to you.`];
+    return ["We pack your order.", `We bring it to ${agentWords(order)}${order.shipping_city ? ` in ${order.shipping_city}` : ""}. They ship it to you.`];
   }
   return ["We pack your order and send you the shipping price.", `You accept and pay the shipping. Then we ship it to ${order.shipping_city || "you"}.`];
 }
