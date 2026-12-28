@@ -73,7 +73,7 @@ Read this first, before any work. Update it after every job. Owner: Maziku. The 
   - Every product photo has one short code in `product_photo_codes`. **The admin makes them by itself, in the owner's browser**, when the admin is open (`usePhotoReader`). So after adding products, open the admin for a minute and they can be found by photo
   - Photos linked from another website that does not share them cannot be read; upload those as files
   - The match limit (0.63) was set with real photos of our chairs: other photos of the same type scored 0.65 or more, unrelated pictures 0.58 or less. Test it again when tables, décor or lights are added
-  - App: works on the owner's phone (27 Dec). The camera is a built-in part, so it appears only in a newly installed app (`canSearchByPhoto`). Make one with "New test app" on expo.dev. Keep version 1.0.8 until the store update, so both test apps keep getting updates
+  - App: works on the owner's phone (27 Dec). The camera is a built-in part, so it appears only in a newly installed app (`canSearchByPhoto`). Make one with "New test app" on expo.dev. Since 28 Dec the test app is version 1.1.0
   - The website's `photo-engine.html` is used by the app, hidden. The deploy must copy it next to `index.html`
 
 - Price filter (update 35, FB-009): a price range stays in the currency it was typed in (`cur` in the address, `price_currency` to the server); on screen it is shown in the customer's currency (`priceRangeIn`)
@@ -134,7 +134,7 @@ What is done, what comes next and what waits for the owner is in [MILESTONES.md]
 - What can be done ("Review", "Send your receipt again") or what changed ("There is a newer price") is worked out when the list is read, never stored
 - Emails: two switches per customer. Invoices, receipts and password emails always go out
 - Phone notifications: `PushSender` sends through Expo, `mobile/src/utils/push.js` is the phone's side. The words of a message never stand on the lock screen. Part of the installed app: works from version 1.1.0, older apps do nothing
-- `mobile/app.config.js` takes `google-services.json` from the file variable `GOOGLE_SERVICES_JSON` on expo.dev (production and preview). Raise the version to 1.1.0 only together with a new test app: the test app 1.0.8 gets no updates after that
+- `mobile/app.config.js` takes `google-services.json` from the file variable `GOOGLE_SERVICES_JSON` on expo.dev (production and preview). Both key files are on expo.dev since 28 Dec. The version is 1.1.0 since 28 Dec: test apps 1.0.8 get no updates any more, install the 1.1.0 one. `expo-store-review` is built in for the review stars, not used yet
 - **Still needed for phones:** Android needs a Firebase project of the owner with its key (FCM V1) on expo.dev and `google-services.json` for the build; iPhone needs Apple's push key. Without them "Turn on" says it could not. Do this before the 1.1.0 build. Never put the key in the repository
 - 28 Dec: the Firebase project "Alladin" (`alladin-2fbe5`, free plan, in the owner's personal Google account, statistics and AI helper off) has the Android app `com.alladinevents.app`. Still to do by the owner himself, because they are keys: download the private key and `google-services.json`, and put both on expo.dev
 - The server must be allowed to reach `exp.host`
