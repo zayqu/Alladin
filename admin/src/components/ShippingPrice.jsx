@@ -9,7 +9,7 @@ import { OWN_AGENT, agentLines } from "@shared/shipping.js";
 const day = (date) => new Date(`${date}T12:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 
 /** Who ships this order, and the shipping price: send it, see the answer, mark it paid. */
-export default function ShippingPrice({ order, quote, canEdit, onChanged }) {
+export default function ShippingPrice({ order, quote, canEdit, onChanged, bare = false }) {
   const [writing, setWriting] = React.useState(false);
   const [amount, setAmount] = React.useState("");
   const [note, setNote] = React.useState("");
@@ -67,8 +67,8 @@ export default function ShippingPrice({ order, quote, canEdit, onChanged }) {
   }[quote?.status];
 
   return (
-    <section className="admin-card space-y-3 p-5">
-      <h2 className="admin-section-title">Shipping: Alladin ships it</h2>
+    <section className={bare ? "max-w-md space-y-3" : "admin-card space-y-3 p-5"}>
+      {bare ? null : <h2 className="admin-section-title">Shipping: Alladin ships it</h2>}
       {quote ? (
         <div>
           <p className="text-lg font-bold">{exactTzs(quote.amount_tzs)}</p>

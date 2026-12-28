@@ -107,7 +107,12 @@ What is done, what comes next and what waits for the owner is in [MILESTONES.md]
 - Goods return to the stock by themselves only while `dispatched_at` is empty
 - What an order page may say about paying comes from `orderOutcome` and `outcomeSteps`. Use `paymentKey` as the key of the payment block, never a counter: a counter throws away a receipt that is being filled in
 - `price_tzs` can be empty (no exchange rate). Never read that as zero
-- ModSecurity in cPanel is off for the shop, admin and API (seen 28 Dec; who switched it off is not known). Do not switch it on for all sites; later one by one, with a test
+- ModSecurity in cPanel is off for the shop, admin and API (seen 28 Dec; switched off by the owner; probably the cause of the empty 403 answers to the app). Do not switch it on for all sites; later one by one, with a test
+
+## The way of an order (28 December 2026)
+
+- `OrderRoute::of` makes the route for shop, app and admin: start (General Settings > Orders leave from), destination, where it is now, and how far. Places come from Settings > Shipping, in their own order, and count only after "The goods have left"
+- Admin order page: `OrderStep` shows only the next step. A new step goes there, not in a new card. Changing a status by hand is under "Correct, cancel or refund"
 
 ## Files from customers, and the phone website (28 December 2026)
 

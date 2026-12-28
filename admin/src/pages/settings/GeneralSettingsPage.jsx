@@ -47,6 +47,7 @@ const GeneralSettingsPage = () => {
     secondaryColor: "#0a0a0a",
     welcomeMessage: "",
     deliveryTime: "",
+    shipsFrom: "",
     returnsPolicy: "",
     privacyPolicy: "",
     privacyPolicyVersion: 0,
@@ -86,6 +87,7 @@ const GeneralSettingsPage = () => {
     form.value.secondaryColor = s.secondary_color ?? "#0a0a0a";
     form.value.welcomeMessage = s.welcome_message ?? "";
     form.value.deliveryTime = s.delivery_time ?? "";
+    form.value.shipsFrom = s.ships_from ?? "";
     form.value.returnsPolicy = s.returns_policy ?? "";
     form.value.privacyPolicy = s.privacy_policy ?? "";
     form.value.privacyPolicyVersion = Number(s.privacy_policy_version ?? 0);
@@ -119,6 +121,7 @@ const GeneralSettingsPage = () => {
     secondary_color: emptyToNull(form.value.secondaryColor) ?? "#0a0a0a",
     welcome_message: emptyToNull(form.value.welcomeMessage),
     delivery_time: emptyToNull(form.value.deliveryTime),
+    ships_from: emptyToNull(form.value.shipsFrom),
     returns_policy: emptyToNull(form.value.returnsPolicy),
     privacy_policy: emptyToNull(form.value.privacyPolicy),
   });
@@ -689,6 +692,11 @@ const GeneralSettingsPage = () => {
             placeholder="30 to 35 days to Tanzania after payment, or 7 days by express"
             className={classList("admin-input w-full")}
           />
+          <div>
+            <label htmlFor="ships-from" className="admin-label">Orders leave from</label>
+            <input id="ships-from" type="text" maxLength={120} value={form.value.shipsFrom ?? ""} onChange={(event) => { form.value.shipsFrom = event.target.value; }} placeholder="Guangzhou, China" className="admin-input w-full" />
+            <p className="mt-1 text-sm text-zinc-500">The start of the route that customers see on their order.</p>
+          </div>
         </div>
 
         <div className={classList("admin-card p-5 space-y-4")}>

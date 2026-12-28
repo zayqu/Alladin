@@ -54,6 +54,7 @@ class AdminStoreSettingController extends Controller
             'welcome_message' => 'nullable|string|max:500',
             'privacy_policy' => 'nullable|string|max:65000',
             'delivery_time' => 'nullable|string|max:120',
+            'ships_from' => 'nullable|string|max:120',
             'returns_policy' => 'nullable|string|max:65000',
             'price_lock_days' => 'sometimes|integer|min:0|max:90',
             'shilling_buffer_percent' => 'sometimes|numeric|min:0|max:20',

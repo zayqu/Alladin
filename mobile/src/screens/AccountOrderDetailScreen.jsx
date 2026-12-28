@@ -20,6 +20,7 @@ import { panelStyle, screenSubtitleStyle, screenTitleStyle, sectionTitleStyle, R
 import { navigateToConversation } from "../navigation/getRootNavigation";
 import { CHAT } from "@shared/messages.js";
 import CancelOrder from "../components/shop/CancelOrder";
+import RouteLine from "../components/shop/RouteLine";
 import PendingPayment from "../components/shop/PendingPayment";
 import ShippingQuote from "../components/shop/ShippingQuote";
 import { OWN_AGENT, agentLines, shippingText, showsShippingQuote } from "@shared/shipping.js";
@@ -42,6 +43,7 @@ export default function AccountOrderDetailScreen({ navigation, route }) {
   const [activities, setActivities] = React.useState([]);
   const [problems, setProblems] = React.useState([]);
   const [quote, setQuote] = React.useState(null);
+  const [way, setWay] = React.useState(null);
   const [loading, setLoading] = React.useState(true);
   const [version, setVersion] = React.useState(0);
   /** The last check failed; when it was read before, that stays on screen with its time. */
@@ -66,6 +68,7 @@ export default function AccountOrderDetailScreen({ navigation, route }) {
         setActivities(Array.isArray(r.data.activities) ? r.data.activities : []);
         setProblems(Array.isArray(r.data.problems) ? r.data.problems : []);
         setQuote(r.data.shipping_quote ?? null);
+        setWay(r.data.route ?? null);
       })
       .catch((e) => {
         const missing = e?.response?.status === 404;
@@ -119,7 +122,7 @@ export default function AccountOrderDetailScreen({ navigation, route }) {
 
         {pending ? <PendingPayment key={paymentKey(order)} order={order} colors={colors} onChanged={refresh} /> : null}
 
-        {showsShippingQuote(order, quote) ? (
+        {showsShippingQuote(order) ? (
           <>
             <Text style={heading}>Shipping</Text>
             <ShippingQuote order={order} quote={quote} colors={colors} onChanged={refresh} />
@@ -145,10 +148,11 @@ export default function AccountOrderDetailScreen({ navigation, route }) {
           ))}
         </View>
 
-        {timeline.length > 0 || next ? (
+        {timeline.length > 0 || next || way ? (
           <>
-            <Text style={heading}>Updates</Text>
+            <Text style={heading}>Track your order</Text>
             <View style={panelStyle(colors, { padding: 16 })}>
+              {way ? <View style={{ paddingBottom: 16, marginBottom: 16, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border }}><RouteLine route={way} colors={colors} /></View> : null}
               {next ? (
                 <Text style={{ color: colors.text, fontSize: 15, lineHeight: 21, marginBottom: timeline.length ? 18 : 0 }}>
                   <Text style={{ fontWeight: "600" }}>Next: </Text>{next}

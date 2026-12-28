@@ -91,9 +91,7 @@ class OrderActivityService
                 'delivered' => $ownAgent ? 'Handed to your agent' : 'Order delivered',
                 default => 'Order '.self::label($row->new_value),
             },
-            'shipment' => $row->location_name
-                ? 'At '.$row->location_name
-                : 'Shipment update',
+            'shipment' => $row->location_name ?: 'News about your order',
             'shipping_quote' => match ($row->new_value) {
                 'offered' => 'Your shipping price is ready',
                 'accepted' => 'You accepted the shipping price',

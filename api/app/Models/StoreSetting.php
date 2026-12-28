@@ -36,6 +36,7 @@ class StoreSetting extends Model
         'privacy_policy_version',
         'privacy_policy_updated_at',
         'delivery_time',
+        'ships_from',
         'returns_policy',
         'returns_policy_updated_at',
         'price_lock_days',

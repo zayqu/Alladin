@@ -43,9 +43,9 @@ export function shippingText(order, quote, money) {
 }
 
 /** Shows the shipping part of an order that is paid and still going on. */
-export const showsShippingQuote = (order, quote) =>
+export const showsShippingQuote = (order) =>
   order.shipping_by !== OWN_AGENT && !(Number(order.shipping_fee_tzs) > 0) && order.payment_status === "paid" && order.order_status !== "cancelled"
-  && (Boolean(quote) || !["shipped", "delivered"].includes(order.order_status));
+  && !["shipped", "delivered"].includes(order.order_status);
 
 /** What checkout sends: with an own agent, the delivery address is the agent's. */
 export function shippingPayload(form) {

@@ -31,6 +31,7 @@ How to use it: work from top to bottom, one thing at a time. A new small request
 | Price requests, notifications list with email choices, "new version" message | update 44 |
 | Customer photos cleaned before they are kept; phone website without a footer; the app has the same top part as the phone website | update 44 |
 | Money and stock safety: no "pay now" at the wrong moment, no receipt without payment, no order without a price, nothing shipped before it is settled, shipped goods never return to stock by themselves, Excel keeps photos (FB-040 to FB-045) | update 45 |
+| Route on the order page (from, to, and where the order is now) in shop and app; the admin order page shows one next step with one button, the rest is folded away (owner, 28 Dec) | update 46 |
 | China business address (sent by the owner 28 Dec) on Help and in the footer | 28 Dec |
 | The three oval ring chairs have their own names (gold or silver, flat seat, curved seat); prices and links unchanged | 27 Dec |
 
@@ -53,7 +54,7 @@ How to use it: work from top to bottom, one thing at a time. A new small request
    - Next provider: 1688, when the owner has applied and is approved. It is the best fit for chairs
    - CJ's free limit: 50,000 points a day, one word search 50, one photo search 1,000. No purchase on CJ for 30 days pauses the access
 2. **App update in the stores.** New version number, new App Store text (it still says phones and chargers), Google upload key. Ask the owner before sending it in
-3. **Requests and quotes** (part A below): live with update 44; one real try with the owner still to do
+3. **Requests and quotes** (part A below): live with update 44, tried by the owner on 28 Dec: works
 4. **Shipping agents** (the owner wants Silent Ocean as the first partner, China to Tanzania): a page customers can see and an own dashboard for each agent. They offer their price in `order_shipping_quotes`, which already keeps several prices per order. Still to add: the agent on the price and the order, sign-in and rights, only their own orders visible
 5. **Warehouses**: the same, a page and an own dashboard: goods in, storage, goods out. A `warehouses` table and stock per warehouse exist
 6. **Then** the other parts of the table below

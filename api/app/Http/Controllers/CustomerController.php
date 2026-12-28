@@ -14,6 +14,7 @@ use App\Services\ShippingQuotes;
 use App\Support\CheckoutGateways;
 use App\Support\MinimumOrderQuantity;
 use App\Support\MoneyConverter;
+use App\Support\OrderRoute;
 use App\Support\PhoneNumber;
 use App\Support\ProductPhotos;
 use App\Support\ShippingChoice;
@@ -174,6 +175,7 @@ class CustomerController extends Controller
                 'shipment_events' => $shipmentEvents,
                 'activities' => OrderActivityService::customerActivitiesForOrder($id, $order->shipping_by === ShippingChoice::OWN_AGENT),
                 'shipping_quote' => ShippingQuotes::current($id),
+                'route' => OrderRoute::of($order),
                 'problems' => OrderProblemController::forOrder($id),
             ], 200);
         } catch (Exception $e) {

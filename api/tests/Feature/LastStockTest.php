@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\StoreSetting;
 use App\Models\User;
 use App\Support\MoneyConverter;
 use Database\Seeders\AdminPermissionSeeder;
@@ -223,5 +224,37 @@ class LastStockTest extends TestCase
         DB::table('currencies')->where('code', 'CNY')->update(['is_active' => true]);
         MoneyConverter::clearCache();
         $this->assertEquals(5560, $this->buy('asha', 1, $both)->assertCreated()->json('order.total_tzs'));
+    }
+
+    public function test_the_route_follows_the_order_from_us_to_the_customer(): void
+    {
+        $id = $this->buy('asha', 4)->assertCreated()->json('order.id');
+        StoreSetting::current()->update(['ships_from' => 'Guangzhou, China']);
+        $places = collect(['China warehouse', 'International transit', 'Customs', 'Out for delivery'])->map(fn ($name, $n) => DB::table('shipping_locations')->insertGetId(['name' => $name, 'sort_order' => $n * 10, 'is_active' => true]));
+        $route = function () use ($id) {
+            $seen = $this->admin('GET', "getOrder/{$id}")->assertOk()->json('route');
+            Sanctum::actingAs(User::where('email', 'asha@x.test')->first());
+            $this->assertSame($seen, $this->getJson("/api/v1/customer/getMyOrder/{$id}")->assertOk()->json('route'));
+
+            return $seen ? [$seen['now'], (float) $seen['progress']] : null;
+        };
+        $this->assertNull($route());
+
+        $this->pay($id);
+        // A place counts only once the goods have left.
+        $this->admin('POST', "updateOrderShipment/{$id}", ['shipping_location_id' => $places[2]])->assertOk();
+        $this->assertSame(['We pack your order', 0.1], $route());
+        Order::whereKey($id)->update(['shipping_fee_tzs' => 5000]);
+        $this->move($id, 'shipped')->assertOk();
+        $this->assertSame(['Customs', 0.6], $route());
+        $this->admin('POST', "updateOrderShipment/{$id}", ['shipping_location_id' => $places[1], 'note' => 'By sea'])->assertOk();
+        $this->assertSame(['International transit', 0.4], $route());
+        $this->move($id, 'delivered')->assertOk();
+        $this->assertSame(['Delivered', 1.0], $route());
+
+        $all = $this->admin('GET', "getOrder/{$id}")->json('route');
+        $this->assertSame(['Guangzhou, China', 'Dar es Salaam, Tanzania'], [$all['from'], $all['to']]);
+        $this->pay($id, ['payment_status' => 'refunded', 'refund_reference' => 'BANK-777']);
+        $this->assertNull($route());
     }
 }

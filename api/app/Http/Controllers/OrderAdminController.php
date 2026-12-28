@@ -14,6 +14,7 @@ use App\Services\OrderPaymentFulfillmentService;
 use App\Services\OrderStock;
 use App\Services\RefundRecorder;
 use App\Services\ShippingQuotes;
+use App\Support\OrderRoute;
 use App\Support\ProductPhotos;
 use Exception;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -132,6 +133,7 @@ class OrderAdminController extends Controller
                 'payments' => $payments,
                 'shipment_events' => $events,
                 'shipping_quote' => ShippingQuotes::current($id),
+                'route' => OrderRoute::of($order),
                 'dispatch_problem' => OrderMoves::dispatchProblem(Order::findOrFail($id)),
                 'payment_proofs' => PaymentProof::where('order_id', $id)->latest('id')->get()->map->present(),
                 'activity_logs' => OrderActivityService::adminLogsForOrder($id),

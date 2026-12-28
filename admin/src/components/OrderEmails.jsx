@@ -39,7 +39,7 @@ export default function OrderEmails({ order, emails, canEdit, onChanged }) {
   // The email that fits the order now can be sent, also for orders from before emails were written down.
   const fits = order.payment_status === "paid" ? "receipt" : order.order_status === "pending_payment" && order.payment_method === "manual_transfer" ? "invoice" : null;
   const rows = fits && !emails.some((e) => e.kind === fits) ? [...emails, { id: fits, kind: fits, ref: 0, status: "unknown" }] : emails;
-  if (rows.length === 0) return null;
+  if (rows.length === 0) return <p className="px-5 pb-5 text-zinc-500">No emails yet.</p>;
 
   const send = async (email) => {
     setBusy(email.id);
@@ -55,8 +55,7 @@ export default function OrderEmails({ order, emails, canEdit, onChanged }) {
   };
 
   return (
-    <section className="admin-card p-5">
-      <h2 className="admin-section-title mb-1">Emails</h2>
+    <section className="px-5 pb-3">
       <ul>
         {rows.map((email, n) => {
           // One that failed can always be tried; the server leaves it out when it no longer fits the order.

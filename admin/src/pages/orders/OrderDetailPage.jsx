@@ -13,21 +13,18 @@ import StatusBadge from "@/components/StatusBadge.jsx";
 import RecordRefund from "@/components/RecordRefund.jsx";
 import OrderEmails from "@/components/OrderEmails.jsx";
 import PaymentProofs from "@/components/PaymentProofs.jsx";
-import ShippingPrice from "@/components/ShippingPrice.jsx";
-import { OWN_AGENT } from "@shared/shipping.js";
+import OrderStep from "@/components/OrderStep.jsx";
+import { OWN_AGENT, agentLines } from "@shared/shipping.js";
 import { serverDate } from "@shared/serverTime.js";
 import { exactTzs } from "@shared/settlement.js";
 
 const options = (values) => values.map((value) => ({ value, label: statusText(value) }));
 const ORDER_STATUSES = options(["pending_payment", "awaiting_fulfillment", "processing", "shipped", "delivered", "cancelled"]);
 const PAYMENT_STATUSES = options(["pending", "unpaid", "paid"]);
-const SHIPMENT_STATUS_OPTIONS = [{ value: "", label: "Keep as it is" }, ...options(["processing", "shipped", "delivered"])];
 const LEFT = ["shipped", "delivered"];
 const PAYMENT_METHODS = { manual_transfer: "Bank transfer", paypal: "PayPal", azampay: "Mobile money or card" };
 
 const dateTime = (value) => (value ? serverDate(value).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "");
-
-const isPast = (value) => serverDate(value) < new Date();
 
 function formatActivityRow(log) {
   const when = dateTime(log.created_at);
@@ -68,6 +65,16 @@ function formatActivityRow(log) {
   return { when, who, summary: "Order updated" };
 }
 
+/** A part that is not needed every day. */
+function Fold({ title, hint, open = false, children }) {
+  return (
+    <details className="admin-card" open={open}>
+      <summary className="cursor-pointer px-5 py-4"><span className="font-semibold">{title}</span><span className="ml-2 text-sm text-zinc-500">{hint}</span></summary>
+      {children}
+    </details>
+  );
+}
+
 const OrderDetailPage = () => {
   const { formatMoneyTzs } = useFormatMoney();
   const { id } = useParams();
@@ -78,6 +85,7 @@ const OrderDetailPage = () => {
   const [payments, setPayments] = React.useState([]);
   const [proofs, setProofs] = React.useState([]);
   const [quote, setQuote] = React.useState(null);
+  const [route, setRoute] = React.useState(null);
   /** Why the goods may not leave yet, or null. */
   const [dispatchProblem, setDispatchProblem] = React.useState(null);
   const [activityLogs, setActivityLogs] = React.useState([]);
@@ -87,26 +95,23 @@ const OrderDetailPage = () => {
 
   const [paymentStatus, setPaymentStatus] = React.useState("pending");
   const [orderStatus, setOrderStatus] = React.useState("pending_payment");
-  const [shipmentLocationId, setShipmentLocationId] = React.useState("");
-  const [shipmentOrderStatus, setShipmentOrderStatus] = React.useState("");
-  const [shipmentNote, setShipmentNote] = React.useState("");
 
   const [savingPayment, setSavingPayment] = React.useState(false);
   const [savingOrder, setSavingOrder] = React.useState(false);
-  const [savingShipment, setSavingShipment] = React.useState(false);
 
   const fetchOrder = React.useCallback(async () => {
     setLoading(true);
     try {
       const [{ data }, locRes] = await Promise.all([
         api.get(`/api/v1/admin/getOrder/${id}`),
-        api.get("/api/v1/admin/getShippingLocations", { params: { per_page: 200 } }),
+        api.get("/api/v1/admin/getShippingLocations", { params: { per_page: 200, active_only: 1 } }),
       ]);
       setOrder(data.order);
       setItems(data.items ?? []);
       setPayments(data.payments ?? []);
       setProofs(data.payment_proofs ?? []);
       setQuote(data.shipping_quote ?? null);
+      setRoute(data.route ?? null);
       setDispatchProblem(data.order.dispatched_at ? null : data.dispatch_problem ?? null);
       setActivityLogs(data.activity_logs ?? []);
       setEmails(data.emails ?? []);
@@ -187,29 +192,6 @@ const OrderDetailPage = () => {
     }
   };
 
-  const saveShipment = async () => {
-    if (!shipmentLocationId && !shipmentNote.trim()) {
-      toast.error("Pick a location or add a note");
-      return;
-    }
-    setSavingShipment(true);
-    try {
-      await api.post(`/api/v1/admin/updateOrderShipment/${order.id}`, {
-        shipping_location_id: shipmentLocationId ? Number(shipmentLocationId) : null,
-        order_status: shipmentOrderStatus || undefined,
-        note: shipmentNote.trim() || undefined,
-      });
-      toast.success("Shipment update saved — customer will see this on web and mobile");
-      setShipmentNote("");
-      setShipmentOrderStatus("");
-      await fetchOrder();
-    } catch (e) {
-      toast.error(formatApiErrorMessage(e, "Could not save shipment update"));
-    } finally {
-      setSavingShipment(false);
-    }
-  };
-
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -221,10 +203,12 @@ const OrderDetailPage = () => {
   if (!order) return null;
 
   const method = PAYMENT_METHODS[order.payment_method] ?? statusText(order.payment_method);
-  const unpaid = order.order_status === "pending_payment" && ["pending", "unpaid"].includes(order.payment_status);
-  const waitingTransfer = unpaid && order.payment_method === "manual_transfer";
+  const waitingTransfer = order.order_status === "pending_payment" && ["pending", "unpaid"].includes(order.payment_status) && order.payment_method === "manual_transfer";
   const unproven = order.payment_status === "refunded" && !activityLogs.some((log) => log.activity_type === "refund_reference");
+  const ended = order.order_status === "cancelled" || order.payment_status === "refunded";
   const pieces = items.reduce((n, item) => n + Number(item.quantity), 0);
+
+  const receipts = <PaymentProofs proofs={proofs} amount={exactTzs(order.total_tzs)} reference={order.order_number} canEdit={canEdit && waitingTransfer} busy={savingPayment} onConfirm={() => void markPaid()} onChanged={() => void fetchOrder()} />;
 
   return (
     <div className="max-w-6xl space-y-6">
@@ -239,52 +223,30 @@ const OrderDetailPage = () => {
         {order.user_id && canMessage ? <Link to={`/customers/messages/order-${order.id}`} className="admin-btn-outline">Message customer</Link> : null}
       </div>
 
-      {order.stock_short ? (
-        <div className="admin-notice" role="status">
-          <p className="min-w-0 flex-1 basis-72">
-            <strong>Not enough stock for this paid order.</strong> The pieces were sold to someone else before the money came. Get more and raise the stock of the product, then press the button. Or talk to the customer about a refund.
-          </p>
-          {canEdit ? <button type="button" onClick={() => void takeStock()} disabled={savingOrder} className="admin-btn-primary">Take the pieces now</button> : null}
-        </div>
-      ) : null}
-
-      {waitingTransfer ? (
-        <div className="admin-notice" role="status">
-          <p className="min-w-0 flex-1 basis-72">
-            {proofs[0]?.status === "sent" ? <><strong>Payment sent, please check.</strong> The customer sent a receipt, see below. </> : null}Waiting for a bank transfer of <strong>{exactTzs(order.total_tzs)}</strong> with reference <strong>{order.order_number}</strong>. Send nothing until the money is in your account.{order.reserved_until ? (isPast(order.reserved_until) ? " The pieces are no longer kept for this customer." : ` The pieces are kept until ${dateTime(order.reserved_until)}.`) : ""}
-          </p>
-          {canEdit && proofs[0]?.status !== "sent" ? (
-            <button type="button" onClick={() => void markPaid()} disabled={savingPayment} className="admin-btn-primary">
-              {savingPayment ? "Saving…" : "Mark as paid"}
-            </button>
-          ) : null}
-        </div>
-      ) : unproven ? (
+      {unproven ? (
         <div className="admin-notice" role="status">
           <p className="min-w-0 flex-1 basis-72">
             This order says Refunded, but nothing shows that the money went back. Check {({ paypal: "PayPal", azampay: "AzamPay" })[order.payment_method] ?? "your bank"}. If the money was sent, write its reference below. If not, set the order back to paid.
           </p>
           {canEdit ? <button type="button" onClick={() => void savePaymentStatus("paid")} disabled={savingPayment} className="admin-btn-outline">Set back to paid</button> : null}
         </div>
-      ) : unpaid ? (
-        <div className="admin-notice" role="status">Not paid yet. Send nothing until this order says Paid.</div>
+      ) : order.order_status === "cancelled" && order.payment_status !== "refunded" ? (
+        <div className="admin-notice" role="status">This order is cancelled.{order.payment_status === "paid" ? " It was paid: give the money back, then record the refund below." : ""}</div>
       ) : null}
+
+      <OrderStep order={order} quote={quote} places={locations} proofSent={proofs[0]?.status === "sent"} dispatchProblem={dispatchProblem} busy={savingPayment || savingOrder} canEdit={canEdit} canPrice={canAction("ord-shipping", "edit")} onPaid={markPaid} onTakeStock={takeStock} onChanged={() => void fetchOrder()} />
 
       <div className="grid items-start gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
-          <PaymentProofs proofs={proofs} amount={exactTzs(order.total_tzs)} reference={order.order_number} canEdit={canEdit && waitingTransfer} busy={savingPayment} onConfirm={() => void markPaid()} onChanged={() => void fetchOrder()} />
-          <dl className="admin-card px-5 py-1">
-            {[
-              ["Payment", method, <StatusBadge key="p" status={order.payment_status} />],
-              ["Order", null, <StatusBadge key="o" status={order.order_status} />],
-              ["Shipment", null, <span key="s">{order.shipping_location_name ?? "Not started"}</span>],
-            ].map(([label, hint, value], n) => (
-              <div key={label} className="flex items-center justify-between gap-4 py-3.5" style={{ borderTop: n ? "1px solid var(--line)" : 0 }}>
-                <dt>{label}{hint ? <span className="block text-sm text-zinc-500">{hint}</span> : null}</dt>
-                <dd className="text-right">{value}</dd>
-              </div>
-            ))}
-          </dl>
+          {proofs[0]?.status === "sent" ? receipts : null}
+          {route ? (
+            <section className="admin-card p-5">
+              <h2 className="admin-section-title mb-3">What the customer sees</h2>
+              <p><span className="text-zinc-500">{route.from} → {route.to}</span></p>
+              <div className="my-3 h-1.5 overflow-hidden rounded-full" style={{ background: "var(--line)" }}><div className="h-full rounded-full" style={{ width: `${Math.round(route.progress * 100)}%`, background: "var(--admin-accent)" }} /></div>
+              <p>Now: <strong>{route.now}</strong></p>
+            </section>
+          ) : null}
 
           <section className="admin-card p-5">
             <h2 className="admin-section-title">Items</h2>
@@ -302,68 +264,12 @@ const OrderDetailPage = () => {
             </ul>
           </section>
 
-      <div className="admin-card p-5 space-y-4">
-        <h2 className="font-semibold text-zinc-900 dark:text-zinc-100">Tell the customer where the order is</h2>
-        <p className="text-sm text-zinc-500">
-          The customer sees this on the website and in the app. Now:{" "}
-          <strong className="text-zinc-700 dark:text-zinc-300">{order.shipping_location_name ?? "no place yet"}</strong>
-        </p>
-        <div className="grid sm:grid-cols-2 gap-4">
-          <div>
-            <label className="admin-label">Place</label>
-            <select
-              value={shipmentLocationId}
-              onChange={(e) => setShipmentLocationId(e.target.value)}
-              className="admin-input w-full"
-            >
-              <option value="">Choose a place</option>
-              {locations.map((loc) => (
-                <option key={loc.id} value={loc.id}>
-                  {loc.name}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className="admin-label">Also change the order to</label>
-            <select
-              value={shipmentOrderStatus}
-              onChange={(e) => setShipmentOrderStatus(e.target.value)}
-              className="admin-input w-full"
-            >
-              {SHIPMENT_STATUS_OPTIONS.map((s) => (
-                <option key={s.value || "auto"} value={s.value} disabled={Boolean(dispatchProblem) && LEFT.includes(s.value)}>
-                  {s.label}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-        <div>
-          <label className="admin-label">Note for customer (optional)</label>
-          <textarea
-            value={shipmentNote}
-            onChange={(e) => setShipmentNote(e.target.value)}
-            rows={2}
-            className="admin-input w-full"
-            placeholder="e.g. Cleared customs, on truck to Dar"
-          />
-        </div>
-        <button
-          type="button"
-          onClick={() => void saveShipment()}
-          disabled={savingShipment}
-          className="admin-btn-primary"
-        >
-          {savingShipment ? "Saving…" : "Send update"}
-        </button>
-      </div>
+          {proofs.length && proofs[0].status !== "sent" ? <Fold title="Payment receipt" hint="Sent by the customer">{receipts}</Fold> : null}
 
-      <div className="admin-card overflow-x-auto">
-        <div className="px-5 py-4 border-b border-zinc-100 dark:border-zinc-800">
-          <h2 className="font-semibold text-zinc-900 dark:text-zinc-100">Change history</h2>
-          <p className="text-sm text-zinc-500 mt-1">Who changed what, and when.</p>
-        </div>
+          <Fold title="Emails" hint="What was sent, and send again"><OrderEmails order={order} emails={emails} canEdit={canEdit} onChanged={() => void fetchOrder()} /></Fold>
+
+          <Fold title="History" hint="Who changed what, and when">
+            <div className="overflow-x-auto">
         {activityLogs.length === 0 ? (
           <p className="px-5 py-8 text-sm text-zinc-500 text-center">No changes yet.</p>
         ) : (
@@ -389,7 +295,33 @@ const OrderDetailPage = () => {
             </tbody>
           </table>
         )}
-      </div>
+            </div>
+          </Fold>
+
+          {canEdit && order.payment_status !== "refunded" ? (
+            <Fold title="Correct, cancel or refund" hint="Only when something went wrong" open={ended}>
+              <div className="max-w-md space-y-5 px-5 pb-5">
+              {[
+                ["Payment", "payment-status", paymentStatus, setPaymentStatus, PAYMENT_STATUSES, savePaymentStatus, savingPayment, order.payment_status],
+                ["Order", "order-status", orderStatus, setOrderStatus, ORDER_STATUSES, saveOrderStatus, savingOrder, order.order_status],
+              ].map(([label, field, value, setValue, choices, save, saving, current]) => (
+                <div key={field}>
+                  <label htmlFor={field} className="admin-label">{label}</label>
+                  <select id={field} value={value} onChange={(e) => setValue(e.target.value)} className="admin-input w-full">
+                    {choices.map((c) => <option key={c.value} value={c.value} disabled={field === "order-status" && Boolean(dispatchProblem) && LEFT.includes(c.value)}>{c.label}</option>)}
+                  </select>
+                  {field === "order-status" && dispatchProblem && !["cancelled", "refunded"].includes(current) ? <p className="mt-2 text-sm text-zinc-500">Cannot be shipped yet. {dispatchProblem}</p> : null}
+                  {value !== current ? (
+                    <button type="button" onClick={() => void save()} disabled={saving} className="admin-btn-primary mt-2 w-full">{saving ? "Saving…" : `Save ${label.toLowerCase()}`}</button>
+                  ) : null}
+                </div>
+              ))}
+              {order.payment_status === "paid" ? (
+                <RecordRefund paymentMethod={order.payment_method} url={`/api/v1/admin/updateOrderPaymentStatus/${order.id}`} method="put" body={{ payment_status: "refunded" }} amountTzs={order.total_tzs} onRecorded={() => void fetchOrder()} />
+              ) : null}
+              </div>
+            </Fold>
+          ) : null}
         </div>
 
         <div className="space-y-6">
@@ -416,12 +348,9 @@ const OrderDetailPage = () => {
             ) : null}
           </section>
 
-          <ShippingPrice key={`${quote?.id}-${quote?.status}`} order={order} quote={quote} canEdit={canAction("ord-shipping", "edit")} onChanged={() => void fetchOrder()} />
-
-          <OrderEmails order={order} emails={emails} canEdit={canEdit} onChanged={() => void fetchOrder()} />
-
           <section className="admin-card p-5">
             <h2 className="admin-section-title mb-2">{order.shipping_by === OWN_AGENT ? "Customer and agent’s address" : "Deliver to"}</h2>
+            {order.shipping_by === OWN_AGENT ? agentLines(order).map((line) => <p key={line} className="text-zinc-500">{line}</p>) : null}
             <p className="font-medium">{order.customer_name}</p>
             <p className="text-zinc-500">{order.customer_phone}</p>
             {order.customer_email ? <p className="break-all text-zinc-500">{order.customer_email}</p> : null}
@@ -435,29 +364,6 @@ const OrderDetailPage = () => {
             </section>
           ) : null}
 
-          {canEdit && order.payment_status !== "refunded" ? (
-            <section className="admin-card space-y-5 p-5">
-              <h2 className="admin-section-title">Change status</h2>
-              {[
-                ["Payment", "payment-status", paymentStatus, setPaymentStatus, PAYMENT_STATUSES, savePaymentStatus, savingPayment, order.payment_status],
-                ["Order", "order-status", orderStatus, setOrderStatus, ORDER_STATUSES, saveOrderStatus, savingOrder, order.order_status],
-              ].map(([label, field, value, setValue, choices, save, saving, current]) => (
-                <div key={field}>
-                  <label htmlFor={field} className="admin-label">{label}</label>
-                  <select id={field} value={value} onChange={(e) => setValue(e.target.value)} className="admin-input w-full">
-                    {choices.map((c) => <option key={c.value} value={c.value} disabled={field === "order-status" && Boolean(dispatchProblem) && LEFT.includes(c.value)}>{c.label}</option>)}
-                  </select>
-                  {field === "order-status" && dispatchProblem && !["cancelled", "refunded"].includes(current) ? <p className="mt-2 text-sm text-zinc-500">Cannot be shipped yet. {dispatchProblem}</p> : null}
-                  {value !== current ? (
-                    <button type="button" onClick={() => void save()} disabled={saving} className="admin-btn-primary mt-2 w-full">{saving ? "Saving…" : `Save ${label.toLowerCase()}`}</button>
-                  ) : null}
-                </div>
-              ))}
-              {order.payment_status === "paid" ? (
-                <RecordRefund paymentMethod={order.payment_method} url={`/api/v1/admin/updateOrderPaymentStatus/${order.id}`} method="put" body={{ payment_status: "refunded" }} amountTzs={order.total_tzs} onRecorded={() => void fetchOrder()} />
-              ) : null}
-            </section>
-          ) : null}
         </div>
       </div>
     </div>

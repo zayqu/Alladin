@@ -12,6 +12,7 @@ import OrderProblems from "@/components/shop/OrderProblems.jsx";
 import WriteToUs from "@/components/shop/WriteToUs.jsx";
 import { CHAT } from "@shared/messages.js";
 import CancelOrder from "@/components/shop/CancelOrder.jsx";
+import RouteLine from "@/components/shop/RouteLine.jsx";
 import PendingPayment from "@/components/shop/PendingPayment.jsx";
 import ShippingQuote from "@/components/shop/ShippingQuote.jsx";
 import StoreNotice from "@/components/shop/StoreNotice.jsx";
@@ -80,6 +81,7 @@ const OrderDetailPage = () => {
   const lineItems = known.data.items ?? [];
   const activities = known.data.activities ?? [];
   const problems = known.data.problems ?? [];
+  const route = known.data.route ?? null;
   const setProblems = (list) => setSeen((last) => ({ ...last, data: { ...last.data, problems: list } }));
   const next = orderNext(order, quote);
   const items = lineItems.length ? lineItems : order.items ?? [];
@@ -168,9 +170,10 @@ const OrderDetailPage = () => {
             </div>
           </StorePanel>
 
-          {timeline.length > 0 || next ? (
+          {timeline.length > 0 || next || route ? (
             <StorePanel title="Track your order">
-              {next ? <p className={timeline.length ? "mb-5" : ""}><span className="font-semibold">Next:</span> {next}</p> : null}
+              <RouteLine route={route} />
+              {next ? <p className={`${timeline.length ? "mb-5" : ""} ${route ? "border-t pt-4" : ""}`} style={{ borderColor: "var(--border)" }}><span className="font-semibold">Next:</span> {next}</p> : null}
               <ol>
                 {timeline.map((event, idx) => (
                   <li key={event.id ?? idx} className="relative flex gap-4 pb-5 last:pb-0">
@@ -189,7 +192,7 @@ const OrderDetailPage = () => {
         </div>
 
         <div className="space-y-4">
-          {showsShippingQuote(order, quote) ? (
+          {showsShippingQuote(order) ? (
             <StorePanel title="Shipping">
               <ShippingQuote order={order} quote={quote} onChanged={refresh} />
             </StorePanel>
