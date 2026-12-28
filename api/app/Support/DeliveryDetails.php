@@ -27,31 +27,19 @@ class DeliveryDetails
             $errors['customer_name'] = 'Enter the full name of the person receiving the order.';
         }
 
-        $country = self::match($data['shipping_country'] ?? 'Tanzania', config('delivery.countries'));
+        $country = self::match($data['shipping_country'] ?? '', config('delivery.countries'));
         if ($country === null) {
-            $errors['shipping_country'] = 'Choose a country, for example Tanzania.';
+            $errors['shipping_country'] = 'Choose the country we send this order to.';
         } else {
             $data['shipping_country'] = $country;
         }
 
-        if (! self::isPhone($data['customer_phone'], $country)) {
-            $errors['customer_phone'] = $country === 'Tanzania'
-                ? 'Enter a valid phone number, for example 0712 345 678. For a foreign number, start with + and the country code.'
-                : 'Enter a valid phone number, starting with + and the country code.';
+        if (! self::isPhone($data['customer_phone'])) {
+            $errors['customer_phone'] = 'Enter a valid phone number, starting with + and the country code.';
         }
 
         if (self::letters($city) < 2 || preg_match('/\d/', $city) || self::same($city, $name)) {
-            $errors['shipping_city'] = 'Enter the city or town, for example Dar es Salaam.';
-        }
-
-        $region = $data['shipping_region'] ?? '';
-        if ($country === 'Tanzania' && $region !== '') {
-            $known = self::match((string) preg_replace('/\s+region$/i', '', $region), config('delivery.tanzania_regions'));
-            if ($known === null) {
-                $errors['shipping_region'] = 'Choose the region, for example Dar es Salaam, Arusha or Mwanza.';
-            } else {
-                $data['shipping_region'] = $known;
-            }
+            $errors['shipping_city'] = 'Enter the city or town.';
         }
 
         $detailed = str_contains($address, ' ') || preg_match('/\d/', $address);
@@ -65,12 +53,17 @@ class DeliveryDetails
     /** Where the customer is, from their device's time zone. Needs no location permission. */
     public static function countryFromTimezone(string $timezone, ?string $phoneCode = null): ?string
     {
-        // Some devices in Tanzania report the shared Nairobi zone.
-        if ($timezone === 'Africa/Nairobi' && $phoneCode === '+255') {
-            return 'Tanzania';
+        // Computers in several countries report this one zone, so there the phone code says more.
+        if ($timezone === 'Africa/Nairobi' && $fromPhone = self::countryFromPhoneCode($phoneCode)) {
+            return $fromPhone;
         }
 
         return config('delivery.countries')[self::countryCodeFromTimezone($timezone)] ?? null;
+    }
+
+    public static function countryFromPhoneCode(?string $code): ?string
+    {
+        return config('delivery.countries')[config('delivery.phone_codes')[$code] ?? ''] ?? null;
     }
 
     public static function countryCodeFromTimezone(string $timezone): ?string
@@ -84,7 +77,7 @@ class DeliveryDetails
         return isset(config('delivery.countries')[$code]) ? $code : null;
     }
 
-    public static function isPhone(string $phone, ?string $country): bool
+    public static function isPhone(string $phone): bool
     {
         if (! preg_match('/^\+?[\d\s().-]+$/', $phone)) {
             return false;
@@ -93,11 +86,6 @@ class DeliveryDetails
         $digits = (string) preg_replace('/\D/', '', $phone);
         if (preg_match('/^(\d)\1+$/', $digits)) {
             return false;
-        }
-
-        $foreign = str_starts_with($phone, '+') && ! str_starts_with($digits, '255');
-        if ($country === 'Tanzania' && ! $foreign) {
-            return preg_match('/^(?:255|0)?[267]\d{8}$/', $digits) === 1;
         }
 
         return strlen($digits) >= 7 && strlen($digits) <= 15;

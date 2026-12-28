@@ -20,8 +20,8 @@ const EXAMPLE_ROW = [
   "Acme Supplies Ltd",
   "Jane Doe",
   "jane@acme.example",
-  "+255700000000",
-  "Plot 12, Dar es Salaam",
+  "+862000001111",
+  "12 Market Street, Guangzhou",
   "",
   "active",
 ];

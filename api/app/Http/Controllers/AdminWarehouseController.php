@@ -81,7 +81,7 @@ class AdminWarehouseController extends Controller
             ]);
 
             $w = Warehouse::query()->create(array_merge($data, [
-                'country' => $data['country'] ?? 'Tanzania',
+                'country' => $data['country'] ?? null,
                 'is_active' => $data['is_active'] ?? true,
                 'sort_order' => $data['sort_order'] ?? 0,
             ]));

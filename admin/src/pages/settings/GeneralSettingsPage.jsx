@@ -32,7 +32,7 @@ const GeneralSettingsPage = () => {
     appMinimumVersion: "",
     address: "",
     language: "en",
-    timezone: "Africa/Dar_es_Salaam",
+    timezone: "UTC",
     currencyId: "",
     dateFormat: "DD MMM YYYY",
     weightUnit: "g",
@@ -73,7 +73,7 @@ const GeneralSettingsPage = () => {
     form.value.appMinimumVersion = s.app_minimum_version ?? "";
     form.value.address = s.address ?? "";
     form.value.language = s.language ?? "en";
-    form.value.timezone = s.timezone ?? "Africa/Dar_es_Salaam";
+    form.value.timezone = s.timezone ?? "UTC";
     form.value.dateFormat = s.date_format ?? "DD MMM YYYY";
     form.value.weightUnit = s.weight_unit ?? "g";
     form.value.dimensionUnit = s.dimension_unit ?? "cm";
@@ -432,7 +432,7 @@ const GeneralSettingsPage = () => {
                   form.value.phone = event.target.value;
                 }}
                 type="tel"
-                placeholder="+255 ... "
+                placeholder="+ country code and number"
                 className={classList(
                   "admin-input w-full"
                 )}
@@ -588,6 +588,7 @@ const GeneralSettingsPage = () => {
                 )}
               >
                 <option value="UTC">UTC</option>
+                <option value="Asia/Shanghai">Asia/Shanghai (CST)</option>
                 <option value="Africa/Dar_es_Salaam">Africa/Dar es Salaam (EAT)</option>
                 <option value="America/New_York">America/New York (EST)</option>
                 <option value="Europe/London">Europe/London (GMT)</option>
@@ -689,7 +690,7 @@ const GeneralSettingsPage = () => {
             onChange={(event) => {
               form.value.deliveryTime = event.target.value;
             }}
-            placeholder="30 to 35 days to Tanzania after payment, or 7 days by express"
+            placeholder="30 to 35 days after payment, or 7 days by express"
             className={classList("admin-input w-full")}
           />
           <div>

@@ -39,11 +39,11 @@ class AdminPanelDemoSeeder extends Seeder
         $settings = StoreSetting::current();
         $settings->fill([
             'store_name' => 'Alladin',
-            'tagline' => 'Phones & accessories — China to Tanzania',
+            'tagline' => 'Products from China, delivered worldwide',
             'description' => 'Smartphones, cases, chargers, and audio gear with consolidated shipping from China.',
             'email' => 'hello@alladin.store',
-            'phone' => '+255 712 000 000',
-            'address' => 'Dar es Salaam, Tanzania',
+            'phone' => '+44 20 7946 0000',
+            'address' => 'Guangzhou, China',
             'logo_url' => $this->img('alladin-store-logo', 256, 256),
             'primary_color' => '#eaae36',
             'secondary_color' => '#0a0a0a',
@@ -62,7 +62,7 @@ class AdminPanelDemoSeeder extends Seeder
                     'name' => 'Store Manager',
                     'password' => Hash::make(Str::random(40)),
                     'role_id' => $managerRoleId,
-                    'country_code' => '+255',
+                    'country_code' => '+44',
                     'phone' => '712000001',
                 ]
             );
@@ -74,7 +74,7 @@ class AdminPanelDemoSeeder extends Seeder
                     'name' => 'Shop Staff',
                     'password' => Hash::make(Str::random(40)),
                     'role_id' => $staffRoleId,
-                    'country_code' => '+255',
+                    'country_code' => '+44',
                     'phone' => '712000002',
                 ]
             );
@@ -99,10 +99,10 @@ class AdminPanelDemoSeeder extends Seeder
 
         // ── Tax rules ─────────────────────────────────────────────────────
         DB::table('tax_rules')->updateOrInsert(
-            ['name' => 'Tanzania VAT (standard)'],
+            ['name' => 'VAT (standard)'],
             [
-                'region_label' => 'Mainland Tanzania',
-                'country_code' => 'TZ',
+                'region_label' => 'Whole country',
+                'country_code' => null,
                 'rate_percent' => 18,
                 'tax_class' => 'standard',
                 'based_on' => 'shipping',
@@ -129,14 +129,14 @@ class AdminPanelDemoSeeder extends Seeder
 
         // ── Warehouses ────────────────────────────────────────────────────
         $warehouses = [
-            ['code' => 'DAR-HUB', 'name' => 'Dar es Salaam Hub', 'city' => 'Dar es Salaam', 'region' => 'Kinondoni', 'phone' => '+255 22 123 4567', 'address_line' => 'Ubungo Industrial Area'],
-            ['code' => 'MWZ-01', 'name' => 'Mwanza Warehouse', 'city' => 'Mwanza', 'region' => 'Nyamagana', 'phone' => '+255 28 250 0100', 'address_line' => 'Nyerere Road'],
+            ['code' => 'CN-GZ', 'name' => 'Guangzhou Warehouse', 'city' => 'Guangzhou', 'region' => 'Guangdong', 'phone' => '+86 20 0000 1111', 'address_line' => 'Panyu District'],
+            ['code' => 'CN-SZ', 'name' => 'Shenzhen Warehouse', 'city' => 'Shenzhen', 'region' => 'Guangdong', 'phone' => '+86 755 0000 1112', 'address_line' => 'Bao’an District'],
         ];
         foreach ($warehouses as $w) {
             DB::table('warehouses')->updateOrInsert(
                 ['code' => $w['code']],
                 array_merge($w, [
-                    'country' => 'Tanzania',
+                    'country' => 'China',
                     'is_active' => true,
                     'sort_order' => 0,
                     'created_at' => $now,
@@ -144,13 +144,13 @@ class AdminPanelDemoSeeder extends Seeder
                 ])
             );
         }
-        $darWhId = DB::table('warehouses')->where('code', 'DAR-HUB')->value('id');
+        $mainWarehouseId = DB::table('warehouses')->where('code', 'CN-GZ')->value('id');
 
         // ── Suppliers ───────────────────────────────────────────────────
         $suppliers = [
             ['code' => 'SUP-SHENZHEN', 'company_name' => 'Shenzhen Mobile Parts Co.', 'contact_name' => 'Li Wei', 'email' => 'liwei@demo-supplier.cn', 'phone' => '+86 755 0000 1111'],
             ['code' => 'SUP-GUANGZHOU', 'company_name' => 'Guangzhou Audio Wholesale', 'contact_name' => 'Chen Mei', 'email' => 'chen@demo-audio.cn', 'phone' => '+86 20 0000 2222'],
-            ['code' => 'SUP-LOCAL-TZ', 'company_name' => 'Dar Accessories Ltd', 'contact_name' => 'Amina Hassan', 'email' => 'amina@dar-accessories.co.tz', 'phone' => '+255 712 555 010'],
+            ['code' => 'SUP-YIWU', 'company_name' => 'Yiwu Accessories Ltd', 'contact_name' => 'Wang Fang', 'email' => 'wang@demo-accessories.cn', 'phone' => '+86 579 0000 3333'],
         ];
         foreach ($suppliers as $s) {
             DB::table('suppliers')->updateOrInsert(
@@ -170,11 +170,11 @@ class AdminPanelDemoSeeder extends Seeder
         $productSkus = ['ANK-20W-USBC', 'SAM-A55-256-BK', 'JBL-GO4-BK', 'ANK-PB-10K'];
         foreach ($productSkus as $sku) {
             $pid = DB::table('products')->where('sku', $sku)->value('id');
-            if (! $pid || ! $darWhId) {
+            if (! $pid || ! $mainWarehouseId) {
                 continue;
             }
             DB::table('warehouse_product')->updateOrInsert(
-                ['warehouse_id' => $darWhId, 'product_id' => $pid],
+                ['warehouse_id' => $mainWarehouseId, 'product_id' => $pid],
                 [
                     'quantity' => random_int(20, 80),
                     'reorder_level' => 10,
@@ -185,7 +185,7 @@ class AdminPanelDemoSeeder extends Seeder
         }
 
         // ── Purchase orders ───────────────────────────────────────────────
-        if ($supplierId && $darWhId && DB::table('purchase_orders')->where('reference', 'PO-DEMO-2026-001')->doesntExist()) {
+        if ($supplierId && $mainWarehouseId && DB::table('purchase_orders')->where('reference', 'PO-DEMO-2026-001')->doesntExist()) {
             $prodRow = DB::table('products')->where('sku', 'ANK-20W-USBC')->first();
             $prodRow2 = DB::table('products')->where('sku', 'ACC-CABLE-USBC-2M')->first();
             if ($prodRow && $prodRow2) {
@@ -195,7 +195,7 @@ class AdminPanelDemoSeeder extends Seeder
                 $poId = DB::table('purchase_orders')->insertGetId([
                     'reference' => 'PO-DEMO-2026-001',
                     'supplier_id' => $supplierId,
-                    'warehouse_id' => $darWhId,
+                    'warehouse_id' => $mainWarehouseId,
                     'currency_id' => $tzsId,
                     'status' => 'received',
                     'subtotal_tzs' => $sub,
@@ -243,7 +243,7 @@ class AdminPanelDemoSeeder extends Seeder
                 $poId = DB::table('purchase_orders')->insertGetId([
                     'reference' => null,
                     'supplier_id' => $supplierId,
-                    'warehouse_id' => $darWhId,
+                    'warehouse_id' => $mainWarehouseId,
                     'currency_id' => $tzsId,
                     'status' => 'draft',
                     'subtotal_tzs' => 95000 * 30,
@@ -435,7 +435,7 @@ class AdminPanelDemoSeeder extends Seeder
         // ── Orders: processing + refunded (admin order menus) ─────────────
         $demoMarker = 'DEMO-ALLADIN-';
         $customerId = DB::table('users')->where('email', 'david.demo@example.com')->value('id');
-        $locProcessing = DB::table('shipping_locations')->where('name', 'Dar es Salaam customs / hub')->value('id');
+        $locProcessing = DB::table('shipping_locations')->where('name', 'Customs on arrival')->value('id');
 
         if ($customerId && DB::table('orders')->where('order_number', $demoMarker.'10005')->doesntExist()) {
             $prod = DB::table('products')->where('sku', 'SAM-BUDS-FE-WH')->first();
@@ -445,12 +445,12 @@ class AdminPanelDemoSeeder extends Seeder
                     'order_number' => $demoMarker.'10005',
                     'user_id' => $customerId,
                     'customer_name' => 'David Mushi',
-                    'customer_phone' => '+255712100004',
+                    'customer_phone' => '+44712100004',
                     'customer_email' => 'david.demo@example.com',
-                    'shipping_address_line1' => 'Sinza Mori',
-                    'shipping_city' => 'Dar es Salaam',
-                    'shipping_region' => 'Kinondoni',
-                    'shipping_country' => 'Tanzania',
+                    'shipping_address_line1' => '12 Market Street',
+                    'shipping_city' => 'London',
+                    'shipping_region' => 'England',
+                    'shipping_country' => 'United Kingdom',
                     'payment_method' => 'selcom',
                     'payment_status' => 'paid',
                     'order_status' => 'processing',
@@ -495,12 +495,12 @@ class AdminPanelDemoSeeder extends Seeder
                     'order_number' => $demoMarker.'10006',
                     'user_id' => $customerId,
                     'customer_name' => 'David Mushi',
-                    'customer_phone' => '+255712100004',
+                    'customer_phone' => '+44712100004',
                     'customer_email' => 'david.demo@example.com',
-                    'shipping_address_line1' => 'Sinza Mori',
-                    'shipping_city' => 'Dar es Salaam',
-                    'shipping_region' => 'Kinondoni',
-                    'shipping_country' => 'Tanzania',
+                    'shipping_address_line1' => '12 Market Street',
+                    'shipping_city' => 'London',
+                    'shipping_region' => 'England',
+                    'shipping_country' => 'United Kingdom',
                     'payment_method' => 'selcom',
                     'payment_status' => 'refunded',
                     'order_status' => 'refunded',

@@ -13,7 +13,7 @@ export default function AddWarehousePage() {
   const [addressLine, setAddressLine] = React.useState("");
   const [city, setCity] = React.useState("");
   const [region, setRegion] = React.useState("");
-  const [country, setCountry] = React.useState("Tanzania");
+  const [country, setCountry] = React.useState("");
   const [isActive, setIsActive] = React.useState(true);
   const [saving, setSaving] = React.useState(false);
 
@@ -32,7 +32,7 @@ export default function AddWarehousePage() {
         address_line: addressLine.trim() || null,
         city: city.trim() || null,
         region: region.trim() || null,
-        country: country.trim() || "Tanzania",
+        country: country.trim() || null,
         is_active: isActive,
       });
       toast.success("Warehouse created");
@@ -92,7 +92,7 @@ export default function AddWarehousePage() {
                 value={phone}
                 onChange={(ev) => setPhone(ev.target.value)}
                 type="text"
-                placeholder="+255…"
+                placeholder="+ country code and number"
                 className="admin-input w-full"
               />
             </div>

@@ -58,7 +58,7 @@ class AdminGatewayTest extends TestCase
         $this->getJson('/api/v1/getPaymentMethodsPublic')->assertJsonCount(0, 'payment_methods');
         $this->postJson('/api/v1/checkout', [
             'customer_name' => 'Buyer', 'customer_phone' => '712345678',
-            'shipping_address_line1' => 'Plot 12', 'shipping_city' => 'Dar es Salaam',
+            'shipping_address_line1' => 'Plot 12', 'shipping_city' => 'London', 'shipping_country' => 'United Kingdom',
             'payment_method' => 'paypal',
         ])->assertStatus(422)->assertJsonPath('code', 'payment_method_unavailable');
         $this->assertSame(0, DB::table('orders')->count());

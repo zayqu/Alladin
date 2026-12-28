@@ -13,8 +13,8 @@ class ShippingLocationSeeder extends Seeder
 
         $locations = [
             ['name' => 'China warehouse', 'description' => 'Order packed at supplier', 'sort_order' => 10],
-            ['name' => 'International transit', 'description' => 'Shipment in transit to Tanzania', 'sort_order' => 20],
-            ['name' => 'Dar es Salaam customs / hub', 'description' => 'Clearance and sorting', 'sort_order' => 30],
+            ['name' => 'International transit', 'description' => 'On the way to the customer’s country', 'sort_order' => 20],
+            ['name' => 'Customs on arrival', 'description' => 'Clearance in the customer’s country', 'sort_order' => 30],
             ['name' => 'Out for delivery', 'description' => 'Last-mile delivery', 'sort_order' => 40],
             ['name' => 'Delivered', 'description' => 'Received by customer', 'sort_order' => 50],
         ];

@@ -31,7 +31,7 @@ class UserFactory extends Factory
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
             'role_id' => 2,
-            'country_code' => '+255',
+            'country_code' => '+44',
             'phone' => fake()->numerify('7########'),
         ];
     }

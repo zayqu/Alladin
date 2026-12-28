@@ -113,7 +113,7 @@ export default function AddPurchaseOrderPage() {
         </Link>
         <div>
           <h1 className="admin-page-title">New Purchase Order</h1>
-          <p className="admin-page-subtitle">Amounts are in Tanzanian shillings</p>
+          <p className="admin-page-subtitle">Amounts are in shillings (TZS)</p>
         </div>
       </div>
 

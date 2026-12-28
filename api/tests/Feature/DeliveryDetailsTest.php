@@ -17,7 +17,7 @@ class DeliveryDetailsTest extends TestCase
     {
         $data = self::GOOD;
         $this->assertSame([], DeliveryDetails::check($data));
-        $this->assertSame(['Dar es Salaam', 'Tanzania'], [$data['shipping_region'], $data['shipping_country']]);
+        $this->assertSame('Tanzania', $data['shipping_country']);
     }
 
     #[DataProvider('accepted')]
@@ -54,11 +54,22 @@ class DeliveryDetailsTest extends TestCase
             'address is only numbers' => [['shipping_address_line1' => '12345 678'], 'shipping_address_line1'],
             'city is the name' => [['shipping_city' => 'Asha Juma'], 'shipping_city'],
             'city is a number' => [['shipping_city' => '0712345678'], 'shipping_city'],
-            'made up region' => [['shipping_region' => 'TH'], 'shipping_region'],
+            'no country' => [['shipping_country' => ''], 'shipping_country'],
             'made up country' => [['shipping_country' => 'go'], 'shipping_country'],
             'short phone' => [['customer_phone' => '0712'], 'customer_phone'],
             'repeated phone' => [['customer_phone' => '0000000000'], 'customer_phone'],
             'letters in phone' => [['customer_phone' => 'call me 0712345678'], 'customer_phone'],
         ];
+    }
+
+    public function test_every_country_has_its_real_code_and_the_list_goes_by_name(): void
+    {
+        $countries = config('delivery.countries');
+        $this->assertSame(['Vietnam', 'Vanuatu', 'Yemen', 'Zimbabwe'], [$countries['VN'], $countries['VU'], $countries['YE'], $countries['ZW']]);
+        $this->assertSame('Vietnam', DeliveryDetails::countryFromTimezone('Asia/Ho_Chi_Minh'));
+        foreach (['+84' => 'Vietnam', '+1' => 'United States', '+44' => 'United Kingdom', '+999' => null, '' => null] as $code => $country) {
+            $this->assertSame($country, DeliveryDetails::countryFromPhoneCode((string) $code));
+        }
+        $this->assertSame([], array_diff(config('delivery.phone_codes'), array_keys($countries)));
     }
 }

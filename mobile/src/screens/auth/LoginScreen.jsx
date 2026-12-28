@@ -21,7 +21,7 @@ export default function LoginScreen({ navigation, route }) {
   const headerHeight = useHeaderHeight();
   const [chosenCode, setCc] = React.useState("");
   const localCountry = useCurrencyStore((s) => s.country);
-  const country_code = chosenCode || dialCodeFromCountryId(localCountry ?? "TZ");
+  const country_code = chosenCode || dialCodeFromCountryId(localCountry ?? "");
   const [email, setEmail] = React.useState("");
   const [phone, setPhone] = React.useState("");
   const [open, setOpen] = React.useState(false);
@@ -44,6 +44,7 @@ export default function LoginScreen({ navigation, route }) {
 
   const submit = async () => {
     clearError();
+    if (byPhone && !country_code) return setError(AUTH.chooseCountry);
     setBusy(true);
     try {
       const result = await signInSync({ ...(byPhone ? { country_code, phone } : { email }), password });

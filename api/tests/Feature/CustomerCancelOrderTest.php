@@ -34,7 +34,7 @@ class CustomerCancelOrderTest extends TestCase
             $this->postJson('/api/v1/addCartItem', ['product_id' => $product, 'quantity' => 2])->assertOk();
             $this->postJson('/api/v1/checkout', [
                 'customer_name' => 'Buyer', 'customer_phone' => '712345678', 'shipping_address_line1' => 'Plot 12',
-                'shipping_city' => 'Dar es Salaam', 'payment_method' => 'manual_transfer',
+                'shipping_city' => 'London', 'shipping_country' => 'United Kingdom', 'payment_method' => 'manual_transfer',
             ])->assertSuccessful();
 
             return Order::latest('id')->firstOrFail();

@@ -1,29 +1,12 @@
-/** Dial codes for auth / profile forms (shared by web + mobile). 244 countries & territories. */
+/** Dial codes for auth / profile forms (shared by web + mobile). Every country and territory, by name: none comes first. */
 export const COUNTRY_CODES = [
-  { id: "TZ", code: "+255", name: "Tanzania", label: "🇹🇿 +255 Tanzania" },
-  { id: "KE", code: "+254", name: "Kenya", label: "🇰🇪 +254 Kenya" },
-  { id: "UG", code: "+256", name: "Uganda", label: "🇺🇬 +256 Uganda" },
-  { id: "RW", code: "+250", name: "Rwanda", label: "🇷🇼 +250 Rwanda" },
-  { id: "BI", code: "+257", name: "Burundi", label: "🇧🇮 +257 Burundi" },
-  { id: "SS", code: "+211", name: "South Sudan", label: "🇸🇸 +211 South Sudan" },
-  { id: "ET", code: "+251", name: "Ethiopia", label: "🇪🇹 +251 Ethiopia" },
-  { id: "SO", code: "+252", name: "Somalia", label: "🇸🇴 +252 Somalia" },
-  { id: "DJ", code: "+253", name: "Djibouti", label: "🇩🇯 +253 Djibouti" },
-  { id: "ZM", code: "+260", name: "Zambia", label: "🇿🇲 +260 Zambia" },
-  { id: "MW", code: "+265", name: "Malawi", label: "🇲🇼 +265 Malawi" },
-  { id: "MZ", code: "+258", name: "Mozambique", label: "🇲🇿 +258 Mozambique" },
-  { id: "ZA", code: "+27", name: "South Africa", label: "🇿🇦 +27 South Africa" },
-  { id: "CD", code: "+243", name: "DR Congo", label: "🇨🇩 +243 DR Congo" },
-  { id: "AO", code: "+244", name: "Angola", label: "🇦🇴 +244 Angola" },
-  { id: "SD", code: "+249", name: "Sudan", label: "🇸🇩 +249 Sudan" },
-  { id: "NG", code: "+234", name: "Nigeria", label: "🇳🇬 +234 Nigeria" },
-  { id: "GH", code: "+233", name: "Ghana", label: "🇬🇭 +233 Ghana" },
   { id: "AF", code: "+93", name: "Afghanistan", label: "🇦🇫 +93 Afghanistan" },
   { id: "AX", code: "+358", name: "Åland Islands", label: "🇦🇽 +358 Åland Islands" },
   { id: "AL", code: "+355", name: "Albania", label: "🇦🇱 +355 Albania" },
   { id: "DZ", code: "+213", name: "Algeria", label: "🇩🇿 +213 Algeria" },
   { id: "AS", code: "+1", name: "American Samoa", label: "🇦🇸 +1 American Samoa" },
   { id: "AD", code: "+376", name: "Andorra", label: "🇦🇩 +376 Andorra" },
+  { id: "AO", code: "+244", name: "Angola", label: "🇦🇴 +244 Angola" },
   { id: "AI", code: "+1", name: "Anguilla", label: "🇦🇮 +1 Anguilla" },
   { id: "AG", code: "+1", name: "Antigua and Barbuda", label: "🇦🇬 +1 Antigua and Barbuda" },
   { id: "AR", code: "+54", name: "Argentina", label: "🇦🇷 +54 Argentina" },
@@ -51,6 +34,7 @@ export const COUNTRY_CODES = [
   { id: "BN", code: "+673", name: "Brunei", label: "🇧🇳 +673 Brunei" },
   { id: "BG", code: "+359", name: "Bulgaria", label: "🇧🇬 +359 Bulgaria" },
   { id: "BF", code: "+226", name: "Burkina Faso", label: "🇧🇫 +226 Burkina Faso" },
+  { id: "BI", code: "+257", name: "Burundi", label: "🇧🇮 +257 Burundi" },
   { id: "CV", code: "+238", name: "Cabo Verde", label: "🇨🇻 +238 Cabo Verde" },
   { id: "KH", code: "+855", name: "Cambodia", label: "🇰🇭 +855 Cambodia" },
   { id: "CM", code: "+237", name: "Cameroon", label: "🇨🇲 +237 Cameroon" },
@@ -75,8 +59,10 @@ export const COUNTRY_CODES = [
   { id: "CY", code: "+357", name: "Cyprus", label: "🇨🇾 +357 Cyprus" },
   { id: "CZ", code: "+420", name: "Czechia", label: "🇨🇿 +420 Czechia" },
   { id: "DK", code: "+45", name: "Denmark", label: "🇩🇰 +45 Denmark" },
+  { id: "DJ", code: "+253", name: "Djibouti", label: "🇩🇯 +253 Djibouti" },
   { id: "DM", code: "+1", name: "Dominica", label: "🇩🇲 +1 Dominica" },
   { id: "DO", code: "+1", name: "Dominican Republic", label: "🇩🇴 +1 Dominican Republic" },
+  { id: "CD", code: "+243", name: "DR Congo", label: "🇨🇩 +243 DR Congo" },
   { id: "EC", code: "+593", name: "Ecuador", label: "🇪🇨 +593 Ecuador" },
   { id: "EG", code: "+20", name: "Egypt", label: "🇪🇬 +20 Egypt" },
   { id: "SV", code: "+503", name: "El Salvador", label: "🇸🇻 +503 El Salvador" },
@@ -84,6 +70,7 @@ export const COUNTRY_CODES = [
   { id: "ER", code: "+291", name: "Eritrea", label: "🇪🇷 +291 Eritrea" },
   { id: "EE", code: "+372", name: "Estonia", label: "🇪🇪 +372 Estonia" },
   { id: "SZ", code: "+268", name: "Eswatini", label: "🇸🇿 +268 Eswatini" },
+  { id: "ET", code: "+251", name: "Ethiopia", label: "🇪🇹 +251 Ethiopia" },
   { id: "FK", code: "+500", name: "Falkland Islands", label: "🇫🇰 +500 Falkland Islands" },
   { id: "FO", code: "+298", name: "Faroe Islands", label: "🇫🇴 +298 Faroe Islands" },
   { id: "FJ", code: "+679", name: "Fiji", label: "🇫🇯 +679 Fiji" },
@@ -95,6 +82,7 @@ export const COUNTRY_CODES = [
   { id: "GM", code: "+220", name: "Gambia", label: "🇬🇲 +220 Gambia" },
   { id: "GE", code: "+995", name: "Georgia", label: "🇬🇪 +995 Georgia" },
   { id: "DE", code: "+49", name: "Germany", label: "🇩🇪 +49 Germany" },
+  { id: "GH", code: "+233", name: "Ghana", label: "🇬🇭 +233 Ghana" },
   { id: "GI", code: "+350", name: "Gibraltar", label: "🇬🇮 +350 Gibraltar" },
   { id: "GR", code: "+30", name: "Greece", label: "🇬🇷 +30 Greece" },
   { id: "GL", code: "+299", name: "Greenland", label: "🇬🇱 +299 Greenland" },
@@ -124,6 +112,7 @@ export const COUNTRY_CODES = [
   { id: "JE", code: "+44", name: "Jersey", label: "🇯🇪 +44 Jersey" },
   { id: "JO", code: "+962", name: "Jordan", label: "🇯🇴 +962 Jordan" },
   { id: "KZ", code: "+7", name: "Kazakhstan", label: "🇰🇿 +7 Kazakhstan" },
+  { id: "KE", code: "+254", name: "Kenya", label: "🇰🇪 +254 Kenya" },
   { id: "KI", code: "+686", name: "Kiribati", label: "🇰🇮 +686 Kiribati" },
   { id: "XK", code: "+383", name: "Kosovo", label: "🇽🇰 +383 Kosovo" },
   { id: "KW", code: "+965", name: "Kuwait", label: "🇰🇼 +965 Kuwait" },
@@ -139,6 +128,7 @@ export const COUNTRY_CODES = [
   { id: "LU", code: "+352", name: "Luxembourg", label: "🇱🇺 +352 Luxembourg" },
   { id: "MO", code: "+853", name: "Macao", label: "🇲🇴 +853 Macao" },
   { id: "MG", code: "+261", name: "Madagascar", label: "🇲🇬 +261 Madagascar" },
+  { id: "MW", code: "+265", name: "Malawi", label: "🇲🇼 +265 Malawi" },
   { id: "MY", code: "+60", name: "Malaysia", label: "🇲🇾 +60 Malaysia" },
   { id: "MV", code: "+960", name: "Maldives", label: "🇲🇻 +960 Maldives" },
   { id: "ML", code: "+223", name: "Mali", label: "🇲🇱 +223 Mali" },
@@ -156,6 +146,7 @@ export const COUNTRY_CODES = [
   { id: "ME", code: "+382", name: "Montenegro", label: "🇲🇪 +382 Montenegro" },
   { id: "MS", code: "+1", name: "Montserrat", label: "🇲🇸 +1 Montserrat" },
   { id: "MA", code: "+212", name: "Morocco", label: "🇲🇦 +212 Morocco" },
+  { id: "MZ", code: "+258", name: "Mozambique", label: "🇲🇿 +258 Mozambique" },
   { id: "MM", code: "+95", name: "Myanmar", label: "🇲🇲 +95 Myanmar" },
   { id: "NA", code: "+264", name: "Namibia", label: "🇳🇦 +264 Namibia" },
   { id: "NR", code: "+674", name: "Nauru", label: "🇳🇷 +674 Nauru" },
@@ -165,6 +156,7 @@ export const COUNTRY_CODES = [
   { id: "NZ", code: "+64", name: "New Zealand", label: "🇳🇿 +64 New Zealand" },
   { id: "NI", code: "+505", name: "Nicaragua", label: "🇳🇮 +505 Nicaragua" },
   { id: "NE", code: "+227", name: "Niger", label: "🇳🇪 +227 Niger" },
+  { id: "NG", code: "+234", name: "Nigeria", label: "🇳🇬 +234 Nigeria" },
   { id: "NU", code: "+683", name: "Niue", label: "🇳🇺 +683 Niue" },
   { id: "NF", code: "+672", name: "Norfolk Island", label: "🇳🇫 +672 Norfolk Island" },
   { id: "KP", code: "+850", name: "North Korea", label: "🇰🇵 +850 North Korea" },
@@ -188,6 +180,7 @@ export const COUNTRY_CODES = [
   { id: "RE", code: "+262", name: "Réunion", label: "🇷🇪 +262 Réunion" },
   { id: "RO", code: "+40", name: "Romania", label: "🇷🇴 +40 Romania" },
   { id: "RU", code: "+7", name: "Russia", label: "🇷🇺 +7 Russia" },
+  { id: "RW", code: "+250", name: "Rwanda", label: "🇷🇼 +250 Rwanda" },
   { id: "BL", code: "+590", name: "Saint Barthélemy", label: "🇧🇱 +590 Saint Barthélemy" },
   { id: "SH", code: "+290", name: "Saint Helena", label: "🇸🇭 +290 Saint Helena" },
   { id: "KN", code: "+1", name: "Saint Kitts and Nevis", label: "🇰🇳 +1 Saint Kitts and Nevis" },
@@ -208,9 +201,13 @@ export const COUNTRY_CODES = [
   { id: "SK", code: "+421", name: "Slovakia", label: "🇸🇰 +421 Slovakia" },
   { id: "SI", code: "+386", name: "Slovenia", label: "🇸🇮 +386 Slovenia" },
   { id: "SB", code: "+677", name: "Solomon Islands", label: "🇸🇧 +677 Solomon Islands" },
+  { id: "SO", code: "+252", name: "Somalia", label: "🇸🇴 +252 Somalia" },
+  { id: "ZA", code: "+27", name: "South Africa", label: "🇿🇦 +27 South Africa" },
   { id: "KR", code: "+82", name: "South Korea", label: "🇰🇷 +82 South Korea" },
+  { id: "SS", code: "+211", name: "South Sudan", label: "🇸🇸 +211 South Sudan" },
   { id: "ES", code: "+34", name: "Spain", label: "🇪🇸 +34 Spain" },
   { id: "LK", code: "+94", name: "Sri Lanka", label: "🇱🇰 +94 Sri Lanka" },
+  { id: "SD", code: "+249", name: "Sudan", label: "🇸🇩 +249 Sudan" },
   { id: "SR", code: "+597", name: "Suriname", label: "🇸🇷 +597 Suriname" },
   { id: "SJ", code: "+47", name: "Svalbard and Jan Mayen", label: "🇸🇯 +47 Svalbard and Jan Mayen" },
   { id: "SE", code: "+46", name: "Sweden", label: "🇸🇪 +46 Sweden" },
@@ -218,6 +215,7 @@ export const COUNTRY_CODES = [
   { id: "SY", code: "+963", name: "Syria", label: "🇸🇾 +963 Syria" },
   { id: "TW", code: "+886", name: "Taiwan", label: "🇹🇼 +886 Taiwan" },
   { id: "TJ", code: "+992", name: "Tajikistan", label: "🇹🇯 +992 Tajikistan" },
+  { id: "TZ", code: "+255", name: "Tanzania", label: "🇹🇿 +255 Tanzania" },
   { id: "TH", code: "+66", name: "Thailand", label: "🇹🇭 +66 Thailand" },
   { id: "TL", code: "+670", name: "Timor-Leste", label: "🇹🇱 +670 Timor-Leste" },
   { id: "TG", code: "+228", name: "Togo", label: "🇹🇬 +228 Togo" },
@@ -230,6 +228,7 @@ export const COUNTRY_CODES = [
   { id: "TC", code: "+1", name: "Turks and Caicos Islands", label: "🇹🇨 +1 Turks and Caicos Islands" },
   { id: "TV", code: "+688", name: "Tuvalu", label: "🇹🇻 +688 Tuvalu" },
   { id: "VI", code: "+1", name: "U.S. Virgin Islands", label: "🇻🇮 +1 U.S. Virgin Islands" },
+  { id: "UG", code: "+256", name: "Uganda", label: "🇺🇬 +256 Uganda" },
   { id: "UA", code: "+380", name: "Ukraine", label: "🇺🇦 +380 Ukraine" },
   { id: "AE", code: "+971", name: "United Arab Emirates", label: "🇦🇪 +971 United Arab Emirates" },
   { id: "GB", code: "+44", name: "United Kingdom", label: "🇬🇧 +44 United Kingdom" },
@@ -243,6 +242,7 @@ export const COUNTRY_CODES = [
   { id: "WF", code: "+681", name: "Wallis and Futuna", label: "🇼🇫 +681 Wallis and Futuna" },
   { id: "EH", code: "+212", name: "Western Sahara", label: "🇪🇭 +212 Western Sahara" },
   { id: "YE", code: "+967", name: "Yemen", label: "🇾🇪 +967 Yemen" },
+  { id: "ZM", code: "+260", name: "Zambia", label: "🇿🇲 +260 Zambia" },
   { id: "ZW", code: "+263", name: "Zimbabwe", label: "🇿🇼 +263 Zimbabwe" },
 ];
 
@@ -286,16 +286,16 @@ const DIAL_CODE_DEFAULT_ID = {
 };
 
 export function dialCodeFromCountryId(id) {
-  return COUNTRY_CODES.find((c) => c.id === id)?.code ?? "+255";
+  return COUNTRY_CODES.find((c) => c.id === id)?.code ?? "";
 }
 
 export function countryIdFromDialCode(code) {
-  if (!code) return "TZ";
+  if (!code) return "";
   const preferred = DIAL_CODE_DEFAULT_ID[code];
   if (preferred && COUNTRY_CODES.some((c) => c.id === preferred && c.code === code)) {
     return preferred;
   }
-  return COUNTRY_CODES.find((c) => c.code === code)?.id ?? "TZ";
+  return COUNTRY_CODES.find((c) => c.code === code)?.id ?? "";
 }
 
 export function findCountryById(id) {

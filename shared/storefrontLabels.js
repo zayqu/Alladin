@@ -116,6 +116,7 @@ export const ACCOUNT_GUEST = {
 };
 
 export const AUTH = {
+  chooseCountry: "Choose your country code first.",
   loginSubtitle:
     "See your orders and wishlist, and check out.",
   registerSubtitle: "One account for the app and the website.",

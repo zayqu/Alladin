@@ -85,11 +85,11 @@ ON DUPLICATE KEY UPDATE
 
 /* ---- demo customers (email unique); no password: these accounts cannot sign in ---- */
 INSERT INTO users (role_id, name, email, email_verified_at, password, country_code, phone, remember_token, created_at, updated_at, deleted_at) VALUES
-((SELECT r.id FROM roles r WHERE r.name = 'customer' LIMIT 1), 'Neema Mwalimu', 'neema.demo@example.com', NULL, '', '+255', '712100001', NULL, NOW(), NOW(), NULL),
-((SELECT r.id FROM roles r WHERE r.name = 'customer' LIMIT 1), 'Juma Omar', 'juma.demo@example.com', NULL, '', '+255', '712100002', NULL, NOW(), NOW(), NULL),
-((SELECT r.id FROM roles r WHERE r.name = 'customer' LIMIT 1), 'Salma Kijichi', 'salma.demo@example.com', NULL, '', '+255', '712100003', NULL, NOW(), NOW(), NULL),
-((SELECT r.id FROM roles r WHERE r.name = 'customer' LIMIT 1), 'David Mushi', 'david.demo@example.com', NULL, '', '+255', '712100004', NULL, NOW(), NOW(), NULL),
-((SELECT r.id FROM roles r WHERE r.name = 'customer' LIMIT 1), 'Grace Mrema', 'grace.demo@example.com', NULL, '', '+255', '712100005', NULL, NOW(), NOW(), NULL)
+((SELECT r.id FROM roles r WHERE r.name = 'customer' LIMIT 1), 'Neema Mwalimu', 'neema.demo@example.com', NULL, '', '+44', '712100001', NULL, NOW(), NOW(), NULL),
+((SELECT r.id FROM roles r WHERE r.name = 'customer' LIMIT 1), 'Juma Omar', 'juma.demo@example.com', NULL, '', '+44', '712100002', NULL, NOW(), NOW(), NULL),
+((SELECT r.id FROM roles r WHERE r.name = 'customer' LIMIT 1), 'Salma Kijichi', 'salma.demo@example.com', NULL, '', '+44', '712100003', NULL, NOW(), NOW(), NULL),
+((SELECT r.id FROM roles r WHERE r.name = 'customer' LIMIT 1), 'David Mushi', 'david.demo@example.com', NULL, '', '+44', '712100004', NULL, NOW(), NOW(), NULL),
+((SELECT r.id FROM roles r WHERE r.name = 'customer' LIMIT 1), 'Grace Mrema', 'grace.demo@example.com', NULL, '', '+44', '712100005', NULL, NOW(), NOW(), NULL)
 ON DUPLICATE KEY UPDATE
   role_id = VALUES(role_id),
   name = VALUES(name),
@@ -178,8 +178,8 @@ INSERT INTO orders (
 (
   'DEMO-ALLADIN-10001',
   (SELECT u.id FROM users u WHERE u.email = 'neema.demo@example.com' LIMIT 1),
-  NULL, NULL, 'Neema Mwalimu', '+255712100001', 'neema.demo@example.com',
-  'Mikocheni B, Ali Hassan Mwinyi Rd', 'Dar es Salaam', 'Kinondoni', 'Tanzania', 'Call before delivery',
+  NULL, NULL, 'Neema Mwalimu', '+44712100001', 'neema.demo@example.com',
+  '12 Market Street', 'London', 'England', 'United Kingdom', 'Call before delivery',
   'cash_on_delivery', 'paid', 'delivered',
   (SELECT c.id FROM currencies c WHERE c.code = 'TZS' LIMIT 1),
   (SELECT cp.id FROM coupons cp WHERE cp.code = 'PHONE10' LIMIT 1),
@@ -190,8 +190,8 @@ INSERT INTO orders (
 (
   'DEMO-ALLADIN-10002',
   (SELECT u.id FROM users u WHERE u.email = 'juma.demo@example.com' LIMIT 1),
-  NULL, NULL, 'Juma Omar', '+255712100002', 'juma.demo@example.com',
-  'Masaki, Toure Drive', 'Dar es Salaam', 'Kinondoni', 'Tanzania', NULL,
+  NULL, NULL, 'Juma Omar', '+44712100002', 'juma.demo@example.com',
+  '4 Station Road', 'London', 'England', 'United Kingdom', NULL,
   'selcom', 'paid', 'shipped',
   (SELECT c.id FROM currencies c WHERE c.code = 'TZS' LIMIT 1),
   NULL, 2,
@@ -201,8 +201,8 @@ INSERT INTO orders (
 (
   'DEMO-ALLADIN-10003',
   (SELECT u.id FROM users u WHERE u.email = 'salma.demo@example.com' LIMIT 1),
-  NULL, NULL, 'Salma Kijichi', '+255712100003', 'salma.demo@example.com',
-  'Ubungo External, Morogoro Rd', 'Dar es Salaam', 'Ubungo', 'Tanzania', NULL,
+  NULL, NULL, 'Salma Kijichi', '+44712100003', 'salma.demo@example.com',
+  '8 Church Lane', 'London', 'England', 'United Kingdom', NULL,
   'cash_on_delivery', 'paid', 'awaiting_fulfillment',
   (SELECT c.id FROM currencies c WHERE c.code = 'TZS' LIMIT 1),
   NULL, 1,
@@ -212,8 +212,8 @@ INSERT INTO orders (
 (
   'DEMO-ALLADIN-10004',
   (SELECT u.id FROM users u WHERE u.email = 'david.demo@example.com' LIMIT 1),
-  NULL, NULL, 'David Mushi', '+255712100004', 'david.demo@example.com',
-  'Mwenge, Sam Nujoma Road', 'Dar es Salaam', 'Kinondoni', 'Tanzania', NULL,
+  NULL, NULL, 'David Mushi', '+44712100004', 'david.demo@example.com',
+  '20 High Street', 'London', 'England', 'United Kingdom', NULL,
   'selcom', 'unpaid', 'pending_payment',
   (SELECT c.id FROM currencies c WHERE c.code = 'TZS' LIMIT 1),
   NULL, NULL,

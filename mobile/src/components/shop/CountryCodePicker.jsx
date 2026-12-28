@@ -36,7 +36,7 @@ export default function CountryCodePicker({ value, onChange, colors, style }) {
         accessibilityLabel="Country code"
       >
         <Text style={{ color: colors.text, fontWeight: "600" }} numberOfLines={1}>
-          {selected?.label ?? value ?? "Country code"}
+          {selected?.label || value || "Country code"}
         </Text>
       </TouchableOpacity>
 

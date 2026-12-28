@@ -23,8 +23,8 @@ test("the last days are counted", () => {
 });
 
 test("a request is checked before it is sent, and numbers may have commas", () => {
-  assert.deepEqual(Object.keys(requestProblems(newRequest())), ["what", "quantity", "deliver_city"]);
-  const form = { ...newRequest(), what: "Chair", quantity: "1,200", target_price: "55,000", deliver_city: "Arusha", needed_by: "2027-02-30x" };
+  assert.deepEqual(Object.keys(requestProblems(newRequest())), ["what", "quantity", "deliver_country", "deliver_city"]);
+  const form = { ...newRequest(), what: "Chair", quantity: "1,200", target_price: "55,000", deliver_country: "Brazil", deliver_city: "Recife", needed_by: "2027-02-30x" };
   assert.deepEqual(Object.keys(requestProblems(form)), ["needed_by"]);
   const data = requestData({ ...form, needed_by: "" }, { key: "k", currency: "USD" });
   assert.deepEqual([data.get("quantity"), data.get("target_price"), data.get("target_currency"), data.get("needed_by")], ["1200", "55000", "USD", null]);

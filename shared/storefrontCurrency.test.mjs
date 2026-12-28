@@ -11,10 +11,10 @@ test("shows the currency of the visitor's country", () => {
   assert.equal(automaticStorefrontCurrency(all, usd, local("TZ", "TZS"), { timeZone: "Africa/Dar_es_Salaam", locale: "en-US" }), tzs);
 });
 
-test("tells Tanzania and Kenya apart in the time zone they share", () => {
-  assert.equal(automaticStorefrontCurrency(all, usd, local("KE", "KES"), { timeZone: "Africa/Nairobi", locale: "en-US" }), tzs);
+test("does not guess the country in a time zone that several countries share", () => {
+  assert.equal(automaticStorefrontCurrency(all, usd, local("KE", "KES"), { timeZone: "Africa/Nairobi", locale: "en-US" }), usd);
   assert.equal(automaticStorefrontCurrency(all, usd, local("KE", "KES"), { timeZone: "Africa/Nairobi", locale: "en-KE" }), kes);
-  assert.equal(storefrontCountry(local("KE", "KES"), { timeZone: "Africa/Nairobi", locale: "en-GB" }), "TZ");
+  assert.equal(storefrontCountry(local("KE", "KES"), { timeZone: "Africa/Nairobi", locale: "en-GB" }), null);
 });
 
 test("uses dollars when the currency is not offered or the country is unknown", () => {

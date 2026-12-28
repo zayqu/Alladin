@@ -23,7 +23,7 @@ export default function FoundProductPage() {
   const [categories, setCategories] = React.useState([]);
   const [optionId, setOptionId] = React.useState("");
   const [quantity, setQuantity] = React.useState("20");
-  const [country, setCountry] = React.useState("TZ");
+  const [country, setCountry] = React.useState("");
   const [quote, setQuote] = React.useState(null);
   const [asking, setAsking] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
@@ -112,7 +112,8 @@ export default function FoundProductPage() {
           </label>
           <label className="block">
             <span className="admin-label">Send to</span>
-            <select value={country} onChange={(e) => setCountry(e.target.value)} className="admin-input w-full">
+            <select required value={country} onChange={(e) => setCountry(e.target.value)} className="admin-input w-full">
+              <option value="">Choose a country</option>
               {COUNTRY_CODES.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
           </label>

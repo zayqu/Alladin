@@ -25,7 +25,7 @@ export default function NewRequestScreen({ navigation, route }) {
   const currency = useCurrencyStore((s) => s.list.find((c) => String(c.id) === String(s.selectedCurrencyId))?.code);
   const [form, setForm] = React.useState(() => ({ ...newRequest(), what: name ?? "" }));
   const [photos, setPhotos] = React.useState([]);
-  const [countries, setCountries] = React.useState(["Tanzania"]);
+  const [countries, setCountries] = React.useState([]);
   const [problems, setProblems] = React.useState({});
   const [busy, setBusy] = React.useState(false);
   // The same key when it is sent again after a lost connection, so it arrives once.

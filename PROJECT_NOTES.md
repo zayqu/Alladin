@@ -20,6 +20,7 @@ Read this first, before any work. Update it after every job. Owner: Maziku. The 
 
 ## Live
 
+- **Alladin serves the whole world** (28 Dec 2026). No country is the home market: never fill in a country, phone code, city or time zone for a customer, and name none in texts or examples. The country comes from the customer's device or last order; when it is not known, they choose it. Lists of countries go by name (`api/config/delivery.php`, `shared/countryCodes.js`). Money is kept in shillings (TZS) only because the bank account and all stored prices are in it
 - 2.0 design in the admin and the shop
 - Colour choice per product; the minimum order counts all colours together
 - Report a problem with an order; forgot password
@@ -134,6 +135,7 @@ What is done, what comes next and what waits for the owner is in [MILESTONES.md]
 - Emails: two switches per customer. Invoices, receipts and password emails always go out
 - Phone notifications: `PushSender` sends through Expo, `mobile/src/utils/push.js` is the phone's side. The words of a message never stand on the lock screen. Part of the installed app: works from version 1.1.0, older apps do nothing
 - **Still needed for phones:** Android needs a Firebase project of the owner with its key (FCM V1) on expo.dev and `google-services.json` for the build; iPhone needs Apple's push key. Without them "Turn on" says it could not. Do this before the 1.1.0 build. Never put the key in the repository
+- 28 Dec: the Firebase project "Alladin" (`alladin-2fbe5`, free plan, in the owner's personal Google account, statistics and AI helper off) has the Android app `com.alladinevents.app`. Still to do by the owner himself, because they are keys: download the private key and `google-services.json`, and put both on expo.dev
 - The server must be allowed to reach `exp.host`
 
 ## Price requests (27 December 2026, Figma page "Sourcing & quotes", screens 70 to 79)

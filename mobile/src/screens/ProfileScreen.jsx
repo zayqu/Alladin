@@ -21,7 +21,7 @@ export default function ProfileScreen({ navigation }) {
   const [form, setForm] = React.useState({
     name: user?.name ?? "",
     email: user?.email ?? "",
-    country_code: user?.country_code ?? "+255",
+    country_code: user?.country_code ?? "",
     phone: user?.phone ?? "",
   });
   const [pwd, setPwd] = React.useState({
@@ -53,7 +53,7 @@ export default function ProfileScreen({ navigation }) {
     setForm({
       name: user?.name ?? "",
       email: user?.email ?? "",
-      country_code: user?.country_code ?? "+255",
+      country_code: user?.country_code ?? "",
       phone: user?.phone ?? "",
     });
   }, [user?.name, user?.email, user?.country_code, user?.phone]);

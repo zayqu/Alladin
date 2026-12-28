@@ -108,7 +108,7 @@ export default function CheckoutScreen({ navigation, route }) {
     shipping_address_line1: "",
     shipping_city: "",
     shipping_region: "",
-    shipping_country: "Tanzania",
+    shipping_country: "",
     shipping_notes: "",
     shipping_by: "alladin",
     ...EMPTY_AGENT,
@@ -211,8 +211,7 @@ export default function CheckoutScreen({ navigation, route }) {
   }, [user, savedForm]);
 
   const [fieldErrors, setFieldErrors] = React.useState({});
-  const [delivery, setDelivery] = React.useState({ countries: ["Tanzania"], regions: {} });
-  const regions = delivery.regions[form.shipping_country];
+  const [delivery, setDelivery] = React.useState({ countries: [] });
   const scrollRef = React.useRef(null);
 
   // Lists come from the server. A returning customer starts with their last address, others with the country they are in.
@@ -222,7 +221,7 @@ export default function CheckoutScreen({ navigation, route }) {
     http
       .get("/v1/getDeliveryOptions", { params: { timezone: Intl.DateTimeFormat().resolvedOptions().timeZone } })
       .then(({ data }) => {
-        setDelivery({ countries: data.countries, regions: data.regions ?? {} });
+        setDelivery({ countries: data.countries });
         if (data.last_agent) {
           setForm((f) => (f.agent_name ? f : { ...f, ...Object.fromEntries(Object.entries(data.last_agent).map(([k, v]) => [k, v ?? ""])) }));
         }
@@ -301,8 +300,8 @@ export default function CheckoutScreen({ navigation, route }) {
       Alert.alert("Checkout", SHIPPING.consentRequired);
       return;
     }
-    if (!ownAgent && regions && !form.shipping_region) {
-      setFieldErrors((e) => ({ ...e, shipping_region: "Choose your region." }));
+    if (!ownAgent && !form.shipping_country) {
+      setFieldErrors((e) => ({ ...e, shipping_country: "Choose the country we send this order to." }));
       scrollRef.current?.scrollTo({ y: 0, animated: true });
       return;
     }
@@ -451,21 +450,7 @@ export default function CheckoutScreen({ navigation, route }) {
                 colors={colors}
               />
               {errorText("shipping_country")}
-              {regions ? (
-                <>
-                  <ListPicker
-                    title="Region"
-                    value={form.shipping_region}
-                    options={regions}
-                    onChange={(v) => set("shipping_region", v)}
-                    invalid={!!fieldErrors.shipping_region}
-                    colors={colors}
-                  />
-                  {errorText("shipping_region")}
-                </>
-              ) : (
-                field("shipping_region", "State / region")
-              )}
+              {field("shipping_region", "State / region (optional)")}
               {field("shipping_city", "City or town")}
               {field("shipping_address_line1", "Street, area, house number or landmark")}
               {field("shipping_notes", "Delivery notes (optional)", { multiline: true, style: { minHeight: 72, textAlignVertical: "top" } })}

@@ -4,7 +4,7 @@ namespace App\Support;
 
 class PhoneNumber
 {
-    /** Normalize dial code to +{digits} (e.g. "255" → "+255"). */
+    /** Normalize dial code to +{digits} (e.g. "44" → "+44"). */
     public static function normalizeCountryCode(?string $code): string
     {
         if ($code === null || $code === '') {

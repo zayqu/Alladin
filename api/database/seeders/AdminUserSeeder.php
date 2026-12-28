@@ -25,7 +25,7 @@ class AdminUserSeeder extends Seeder
                 'name' => 'Alladin Admin',
                 'password' => Hash::make($password),
                 'role_id' => $adminRoleId,
-                'country_code' => '+255',
+                'country_code' => '+44',
                 'phone' => '712000000',
             ]
         );

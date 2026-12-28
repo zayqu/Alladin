@@ -6,6 +6,7 @@ use App\Models\Order;
 use App\Models\Payment;
 use App\Models\User;
 use App\Services\AdminPermissionService;
+use App\Support\MoneyConverter;
 use Database\Seeders\AdminPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Config;
@@ -68,7 +69,7 @@ class PaymentFallbackTest extends TestCase
 
         return $this->postJson('/api/v1/checkout', [
             'customer_name' => 'Buyer', 'customer_phone' => '712345678',
-            'shipping_address_line1' => 'Plot 12', 'shipping_city' => 'Dar es Salaam', 'payment_method' => $method,
+            'shipping_address_line1' => 'Plot 12', 'shipping_city' => 'London', 'shipping_country' => 'United Kingdom', 'payment_method' => $method,
         ]);
     }
 
@@ -233,7 +234,7 @@ class PaymentFallbackTest extends TestCase
     private function payPalCheckout(string $captureStatus, string $usd): Order
     {
         DB::table('currencies')->insert(['code' => 'USD', 'name' => 'USD', 'symbol' => '$', 'decimal_places' => 2, 'rate_to_tzs' => 2500, 'is_active' => true, 'is_default' => false, 'sort_order' => 1]);
-        \App\Support\MoneyConverter::clearCache();
+        MoneyConverter::clearCache();
         Config::set('services.paypal', ['environment' => 'sandbox', 'client_id' => 'i', 'client_secret' => 's']);
         DB::table('payment_gateways')->where('provider_code', 'paypal')->update(['is_active' => true]);
         Http::fake([
@@ -274,7 +275,7 @@ class PaymentFallbackTest extends TestCase
         $this->enableBank();
         Sanctum::actingAs($this->buyer);
         $this->postJson('/api/v1/addCartItem', ['product_id' => $this->productId, 'quantity' => 1])->assertOk();
-        $order = ['customer_name' => 'Maziku', 'customer_phone' => '712345678', 'shipping_address_line1' => 'Maziku', 'shipping_city' => 'Maziku', 'payment_method' => 'manual_transfer'];
+        $order = ['customer_name' => 'Maziku', 'customer_phone' => '712345678', 'shipping_address_line1' => 'Maziku', 'shipping_city' => 'Maziku', 'shipping_country' => 'Tanzania', 'payment_method' => 'manual_transfer'];
 
         $this->postJson('/api/v1/checkout', $order)->assertStatus(422)
             ->assertJsonPath('code', 'invalid_delivery_details')
@@ -282,14 +283,17 @@ class PaymentFallbackTest extends TestCase
         $this->assertSame(0, Order::count());
         $this->postJson('/api/v1/checkout', ['customer_name' => 'A'])->assertStatus(422)->assertJsonStructure(['errors' => ['shipping_city']]);
 
-        $this->getJson('/api/v1/getDeliveryOptions')->assertOk()->assertJsonPath('countries.0', 'Tanzania')->assertJsonPath('last', null)->assertJsonPath('country', null);
+        $this->getJson('/api/v1/getDeliveryOptions')->assertOk()->assertJsonPath('countries.0', 'Afghanistan')->assertJsonPath('last', null)->assertJsonPath('country', null);
         foreach (['Africa/Dar_es_Salaam' => 'Tanzania', 'Africa/Lusaka' => 'Zambia', 'Africa/Nairobi' => 'Kenya', 'Asia/Shanghai' => 'China', 'UTC' => null, 'Not/AZone' => null] as $zone => $country) {
             $this->getJson('/api/v1/getDeliveryOptions?timezone='.urlencode($zone))->assertJsonPath('country', $country);
         }
+        $this->postJson('/api/v1/checkout', ['shipping_country' => null, 'shipping_address_line1' => 'Plot 4, Sinza', 'shipping_city' => 'Arusha'] + $order)->assertStatus(422)->assertJsonPath('error', 'Choose the country we send this order to.');
+        // The older app leaves the country out; the customer's own phone code fills it in.
         $this->buyer->update(['country_code' => '+255']);
+        unset($order['shipping_country']);
         $this->getJson('/api/v1/getDeliveryOptions?timezone=Africa/Nairobi')->assertJsonPath('country', 'Tanzania');
         $this->postJson('/api/v1/checkout', array_merge($order, ['shipping_address_line1' => 'Plot 4, Sinza', 'shipping_city' => 'Dar es Salaam']))->assertCreated();
-        $this->getJson('/api/v1/getDeliveryOptions')->assertJsonPath('last.shipping_address_line1', 'Plot 4, Sinza');
+        $this->getJson('/api/v1/getDeliveryOptions')->assertJsonPath('last.shipping_address_line1', 'Plot 4, Sinza')->assertJsonPath('last.shipping_country', 'Tanzania');
     }
 
     public function test_cart_starts_at_the_minimum_order_and_cannot_go_below_it(): void

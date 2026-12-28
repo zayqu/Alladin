@@ -45,7 +45,7 @@ export default function NewRequestPage() {
   const currency = useCurrencyStore((s) => s.getSelectedCurrency)()?.code;
   const [form, setForm] = React.useState(() => ({ ...newRequest(), what: params.get("name") ?? "", quantity: params.get("quantity") ?? "" }));
   const [files, setFiles] = React.useState([]);
-  const [countries, setCountries] = React.useState(["Tanzania"]);
+  const [countries, setCountries] = React.useState([]);
   const [problems, setProblems] = React.useState({});
   const [busy, setBusy] = React.useState(false);
   // The same key when it is sent again after a lost connection, so it arrives once.
@@ -117,7 +117,7 @@ export default function NewRequestPage() {
           <Field name="target_price" title={`${REQUESTS.target}${currency ? `, ${currency}` : ""}`} hint={REQUESTS.targetHint} problems={problems}><input {...field("target_price")} inputMode="decimal" /></Field>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field name="deliver_country" title={REQUESTS.country} problems={problems}>
-              <select {...field("deliver_country")} autoComplete="country-name">{countries.map((c) => <option key={c} value={c}>{c}</option>)}</select>
+              <select {...field("deliver_country")} autoComplete="country-name"><option value="">Choose a country</option>{countries.map((c) => <option key={c} value={c}>{c}</option>)}</select>
             </Field>
             <Field name="deliver_city" title={REQUESTS.city} problems={problems}><input {...field("deliver_city")} maxLength={128} autoComplete="address-level2" /></Field>
           </div>

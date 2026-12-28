@@ -174,7 +174,7 @@ const EditCustomerPage = () => {
               <input
                 value={form.country_code}
                 onChange={(e) => setField("country_code", e.target.value)}
-                placeholder="+255"
+                placeholder="+ country code"
                 className="admin-input w-full"
               />
             </div>

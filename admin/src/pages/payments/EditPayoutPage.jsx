@@ -206,7 +206,7 @@ export default function EditPayoutPage() {
                 min="0"
                 className="admin-input w-full"
               />
-              <p className="text-xs text-zinc-500 mt-1">Stored value is updated in Tanzanian Shillings.</p>
+              <p className="text-xs text-zinc-500 mt-1">Stored value is updated in shillings (TZS).</p>
             </div>
             <div>
               <label className="admin-label">Currency</label>

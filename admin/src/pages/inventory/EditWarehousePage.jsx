@@ -39,7 +39,7 @@ export default function EditWarehousePage() {
         setAddressLine(w.address_line ?? "");
         setCity(w.city ?? "");
         setRegion(w.region ?? "");
-        setCountry(w.country ?? "Tanzania");
+        setCountry(w.country ?? "");
         setIsActive(Boolean(w.is_active));
       } catch (e) {
         toast.error(formatApiErrorMessage(e, "Could not load warehouse"));

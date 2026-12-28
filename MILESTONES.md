@@ -27,7 +27,7 @@ How to use it: work from top to bottom, one thing at a time. A new small request
 | Find products on CJ: search by words, real cost with shipping, "Add to shop" as a draft with own photos and price; the product remembers its CJ number and cost, for staff only | update 39 |
 | Bank receipt inside the order: the customer sends it, the owner gets an email and confirms or refuses in the admin | update 42 |
 | Messages between customer and Alladin (shop, app, admin), help page, WhatsApp number taken away | update 42 |
-| Delivery time before ordering (owner: 30 to 35 days to Tanzania, 7 days by express), changed in General Settings | update 42 |
+| Delivery time before ordering (owner: 30 to 35 days, 7 days by express), changed in General Settings | update 42 |
 | Price requests, notifications list with email choices, "new version" message | update 44 |
 | Customer photos cleaned before they are kept; phone website without a footer; the app has the same top part as the phone website | update 44 |
 | Money and stock safety: no "pay now" at the wrong moment, no receipt without payment, no order without a price, nothing shipped before it is settled, shipped goods never return to stock by themselves, Excel keeps photos (FB-040 to FB-045) | update 45 |
@@ -35,13 +35,14 @@ How to use it: work from top to bottom, one thing at a time. A new small request
 | Proof of handover: photos and signed papers kept in the order, seen by its customer, with an email (owner, 28 Dec). Search bar gone from Orders, Account and other pages without products | update 47 |
 | China business address (sent by the owner 28 Dec) on Help and in the footer | 28 Dec |
 | The three oval ring chairs have their own names (gold or silver, flat seat, curved seat); prices and links unchanged | 27 Dec |
+| No home country any more: country chosen by the customer, neutral examples, countries by name, four wrong country codes repaired (Vietnam, Vanuatu, Yemen, Zimbabwe), own agent clearly only in China | update 49 |
 
 ## Next, in this order
 
 1. **The whole Sourcing and Providers page** (owner, 27 Dec; FB-001): not only CJ. Read the official documentation of every provider on the page (CJdropshipping, 1688, Alibaba.com, AliExpress, GullTrans and any other listed), then make the page really work for each one that can be connected.
    - First part is live (update 38). Which provider to build next waits for the owner
    - CJdropshipping, tried on 27 Dec with the owner's key: sign-in and word search work. **Event chairs: hardly any.** "Event chair" gives sets of 4 folding chairs for about $95 to $113 with 28 to 90 in stock; a folding chair is $29 to $408. Wedding decorations are plenty and cheap ($0.26 to $10, stock 20,000 and more). Photo search is refused for this account (level 3 needed)
-   - Shipping from China to Tanzania by CJ, asked on 27 Dec, costs more than the goods:
+   - Shipping by CJ to the customer's country, asked on 27 Dec for one country, costs more than the goods:
 
      | Product | 1 piece | Shipping for 1 | 20 pieces | Shipping for 20 |
      | --- | --- | --- | --- | --- |
@@ -56,7 +57,7 @@ How to use it: work from top to bottom, one thing at a time. A new small request
    - CJ's free limit: 50,000 points a day, one word search 50, one photo search 1,000. No purchase on CJ for 30 days pauses the access
 2. **App update in the stores.** New version number, new App Store text (it still says phones and chargers), Google upload key. Ask the owner before sending it in
 3. **Requests and quotes** (part A below): live with update 44, tried by the owner on 28 Dec: works
-4. **Shipping agents** (the owner wants Silent Ocean as the first partner, China to Tanzania): a page customers can see and an own dashboard for each agent. They offer their price in `order_shipping_quotes`, which already keeps several prices per order. Still to add: the agent on the price and the order, sign-in and rights, only their own orders visible
+4. **Shipping agents** (the owner wants Silent Ocean as the first partner): a page customers can see and an own dashboard for each agent. They offer their price in `order_shipping_quotes`, which already keeps several prices per order. Still to add: the agent on the price and the order, sign-in and rights, only their own orders visible
 5. **Warehouses**: the same, a page and an own dashboard: goods in, storage, goods out. A `warehouses` table and stock per warehouse exist
 6. **Then** the other parts of the table below
 
@@ -82,11 +83,11 @@ Smaller drawn parts to check against the shop when Figma is open: search by word
 - **Ask customers for a review** (owner, 28 Dec), for Google, App Store and Google Play. Plan: once, some days after "delivered", first in the order and by email, polite and short. Android and iPhone show their own star window inside the app, which needs a part that comes with version 1.1.0. For Google, the owner needs a Google Business Profile. Rules of all three: no reward for a review, and ask every customer, not only the happy ones. Next to it always "Something is wrong? Tell us", so problems reach us first. A customer can already review a product in the shop: use that too
 - Worldwide is the focus (owner, 27 Dec). Search knows common product words in 13 languages (`search-words.php`). For any word in any language it needs automatic translation, which costs money at most providers: choose one with the owner when more kinds of products are on sale
 - The shop and the app themselves are in English only. The reviewer notes the owner wants worldwide languages (FB-072): first the building work so any language can be added, then languages one by one, with payment and policy words checked by a person. It is a large job: after the six money and stock findings
-- Help says "By bank transfer" and "to Tanzania": right today. When another way to pay is switched on, or delivery times for other countries are known, make these answers follow the settings
+- Help says "By bank transfer": right today. When another way to pay is switched on, or delivery times differ by country, make these answers follow the settings
 - Express at checkout: today the customer reads the 7 days and asks for it in the messages. Let him choose normal or express himself; the shipping price can then be sent for the chosen one
 - The old order that says Refunded (PayPal, a test by the owner): look it up in PayPal, then add the reference or set it back to paid
 - Returns page: built with update 42, empty until the owner says yes to `returns-policy-draft.md`. He wants to change it himself later: Admin > General Settings
-- Business details (name, address, phone, email; asked for by Tanzania's Electronic Transactions Act, section 28) show on Help, Returns and in the footer when all four are filled in Admin > General Settings. The China address stands there since 28 Dec. The Tanzanian company address that stood there is kept on the server in `~/alladin-update-42/old-address.txt`
+- Business details (name, address, phone, email; asked for by e-commerce law) show on Help, Returns and in the footer when all four are filled in Admin > General Settings. The China address stands there since 28 Dec. The address that stood there before is kept on the server in `~/alladin-update-42/old-address.txt`
 - The privacy policy text (Admin > Settings) does not speak of messages, photos and receipts yet; the owner approves the text
 - Apps installed before the next store update still show the WhatsApp number, because they turn the phone number in General Settings into a WhatsApp link. The number stays there as business details, so this ends only when people update the app
 - Ordering without an account is not built, and its switch is gone from the admin. Everything now goes through an account; ask the owner before building it
@@ -109,7 +110,7 @@ The six findings about money and stock (FB-040 to FB-045) are fixed with update 
 
 ## Waiting for the owner
 
-- "Influencer-style Makeup Chair" (from CJ, active since 27 Dec): CJ has no way to ship it to Tanzania and it earns $3.75. Back to draft, or an own agent in China?
+- "Influencer-style Makeup Chair" (from CJ, active since 27 Dec): CJ has no way to ship it to the country asked for and it earns $3.75. Back to draft, or an own agent in China?
 - Check the bank account number shown at checkout against the bank papers
 - Apple developer account, for test builds on iPhone
 - Keys for signing in with Google and Apple
@@ -118,5 +119,5 @@ The six findings about money and stock (FB-040 to FB-045) are fixed with update 
 - Softaculous in cPanel still lists the old WordPress. If it ever writes files back into the shop folder, remove that entry
 - Four older Google verification files lie in the shop folder. On 27 Dec Search Console listed only the owner for `https://alladinevents.com/`. The files do no harm; leave them unless the owner wants them gone
 - Decisions in `feedback.md`: FB-005, FB-010, FB-015, FB-024, FB-025, FB-027, FB-028, FB-033, FB-036, FB-037
-- Firebase project and key for Android notifications (his own Google account), before version 1.1.0 is built
+- Firebase: the project is made (28 Dec). The owner still has to sign in to Expo and put the two key files there, before version 1.1.0 is built
 - Asura: why does the firewall block visitors, and can it stop for the web ports? (27 Dec, second time)

@@ -108,7 +108,7 @@ class WarehouseImportService
             'address_line' => $data['address_line'] ?? null,
             'city' => $data['city'] ?? null,
             'region' => $data['region'] ?? null,
-            'country' => $data['country'] ?? 'Tanzania',
+            'country' => $data['country'] ?? null,
             'is_active' => $this->parseBool($data['is_active'] ?? true),
             'sort_order' => $data['sort_order'] ?? 0,
         ];

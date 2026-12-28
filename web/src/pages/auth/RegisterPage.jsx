@@ -26,7 +26,7 @@ const RegisterPage = () => {
     confirm_password: "",
   });
   const localCountry = useCurrencyStore((s) => s.country);
-  const countryId = form.country_id || localCountry || "TZ";
+  const countryId = form.country_id || localCountry || "";
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState("");
   const [errorHint, setErrorHint] = React.useState(null);

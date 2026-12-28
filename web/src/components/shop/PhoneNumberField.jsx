@@ -8,7 +8,7 @@ export default function PhoneNumberField({
   onPhoneChange,
   required = true,
   invalid = false,
-  placeholder = "712 345 678",
+  placeholder = "Phone number",
 }) {
   return (
     <div className="auth-phone-row">
@@ -17,7 +17,9 @@ export default function PhoneNumberField({
         onChange={(e) => onCountryIdChange(e.target.value)}
         className="store-select auth-phone-country"
         aria-label="Country code"
+        required={required}
       >
+        {countryId ? null : <option value="">Code</option>}
         {COUNTRY_CODES.map((c) => (
           <option key={c.id} value={c.id} title={`${c.name} (${c.code})`}>
             {countrySelectShortLabel(c)}

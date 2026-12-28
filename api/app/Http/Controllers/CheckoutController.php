@@ -480,7 +480,8 @@ class CheckoutController extends Controller
         return response()->json([
             'countries' => array_values(config('delivery.countries')),
             'country' => DeliveryDetails::countryFromTimezone((string) $request->query('timezone'), $request->user()->country_code),
-            'regions' => ['Tanzania' => config('delivery.tanzania_regions')],
+            // Older apps look here for a list of regions.
+            'regions' => (object) [],
             'last' => $last,
             'last_agent' => $orders(ShippingChoice::OWN_AGENT)->first(['agent_name', 'agent_phone', 'agent_mark', 'shipping_address_line1 as agent_address', 'shipping_city as agent_city']),
         ]);
@@ -520,6 +521,8 @@ class CheckoutController extends Controller
             ] + self::CHOSEN_RULES + ShippingChoice::RULES);
 
             $problems = ShippingChoice::check($data);
+            // Older apps leave the country out.
+            $data['shipping_country'] ??= DeliveryDetails::countryFromPhoneCode($user->country_code);
             $problems += DeliveryDetails::check($data);
             if ($data['shipping_by'] === ShippingChoice::OWN_AGENT && isset($problems['shipping_address_line1'])) {
                 $problems['shipping_address_line1'] = 'Enter the full address in China where your agent receives goods.';
@@ -651,7 +654,7 @@ class CheckoutController extends Controller
                     'shipping_address_line1' => $data['shipping_address_line1'],
                     'shipping_city' => $data['shipping_city'],
                     'shipping_region' => $data['shipping_region'] ?? null,
-                    'shipping_country' => $data['shipping_country'] ?? 'Tanzania',
+                    'shipping_country' => $data['shipping_country'],
                     'shipping_notes' => $data['shipping_notes'] ?? $data['notes'] ?? null,
                     'shipping_by' => $data['shipping_by'],
                     'agent_name' => $data['agent_name'],

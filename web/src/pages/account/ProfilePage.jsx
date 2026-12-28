@@ -15,7 +15,7 @@ const ProfilePage = () => {
   const [form, setForm] = React.useState({
     name: user?.name ?? "",
     email: user?.email ?? "",
-    country_code: user?.country_code ?? "+255",
+    country_code: user?.country_code ?? "",
     phone: user?.phone ?? "",
   });
 
@@ -40,7 +40,7 @@ const ProfilePage = () => {
     setForm({
       name: user?.name ?? "",
       email: user?.email ?? "",
-      country_code: user?.country_code ?? "+255",
+      country_code: user?.country_code ?? "",
       phone: user?.phone ?? "",
     });
   }, [user?.name, user?.email, user?.country_code, user?.phone]);
@@ -176,6 +176,7 @@ const ProfilePage = () => {
                   required
                   value={form.country_code}
                   onChange={(e) => set("country_code", e.target.value)}
+                  placeholder="+"
                   className="store-input w-full"
                 />
               </div>

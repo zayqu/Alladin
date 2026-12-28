@@ -97,7 +97,7 @@ export default function ShippingPrice({ order, quote, canEdit, onChanged, bare =
           </div>
           <div>
             <label htmlFor="shipping-note" className="admin-label">Note for the customer (optional)</label>
-            <input id="shipping-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} placeholder="By sea to Dar es Salaam, about 40 days" className="admin-input w-full" />
+            <input id="shipping-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} placeholder="By sea, about 40 days" className="admin-input w-full" />
           </div>
           <div>
             <label htmlFor="shipping-days" className="admin-label">The price is valid for</label>

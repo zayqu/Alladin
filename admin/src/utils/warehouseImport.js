@@ -19,11 +19,11 @@ export const WAREHOUSE_IMPORT_HEADERS = [
 const EXAMPLE_ROW = [
   "WH-DSM",
   "Dar Main Warehouse",
-  "+255700000000",
+  "+862000001111",
   "Industrial Area, Plot 5",
-  "Dar es Salaam",
-  "Dar es Salaam",
-  "Tanzania",
+  "Guangzhou",
+  "Guangdong",
+  "China",
   "active",
   0,
 ];
@@ -34,7 +34,7 @@ const INSTRUCTIONS = [
   ["Required: code, name"],
   ["Optional: phone, address_line, city, region, country, is_active, sort_order"],
   ["Upsert by unique warehouse code"],
-  ["country defaults to Tanzania when empty"],
+  ["write the country in full, for example China"],
 ];
 
 export function downloadWarehouseImportTemplate() {

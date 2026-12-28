@@ -24,7 +24,7 @@ export default function RegisterScreen({ navigation, route }) {
   const [email, setEmail] = React.useState("");
   const [chosenCode, setCc] = React.useState("");
   const localCountry = useCurrencyStore((s) => s.country);
-  const country_code = chosenCode || dialCodeFromCountryId(localCountry ?? "TZ");
+  const country_code = chosenCode || dialCodeFromCountryId(localCountry ?? "");
   const [phone, setPhone] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [confirmPassword, setConfirmPassword] = React.useState("");
@@ -54,6 +54,10 @@ export default function RegisterScreen({ navigation, route }) {
     }
     if (password.length < 6) {
       setError("Password must be at least 6 characters.");
+      return;
+    }
+    if (!country_code) {
+      setError(AUTH.chooseCountry);
       return;
     }
     if (!email.trim()) {

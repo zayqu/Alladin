@@ -1,4 +1,4 @@
-/** Orders are kept and paid in Tanzanian shillings; anything else on screen is only an estimate. Whole shillings, rounded up as the payment company charges. */
+/** Orders are kept and paid in shillings (TZS); anything else on screen is only an estimate. Whole shillings, rounded up as the payment company charges. */
 export function exactTzs(amount) {
   return `TZS ${Math.ceil(Number(amount) || 0).toLocaleString("en-US")}`;
 }

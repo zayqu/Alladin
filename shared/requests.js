@@ -143,7 +143,7 @@ export const compareRows = (quote) => [
   ["Valid until", plainDay(quote.valid_until)],
 ];
 
-export const newRequest = (country = "Tanzania") => ({ what: "", details: "", quantity: "", unit: "pieces", target_price: "", deliver_country: country, deliver_city: "", needed_by: "" });
+export const newRequest = (country = "") => ({ what: "", details: "", quantity: "", unit: "pieces", target_price: "", deliver_country: country, deliver_city: "", needed_by: "" });
 
 export const requestKey = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
 
@@ -156,6 +156,7 @@ export function requestProblems(form) {
   if (!/^\d+$/.test(number(form.quantity)) || Number(number(form.quantity)) < 1) problems.quantity = "Write how many you need.";
   if (!form.unit.trim()) problems.unit = "Write pieces, sets or cartons.";
   if (form.target_price && !(Number(number(form.target_price)) > 0)) problems.target_price = "Write only the number.";
+  if (!form.deliver_country) problems.deliver_country = "Choose the country.";
   if (!form.deliver_city.trim()) problems.deliver_city = "Write the city.";
   if (form.needed_by && (!/^\d{4}-\d{2}-\d{2}$/.test(form.needed_by) || Number.isNaN(Date.parse(form.needed_by)))) problems.needed_by = REQUESTS.neededWrong;
   return problems;

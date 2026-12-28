@@ -14,10 +14,10 @@ export const CUSTOMER_IMPORT_HEADERS = [
 ];
 
 const EXAMPLE_ROW = [
-  "Neema Juma",
-  "neema@example.com",
-  "+255",
-  "712345678",
+  "Maria Silva",
+  "maria@example.com",
+  "+44",
+  "7700900123",
   "",
   "wholesale",
 ];

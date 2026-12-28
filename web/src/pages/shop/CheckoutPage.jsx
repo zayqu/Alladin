@@ -73,7 +73,7 @@ const CheckoutPage = () => {
     shipping_address_line1: "",
     shipping_city: "",
     shipping_region: "",
-    shipping_country: "Tanzania",
+    shipping_country: "",
     shipping_notes: "",
     shipping_by: "alladin",
     ...EMPTY_AGENT,
@@ -189,8 +189,7 @@ const CheckoutPage = () => {
   }, [buying, cartLoading, cart, items.length, navigate]);
 
   const [fieldErrors, setFieldErrors] = React.useState({});
-  const [delivery, setDelivery] = React.useState({ countries: ["Tanzania"], regions: {} });
-  const regions = delivery.regions[form.shipping_country];
+  const [delivery, setDelivery] = React.useState({ countries: [] });
 
   // Lists come from the server. A returning customer starts with their last address, others with the country they are in.
   const countryChosen = React.useRef(Boolean(savedForm));
@@ -199,7 +198,7 @@ const CheckoutPage = () => {
     api
       .get("/api/v1/getDeliveryOptions", { params: { timezone: Intl.DateTimeFormat().resolvedOptions().timeZone } })
       .then(({ data }) => {
-        setDelivery({ countries: data.countries, regions: data.regions ?? {} });
+        setDelivery({ countries: data.countries });
         if (data.last_agent) {
           setForm((f) => (f.agent_name ? f : { ...f, ...Object.fromEntries(Object.entries(data.last_agent).map(([k, v]) => [k, v ?? ""])) }));
         }
@@ -446,6 +445,7 @@ const CheckoutPage = () => {
                   className="store-input"
                   {...invalid("shipping_country")}
                 >
+                  <option value="">Choose a country</option>
                   {delivery.countries.map((c) => (
                     <option key={c} value={c}>{c}</option>
                   ))}
@@ -462,7 +462,7 @@ const CheckoutPage = () => {
                   onChange={(e) => set("shipping_address_line1", e.target.value)}
                   required
                   autoComplete="address-line1"
-                  placeholder="e.g. Plot 12, Sinza, near the post office"
+                  placeholder="e.g. 12 Market Street, near the post office"
                   className="store-input"
                   {...invalid("shipping_address_line1")}
                 />
@@ -479,7 +479,6 @@ const CheckoutPage = () => {
                     onChange={(e) => set("shipping_city", e.target.value)}
                     required
                     autoComplete="address-level2"
-                    placeholder="e.g. Dar es Salaam"
                     className="store-input"
                     {...invalid("shipping_city")}
                   />
@@ -487,32 +486,16 @@ const CheckoutPage = () => {
                 </div>
                 <div>
                   <label htmlFor="checkout-region" className="text-sm font-medium mb-1.5 block" style={{ color: "var(--text-secondary)" }}>
-                    {regions ? "Region *" : "State / region"}
+                    State / region
                   </label>
-                  {regions ? (
-                    <select
-                      id="checkout-region"
-                      value={form.shipping_region}
-                      onChange={(e) => set("shipping_region", e.target.value)}
-                      required
-                      className="store-input"
-                      {...invalid("shipping_region")}
-                    >
-                      <option value="">Choose region</option>
-                      {regions.map((r) => (
-                        <option key={r} value={r}>{r}</option>
-                      ))}
-                    </select>
-                  ) : (
-                    <input
-                      id="checkout-region"
-                      value={form.shipping_region}
-                      onChange={(e) => set("shipping_region", e.target.value)}
-                      autoComplete="address-level1"
-                      placeholder="Optional"
-                      className="store-input"
-                    />
-                  )}
+                  <input
+                    id="checkout-region"
+                    value={form.shipping_region}
+                    onChange={(e) => set("shipping_region", e.target.value)}
+                    autoComplete="address-level1"
+                    placeholder="Optional"
+                    className="store-input"
+                  />
                   <FieldError name="shipping_region" errors={fieldErrors} />
                 </div>
               </div>

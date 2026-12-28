@@ -34,7 +34,7 @@ class PhoneShopDemoSeeder extends Seeder
 
         $locChina = DB::table('shipping_locations')->where('name', 'China warehouse')->value('id');
         $locTransit = DB::table('shipping_locations')->where('name', 'International transit')->value('id');
-        $locDar = DB::table('shipping_locations')->where('name', 'Dar es Salaam customs / hub')->value('id');
+        $locCustoms = DB::table('shipping_locations')->where('name', 'Customs on arrival')->value('id');
         $locDelivery = DB::table('shipping_locations')->where('name', 'Out for delivery')->value('id');
         $locDelivered = DB::table('shipping_locations')->where('name', 'Delivered')->value('id');
 
@@ -193,7 +193,7 @@ class PhoneShopDemoSeeder extends Seeder
                     'name' => $c['name'],
                     'password' => Str::random(40),
                     'role_id' => $customerRoleId,
-                    'country_code' => '+255',
+                    'country_code' => '+44',
                     'phone' => $c['phone'],
                 ]
             );
@@ -262,12 +262,12 @@ class PhoneShopDemoSeeder extends Seeder
                 'guest_email' => null,
                 'guest_phone' => null,
                 'customer_name' => $customers[0]['name'],
-                'customer_phone' => '+255'.$customers[0]['phone'],
+                'customer_phone' => '+44'.$customers[0]['phone'],
                 'customer_email' => $customers[0]['email'],
-                'shipping_address_line1' => 'Mikocheni B, Ali Hassan Mwinyi Rd',
-                'shipping_city' => 'Dar es Salaam',
-                'shipping_region' => 'Kinondoni',
-                'shipping_country' => 'Tanzania',
+                'shipping_address_line1' => '12 Market Street',
+                'shipping_city' => 'London',
+                'shipping_region' => 'England',
+                'shipping_country' => 'United Kingdom',
                 'shipping_notes' => 'Call before delivery',
                 'payment_method' => 'cash_on_delivery',
                 'payment_status' => 'paid',
@@ -322,7 +322,7 @@ class PhoneShopDemoSeeder extends Seeder
             foreach ([
                 [$locChina, 'Packed at warehouse'],
                 [$locTransit, 'In transit to TZ'],
-                [$locDar, 'Cleared customs'],
+                [$locCustoms, 'Cleared customs'],
                 [$locDelivery, 'Courier out for delivery'],
                 [$locDelivered, 'Delivered to customer'],
             ] as $ev) {
@@ -346,12 +346,12 @@ class PhoneShopDemoSeeder extends Seeder
                 'order_number' => $demoMarker.'10002',
                 'user_id' => $customerIds[1],
                 'customer_name' => $customers[1]['name'],
-                'customer_phone' => '+255'.$customers[1]['phone'],
+                'customer_phone' => '+44'.$customers[1]['phone'],
                 'customer_email' => $customers[1]['email'],
-                'shipping_address_line1' => 'Masaki, Toure Drive',
-                'shipping_city' => 'Dar es Salaam',
-                'shipping_region' => 'Kinondoni',
-                'shipping_country' => 'Tanzania',
+                'shipping_address_line1' => '4 Station Road',
+                'shipping_city' => 'London',
+                'shipping_region' => 'England',
+                'shipping_country' => 'United Kingdom',
                 'shipping_notes' => null,
                 'payment_method' => 'selcom',
                 'payment_status' => 'paid',
@@ -416,12 +416,12 @@ class PhoneShopDemoSeeder extends Seeder
                 'order_number' => $demoMarker.'10003',
                 'user_id' => $customerIds[2],
                 'customer_name' => $customers[2]['name'],
-                'customer_phone' => '+255'.$customers[2]['phone'],
+                'customer_phone' => '+44'.$customers[2]['phone'],
                 'customer_email' => $customers[2]['email'],
-                'shipping_address_line1' => 'Ubungo External, Morogoro Rd',
-                'shipping_city' => 'Dar es Salaam',
-                'shipping_region' => 'Ubungo',
-                'shipping_country' => 'Tanzania',
+                'shipping_address_line1' => '8 Church Lane',
+                'shipping_city' => 'London',
+                'shipping_region' => 'England',
+                'shipping_country' => 'United Kingdom',
                 'shipping_notes' => null,
                 'payment_method' => 'cash_on_delivery',
                 'payment_status' => 'paid',
@@ -455,12 +455,12 @@ class PhoneShopDemoSeeder extends Seeder
                 'order_number' => $demoMarker.'10004',
                 'user_id' => $customerIds[3],
                 'customer_name' => $customers[3]['name'],
-                'customer_phone' => '+255'.$customers[3]['phone'],
+                'customer_phone' => '+44'.$customers[3]['phone'],
                 'customer_email' => $customers[3]['email'],
-                'shipping_address_line1' => 'Mwenge, Sam Nujoma Road',
-                'shipping_city' => 'Dar es Salaam',
-                'shipping_region' => 'Kinondoni',
-                'shipping_country' => 'Tanzania',
+                'shipping_address_line1' => '20 High Street',
+                'shipping_city' => 'London',
+                'shipping_region' => 'England',
+                'shipping_country' => 'United Kingdom',
                 'shipping_notes' => null,
                 'payment_method' => 'selcom',
                 'payment_status' => 'unpaid',

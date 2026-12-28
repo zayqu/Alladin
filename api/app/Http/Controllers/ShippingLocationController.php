@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Log;
 class ShippingLocationController extends Controller
 {
     /**
-     * Storefront: milestones the admin can attach to an order (China → Tanzania tracking).
+     * Storefront: milestones the admin can attach to an order.
      */
     public function getShippingLocationsPublic()
     {

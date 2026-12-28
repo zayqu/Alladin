@@ -40,7 +40,7 @@ class ShippingChoice
         if (mb_strlen((string) $data['agent_name']) < 2) {
             $errors['agent_name'] = 'Enter the name of your agent or their company.';
         }
-        if (! DeliveryDetails::isPhone((string) $data['agent_phone'], 'China')) {
+        if (! DeliveryDetails::isPhone((string) $data['agent_phone'])) {
             $errors['agent_phone'] = 'Enter your agent’s phone or WeChat number, for example +86 131 0000 0000.';
         }
 

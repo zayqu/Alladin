@@ -3,7 +3,7 @@ export const OWN_AGENT = "own_agent";
 
 export const SHIPPING_CHOICES = [
   { value: "alladin", label: "Alladin ships it", hint: "We pack your order, then send you the shipping price. You accept it before you pay it." },
-  { value: OWN_AGENT, label: "My own agent in China", hint: "We bring the goods to your agent. You pay your agent for shipping." },
+  { value: OWN_AGENT, label: "My own agent in China", hint: "Only for an agent in China: we bring the goods to them there. You pay them for shipping to your country." },
 ];
 
 export const SHIPPING = {
@@ -55,7 +55,7 @@ export function shippingPayload(form) {
       shipping_address_line1: form.shipping_address_line1,
       shipping_city: form.shipping_city,
       shipping_region: form.shipping_region || undefined,
-      shipping_country: form.shipping_country || "Tanzania",
+      shipping_country: form.shipping_country,
     };
   }
   return {

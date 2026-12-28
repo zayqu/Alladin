@@ -96,7 +96,7 @@ const AddUserPage = () => {
               value={form.name}
               onChange={(ev) => setField("name", ev.target.value)}
               className="admin-input w-full"
-              placeholder="Asha Kibwana"
+              placeholder="Full name"
             />
           </div>
           <div>
@@ -119,7 +119,7 @@ const AddUserPage = () => {
                 value={form.country_code}
                 onChange={(ev) => setField("country_code", ev.target.value)}
                 className="admin-input w-full"
-                placeholder="+255"
+                placeholder="+ country code"
               />
             </div>
             <div>

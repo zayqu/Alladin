@@ -40,7 +40,7 @@ class OwnerOrderMailTest extends TestCase
 
         return $this->postJson('/api/v1/checkout', [
             'customer_name' => 'Asha', 'customer_phone' => '712345678', 'customer_email' => 'buyer@shop.test',
-            'shipping_address_line1' => 'Plot 12', 'shipping_city' => 'Dar es Salaam', 'payment_method' => 'manual_transfer',
+            'shipping_address_line1' => 'Plot 12', 'shipping_city' => 'London', 'shipping_country' => 'United Kingdom', 'payment_method' => 'manual_transfer',
         ])->assertCreated()->json('order.id');
     }
 

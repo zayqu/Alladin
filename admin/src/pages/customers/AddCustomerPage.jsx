@@ -13,7 +13,7 @@ const AddCustomerPage = () => {
   const [form, setForm] = React.useState({
     name: "",
     email: "",
-    country_code: "+255",
+    country_code: "",
     phone: "",
     customer_group_id: "",
     password: "",
@@ -61,7 +61,7 @@ const AddCustomerPage = () => {
       const { data } = await api.post("/api/v1/admin/addCustomer", {
         name: form.name.trim(),
         email: form.email.trim() || undefined,
-        country_code: form.country_code.trim() || "+255",
+        country_code: form.country_code.trim(),
         phone: form.phone.trim(),
         password: form.password,
         ...(gid ? { customer_group_id: gid } : {}),
@@ -99,7 +99,7 @@ const AddCustomerPage = () => {
               value={form.name}
               onChange={(e) => setField("name", e.target.value)}
               className="admin-input w-full"
-              placeholder="e.g. Juma Hassan"
+              placeholder="Full name"
             />
           </div>
           <div className="space-y-1">
@@ -120,6 +120,8 @@ const AddCustomerPage = () => {
                 value={form.country_code}
                 onChange={(e) => setField("country_code", e.target.value)}
                 className="admin-input w-full"
+                placeholder="+"
+                required
               />
             </div>
             <div className="space-y-1 col-span-2">

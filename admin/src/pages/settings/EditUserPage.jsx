@@ -237,7 +237,7 @@ const EditUserPage = () => {
                 value={form.country_code}
                 onChange={(ev) => setField("country_code", ev.target.value)}
                 className="admin-input w-full"
-                placeholder="+255"
+                placeholder="+ country code"
               />
             </div>
             <div>
