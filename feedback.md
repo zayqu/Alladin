@@ -7,6 +7,29 @@
 
 ## 1. Executive summary
 
+### Current decision — 28 December 2026 (EAT)
+
+Rechecked the ten commits through [9484a0a](https://github.com/zayqu/Alladin/tree/9484a0ab136c1bcfe12b6f9ed6ab4f29564e3dd6). Bank receipt submission, quote requests and customer notifications are now implemented in source and covered by passing API tests. The earlier verification and the development agent's answers were restored by the development team and are preserved here. Six new P0 findings still require remediation or independent evidence before payment and dispatch sign-off. A real customer loss has not been demonstrated. The marketing invitation remains in draft as directed by the owner. See [today's verification](#verification-on-28-december-2026).
+
+### Update 39 decision
+
+**27 December 2026 EAT · Independent review of [377f49c](https://github.com/zayqu/Alladin/tree/377f49cb7df9c42596c81bb8e8e0874d8c707d2a)**
+
+**Keep acquisition in draft.** Resolve the buyer’s conflicting payment messages and prove that orders, freight and stock reconcile before directing anyone to pay. Separately, avoid replacing catalogue photos by spreadsheet until a failed replacement can be recovered. The CJ draft workflow is implemented in source. Verify its cost inputs before relying on the margin.
+
+| Immediate decision | Why | Where to start |
+| --- | --- | --- |
+| Hold payment sign-off | A failed lookup can show “Do not pay again” alongside “Send the payment”. A disabled bank method can turn a retry into a false receipt. | [FB-040–042](#financial-and-catalogue-risks) and the outstanding evidence for FB-002–005 |
+| Hold dispatch on exceptions | Goods must be settled and physically allocated. A refund cannot prove that goods came back. | FB-043–044, [FB-050–052](#purchase-and-fulfilment) |
+| Protect the catalogue | Replacement photos can remove working colours. An absent USD rate can reverse a margin decision. | FB-045, [FB-064–066](#sourcing-and-reporting) |
+| Fix the live purchase controls | Entering `10.5` produced 105 pieces. A related design inherited 17. Adding “kwa jumla” hid five chairs. | [FB-054–055](#selection-and-accessibility), [FB-059](#page-identity-and-discovery) |
+
+**Scope.** Thirty new findings, FB-040–069, are distributed under the original sections. Six P0 items identify urgent financial or irreversible catalogue risks, 18 are P1 and six are P2. All start at NEW. The priorities reflect potential impact. No actual financial loss was established. Implementation responses are pending for all thirty. Use the [new backlog](#update-39-implementation-order) and [verification record](#update-39-reproduction-record). Section 12 retains the previous review from [79c0b02](https://github.com/zayqu/Alladin/commit/79c0b02e1c8f0ff0287eadfa2d47e3c6cb3071c6). Its earlier checkpoint predates CJ update 39.
+
+**Evidence key.** Live means ordinary signed-out interactions. Offline JS means the pinned helper ran locally. Extracted JS means isolated functions or expressions with supplied fixtures, without rendering the app. Source and model findings need a staging regression. Paths in these new entries refer to update 39. The public build revision remains unknown. Earlier findings, dated answers and counts below remain historical evidence.
+
+### Original review
+
 **26 December 2026 · EAT · Independent review by ChatGPT**
 
 [Public shop](https://alladinevents.com/) and [V2 source snapshot](https://github.com/zayqu/Alladin/tree/71ab953c46783707fcf9d7fb638307e55ac58c8d) reviewed separately. The deployed web revision and store binaries were not identified. The existing register, owner workflow and FB-001 pilot are retained below. This review does not change the milestone queue.
@@ -64,6 +87,64 @@
 - **Impact.** A fallback can change the payment method, fees or currency without an informed choice.
 - **Recommendation.** Show the replacement method and amount before proceeding. Keep the original order. Distinguish a definitive failure from an unknown payment state. Document enabled methods by market and currency without including bank data.
 - **Accept when** Finance signs off the destination privately and isolated success, decline, unknown, disabled-provider, unavailable-bank and all-methods-down cases preserve one order. No bank instruction or payment link appears for an unapproved method.
+
+### Financial and catalogue risks
+
+**Update 39 · 27 December 2026 EAT**
+
+#### FB-040 — A single confirmation can tell the buyer to pay and to stop
+
+**Payment recovery · P0 · NEW** — Web order confirmation and stock expiry · FB-003, FB-016
+
+- **Evidence · Extracted JS + source.** In `web/src/pages/shop/OrderConfirmPage.jsx:43–51,61–79,120–155`, a failed refresh with a saved pending transfer gives “Do not pay again” from `orderOutcome`. The same view includes “Send the payment to our bank account” from `nextSteps`. A checked order past its hold also shows the send step while `PendingPayment.jsx:75–79` warns against paying. Both combinations reproduced using the extracted helper and branch conditions.
+- **Impact.** A buyer who already sent funds can be prompted to send them twice. A late transfer may arrive after stock is gone.
+- **Recommendation.** Derive the entire view from one server-confirmed state. Suppress transfer steps when unchecked, expired or closed. Show a status check and help. Refresh at the exact deadline and when the app resumes. Show date, time and zone.
+- **Acceptance.** With a saved receipt, simulate a failed lookup, an expired hold, renewal and a confirmed payment. Check the entire rendered page including secondary text. Zero transfer prompts during uncertainty, one after confirmed renewal, none once paid.
+
+#### FB-041 — A retried invoice can claim that unpaid goods are paid
+
+**Bank transfer email · P0 · NEW** — Invoice, resend and receipt · FB-003, FB-005, FB-032
+
+- **Evidence · Source.** `OrderMailer.php:104–127` rebuilds a pending manual invoice using current instructions. `CheckoutGateways.php:64–72,100–102` can return null when instructions are disabled. `OrderConfirmationMail.php:26–33` and `api/resources/views/emails/order-confirmation.blade.php:16,22–26,49` choose the confirmation subject, money-received copy and “Paid” by the presence of bank details. Invoice eligibility also omits hold expiry.
+- **Impact.** A customer may treat an unpaid order as settled or use outdated instructions. No delivered email was examined.
+- **Recommendation.** Pass an explicit message type and verify financial state at send time. A pending order with no valid destination or an expired hold must pause the invoice and notify staff. If the destination changed, require a new verified instruction version.
+- **Acceptance.** Queue with a fake mailer, disable instructions before retry, then repeat for expired, cancelled and paid. Capture subject and rendered body. Only confirmed payment produces a receipt. A valid pending transfer produces one invoice for the approved TZS amount.
+
+#### FB-042 — A missing source rate can turn a priced line into zero
+
+**Price integrity · P0 · NEW** — Cart, Buy now and payment record · FB-004
+
+- **Evidence · Source + offline JS.** `MoneyConverter.php:27–35,71–84` returns null for a missing or nonpositive rate. `CartPrice.php:34–59` passes it through. `CheckoutController.php:170–207,574–576,651–671` checks stock and minimums, then casts the nullable amount to float. Both checkouts use `price_tzs ?? 0` at web line 218 and mobile line 235. With no CNY rate the shared formatter still displayed CNY 12 while `lineAmount` returned null.
+- **Impact.** An unpriceable line can contribute zero to an otherwise payable basket. No live zero-price order was observed.
+- **Recommendation.** Reject unpriced lines before computing totals, creating holds or initiating payment. Show which item needs repricing, retain the cart and alert the catalogue owner. Distinguish a deliberately free line with its own explicit policy.
+- **Acceptance.** Remove one rate in a synthetic two-currency basket, then test a zero rate and a disabled currency. Both paths block before any order, payment, stock or email write. Restoring a valid rate requires a fresh total and confirmation.
+
+#### FB-043 — The dispatch queue can include unpaid or short orders
+
+**Dispatch integrity · P0 · NEW** — Admin dashboard, status editor and shipment editor · FB-006, FB-016, Figma A10
+
+- **Evidence · Source + model.** `AdminDashboardController.php:139–147` supplies undeleted orders. `ShippingQuotes.php:136–141` tests processing and shipping coverage but omits payment and stock shortage. `OrderAdminController.php:141–171,309–329` can promote a pending order on a location update or change shipment status independently. Holds count only pending-payment orders in `OrderStock.php:23–32`. `LastStockTest.php:123–129` explicitly exercises preparation before payment.
+- **Impact.** An order can stop reserving its goods during preparation or appear ready for handoff before all conditions are met. The 16-case model below found six conflicts. These are synthetic states.
+- **Recommendation.** Use one eligibility rule for queues, status changes and handoff. Keep preparation separate from dispatch. Recheck settled goods, allocated units and shipping entitlement under the order lock. Display the precise blocking reason alongside the disabled action.
+- **Acceptance.** Run all 16 cases below through queue and both write paths. Only the two eligible cases ship. A location note on an unpaid order preserves its reservation. Add a verified historical prepaid-freight case and block cancelled, refunded and disputed orders.
+
+#### FB-044 — A second status change can put delivered goods back on sale
+
+**Inventory integrity · P0 · NEW** — Admin cancellation, refund recording and inventory · FB-002, FB-016
+
+- **Evidence · Source + model.** `OrderStock.php:107–127` decides whether goods left from the immediately previous status. `OrderAdminController.php:309–329` permits cancellation and `RefundRecorder.php:24–36` follows it into refund. Starting with ten taken, the modeled delivered → refunded path restores zero. Delivered → cancelled → refunded restores ten. `LastStockTest.php:112–142` covers the direct case.
+- **Impact.** Financial correction can increase saleable inventory without a warehouse return, creating a second promise against missing stock.
+- **Recommendation.** Persist the physical dispatch event. Prevent impossible transitions and keep a return inspection separate from refund recording. Restore only the accepted, restockable quantity once per line.
+- **Acceptance.** With ten shipped and no return, every cancel/refund sequence restores zero. Returning three usable units restores three exactly once. A pre-dispatch cancellation of ten restores ten once, including a later refund.
+
+#### FB-045 — Spreadsheet image replacement removes the working gallery first
+
+**Catalogue integrity · P0 · NEW** — Excel import, product photos and selectable colours · FB-010
+
+- **Evidence · Source.** `ProductImportService.php:85–105,130–133` requests replacement for nonempty image lists. `ProductImageAttachmentService.php:23–35,63–92` deletes prior files and rows before validating replacements. New rows omit colour. `ProductColors.php:12–23` derives the choices from those rows. `ProductImageUrls.php:10–39` separates parsing from validation.
+- **Impact.** A bad replacement can remove the cover and every colour a customer could select. Even valid URLs can lose the colour mapping. No catalogue mutation was performed.
+- **Recommendation.** Hold bulk image replacement until it has a recoverable path. Stage and validate the full set, preview the colour diff and switch records atomically. Defer cleanup of old files until storage recovery is proven. Default to preserving existing photos.
+- **Acceptance.** Seed a gold and silver gallery in isolated storage. Test invalid-only, mixed, interrupted, empty and valid replacements. Failed or omitted changes keep both files, primary and colours byte-for-byte. A successful change preserves approved variants and can be rolled back.
 
 ## 3. Functionality
 
@@ -182,6 +263,91 @@
 
 **Answer (27 December 2026, update 36): done.** Placing an order keeps its pieces until a date (Admin > General Settings, 3 days by default); shop, cart and checkout count only free pieces, checked again with the products locked. After the date the pieces are free, and the customer must check before the bank details show again. Late money is accepted and never takes pieces of another order: it goes to a list on the dashboard. Cancel and refund before shipping return stock once; coupons count once. An order prepared before its payment was marked now also leaves the stock. Test: `LastStockTest`. The lock itself was not tested with two real simultaneous requests.
 
+### Purchase and fulfilment
+
+**Update 39 · 27 December 2026 EAT**
+
+#### FB-046 — Different rounding rules produce three answers for the same basket
+
+**Currency and rounding · P1 · NEW** — Product unit, line, settlement and mobile payment · FB-004, FB-007
+
+- **Evidence · Offline JS + decimal model.** `shared/productPriceMath.js:26–48` formats with Intl but calculates lines with `toFixed`. At 2,600 TZS/USD, TZS 6,955 shows USD 2.68 yet ten give USD 26.70. `CartPrice.php:34–59` rounds via the display currency. Modeling that rule yields TZS 69,550 on TZS display and 69,680 on USD display. `BuyNowTest.php:120–148` checks the display total within each currency.
+- **Impact.** Changing the estimate can change the amount due. Running `mobile/src/utils/formatMoney.js` with the checkout settings on TZS 648,239.10 gave 648,239 while `shared/settlement.js` gave 648,240 for payment.
+- **Recommendation.** Have Finance choose one unit, discount and settlement rounding policy. Store a fixed TZS quote with rate time and validity. Use decimal or integer arithmetic for it. Format every estimate from that quote and show any rounding adjustment. Respect the saved price lock.
+- **Acceptance.** Run the 26,000-price check in section 12 with zero unexplained differences. Assert the same payable TZS for unchanged contents across USD, TZS, KES, two colours, coupon, app, web, invoice, receipt and full refund.
+
+#### FB-047 — A lost response can create two orders for one decision
+
+**Checkout recovery · P1 · NEW** — Buy now and cart retry · FB-008, FB-014
+
+- **Evidence · Source.** `CheckoutController.php:557–577,610–679` generates a number per submission. Stock is locked but there is no purchase-intent identifier in this flow. `CheckoutPage.jsx:295–340` and `CheckoutScreen.jsx:318–354` recover an order returned with an error. Losing the entire response after commit leaves no such ID.
+- **Impact.** A buyer on a weak connection may receive multiple invoices and reserve more units than intended. No duplicate transaction was submitted.
+- **Recommendation.** Create a unique checkout attempt before first submission. Reuse it across timeouts, resumes and double taps. Bind it to the customer and reviewed basket, enforce uniqueness in storage and return the existing order on retry.
+- **Acceptance.** In staging, drop the response after commit for each path. Retry twice, including concurrently with stock for three orders. Assert one order, payment, reservation and invoice per attempt. A deliberate repeat purchase gets a fresh attempt.
+
+#### FB-048 — The confirmed basket can differ from the reviewed basket
+
+**Basket integrity · P1 · NEW** — Cart reload, checkout and later edits · FB-008, FB-012
+
+- **Evidence · Source.** `CheckoutController.php:110–129,227–244,563–576` filters inactive items, can persist a higher minimum on read and recalculates at submit. There is no comparison with the reviewed item set or prices. `OrderedCartLines.php:14–29` remembers only row IDs and removes entire lines. `OrderPaymentStarter.php:47–54` clears manual-transfer lines on creation.
+- **Impact.** If one of two products becomes unavailable the other can still be ordered. A price or quantity change may pass unnoticed and a later addition to the same row may be lost.
+- **Recommendation.** Use a reviewed basket version containing IDs, variants, quantities, quotes and discounts. If it changes, show the differences and ask again. Remove only the purchased quantity at the captured version and preserve later edits.
+- **Acceptance.** Review A and B, withdraw B or raise A’s minimum, then submit. No partial order is placed until accepted. Adding two more units to the reviewed ten during checkout leaves two in the cart. Buy now never consumes the saved cart.
+
+#### FB-049 — Coupon preview, recorded total and usage can disagree
+
+**Discount integrity · P1 · NEW** — Admin coupons, both checkouts and paid order service
+
+- **Evidence · Source.** `AdminCouponController.php:49–55,93–100` accepts nonnegative values. Web and mobile clamp totals at zero. `CheckoutController.php:579–604,643–647` subtracts a fixed credit without that floor and retains the coupon object if eligibility fails after lookup. `OrderPaymentFulfillmentService.php:38–40` increments usage by attached ID on first payment.
+- **Impact.** An expired offer can consume a redemption with zero benefit. An excessive discount can produce an invalid order total or a storage error. Two pending buyers may rely on the last use.
+- **Recommendation.** Use one server quote for preview and commit. Cap eligible discounts, explicitly handle free orders, reject invalid percentages, require renewed consent on expiry and reserve limited uses atomically with release on expiry.
+- **Acceptance.** Test a TZS 12,000 credit against TZS 10,000, a 101% entry, expiry between review and submit, and two eligible buyers for the last use. No negative amounts, hidden repricing or usage without a benefit.
+
+#### FB-050 — A paid stock shortage still promises packing
+
+**Customer communication · P1 · NEW** — Late bank transfer, order detail and receipt · FB-016
+
+- **Evidence · Source + offline JS.** `LastStockTest.php:78–100` covers a late payment and the admin shortage flag. `OrderPaymentFulfillmentService.php:24–31,49–51` queues a receipt. `CustomerController.php:150–157` removes the flag. The paid shortage fixture gave “We pack your order, then send you the shipping price” in `shared/orderHelp.js`. The receipt template also promises preparation.
+- **Impact.** The customer can wait for a shipment that operations cannot prepare. `OrderProblemController.php:20–22` reserves the goods-issue form for shipped or delivered items.
+- **Recommendation.** Accept late funds as agreed, acknowledge the money and publish a customer-safe availability state with a responsible contact and next update. Pause packing and freight promises. Offer owner-approved restock or refund choices through a pre-dispatch case.
+- **Acceptance.** Pay after an expired hold when another order has the last units. The buyer sees payment received and availability under review on both clients and email. No second payment prompt, dispatch or other buyer’s data. Restock or reconciliation closes the case once.
+
+#### FB-051 — Shipping receipts need to identify the accepted quote
+
+**Freight reconciliation · P1 · NEW** — Offer, replacement, bank matching and cancellation · FB-006
+
+- **Evidence · Source.** `ShippingQuotes.php:40–68,97–107,143–147` reuses the order’s shipping reference across offers. The paid transition accepts a stored offered or accepted state, while `ShippingQuote.php:24–28` calculates offer expiry separately. `ShippingPrice.jsx:40–42,59–86` asks staff to check the bank, then submits only the quote ID. The waiting list tests acceptance alone.
+- **Impact.** An old amount arriving after a replacement, cancellation or refund is hard to match. The normal interface restricts repeat offers, but a withdrawal and reissue can still reuse the reference.
+- **Recommendation.** Version references, retain the accepted quote and capture the matched amount, currency, time, reviewer and private bank evidence. Close outstanding requests with the parent order. Route late or mismatched funds to review without releasing goods.
+- **Acceptance.** Quote 50,000 then replace with 60,000 TZS. Simulate late settlement of the first, an expired unanswered offer, an accepted cancelled order and a repeat bank record. Only the active confirmed match clears freight once.
+
+#### FB-052 — A paid freight amount can disappear from the total and refund decision
+
+**Shipping and refunds · P1 · NEW** — Order detail, shipping panel and finance review · FB-002, FB-006
+
+- **Evidence · Source + offline JS.** `admin/src/pages/orders/OrderDetailPage.jsx:391–400,447–448` lists shipping paid apart, then uses goods total for “The customer owes or paid” and the refund amount. `RefundRecorder.php:33–45` updates the order and payments separately from freight. `shared/shipping.js` plus `web/src/components/shop/ShippingQuote.jsx:38` still say “We ship your order now” with a delivered, freight-paid fixture.
+- **Impact.** A goods refund can look like full settlement. Completed deliveries can still look pending.
+- **Recommendation.** Show goods, freight, total received, outstanding and returned amounts separately. Require an explicit approved freight decision including any non-refundable amount. Render past freight as history after dispatch.
+- **Acceptance.** With TZS 600,000 goods and 50,000 freight, show 650,000 received. A goods-only refund leaves a visible 50,000 disposition. A combined reversal reconciles both. Delivered orders show no future shipping instruction. Own-agent orders never show a freight debt to Alladin.
+
+#### FB-053 — Two different chairs can collide in the problem form
+
+**Returns · P1 · NEW** — Customer returns and admin resolution · FB-010, FB-015, Figma A11
+
+- **Evidence · Live names + source.** Two Open Oval Ring Chair cards have different paths and prices. `web/src/components/shop/OrderProblems.jsx:55–58` labels choices by name. `OrderProblemController.php:24–55` validates an item ID but deduplicates pending reports by a shortened name, then embeds quantity inside text. Checkout stores an empty SKU at line 659.
+- **Impact.** For two distinct order lines with identical saved names, the second legitimate report can be treated as a duplicate. Long names sharing the same prefix have the same risk.
+- **Recommendation.** Keep an immutable order-line ID, SKU or design reference, colour, affected quantity and resolution per claim. Show thumbnail, option and unit price in the selector. Preserve historical labels for legacy records.
+- **Acceptance.** Use two same-name items with different IDs, plus long labels and mixed colours. A report on each distinct line succeeds, a repeated tap on one creates one case, and resolved plus pending quantities never exceed what was received.
+
+#### FB-068 — A failed cart refresh can be mistaken for an empty or current basket
+
+**Cart recovery · P1 · NEW** — Web cart, mobile cart and checkout · FB-012, FB-014, FB-048
+
+- **Evidence · Extracted JS + source.** On simulated offline reads, web `cartStore.js:102–122` returned false and kept zero or one prior line. `CartPage.jsx:32–47,85–100` ignores the result and renders the empty state for zero rows. The mobile store at lines 97–118,149 sets `failed` but resolves. Its empty cart shows a retry, yet `CheckoutScreen.jsx:310–313` awaits the same refresh and proceeds without checking success.
+- **Impact.** A buyer can believe the basket disappeared or submit a basket they have not been able to confirm.
+- **Recommendation.** Give both clients explicit loading, empty, loaded and stale states. Preserve and label old contents with last sync time. Block submission until the server confirms the reviewed version and expose Retry without losing delivery information.
+- **Acceptance.** Simulate a failed first load and failed refresh with one line. Neither shows an authoritative empty state or submits. A recovery with changed amounts requires review. A successful empty response alone shows Continue shopping.
+
 ## 4. UI/UX and Figma
 
 **Reference and deviations.** Reviewed the Alladin 2.0 design file in Figma, with the Adaptive Design handoff as secondary context. The connector returned page inventories and detailed Discover and Returns layers before its Starter limit. The editor showed the Discover canvas and the named Purchase, Account, Tracking and Administration layers. The comparison covered selected flows. Full prototype playback remains unverified. Find the following by page and frame name in the owner’s workspace. Private design links stay outside this public repository.
@@ -239,6 +405,37 @@
 - **Accept when** identical 0, 9, 10 and mixed-colour states explain the next step across platforms and themes, with no silent no-op, overlap or loss of entered quantities.
 
 **Answer (27 December 2026, update 37): done.** Web and app: "Add to cart" soft, "Buy now" gold, same order, same words. Below the minimum the bar says what is missing: 0 pieces "Choose at least 10 pieces, any colour", 9 pieces "Add 1 more to order, any colour", 10 nothing. The rest can still be saved in the cart. Test: `shared/quantityHelp.test.mjs`.
+
+### Selection and accessibility
+
+**Update 39 · 27 December 2026 EAT**
+
+#### FB-054 — Typing `10.5` displays 105 pieces
+
+**Quantity entry · P1 · NEW** — [Oval Medallion Chair](https://alladinevents.com/products/oval-medallion-chair), quantity stepper and cart
+
+- **Evidence · Live guest.** Entered `10.5` in Quantity, Gold and pressed Tab. The field became `105`, showing 105 pieces and TZS 6,806,520. No cart action. `web/src/components/shop/QuantityStepper.jsx:18–25` strips non-digits and truncates. The mobile product stepper at `ProductDetailScreen.jsx:55–66` also strips non-digits. Native behavior was not run.
+- **Impact.** A routine entry or paste error can multiply the proposed quantity. The adjacent web buttons are named only More and Fewer when read outside their groups.
+- **Recommendation.** Validate the whole input, retain the last valid quantity and request whole pieces when invalid. Announce limits and totals. Include the design or colour in each stepper action’s accessible name. Keep brand, spacing and touch targets.
+- **Acceptance.** Test typing, paste, Enter, Tab and tapping Buy now directly. Reject `10.5`, `10,5`, `-10`, letters and overflow without silently changing the count. Accept 6 gold plus 4 silver and announce 10 and the exact total.
+
+#### FB-055 — A different chair inherits the last quantity
+
+**Product navigation · P1 · NEW** — Related products, Buy now and Add to cart · FB-008, FB-020
+
+- **Evidence · Live guest.** At [Open Oval Ring Chair](https://alladinevents.com/products/open-oval-ring-chair-2) entered 17, blurred and followed the related [Round Medallion Chair](https://alladinevents.com/products/round-medallion-chair). It showed 17 and TZS 1,102,008. Reload gave 10 and TZS 648,240. `ProductDetailPage.jsx:67–82,97–113,159–180` scopes colour picks to product but leaves single quantity in local state. Mobile resets it on route change at lines 243–250.
+- **Impact.** An unnoticed carryover changes the next chair’s proposed spend by TZS 453,768. Neither purchase button was pressed.
+- **Recommendation.** Reset product-specific controls on identity change or keep deliberate drafts keyed by product and option. Wait for the new product and its stock before enabling either action.
+- **Acceptance.** Repeat A → B, back/forward and a direct reload with single and mixed options. B opens at its own minimum or explicit B draft. With A above B’s stock, B remains usable and no action silently does nothing.
+
+#### FB-056 — Some checkout cues lose contrast after theme application
+
+**Accessibility · P1 · NEW** — Dark inputs, mixed-colour validation and mobile shipping selection · FB-018, FB-019
+
+- **Evidence · Offline JS + source.** The default `buildCssVarMap` in `shared/design-tokens/theme.js:195–237` supplies dark muted #8E8E93 instead of the stylesheet’s #9D9DA3. Against `web/src/index.css:58,808–829` field #2C2C2E the former is 4.27:1. The dark colour error at `ColorQuantities.jsx:25` is 3.41:1 on #1C1C1E. Mobile `CheckoutScreen.jsx:54–76` selected gold on white is 1.98:1. Light input outline #D1D1D6 on white is 1.52:1.
+- **Impact.** Low-vision buyers may miss an error or which delivery option is selected. The calculations use default tokens. Rendered device contrast still needs verification.
+- **Recommendation.** Use a single source of truth. Try #B8B8B8 for dark hints, #E58E87 for dark errors, #828282 for required light outlines and #86868B for dark outlines. Keep gold fills with black text (10.00:1). Add a distinct checked mark or selected label.
+- **Acceptance.** Measure final rendered colours after settings load at 390, 768 and 1440 px and on a native device. Require at least 4.5:1 for normal [text](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) and 3:1 for [necessary controls and state cues](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html). Confirm keyboard focus and spoken selection in both themes.
 
 ## 5. SEO
 
@@ -302,6 +499,37 @@ Draft until the relevant stock and policies are confirmed. Apply through editabl
 
 **Query mapping.** Use “viti vya ukumbini bei”, “viti vya harusi kwa jumla” and “wedding chairs Dar es Salaam” for the Tanzanian guide. Link to Chairs, the actual SKUs and shipping terms. Test “bulk banquet chairs”, “oval back wedding chair” and “mixed colour event chairs” on English category and product pages. Jiji uses local chair terms and wholesale marketplaces emphasize material, stackability and MOQ. Only target “Chiavari”, “stackable”, rental or in-stock local delivery if the actual offer supports those words. These are hypotheses without measured search volume.
 
+### Page identity and discovery
+
+**Update 39 · 27 December 2026 EAT**
+
+#### FB-057 — Related navigation leaves a previous chair’s offer in the page
+
+**Product metadata · P1 · NEW** — Product head, Open Graph and JSON-LD · FB-022
+
+- **Evidence · Live DOM.** From Oval Medallion followed the TZS 92,545 related item `/products/open-oval-ring-chair-2`. The new heading, title and canonical were correct. Description, Open Graph title and Product JSON-LD still named Oval Medallion at USD 22.80. Reload gave Open Oval Ring Chair at USD 32.55. Continuing to Round Medallion reproduced the stale identity in reverse. `usePageHead.js:18–31` updates only title, canonical and robots.
+- **Impact.** Tools that read the current document can associate the wrong product and price. Direct loads were correct. Google indexing or social crawler impact was not measured.
+- **Recommendation.** Use one route-specific metadata record for initial render and client navigation. Replace description, social tags, breadcrumbs and Product/Offer together. Remove product-only nodes on listing, private and missing pages.
+- **Acceptance.** Compare the settled head after direct load, related click, browser back and reload for all five chairs. Exactly one matching Product on each product URL, no previous SKU, and no Product on a search or error page.
+
+#### FB-058 — A removed page can return after a correct 404
+
+**Cache correctness · P1 · NEW** — Storefront front controller, page data and stock freshness · FB-023, FB-029
+
+- **Evidence · Source trace.** `web/public/page.php:18–46,81–99` touches a stale cache file before fetching. A valid API envelope with `status` 404 skips the cache write but leaves the old positive entry fresh. Model a 200 at second 0, unpublish, refresh at 601 returning 404, then another request at 602 reading the old 200. `web/src/api/pageData.js:12–29` judges freshness from page load.
+- **Impact.** A retired or changed product can reappear in search-facing HTML. A buyer can also start with stale stock even when checkout rechecks it.
+- **Recommendation.** Separate refresh locking from the success timestamp. Invalidate or replace the former positive entry on an authoritative removal. Bound the stale-on-error window, carry actual generation time and invalidate page and sitemap together. Recheck volatile stock independently.
+- **Acceptance.** With a fake clock and local API, repeat the 0/601/602 sequence plus parallel refresh, timeout, price change and republication. Every completed read after removal remains 404/noindex until republished. Timeouts cannot extend stale content indefinitely.
+
+#### FB-059 — Adding the buyer’s wholesale intent removes all five chairs
+
+**Swahili discovery · P2 · NEW** — Store search, filters and the chair landing page · FB-011, FB-024
+
+- **Evidence · Live guest.** [viti vya harusi kwa jumla](https://alladinevents.com/products?search=viti%20vya%20harusi%20kwa%20jumla) returned 0 products. Removing only `kwa jumla` gave [five chairs](https://alladinevents.com/products?search=viti%20vya%20harusi), each with minimum 10. No price or colour filter. `SearchWords.php:44–71` drops `kwa` but still requires `jumla`. Use-case ranking always boosts wedding.
+- **Impact.** The intended wholesale segment can conclude the range is empty precisely when it expresses purchase intent. External keyword volume remains unknown.
+- **Recommendation.** Interpret `kwa jumla`, bulk and wholesale as intent when a product noun is present. Rank by relevant quantity evidence. Preserve colour, product and price constraints. Offer a one-tap broader query and sourcing help without inventing a discount.
+- **Acceptance.** On the five-chair fixture both phrases return the five eligible designs. Gold and price filters still narrow results. A table-only search never becomes a chair match. Test English and Swahili with both a true empty catalogue and a failed request.
+
 ## 6. Customer acquisition
 
 ### FB-025 — Both app listings set expectations the shop does not support
@@ -353,6 +581,18 @@ Draft until the relevant stock and policies are confirmed. Apply through editabl
 
 **Budget and measures.** TZS 0 media spend, no subsidies, discounts, fee waivers or vendor commitments. Existing staff time is a real cost. Report unique qualified visits, new registrations per unique visit, and first confirmed orders per checkout start with raw denominators. Do not calculate a percentage with zero observations. Stop on any disputed amount or unexpected payment state. A payment fix does not grant publication permission.
 
+### Update 39 acquisition decision
+
+**FB-026–028 remain on hold.** The strongest immediate test is whether a rental operator can identify ten suitable chairs, the exact goods total, when shipping will be known and what happens if the quote is unaffordable. First correct FB-040–055 as applicable to the chosen product and payment path. Keep the existing invitation unpublished. Recheck the exact landing URL before any later approval.
+
+| Audience | One useful buying task for an approved interview | Decision to record |
+| --- | --- | --- |
+| Wedding planners, event planners and rental firms | Select six gold and four silver. Explain the difference between owning and renting them. | Can they see that this is a sale, that colours can be mixed and that freight is separate? |
+| Hotels and corporate organizers | Compare two similar designs for a fixed date and seek an itemised quotation. | Which evidence is missing for procurement or a delivery commitment? |
+| Equipment suppliers, tent and furniture distributors, wholesale buyers | Compare one carton with a larger batch and their own China agent. | Which dimensions, packing data, damage remedy and freight facts are needed to decide? |
+
+For consented research after approval, ask “Umechagua viti vingapi? Kwa unavyoona hapa, utalipa kiasi gani sasa, na gharama gani bado hujajua?” Record the answer before explaining. A correct answer separates goods due now from later freight and identifies who ships. Record counts and permission to follow up privately. Do not put quotes, contacts or customer identifiers in this repository. No genuine participant, registration or purchase was verified by this review.
+
 ## 7. Customer feedback
 
 ### FB-028 — No genuine buyer evidence collected in this audit
@@ -371,6 +611,19 @@ Draft until the relevant stock and policies are confirmed. Apply through editabl
 | Packing volume and handover decide the deal | Equipment suppliers, furniture and tent distributors, wholesale buyers | A request for carton dimensions, consolidator delivery, tier price or own shipping |
 
 **No campaign ran.** This effort produced 0 published placements, 0 contacts, 0 attributed verified registrations, 0 attributed settled buyers and 0 feedback responses. No conversion rate is available.
+
+### Review reliability
+
+**Update 39 · 27 December 2026 EAT**
+
+#### FB-060 — A failed review request can look like no reviews or a previous product’s reviews
+
+**Reviews and trust · P2 · NEW** — Web and native product ratings and review form
+
+- **Evidence · Source.** `ProductDetailPage.jsx:62,91–113,240–241,354–416` keeps the old reviews until another request succeeds, ignores failure and renders the empty count as a first-review invitation. Mobile `ProductDetailScreen.jsx:203–207,236–238,599–604` clears the array but also treats a failed fetch as empty. The public sample had no positive control with reviews.
+- **Impact.** A shopper could see ratings for a different design or an inaccurate claim that nobody has reviewed the product.
+- **Recommendation.** Key review data and drafts by product. Separate loading, confirmed empty, loaded and retry states. Preserve the product purchase controls if reviews fail. Never invent a rating.
+- **Acceptance.** Seed synthetic reviews only in an isolated fixture. Open reviewed A then B with delayed, failed and empty responses. A’s name, rating, draft and count never appear on B. Only a successful empty response invites a first review.
 
 ## 8. Performance and scalability
 
@@ -448,6 +701,46 @@ Draft until the relevant stock and policies are confirmed. Apply through editabl
 
 **Stop immediately** for any production or external traffic, lost telemetry, data mismatch, inconsistent payment state, negative stock, memory exhaustion or database unavailability. Stop for unexpected failures ≥2% over 60 seconds, p95 over 5 s for two consecutive minute windows, CPU ≥90% for two minutes, or RAM/DB pool ≥90% for one minute. Drain, reconcile, preserve sanitized measurements, return to baseline and correct the cause before resuming. Never extrapolate beyond the tested setup.
 
+### Performance and regression tests
+
+**Update 39 · 27 December 2026 EAT**
+
+#### FB-061 — Photo search sends the whole comparison set to each client
+
+**Search performance · P2 · NEW** — Web and mobile photo search · Discover 38:16457, FB-030, FB-033
+
+- **Evidence · Source + offline benchmark.** `PhotoSearchController.php:17–26` returns all eligible codes, cached for five minutes. `shared/photo/engine.js:135–160` decodes and scores each before selecting the best 24. `PhotoSearchPage.jsx:48–68` and `PhotoSearchScreen.jsx:62–80` call it in the search flow. At 5,000 synthetic codes the uncompressed response was 8,698,905 bytes and ranking alone took a median 1,031.4 ms in local Node.
+- **Impact.** Catalogue growth increases data use and can delay interaction. The stop action ignores an obsolete answer but cannot interrupt a synchronous ranking loop.
+- **Recommendation.** Preserve local photo processing. Version and incrementally cache the comparison index. Run ranking off the UI thread or in cancellable chunks. Measure a smaller index against known matches before trading accuracy for speed.
+- **Acceptance.** Repeat the benchmark in section 12 on a representative Android device and browser. Propose a 100 ms cancellation target, no full index refetch while unchanged, and no loss in top-five matches on the agreed fixture. Record bytes, time to first result, longest UI stall and memory.
+
+#### FB-062 — Secondary content still delays cold product requests
+
+**First-page performance · P2 · NEW** — Server-rendered home, product HTML and review list · FB-029, FB-031
+
+- **Evidence · Source.** `StorefrontPage.php:59–62,114–123,145–154,275–292` calls controllers synchronously. Home can ask for six category lists. Product pages fetch reviews before returning HTML. `ProductController.php:165–184` retrieves the entire approved review list. `web/public/page.php:28` allows four seconds per upstream page request. A preloaded answer can save a browser request.
+- **Impact.** Slow reviews can hold up first product content even though the React component loads reviews independently. The current tiny catalogue cannot establish production latency at scale.
+- **Recommendation.** Keep essential product, offer and navigation data in the first response. Return an aggregate review count and a bounded first page or fetch separately. Measure cold and warm query counts and bytes before changing category retrieval.
+- **Acceptance.** Seed 0, 20 and 1,000 reviews. Delay only the review provider in isolated staging. Product name, price, photo and valid action remain available. Log time to first byte, query count, bytes and largest contentful paint. The first response size stays bounded as review count grows.
+
+#### FB-063 — A successful build misses two failing JavaScript assertions
+
+**Test coverage · P1 · NEW** — GitHub workflow, shared price helpers and admin formatting tests · FB-004, FB-037
+
+- **Evidence · Executed.** Node v24.24.0 reported 23 passes and two failures across 11 test files on two runs. `admin/src/utils/formatProductPrice.test.js:16,20` expects U+0020. `shared/productPriceMath.js:48` emits U+00A0 after the symbol. Conversion numbers match. `.github/workflows/build.yml:19–56` runs PHP tests and site lint/build without invoking this test set.
+- **Impact.** Green jobs can conceal a broken regression suite. These two text differences are separate from FB-046’s calculation discrepancy.
+- **Recommendation.** Confirm the intended nonbreaking space and assert that character explicitly. Keep a separate numeric assertion. Add the Node suite to CI and obtain full, sanitized PHP warning diagnostics privately. Resolve warnings by cause.
+- **Acceptance.** The same command as section 12 runs on a clean checkout and in CI. All 25 baseline checks pass, the new fixtures fail on old behavior, and an intentional failing assertion stops the release job. Publish counts and warning dispositions.
+
+#### FB-069 — Retry times depend on traffic and queue size
+
+**Mail continuity · P2 · NEW** — Receipt delivery, shipping email and dashboard · FB-032, FB-041
+
+- **Evidence · Source + arithmetic.** Update 36 adds durable deferred mail. `CurrencyController.php:27–31` triggers retries on a currency request. `OrderMailer.php:39–64` admits at most one retry scan per minute on a shared cache and takes three due rows. With 300 due messages this needs at least 100 successful scan opportunities, even before further failures. `OrderEmailTest.php:44–87` advances time and simulates visits.
+- **Impact.** An outage followed by quiet hours can leave invoices queued longer than the named intervals. The dashboard counts failed mail while old waiting messages can still need attention.
+- **Recommendation.** Surface overdue count, oldest due age and last successful scan. With the current hosting restriction, offer an audited, bounded staff retry of valid due messages. Consider an independent schedule only if the owner later approves hosting changes.
+- **Acceptance.** Fake the clock, mail service and 300 queued events. Exercise zero visits, resumed visits and manual recovery. Staff can see overdue events within the agreed window. Recovery revalidates every message and never repeats a stock or money event.
+
 ## 9. Security
 
 **Scope.** Defensive control review against [OWASP ASVS 5.0](https://asvs.owasp.org/) and [OWASP MASVS](https://mas.owasp.org/MASVS/). Evidence comes from existing test definitions, approved workflows and the normal shopping interface. This is not an intrusion test, dependency advisory scan or security certification. No live account, sensitive configuration or customer record was inspected. No new technical vulnerability is asserted. Priorities below describe the importance of obtaining assurance. No vulnerability severity is assigned.
@@ -490,6 +783,19 @@ Draft until the relevant stock and policies are confirmed. Apply through editabl
 
 **Recommended assurance environment.** Start with a private disposable copy, synthetic data, independent test keys, stubbed processors, restricted logs, outbound communications disabled and a verified reset. Keep it separate from the production hosting account. Obtain a written scope, stop authority, evidence handling terms, owner approval and cost approval before engaging a professional assessor or any intrusive assessment. Never submit the site, source or buyer information to a public testing platform. Handle any sensitive future findings through a private remediation channel with severity, impact, responsible owner and verification date.
 
+### Update 39 defensive assurance
+
+**FB-034–037 remain open for release evidence.** The local suite passed all five admin idle-session checks, including the timeout boundary and missing activity. The update 39 CI log lists the staff-permission and CJ permission cases with warnings. These are limited observations about automated checks. They establish neither deployed session policy nor incident readiness. Use [OWASP ASVS](https://owasp.org/www-project-application-security-verification-standard/) to index evidence privately against a pinned version.
+
+| Owner | Evidence to retain privately for this release | Independent acceptance |
+| --- | --- | --- |
+| Finance and operations | Approved authority for recording payment, releasing goods, recording refunds and accepting returns. Separate approval of high-value exceptions. | In a synthetic order each action records the authorized role, time, reason, before/after state and private correlation ID. Role changes take effect on active sessions. |
+| App and web leads | Release-specific evidence for sign-out, password reset, idle expiry and removal of checkout drafts on a shared device. | Two synthetic users share a test device in sequence. No previous buyer’s receipt, contact, address or cart appears when offline or after restart. |
+| Platform owner | Redacted policy results for TLS and headers, access and throttling, dependency review, secret rotation, alert routing and encrypted backups. | Record environment, review date, approver, open exceptions and expiry. Restore a synthetic database plus gallery into an isolated location and compare stock, refunds, file counts and recovery time with the agreed targets. |
+| QA | Release ID, evidence of outbound isolation and local substitutes for mail, payment, analytics and suppliers. | A stopped or failed run cannot reach real recipients, live financial services or CJ. Treat uncertainty as a blocked test. |
+
+No intrusive assessment, real account review, public scanner submission or restore on a live system was performed.
+
 ## 10. Business recommendations
 
 ### FB-038 — The product page does not yet support a defensible bulk comparison
@@ -522,6 +828,62 @@ These are small, heterogeneous samples. No matched landed prices, representative
 - **Recommendation.** Start with a support-assisted reorder using the prior model, colour, quantity and packaging details. Reconfirm availability, price and freight. Ask permission before any follow-up. Defer loyalty software, coupons and paid tools until demand is demonstrated.
 - **Accept when** an opted-in buyer can request the same model without re-entering specifications, receives current terms and can decline. Measure repeat enquiries, confirmed repeat purchases and contribution separately.
 
+### Sourcing and reporting
+
+**Update 39 · 27 December 2026 EAT**
+
+#### FB-064 — The CJ calculator can treat shillings as dollars
+
+**Sourcing margin · P1 · NEW** — Admin → Sourcing → Find products · update 39, FB-001
+
+- **Evidence · Extracted JS.** `FoundProductPage.jsx:52–59,184–189` passes null when USD is absent. `shared/productPriceMath.js:5–22` then targets TZS. With TZS 26,000 retail, USD 2.07 cost and USD 268.79 freight for 20, the calculator showed a USD 5.51 loss using 2,600 TZS/USD. With only TZS in the list it instead computed a USD 25,984.49 gain. `CjDropshipping.php:75–81` also defaults missing option cost to zero.
+- **Impact.** A staff member can mistake a loss for a large gain. This is a synthetic missing-rate case. It does not establish the live currency configuration.
+- **Recommendation.** Require known positive source cost, a valid USD target and both rates before showing a margin. Show “Cost unavailable” on missing data. Label this as goods plus quoted freight before other costs. Keep draft creation distinct from price approval.
+- **Acceptance.** Repeat with USD absent, disabled, stale, invalid, valid and missing supplier cost. Unknown inputs produce no gain or loss. The valid example gives USD 15.5095 cost each and approximately USD 5.51 loss per unit, before other costs.
+
+#### FB-065 — A single selected option can inherit the whole product’s gallery
+
+**Supplier variants · P2 · NEW** — CJ option → draft → catalogue editor · update 39, FB-001, FB-010
+
+- **Evidence · Source.** `CjDropshipping.php:64–81` returns product-level images separately from options. `AdminSourcingProductController.php:79–109,114–132` checks duplication by parent product, saves one option’s SKU, name and cost, then copies up to six parent photos. The source table has one record per local product. The quote uses quantity 20 initially while the draft minimum starts at one.
+- **Impact.** One colour or size can be represented by other options’ photos. The 20-piece estimate may be irrelevant for the smallest sale. A screenshot of a positive estimate cannot identify the actual reviewed route later.
+- **Recommendation.** Keep one design and map selected options, photos, SKU, availability and cost explicitly. If only one option is supported, say so and require photo review. Save a private dated quote with destination, quantity, option, route and cost. Require a new estimate for materially different quantities.
+- **Acceptance.** Use one design with two colours at different costs. Import the selected variant twice and confirm a single draft, consistent photos and price. The other colour can be mapped or clearly deferred. An unavailable route or zero photos blocks publication pending review. No supplier fields appear in public product output.
+
+#### FB-066 — Excel imports can overwrite a different design and reset omitted fields
+
+**Catalogue operations · P1 · NEW** — Admin workbook and batch processing · FB-010, FB-045, FB-065
+
+- **Evidence · Source + extracted JS.** `ProductImportService.php:85–105,229–243` updates the first match by name and category. An omitted stock value defaults to zero and status to draft. Brand and description can clear. `MinimumOrderQuantity.php:9–18` may then lose a legacy minimum. `admin/src/utils/productImport.js:4–46,53–55,154–169` includes an active sample product and omits SKU, colour and minimum from the headers. Its preview helper returned no issues for the sample or conflicting same-name rows.
+- **Impact.** The live catalogue has identical names at different prices. A same-category collision could unpublish or misprice an existing design. The modal at `ProductImportModal.jsx:59–95` parses and uploads without that preview helper.
+- **Recommendation.** Require stable design and option identifiers for updates. Treat ambiguous names as conflicts. Keep examples on a separate sheet, default new rows to draft and provide a dry-run diff with create, update, skip and conflict counts. Preserve absent columns and require explicit clearing.
+- **Acceptance.** Rehearse two identical names with distinct SKUs, a price-only update, blank versus omitted values and duplicates across rows 50 and 51. Preserve stock, status, slug, minimum, colours and photos unless explicitly changed. A repeat import produces no changes and the example creates zero items.
+
+#### FB-067 — Historical receipts and refunds can move between periods
+
+**Finance reporting · P1 · NEW** — Admin sales, returns and revenue reports · FB-002, FB-052
+
+- **Evidence · Source.** `AdminReportController.php:14–29,41–50,75–110` uses order creation date and current paid status for sales, but latest update time for refunded orders. Subtracting seven days and including both end dates covers eight calendar dates. Freight paid separately lives on shipping quotes.
+- **Impact.** Consider an order created 30 November, paid 1 December, refunded 5 December and edited in January. Looking back can remove the sale and move the refund into January. This is a synthetic accounting example. No actual accounts were reviewed.
+- **Recommendation.** Separate sales cohorts from cash movements. Record immutable payment, refund and freight events with actual decision and settlement dates, currency, amounts and reconciliation status. Use one reporting time zone and half-open ranges of the stated length.
+- **Acceptance.** Freeze the clock in EAT. Verify 7, 30 and 90 calendar dates and equally long prior periods. The example shows December receipt and refund exactly once in the cash view after the January edit. Freight and goods reconcile independently to the test ledger.
+
+### Cost comparison for FB-001 and FB-038
+
+Recalculated the five Tanzania examples recorded by the development team in [MILESTONES.md at update 39](https://github.com/zayqu/Alladin/blob/377f49cb7df9c42596c81bb8e8e0874d8c707d2a/MILESTONES.md). Figures are USD for 20 pieces using the recorded route or lowest quoted amount. They are dated scenarios. The same route was not always available for both quantities. No supplier connection, quote or stock was independently verified here.
+
+| Product | Goods | Freight | Combined | Per piece | Freight share | Unit change vs buying 1 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Wedding decoration | 15.00 | 28.18 | 43.18 | 2.16 | 65.3% | −36.5% |
+| Artificial flower | 18.80 | 40.13 | 58.93 | 2.95 | 68.1% | −29.7% |
+| Chair cover | 41.40 | 268.79 | 310.19 | 15.51 | 86.7% | +44.9% |
+| Tablecloth | 143.60 | 624.98 | 768.58 | 38.43 | 81.3% | +24.4% |
+| Folding chair | 589.20 | 2,224.29 | 2,813.49 | 140.67 | 79.1% | −49.4% |
+
+**Commercial decision.** A larger batch increased the unit cost in two examples. Obtain comparable prices for 1, the real minimum, a full carton and the proposed batch before accepting a price tier. The folding chair alone needs USD 140.6745 per piece for goods and the quoted freight if Alladin absorbs both. It is a different product from the chairs on the storefront. Do not use this figure as an Alladin retail price.
+
+For a fair comparison record the same specification, packing count, carton dimensions and weight, origin collection, destination, insurance, customs and tax assumptions, handling, last mile, FX time and expected breakage. Record missing charges as unknown. Calculate the maximum affordable freight as expected net sales less goods, other variable costs and target contribution, all for the same batch. If the buyer pays freight separately, compare the buyer’s complete delivered cost and the merchant’s goods margin separately. Keep the owner-approved CJ draft path. No order, new provider or expenditure is authorized by this table.
+
 ## 11. Prioritized implementation backlog
 
 **38 new entries** — 3 P0, 26 P1, 8 P2 and 1 P3. Of these, 27 are NEW, 10 BLOCKED and 1 DEFERRED. The previously queued FB-001 and its later evidence are separate. Priorities are a reviewer assessment of urgency. They do not approve new work.
@@ -540,6 +902,22 @@ These are small, heterogeneous samples. No matched landed prices, representative
 | P3 · Only after delivery | FB-039 | Retention | Consented, commercially viable reorder evidence |
 
 **Implementation response.** For each ID append date, decision, implementation commit, environment, test and result, remaining blocker and independent reviewer. Move to READY_FOR_REVIEW only with evidence. Keep unresolved or refuted observations and explain the decision. Keep customer details and transaction references private.
+
+### Update 39 implementation order
+
+Proposed sequence within the existing owner-approved milestones. P0s are escalations for immediate review. FB-045 concerns the next bulk replacement. It does not require taking down unrelated browsing. Finance retains the bank and historical refund decisions in FB-002–005.
+
+| Sequence | Finding IDs | Owner | Proof to attach before review |
+| --- | --- | --- | --- |
+| 1 · Money and goods | FB-040–044 | Payments, Finance, fulfilment | Full screen and captured email for unknown, expired and paid. Zero unpriced lines, invalid dispatches or invented stock. |
+| 2 · Preserve existing products | FB-045, FB-066 | Catalogue operations | Gallery and colour rollback, dry-run diff and a second import with no changes. |
+| 3 · Customer decisions | FB-046–049, FB-054–055, FB-068 | Commerce, web, mobile | Reconciled prices, one order on retry, consent on changes, accurate quantity and connection recovery. |
+| 4 · After payment | FB-050–053, FB-067 | Operations, support, Finance | Shortage notice, two separate money trails, line-specific cases, immutable period totals. |
+| 5 · Before relying on estimates | FB-064–065 | Sourcing and Finance | Missing-rate and missing-cost fixtures, option-specific gallery, quote quantity and private cost record. |
+| 6 · Release checks | FB-056–058, FB-063 | Design, web and QA | Accessible state cues, correct page identity through navigation and removal, regression suite running in CI. |
+| 7 · Measured improvements | FB-059–062, FB-069 | Catalogue, performance, operations | Swahili results and no-result recovery, review failure isolation, phone search budget and measurable mail recovery. |
+
+**Response format for each new ID.** Record date, decision, responsible owner, implementation commit, environment, exact fixture, expected and observed results, residual risk and independent retest. Until that evidence is appended, the status here remains NEW. Never copy customer or banking details into the response.
 
 ## 12. Verification results
 
@@ -591,6 +969,90 @@ Reviewed [4b105e3](https://github.com/zayqu/Alladin/commit/4b105e37d1e224d62268c
 - **FB-015:** the returns page is built and editable in the admin. It is empty and hidden until the owner decides on `returns-policy-draft.md`.
 - **FB-013:** done. "Pause new orders" (was Maintenance) stops new orders only and says so in the shop. "Show out of stock products" now hides them when off. The guest checkout switch is gone until that is built. Tests: `StoreSwitchesTest`.
 - **Still open for us:** traffic report (FB-026), evidence for sign-in, permissions and payment safety (FB-034, FB-035).
+
+### Update 39 reproduction record
+
+**27 December 2026 EAT.** Public guest observations are independent of source version. The local suite and helpers came from [79c0b02](https://github.com/zayqu/Alladin/tree/79c0b02e1c8f0ff0287eadfa2d47e3c6cb3071c6). The source comparison to [377f49c](https://github.com/zayqu/Alladin/tree/377f49cb7df9c42596c81bb8e8e0874d8c707d2a) leaves those tested helpers unchanged. The new CJ calculation and its controller, tests, source record and implementation notes were reviewed separately at 377f49c. The development team restored the earlier verification and appended its update 42 response. Both remain above.
+
+| Check | Result | Boundary |
+| --- | --- | --- |
+| Public signed-out Chrome | Two quantity defects, stale metadata on two related-product transitions and zero results for the longer Swahili query. A direct load restored the correct identity and quantity. | No cart change, sign-in, account creation, checkout, bank contact or public post. |
+| Local JS | 11 test files, 25 reported checks, 23 passed, two spacing assertions failed. Same counts on both runs. The 14-check subset from the earlier review remains a subset. | Node v24.24.0, no native app build. Includes photo model, idle-session, stock, currency and order helpers. |
+| [Update 39 CI](https://github.com/zayqu/Alladin/actions/runs/52041771128) | API, web, admin and release jobs succeeded. The API log reports 1,286 assertions, 162 warnings and three passed tests. The four sourcing cases have warnings. | The log truncates file-read messages. No root cause inferred. PHP was unavailable locally. Reviewed Laravel paths and tests are not fresh local PHP executions. |
+| CJ day-to-day rules | Source forces draft, checks the selected option again and rejects the same active source product. Offline calculator returned no estimate for an empty route list, changed destination or changed quantity. | Tests use fixtures. No private supplier session, image copying, import or publication. FB-064 and FB-065 remain open. |
+| Scale and release | No isolated target with verified egress controls, host limits, synthetic database and telemetry was available. All six stages in FB-033 remain unrun. | No capacity, device, field Core Web Vitals, Search Console coverage, bank settlement or security sign-off. |
+
+#### Local regression checks
+
+Run the following from the reviewed repository root in an isolated development checkout. It invokes JavaScript only. The final command counts numeric disagreements independently of the two spacing tests. The example rate is synthetic.
+
+```sh
+node --test --test-reporter=spec shared/*.test.mjs admin/src/utils/*.test.js mobile/src/utils/*.test.js
+```
+
+```sh
+LC_ALL=C node --input-type=module <<'JS'
+import { formatWithRates, lineAmount } from './shared/productPriceMath.js'
+const usd = { code: 'USD', symbol: 'USD', decimal_places: 2, rate_to_tzs: 2600 }
+let mismatches = 0
+for (let x = 1; x <= 26000; x++) {
+  const shown = Number(formatWithRates(x, 'TZS', usd, [usd]).slice(4))
+  const total = lineAmount(x, 10, 'TZS', usd, [usd])
+  if (Math.round(shown * 1000) !== Math.round(total * 100)) mismatches++
+  if (x === 6955) console.log({ shown, total })
+}
+console.log({ mismatches })
+JS
+```
+
+Observed **480 mismatches in 26,000 synthetic unit prices** for this one rate and quantity. USD 2.68 × 10 should equal USD 26.80, while the line helper returned 26.70. This is a deterministic boundary test. It does not measure the fraction of customer orders affected.
+
+#### Acceptance fixtures for the development agent
+
+| Fixture and starting state | What to exercise | Expected after correction |
+| --- | --- | --- |
+| Saved pending manual transfer, authenticated lookup unavailable | Render outcome and every secondary instruction together. Then repeat with an expired reservation and a renewed one. | An unknown status only asks the buyer to check. An expired reservation requires availability confirmation before any instruction to pay. |
+| Transfer held until 08:15 UTC | At 08:14:59.999 the shared helper gave kept and at 08:15:00 it gave ended. Leave the screen open over that boundary and resume from background. | Refresh without another tap. Show the full local deadline, hide stale details and never send a delayed invoice for an expired hold. |
+| Cart and direct purchase × Alladin and own agent × regular and mixed colour × TZS and USD | Use 16 synthetic journey combinations. Simulate a lost response after commit for each. Check totals, beneficiary version, quote, reservation, coupon use and side effects. | One order per decision. The buyer’s agent receives the China handover path only. Alladin freight follows an accepted, separately reconciled quote. This end-to-end matrix is proposed. |
+| Two different design IDs, same title | Add two distinct items to a synthetic order. Report one missing and one damaged. | Each report is tied to the correct order line, includes a structured quantity and can be resolved independently. |
+| CJ cover fixture | Selected cost USD 2.07, freight USD 268.79 for 20 to TZ. TZS 26,000 sale. Compare a TZS-only rate list with that list plus USD at 2,600. | The rate-complete calculation is 10 − (2.07 + 268.79 ÷ 20). The missing USD target must suppress the result. The existing calculation reproduced FB-064 using lines 52–59 of the admin page and the shared converter. |
+
+**Dispatch model, executed offline.** A private in-memory SQLite fixture set processing and zero historical shipping fee. Crossed two goods states (pending, paid), two shortage states and four shipping choices (own agent, Alladin without quote, accepted, paid). The current predicate accepted eight of 16. Requiring paid goods and no shortage reduced that to two. The six differences are logical counterexamples. Their frequency or reachability in production is unknown. Verify both the dashboard and mutation paths in staging.
+
+**Stock model, executed offline.** A ten-unit line followed the status predicates from `OrderStock::follow`. Processing → cancelled → refunded returned ten once, delivered → refunded returned zero, delivered → cancelled → refunded returned ten. The latter should return zero absent a physical return. This modeled the service branch without executing Laravel.
+
+#### Photo search measurements
+
+Used the repository’s actual `packPhotoCode` and `rankProducts` with 1,280-component synthetic vectors, one photo per ID and an exact match at ID 1. Each size had one warm-up and five timed calls. Byte counts use compact, uncompressed JSON with `product_id` and `code`. The first result was ID 1 at every size. Times cover ranking alone on this local Node runtime. They exclude model loading, image analysis, network, rendering and database work.
+
+| Synthetic photos | JSON bytes | Median ms | Observed range ms |
+| ---: | ---: | ---: | ---: |
+| 100 | 173,804 | 16.7 | 14.6–18.0 |
+| 1,000 | 1,738,905 | 191.1 | 164.0–213.1 |
+| 5,000 | 8,698,905 | 1,031.4 | 854.2–1,045.2 |
+
+To reproduce, use sequential product IDs starting at 1 and normalize each vector with `toLengthOne`. Start with seed 80, update with `(Math.imul(seed, 1664525) + 1013904223) >>> 0` and divide by 4,294,967,296 for each component. Use the first vector as the query. Real catalogue relevance and phone latency need their own tests. The fixture sizes count photos. No concurrent requests were generated.
+
+**Commercial and release result.** Keep the draft unpublished until payment and policy issues are resolved and the owner approves a placement. No customer outcome is attributed to this work. No production load, supplier requests, security probes, paid activity, deployment or mobile build were performed.
+
+### Verification on 28 December 2026
+
+**Review target:** [9484a0a](https://github.com/zayqu/Alladin/tree/9484a0ab136c1bcfe12b6f9ed6ab4f29564e3dd6). [GitHub Actions run 52151476083](https://github.com/zayqu/Alladin/actions/runs/52151476083) passed. The production deployment revision remains unverified. The latest browser recheck was blocked by the workspace credit limit, so the previous day's public observations remain dated evidence.
+
+| Finding or area | Current independent evidence | Status or required verification |
+| --- | --- | --- |
+| Bank payment / FB-003, FB-040 | `web/src/pages/shop/OrderConfirmPage.jsx:44–52,121–123,147–149` and shared order helpers still allow a pending manual transfer to show conflicting next steps after a failed lookup or expired hold. A submitted receipt now correctly shows receipt received and reconciliation pending. `PaymentProofController.php:39–60` keeps payment pending and extends only a still-valid initial hold. | Partial improvement. Test failed fetch, expired reservation, rejected proof and repeated payment in isolated staging. |
+| FB-041 | `OrderMailer.php:149–151`, `OrderConfirmationMail.php:29` and email template lines 16,22–26,49 still infer paid wording from absence of instructions. | Open. Verify disabled gateway and delayed retry emails. |
+| FB-042 | `CheckoutController.php:174,183–208,580–592,668` still permits a null price to become zero. New `QuoteRequests.php:59–65,160–183` rejects missing exchange rates and locks accepted TZS pricing. | Open for ordinary checkout. Add equivalent regression coverage. |
+| FB-043–045 | `AdminDashboardController.php:139–150`, `ShippingQuotes.php:137–141`, `OrderAdminController.php:169–170` still lack the combined paid/allocated dispatch gate. `OrderStock.php:135–141` and the bulk gallery replacement path remain unchanged. | Open. Verify settlement and inventory exception matrix and gallery rollback before enabling operational use. |
+| FB-050, FB-052 | Synthetic shortage fixture still promises packing, with shortage information removed in `CustomerController.php:159`. Delivered and paid fixture still promises shipping now. | Open. Verify consistent customer/agent state messages. |
+| FB-054–055, FB-059 | `ProductDetailPage.jsx:72,86,344` still lacks a single-product quantity reset; mobile quantity parsing still strips non-digits. `SearchWords.php:25–42` still requires unmatched non-use terms; dictionary lacks jumla/wholesale. | Code risks remain. Recheck live controls after deployment identification. |
+| FB-063 | API CI log: 217 PHP tests, 1,622 assertions, 33 shared JS checks passed, including receipt, quote and notification feature tests. Independent offline Node v24.24.0 run of shared/admin/mobile utility tests: 40/42 passed. `admin/src/utils/formatProductPrice.test.js:16,20` still fails due to non-breaking space versus ASCII space. CI currently runs only shared JS tests. | Open. Include all utility suites in CI and choose an explicit locale spacing contract. |
+| FB-064–066 | Synthetic rerun found 480 rounding disagreements in 26,000 inputs. USD 2.68 displayed per unit can total USD 26.70 for 10. TZS 648239.10 can display as 648,239 versus bank amount 648,240. Missing CJ USD exchange rate can materially distort margin. | Open. Use one settlement amount and fail closed on missing rate. |
+| FB-002, FB-004–005 | Developer's recorded answer identifies earlier order as a test. Private refund reconciliation, verified bank beneficiary and approved returns policy remain outstanding. | No verified actual customer loss or successful genuine transaction. |
+| FB-025, acquisition and scalability | Developer reports mobile download banner removed and product naming improved. No latest independent live retest. No customer acquisition, publishing, real payments or load testing performed. | Retest UI and store release. Keep campaign draft. Capacity at 1,000 and 1,500 users remains unverified. |
+
+The source review and offline fixtures used only authorized repository material. No mobile build, deployment, production infrastructure changes, payment submission, intrusive assessment or production load test was performed.
 
 ---
 
