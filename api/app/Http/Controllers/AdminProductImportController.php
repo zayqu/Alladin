@@ -20,9 +20,10 @@ class AdminProductImportController extends Controller
                 'rows' => 'required|array|min:1|max:'.self::CHUNK_SIZE,
                 'chunk' => 'nullable|integer|min:1',
                 'total_chunks' => 'nullable|integer|min:1',
+                'preview' => 'sometimes|boolean',
             ]);
 
-            $result = $importService->importRows($request->input('rows'));
+            $result = $request->boolean('preview') ? $importService->preview($request->input('rows')) : $importService->importRows($request->input('rows'));
 
             return response()->json([
                 'message' => 'Import batch processed',
@@ -30,6 +31,7 @@ class AdminProductImportController extends Controller
                 'total_chunks' => $request->integer('total_chunks') ?: null,
                 'created' => $result['created'],
                 'updated' => $result['updated'],
+                'unchanged' => $result['unchanged'],
                 'failed' => $result['failed'],
                 'categories_created' => $result['categories_created'],
                 'brands_created' => $result['brands_created'],

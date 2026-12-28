@@ -179,3 +179,10 @@ What is done, what comes next and what waits for the owner is in [MILESTONES.md]
 - `usePageHead(title, { about })`: after the first move inside the shop it writes all tags itself. `about` comes with `getProductPublic`
 - `page.php` keeps each answer in a file; `.busy` marks that somebody is fetching, `.map` is the sitemap. A 404 deletes both. PHP 7.4: keep it simple
 - Search words that say how somebody buys are in the list `deal` of `search-words.php`
+
+## Excel import, sales report, CJ costs (28 December 2026, update 55)
+
+- `ProductImportService::preview` runs the real import inside a transaction and takes it back. Found by SKU first; never guess between two products
+- `orders.paid_at` and `refunded_at` are set by the `Order` model when `payment_status` changes. Change the status through the model, not with `DB::table`, or the dates are missing
+- Reports send the browser's `timezone`; dates in the database are UTC
+- Bank payment is always in TZS (`FOREIGN_PAYER` in `shared/settlement.js`)

@@ -82,9 +82,9 @@ class AdminDashboardController extends Controller
             $revenueByDay = DB::table('orders')
                 ->whereNull('deleted_at')
                 ->where('payment_status', 'paid')
-                ->where('created_at', '>=', now()->subDays(30))
-                ->selectRaw('DATE(created_at) as date, SUM(total_tzs) as revenue, COUNT(*) as count')
-                ->groupByRaw('DATE(created_at)')
+                ->where('paid_at', '>=', now()->subDays(30))
+                ->selectRaw('DATE(paid_at) as date, SUM(total_tzs) as revenue, COUNT(*) as count')
+                ->groupByRaw('DATE(paid_at)')
                 ->orderBy('date')
                 ->get();
 

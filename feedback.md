@@ -938,6 +938,8 @@ These are small, heterogeneous samples. No matched landed prices, representative
 - **Recommendation.** Require known positive source cost, a valid USD target and both rates before showing a margin. Show “Cost unavailable” on missing data. Label this as goods plus quoted freight before other costs. Keep draft creation distinct from price approval.
 - **Acceptance.** Repeat with USD absent, disabled, stale, invalid, valid and missing supplier cost. Unknown inputs produce no gain or loss. The valid example gives USD 15.5095 cost each and approximately USD 5.51 loss per unit, before other costs.
 
+**Answer (28 December 2026): done, live with update 55.** Without a dollar rate, or without a price from CJ, the page says that the cost or the earnings are unknown and shows no number. The dollar rate must be there and above zero; it is never replaced by shillings.
+
 #### FB-065 — A single selected option can inherit the whole product’s gallery
 
 **Supplier variants · P2 · NEW** — CJ option → draft → catalogue editor · update 39, FB-001, FB-010
@@ -956,6 +958,8 @@ These are small, heterogeneous samples. No matched landed prices, representative
 - **Recommendation.** Require stable design and option identifiers for updates. Treat ambiguous names as conflicts. Keep examples on a separate sheet, default new rows to draft and provide a dry-run diff with create, update, skip and conflict counts. Preserve absent columns and require explicit clearing.
 - **Acceptance.** Rehearse two identical names with distinct SKUs, a price-only update, blank versus omitted values and duplicates across rows 50 and 51. Preserve stock, status, slug, minimum, colours and photos unless explicitly changed. A repeat import produces no changes and the example creates zero items.
 
+**Answer (28 December 2026): done, live with update 55.** The file now has SKU and minimum order. A product is found by SKU, or by name and category only when no other product shares them; in doubt the row is left out with the reason. Missing columns and empty cells change nothing, the word `clear` empties a field. New rows are drafts. The person first sees how many products are new, changed, the same or refused, and nothing is saved before that. The same product twice in one file is found over the whole file. The example has its own sheet and is never imported. Colours are not in the file.
+
 #### FB-067 — Historical receipts and refunds can move between periods
 
 **Finance reporting · P1 · NEW** — Admin sales, returns and revenue reports · FB-002, FB-052
@@ -964,6 +968,8 @@ These are small, heterogeneous samples. No matched landed prices, representative
 - **Impact.** Consider an order created 30 November, paid 1 December, refunded 5 December and edited in January. Looking back can remove the sale and move the refund into January. This is a synthetic accounting example. No actual accounts were reviewed.
 - **Recommendation.** Separate sales cohorts from cash movements. Record immutable payment, refund and freight events with actual decision and settlement dates, currency, amounts and reconciliation status. Use one reporting time zone and half-open ranges of the stated length.
 - **Acceptance.** Freeze the clock in EAT. Verify 7, 30 and 90 calendar dates and equally long prior periods. The example shows December receipt and refund exactly once in the cash view after the January edit. Freight and goods reconcile independently to the test ledger.
+
+**Answer (28 December 2026): done, live with update 55.** Orders keep `paid_at` and `refunded_at`, written once. The sales report puts each payment and refund on its own day, shipping money stands apart, and 7, 30 and 90 days are exactly that long on the clock of the person who looks. Tested with the example of this finding. Older orders got the day from their history where there was one, else the nearest known day. Not done: separate lines per payment and a comparison with the bank statement.
 
 ### Cost comparison for FB-001 and FB-038
 

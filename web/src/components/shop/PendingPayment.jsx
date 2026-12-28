@@ -7,7 +7,7 @@ import PayPalButton from "@/components/shop/PayPalButton.jsx";
 import { useCurrencyStore } from "@/stores/currencyStore.js";
 import { HOLD, holdEndsIn, holdState } from "@shared/orderHelp.js";
 import { proofWaiting } from "@shared/paymentProof.js";
-import { exactTzs } from "@shared/settlement.js";
+import { exactTzs, FOREIGN_PAYER } from "@shared/settlement.js";
 import { CHECKOUT, ORDER_CONFIRM } from "@shared/storefrontLabels.js";
 
 /** Unpaid order: shows bank details when paying by transfer, and every payment method that works now. */
@@ -104,7 +104,7 @@ export default function PendingPayment({ order, onChanged }) {
         >
           <p className="font-semibold" style={{ color: "var(--text-primary)" }}>{ORDER_CONFIRM.bankDetailsTitle}</p>
           <p className="text-xl font-bold select-all">{exactTzs(order.total_tzs)}</p>
-          {displayCode && displayCode !== "TZS" ? <p className="text-sm">About {formatMoneyTzs(order.total_tzs)}. Send the amount in shillings.</p> : null}
+          {displayCode && displayCode !== "TZS" ? <p className="text-sm">About {formatMoneyTzs(order.total_tzs)}. {FOREIGN_PAYER}</p> : null}
           <p className="text-sm whitespace-pre-line break-words select-all" style={{ color: "var(--text-primary)" }}>{instructions}</p>
           <p className="text-sm" style={{ color: "var(--text-primary)" }}>
             Reference: <strong className="break-all text-base select-all">{order.order_number}</strong>

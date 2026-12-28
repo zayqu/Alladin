@@ -64,7 +64,7 @@ class MoneyConverter
     {
         $code = strtoupper(trim($currencyCode));
 
-        return $code === 'TZS' || array_key_exists($code, self::loadRates());
+        return $code === 'TZS' || (self::loadRates()[$code] ?? 0) > 0; // without a rate it cannot be used
     }
 
     /** @return array<string, float> */

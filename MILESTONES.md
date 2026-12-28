@@ -110,7 +110,7 @@ Smaller drawn parts to check against the shop when Figma is open: search by word
 
 ## Before any new feature: the review of 28 December (feedback.md)
 
-The six findings about money and stock (FB-040 to FB-045) are fixed with update 45, FB-046 to FB-049 with update 51, FB-050 to FB-052 with update 52, FB-053 to FB-056 with update 53, FB-057, 058, 059 and 068 with update 54. Next: FB-064 to 067 and 073 (P1), then FB-060 to 063 and 069, the P1 ones first, then languages (FB-072).
+The six findings about money and stock (FB-040 to FB-045) are fixed with update 45, FB-046 to FB-049 with update 51, FB-050 to FB-052 with update 52, FB-053 to FB-056 with update 53, FB-057, 058, 059 and 068 with update 54, FB-064, 066 and 067 with update 55. Next: FB-073 (P1), then FB-060 to 063, 065 and 069, the P1 ones first, then languages (FB-072).
 
 ## "Production ready" list (video from the owner, 28 December), before Google Play
 
@@ -123,6 +123,8 @@ To do:
 
 ## Waiting for the owner
 
+- **Money from other countries** (asked 28 Dec): the bank account is in TZS. The owner asks his bank: does it accept USD and EUR from abroad, SWIFT code and exact account name, fee per payment, and can he open a USD account. Then: bank details per currency (USD account for customers abroad), later cards. Until then the shop says that the exact TZS amount must arrive
+- A lawyer should confirm which currency an order from inside Tanzania may be paid in. Rules of 2025 (GN 198) ask for shillings inside the country; an amendment of 20 Nov 2026 (GN 372) leaves out contracts across the border
 - "Influencer-style Makeup Chair" (from CJ, active since 27 Dec): CJ has no way to ship it to the country asked for and it earns $3.75. Back to draft, or an own agent in China?
 - Check the bank account number shown at checkout against the bank papers
 - Apple developer account, for test builds on iPhone

@@ -68,11 +68,12 @@ export function buildImportWorkbook({ sheetName, headers, exampleRow, instructio
   XLSX.writeFile(workbook, filename);
 }
 
-export async function uploadImportBatches(rows, { api, endpoint, chunkSize = 50, onProgress }) {
+export async function uploadImportBatches(rows, { api, endpoint, chunkSize = 50, onProgress, extra }) {
   const chunks = chunkRows(rows, chunkSize);
   const summary = {
     created: 0,
     updated: 0,
+    unchanged: 0,
     failed: 0,
     categories_created: 0,
     brands_created: 0,
@@ -88,10 +89,12 @@ export async function uploadImportBatches(rows, { api, endpoint, chunkSize = 50,
       rows: chunks[i],
       chunk: i + 1,
       total_chunks: chunks.length,
+      ...extra,
     });
 
     summary.created += data.created ?? 0;
     summary.updated += data.updated ?? 0;
+    summary.unchanged += data.unchanged ?? 0;
     summary.failed += data.failed ?? 0;
     summary.categories_created += data.categories_created ?? 0;
     summary.brands_created += data.brands_created ?? 0;

@@ -6,12 +6,13 @@ import { formatApiErrorMessage } from "@/utils/apiError.js";
 import {
   downloadProductImportTemplate,
   parseProductImportFile,
+  repeatedProductRows,
   uploadProductImportRows,
 } from "@/utils/productImport.js";
 
 function formatSummaryLine(summary) {
   if (!summary) return "";
-  const imported = (summary.created ?? 0) + (summary.updated ?? 0);
+  const imported = (summary.created ?? 0) + (summary.updated ?? 0) + (summary.unchanged ?? 0);
   const parts = [
     `${imported} imported`,
     `${summary.failed ?? 0} failed`,
@@ -39,6 +40,9 @@ export default function ProductImportModal({ open, onClose, onComplete }) {
   const [uploading, setUploading] = React.useState(false);
   const [progress, setProgress] = React.useState(null);
   const [result, setResult] = React.useState(null);
+  /** What the file would do. Nothing is saved before the person has seen it. */
+  const [plan, setPlan] = React.useState(null);
+  const [checking, setChecking] = React.useState(false);
 
   React.useEffect(() => {
     if (!open) {
@@ -48,6 +52,7 @@ export default function ProductImportModal({ open, onClose, onComplete }) {
       setUploading(false);
       setProgress(null);
       setResult(null);
+      setPlan(null);
       if (inputRef.current) inputRef.current.value = "";
     }
   }, [open]);
@@ -56,9 +61,10 @@ export default function ProductImportModal({ open, onClose, onComplete }) {
 
   const handleFile = async (file) => {
     if (!file) return;
+    let parsed;
     try {
       const buffer = await file.arrayBuffer();
-      const parsed = parseProductImportFile(buffer);
+      parsed = parseProductImportFile(buffer);
       if (!parsed.length) {
         toast.error("No product rows found in the file");
         return;
@@ -67,9 +73,25 @@ export default function ProductImportModal({ open, onClose, onComplete }) {
       setParsedCount(parsed.length);
       setRows(parsed);
       setResult(null);
-      toast.success(`Loaded ${parsed.length} product row${parsed.length === 1 ? "" : "s"}`);
     } catch {
       toast.error("Could not read the Excel file");
+      return;
+    }
+    if (inputRef.current) inputRef.current.value = "";
+    setPlan(null);
+    const repeated = repeatedProductRows(parsed);
+    if (repeated.length) {
+      setPlan({ created: 0, updated: 0, unchanged: 0, failed: repeated.length, errors: repeated, blocked: true });
+      return;
+    }
+    setChecking(true);
+    try {
+      setPlan(await uploadProductImportRows(parsed, { api, preview: true }));
+    } catch (err) {
+      toast.error(formatApiErrorMessage(err, "Could not check the file. Choose it again."));
+      setRows([]);
+    } finally {
+      setChecking(false);
     }
   };
 
@@ -94,7 +116,7 @@ export default function ProductImportModal({ open, onClose, onComplete }) {
       setResult(summary);
       setProgress((prev) => (prev ? { ...prev, percent: 100, processedRows: rows.length } : prev));
 
-      const imported = summary.created + summary.updated;
+      const imported = summary.created + summary.updated + summary.unchanged;
       if (summary.failed === 0 && (summary.images_skipped ?? 0) === 0) {
         toast.success(`Import complete: ${imported} product${imported === 1 ? "" : "s"}, ${summary.images_imported} image URL${summary.images_imported === 1 ? "" : "s"} saved`);
       } else if (summary.failed === 0) {
@@ -122,7 +144,7 @@ export default function ProductImportModal({ open, onClose, onComplete }) {
           <div>
             <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">Import products from Excel</h2>
             <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
-              Download the template, fill it in, then upload. Imports run in batches of 50 rows. Use comma-separated URLs in the image_urls column for multiple photos. Products that already have photos keep them: change those on the product page.
+              Download the template, fill it in, then choose your file. You first see what will change. Empty cells change nothing, and products keep the photos they have.
             </p>
           </div>
           <button
@@ -167,9 +189,29 @@ export default function ProductImportModal({ open, onClose, onComplete }) {
             <div className="rounded-lg bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200 dark:border-zinc-700 px-4 py-3 text-sm">
               <p className="font-medium text-zinc-900 dark:text-zinc-100">{fileName}</p>
               <p className="text-zinc-500 dark:text-zinc-400 mt-1">
-                {parsedCount} product row{parsedCount === 1 ? "" : "s"} ready ·{" "}
-                {Math.ceil(parsedCount / 50)} batch{Math.ceil(parsedCount / 50) === 1 ? "" : "es"} of 50
+                {checking ? `Checking ${parsedCount} ${parsedCount === 1 ? "row" : "rows"}…` : `${parsedCount} ${parsedCount === 1 ? "row" : "rows"}`}
               </p>
+            </div>
+          ) : null}
+
+          {plan && !result && !uploading ? (
+            <div role="status" className="space-y-3 rounded-lg border border-zinc-200 px-4 py-3 text-sm dark:border-zinc-700">
+              <p className="font-medium text-zinc-900 dark:text-zinc-100">{plan.blocked ? "Correct the file first. Nothing was saved." : "This is what will happen. Nothing is saved yet."}</p>
+              {plan.blocked ? null : (
+                <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1">
+                  <dt>New products</dt><dd className="text-right font-semibold">{plan.created}</dd>
+                  <dt>Products that change</dt><dd className="text-right font-semibold">{plan.updated}</dd>
+                  <dt>Already the same</dt><dd className="text-right font-semibold">{plan.unchanged}</dd>
+                  {plan.categories_created ? <><dt>New categories</dt><dd className="text-right font-semibold">{plan.categories_created}</dd></> : null}
+                  {plan.brands_created ? <><dt>New brands</dt><dd className="text-right font-semibold">{plan.brands_created}</dd></> : null}
+                  <dt>Rows with a problem, left out</dt><dd className="text-right font-semibold">{plan.failed}</dd>
+                </dl>
+              )}
+              {plan.errors?.length ? (
+                <ul className="max-h-40 space-y-2 overflow-y-auto text-red-600 dark:text-red-400">
+                  {plan.errors.map((err) => <li key={err.row}><strong>Row {err.row}</strong>{err.name ? ` (${err.name})` : ""}: {err.messages?.join(" ")}</li>)}
+                </ul>
+              ) : null}
             </div>
           ) : null}
 
@@ -195,7 +237,7 @@ export default function ProductImportModal({ open, onClose, onComplete }) {
               <p className="font-medium text-zinc-900 dark:text-zinc-100">Import summary</p>
               <p className="text-zinc-600 dark:text-zinc-300">{formatSummaryLine(result)}</p>
               <p className="text-zinc-500 dark:text-zinc-400">
-                {result.created} created · {result.updated} updated · {result.failed} failed
+                {result.created} created · {result.updated} changed · {result.unchanged} already the same · {result.failed} failed
                 {result.images_kept ? ` · ${result.images_kept} kept the photos they already have` : ""}
                 {(result.categories_created ?? 0) > 0 ? ` · ${result.categories_created} new categor${result.categories_created === 1 ? "y" : "ies"}` : ""}
                 {(result.brands_created ?? 0) > 0 ? ` · ${result.brands_created} new brand${result.brands_created === 1 ? "" : "s"}` : ""}
@@ -236,10 +278,10 @@ export default function ProductImportModal({ open, onClose, onComplete }) {
           <button
             type="button"
             onClick={() => void startImport()}
-            disabled={!rows.length || uploading}
+            disabled={!plan || plan.blocked || !(plan.created + plan.updated + plan.unchanged) || Boolean(result) || uploading || checking}
             className="admin-btn-primary"
           >
-            {uploading ? "Importing…" : "Start import"}
+            {uploading ? "Importing…" : checking ? "Checking…" : "Import"}
           </button>
         </div>
       </div>

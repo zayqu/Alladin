@@ -343,12 +343,43 @@ class ProductImportTest extends TestCase
 
         foreach (['not-a-url', 'https://cdn.example.com/new.jpg', 'https://cdn.example.com/new.jpg, broken', ''] as $urls) {
             $answer = $this->postJson('/api/v1/admin/importProductsBatch', ['rows' => [['_row' => 2, 'name' => 'Oval Chair', 'category' => 'Chargers', 'price' => 12, 'currency' => 'USD', 'image_urls' => $urls]]])
-                ->assertOk()->assertJsonPath('updated', 1)->assertJsonPath('images_skipped', 0);
+                ->assertOk()->assertJsonPath('failed', 0)->assertJsonPath('images_skipped', 0);
             $this->assertSame($urls === '' ? 0 : 1, $answer->json('images_kept'));
         }
 
         $this->assertSame($before, ProductImage::orderBy('id')->get()->toArray());
         Storage::disk('public')->assertExists(['products/Gold.jpg', 'products/Silver.jpg']);
         $this->assertEquals(12, $product->fresh()->price);
+    }
+
+    public function test_a_file_never_guesses_between_products_and_keeps_what_it_does_not_mention(): void
+    {
+        Sanctum::actingAs($this->admin);
+        $import = fn (array $rows, bool $preview = false) => $this->postJson('/api/v1/admin/importProductsBatch', ['rows' => $rows, 'preview' => $preview])->assertOk();
+        $chair = fn (string $sku, int $price) => ['_row' => 2, 'sku' => $sku, 'name' => 'Oval Chair', 'category' => 'Chargers', 'brand' => 'Anker', 'price' => $price, 'currency' => 'USD', 'stock_quantity' => 40, 'minimum_order_quantity' => 10, 'status' => 'active', 'description' => 'Gold'];
+
+        // Looking first saves nothing.
+        $import([$chair('A-1', 20), $chair('A-2', 30)], true)->assertJsonPath('created', 2);
+        $this->assertSame(0, Product::count());
+
+        $import([$chair('A-1', 20), $chair('A-2', 30)])->assertJsonPath('created', 2);
+        $this->assertSame(['oval-chair', 'oval-chair-2'], Product::orderBy('id')->pluck('slug')->all());
+        $import([$chair('A-1', 20), $chair('A-2', 30)])->assertJsonPath('unchanged', 2)->assertJsonPath('updated', 0);
+
+        // Only the price is given, other cells are missing or empty.
+        $before = Product::where('sku', 'A-2')->first()->toArray();
+        $import([['_row' => 2, 'sku' => 'A-2', 'price' => 33, 'currency' => 'USD', 'stock_quantity' => '', 'status' => null]])->assertJsonPath('updated', 1);
+        $after = Product::where('sku', 'A-2')->first()->toArray();
+        $this->assertSame('33.00', $after['price']);
+        unset($before['price'], $after['price'], $before['updated_at'], $after['updated_at']);
+        $this->assertSame($before, $after);
+
+        // Two products share the name: without SKU nothing changes.
+        $answer = $import([['_row' => 5, 'name' => 'Oval Chair', 'category' => 'Chargers', 'price' => 1, 'currency' => 'USD']])->assertJsonPath('failed', 1);
+        $this->assertStringContainsString('Write the SKU', $answer->json('errors.0.messages.0'));
+        $this->assertSame(['20.00', '33.00'], Product::orderBy('id')->pluck('price')->all());
+
+        $import([['_row' => 2, 'sku' => 'A-1', 'description' => 'clear', 'brand' => 'clear']])->assertJsonPath('updated', 1);
+        $this->assertSame([null, null], [Product::where('sku', 'A-1')->value('description'), Product::where('sku', 'A-1')->value('brand_id')]);
     }
 }

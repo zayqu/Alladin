@@ -54,8 +54,10 @@ export default function FoundProductPage() {
   // A quote counts only for the option, number and country it was asked for.
   const current = quote && quote.key === `${optionId}|${pieces}|${country}` ? quote : null;
   const cheapest = current?.routes[0];
-  const costEach = cheapest && option ? option.price_usd + cheapest.price_usd / pieces : null;
-  const priceUsd = Number(form.price) > 0 ? convertWithRates(Number(form.price), form.currency_code, currencies.find((c) => c.code === "USD") ?? null, currencies) : null;
+  const costEach = cheapest && option?.price_usd > 0 ? option.price_usd + cheapest.price_usd / pieces : null;
+  const usdRate = currencies.find((c) => c.code === "USD" && Number(c.rate_to_tzs) > 0) ?? null;
+  // Without a dollar rate nothing can be compared with a price in dollars, so no profit is shown.
+  const priceUsd = Number(form.price) > 0 && usdRate ? convertWithRates(Number(form.price), form.currency_code, usdRate, currencies) : null;
   const profit = costEach !== null && priceUsd ? priceUsd - costEach : null;
 
   const askShipping = async (e) => {
@@ -103,7 +105,7 @@ export default function FoundProductPage() {
           <label className="block">
             <span className="admin-label">Option</span>
             <select value={optionId} onChange={(e) => setOptionId(e.target.value)} className="admin-input w-full">
-              {product.options.map((o) => <option key={o.id} value={o.id}>{o.name}, {usd(o.price_usd)}</option>)}
+              {product.options.map((o) => <option key={o.id} value={o.id}>{o.name}, {o.price_usd > 0 ? usd(o.price_usd) : "price unknown"}</option>)}
             </select>
           </label>
           <label className="block">
@@ -121,6 +123,7 @@ export default function FoundProductPage() {
         <button type="submit" disabled={asking || !optionId} className="admin-btn-primary">{asking ? "Asking CJ…" : "Get shipping price"}</button>
         <div role="status" className="space-y-3 text-sm">
           {current && !cheapest ? <p className="font-medium text-red-600 dark:text-red-400">CJ cannot send this to the country you chose. This is not free shipping.</p> : null}
+          {option && !(option.price_usd > 0) ? <p className="font-medium text-red-600 dark:text-red-400">CJ gives no price for this option, so the cost is unknown.</p> : null}
           {costEach !== null ? (
             <>
               <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1">
@@ -184,7 +187,9 @@ export default function FoundProductPage() {
             </div>
             <p role="status" className={`text-sm ${profit !== null && profit <= 0 ? "font-medium text-red-600 dark:text-red-400" : "text-zinc-600 dark:text-zinc-300"}`}>
               {profit === null
-                ? "Get the shipping price above and fill in your price to see what you earn."
+                ? costEach !== null && Number(form.price) > 0
+                  ? "There is no exchange rate for this price, so what you earn is unknown. Check the rates in Settings, Currencies."
+                  : "Get the shipping price above and fill in your price to see what you earn."
                 : profit > 0
                   ? `You earn about ${usd(profit)} on each piece if you pay the shipping, before import tax.`
                   : `You lose about ${usd(-profit)} on each piece if you pay the shipping.`}

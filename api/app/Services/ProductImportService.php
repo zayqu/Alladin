@@ -8,6 +8,7 @@ use App\Models\Product;
 use App\Models\ProductImage;
 use App\Support\MoneyConverter;
 use App\Support\ProductImageUrls;
+use App\Support\UniqueSlug;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -30,10 +31,26 @@ class ProductImportService
     private int $brandsCreated = 0;
 
     /**
+     * What a file would do, without doing it: the same steps, taken back at the end. Photos are not looked at.
+     *
+     * @param  array<int, array<string, mixed>>  $rows
+     */
+    public function preview(array $rows): array
+    {
+        DB::beginTransaction();
+        try {
+            return $this->importRows(array_map(fn ($row) => is_array($row) ? array_diff_key($row, array_flip(['image_urls', 'images', 'image_url', 'image'])) : $row, $rows));
+        } finally {
+            DB::rollBack();
+        }
+    }
+
+    /**
      * @param  array<int, array<string, mixed>>  $rows
      * @return array{
      *   created: int,
      *   updated: int,
+     *   unchanged: int,
      *   failed: int,
      *   categories_created: int,
      *   brands_created: int,
@@ -48,6 +65,7 @@ class ProductImportService
     {
         $created = 0;
         $updated = 0;
+        $unchanged = 0;
         $failed = 0;
         $this->categoriesCreated = 0;
         $this->brandsCreated = 0;
@@ -72,7 +90,7 @@ class ProductImportService
             $rowNumber = (int) ($row['_row'] ?? ($index + 2));
 
             try {
-                $payload = $this->buildPayload($row);
+                [$existing, $payload] = $this->buildPayload($row);
             } catch (ValidationException $e) {
                 $failed++;
                 $errors[] = [
@@ -85,18 +103,13 @@ class ProductImportService
             }
 
             $imageUrls = $this->parseImageUrls($row);
-            $existing = Product::query()
-                ->where('name', $payload['name'])
-                ->where('category_id', $payload['category_id'])
-                ->first();
-
             if ($existing) {
                 $existing->fill($payload);
+                $existing->isDirty() ? $updated++ : $unchanged++;
                 $existing->save();
                 $product = $existing;
-                $updated++;
             } else {
-                $product = Product::create($payload);
+                $product = Product::create($payload + ['slug' => UniqueSlug::make('products', $payload['name']), 'stock_quantity' => 0, 'status' => 'draft', 'sort_order' => 0]);
                 $created++;
             }
 
@@ -110,7 +123,7 @@ class ProductImportService
                 continue;
             }
 
-            $imageResult = $this->importProductImages($product, $imageUrls, $rowNumber, $payload['name']);
+            $imageResult = $this->importProductImages($product, $imageUrls, $rowNumber, $product->name);
             $imagesImported += $imageResult['imported'];
             $imagesSkipped += $imageResult['skipped'];
             if ($imageResult['warnings'] !== []) {
@@ -121,6 +134,7 @@ class ProductImportService
         return [
             'created' => $created,
             'updated' => $updated,
+            'unchanged' => $unchanged,
             'failed' => $failed,
             'categories_created' => $this->categoriesCreated,
             'brands_created' => $this->brandsCreated,
@@ -184,19 +198,32 @@ class ProductImportService
     }
 
     /**
+     * The product a row is about, and what the row says about it. A column that is missing or an empty cell changes
+     * nothing; the word "clear" empties a brand, a description or an old price.
+     *
      * @param  array<string, mixed>  $row
-     * @return array<string, mixed>
+     * @return array{0: ?Product, 1: array<string, mixed>}
      */
     private function buildPayload(array $row): array
     {
-        $normalized = $this->normalizeRow($row);
+        $normalized = array_filter($this->normalizeRow($row), fn ($value) => $value !== null);
+        $existing = $this->existing($normalized);
+        $clear = [];
+        foreach (['brand' => 'brand_id', 'description' => 'description', 'original_price' => 'original_price'] as $key => $column) {
+            if (is_string($normalized[$key] ?? null) && strtolower($normalized[$key]) === 'clear') {
+                $clear[$column] = null;
+                unset($normalized[$key]);
+            }
+        }
+        $needed = $existing ? 'nullable' : 'required';
 
         $validator = Validator::make($normalized, [
-            'name' => 'required|string|max:191',
-            'category' => 'required|string|max:191',
+            'sku' => 'nullable|max:64',
+            'name' => "$needed|string|max:191",
+            'category' => "$needed|max:191",
             'brand' => 'nullable|string|max:191',
-            'price' => 'required|numeric|min:0',
-            'currency' => 'required|string|max:12',
+            'price' => "$needed|numeric|min:0",
+            'currency' => 'required_with:price|string|max:12',
             'original_price' => 'nullable|numeric|min:0',
             'original_price_currency' => 'nullable|string|max:12',
             'stock_quantity' => 'nullable|integer|min:0',
@@ -211,45 +238,71 @@ class ProductImportService
         }
 
         $data = $validator->validated();
-        $currencyCode = strtoupper($data['currency']);
-        if (! MoneyConverter::isKnownCurrency($currencyCode)) {
-            throw ValidationException::withMessages([
-                'currency' => ["Currency \"{$data['currency']}\" is not active"],
-            ]);
+        $payload = array_intersect_key($data, array_flip(['name', 'description', 'price', 'original_price', 'stock_quantity', 'minimum_order_quantity', 'status', 'sort_order'])) + $clear;
+        if (isset($data['sku'])) {
+            $payload['sku'] = (string) $data['sku'];
+        }
+        if (isset($data['price'])) {
+            $payload['currency_code'] = $this->currency('currency', $data['currency']);
+        }
+        if (isset($data['original_price'])) {
+            $payload['original_price_currency'] = $this->currency('original_price_currency', $data['original_price_currency'] ?? $data['currency'] ?? $existing->original_price_currency ?? $existing->currency_code);
+        } elseif (array_key_exists('original_price', $clear)) {
+            $payload['original_price_currency'] = null;
+        }
+        if (isset($data['category'])) {
+            $payload['category_id'] = $this->findOrCreateCategoryId((string) $data['category']);
+        }
+        if (isset($data['brand'])) {
+            $payload['brand_id'] = $this->findOrCreateBrandId($data['brand']);
         }
 
-        $originalCurrency = null;
-        if (! empty($data['original_price'])) {
-            $originalCurrency = strtoupper($data['original_price_currency'] ?? $currencyCode);
-            if (! MoneyConverter::isKnownCurrency($originalCurrency)) {
-                throw ValidationException::withMessages([
-                    'original_price_currency' => ["Currency \"{$data['original_price_currency']}\" is not active"],
-                ]);
+        return [$existing, $payload];
+    }
+
+    private function currency(string $field, string $code): string
+    {
+        $upper = strtoupper($code);
+        if (! MoneyConverter::isKnownCurrency($upper)) {
+            throw ValidationException::withMessages([$field => ["Currency \"{$code}\" is not active"]]);
+        }
+
+        return $upper;
+    }
+
+    /**
+     * Finds the product by its SKU, or by name and category when no other product shares them. Two designs may have
+     * the same name, so in doubt nothing is changed and the person is asked for the SKU.
+     */
+    private function existing(array $row): ?Product
+    {
+        $sku = isset($row['sku']) ? (string) $row['sku'] : null;
+        if ($sku !== null) {
+            $found = Product::query()->where('sku', $sku)->limit(2)->get();
+            if ($found->count() > 1) {
+                throw ValidationException::withMessages(['sku' => ["More than one product has the SKU \"{$sku}\". Correct that on the product pages first."]]);
+            }
+            if ($found->count() === 1) {
+                return $found[0];
             }
         }
+        $category = isset($row['name'], $row['category']) ? $this->resolveCategoryId((string) $row['category']) : null;
+        if (! $category) {
+            return null;
+        }
+        $same = Product::query()->where('name', $row['name'])->where('category_id', $category)->get();
+        if ($sku !== null) {
+            if ($same->contains(fn (Product $product) => blank($product->sku))) {
+                throw ValidationException::withMessages(['sku' => ["A product with this name has no SKU yet. Write \"{$sku}\" on its page if it is the same one, or give this one another name."]]);
+            }
 
-        $categoryId = $this->findOrCreateCategoryId($data['category']);
-
-        $brandId = null;
-        if (! empty($data['brand'])) {
-            $brandId = $this->findOrCreateBrandId($data['brand']);
+            return null;
+        }
+        if ($same->count() > 1) {
+            throw ValidationException::withMessages(['name' => ['More than one product has this name. Write the SKU, so the right one is changed.']]);
         }
 
-        return [
-            'category_id' => $categoryId,
-            'brand_id' => $brandId,
-            'name' => $data['name'],
-            'slug' => Str::slug($data['name']),
-            'description' => $data['description'] ?? null,
-            'price' => $data['price'],
-            'currency_code' => $currencyCode,
-            'original_price' => $data['original_price'] ?? null,
-            'original_price_currency' => $originalCurrency,
-            'stock_quantity' => $data['stock_quantity'] ?? 0,
-            ...array_intersect_key($data, ['minimum_order_quantity' => true]),
-            'status' => $data['status'] ?? 'draft',
-            'sort_order' => $data['sort_order'] ?? 0,
-        ];
+        return $same->first();
     }
 
     /**
@@ -274,6 +327,7 @@ class ProductImportService
         $k = strtolower(trim(str_replace([' ', '-'], '_', $key)));
         $aliases = [
             'product_name' => 'name',
+            'product_code' => 'sku',
             'title' => 'name',
             'category_name' => 'category',
             'category' => 'category',

@@ -10,23 +10,31 @@ use Illuminate\Support\Facades\Log;
 
 class AdminReportController extends Controller
 {
-    /** @return array{0:string,1:Carbon,2:Carbon,3:Carbon,4:Carbon} */
+    /**
+     * Whole days on the clock of the person who looks: "7d" is today and the six days before, and the period it is
+     * compared with is exactly as long.
+     *
+     * @return array{0:string,1:Carbon,2:Carbon,3:Carbon,4:Carbon}
+     */
     private function parsePeriod(Request $request): array
     {
         $period = $request->input('period', '30d');
-        $end = Carbon::now()->endOfDay();
-        $start = match ($period) {
-            '7d' => Carbon::now()->copy()->subDays(7)->startOfDay(),
-            '90d' => Carbon::now()->copy()->subDays(90)->startOfDay(),
-            '12m' => Carbon::now()->copy()->subMonths(12)->startOfDay(),
-            default => Carbon::now()->copy()->subDays(30)->startOfDay(),
-        };
+        $today = Carbon::now($this->clock($request))->startOfDay();
+        $months = $period === '12m' ? 12 : 0;
+        $days = ['7d' => 7, '90d' => 90][$period] ?? 30;
+        $back = fn (Carbon $from) => $months ? $from->copy()->subMonthsNoOverflow($months) : $from->copy()->subDays($days);
+        $after = $today->copy()->addDay();
+        $start = $back($after);
+        $prevStart = $back($start);
 
-        $days = max(1, $start->diffInDays($end) + 1);
-        $prevEnd = $start->copy()->subDay()->endOfDay();
-        $prevStart = $prevEnd->copy()->subDays($days - 1)->startOfDay();
+        return [$period, $start->copy()->utc(), $after->copy()->subSecond()->utc(), $prevStart->utc(), $start->copy()->subSecond()->utc()];
+    }
 
-        return [$period, $start, $end, $prevStart, $prevEnd];
+    private function clock(Request $request): string
+    {
+        $zone = (string) $request->input('timezone');
+
+        return in_array($zone, \DateTimeZone::listIdentifiers(\DateTimeZone::ALL_WITH_BC), true) ? $zone : (string) config('app.timezone');
     }
 
     private function pctChange(float $cur, float $prev): float
@@ -38,16 +46,22 @@ class AdminReportController extends Controller
         return round((($cur - $prev) / $prev) * 100, 1);
     }
 
+    /** Orders refunded in this period, and shipping money that went back with them. */
     private function refundsSumTz(Carbon $start, Carbon $end): float
     {
-        return (float) DB::table('orders')
-            ->whereNull('deleted_at')
-            ->where(function ($q) {
-                $q->where('payment_status', 'refunded')
-                    ->orWhere('order_status', 'refunded');
-            })
-            ->whereBetween('updated_at', [$start, $end])
-            ->sum('total_tzs');
+        $shipping = DB::table('order_shipping_quotes as q')->join('orders as o', 'o.id', '=', 'q.order_id')
+            ->whereNull('o.deleted_at')->where('q.refund', 'returned')->whereBetween('o.refunded_at', [$start, $end])
+            ->sum(DB::raw('COALESCE(q.received_tzs, q.amount_tzs)'));
+
+        return (float) DB::table('orders')->whereNull('deleted_at')->whereBetween('refunded_at', [$start, $end])->sum('total_tzs') + (float) $shipping;
+    }
+
+    /** Shipping that customers paid apart from the goods. */
+    private function shippingSumTz(Carbon $start, Carbon $end): float
+    {
+        return (float) DB::table('order_shipping_quotes as q')->join('orders as o', 'o.id', '=', 'q.order_id')
+            ->whereNull('o.deleted_at')->where('q.status', 'paid')->whereBetween('q.paid_at', [$start, $end])
+            ->sum(DB::raw('COALESCE(q.received_tzs, q.amount_tzs)'));
     }
 
     private function paymentMethodUi(string $paymentMethod): array
@@ -74,26 +88,22 @@ class AdminReportController extends Controller
 
             $revCur = (float) DB::table('orders')
                 ->whereNull('deleted_at')
-                ->where('payment_status', 'paid')
-                ->whereBetween('created_at', [$start, $end])
+                ->whereBetween('paid_at', [$start, $end])
                 ->sum('total_tzs');
 
             $ordersCur = (int) DB::table('orders')
                 ->whereNull('deleted_at')
-                ->where('payment_status', 'paid')
-                ->whereBetween('created_at', [$start, $end])
+                ->whereBetween('paid_at', [$start, $end])
                 ->count();
 
             $revPrev = (float) DB::table('orders')
                 ->whereNull('deleted_at')
-                ->where('payment_status', 'paid')
-                ->whereBetween('created_at', [$prevStart, $prevEnd])
+                ->whereBetween('paid_at', [$prevStart, $prevEnd])
                 ->sum('total_tzs');
 
             $ordersPrev = (int) DB::table('orders')
                 ->whereNull('deleted_at')
-                ->where('payment_status', 'paid')
-                ->whereBetween('created_at', [$prevStart, $prevEnd])
+                ->whereBetween('paid_at', [$prevStart, $prevEnd])
                 ->count();
 
             $avgCur = $ordersCur > 0 ? round($revCur / $ordersCur, 2) : 0.0;
@@ -102,23 +112,11 @@ class AdminReportController extends Controller
             $refundsCur = $this->refundsSumTz($start, $end);
             $refundsPrev = $this->refundsSumTz($prevStart, $prevEnd);
 
-            $chartRows = DB::table('orders')
-                ->whereNull('deleted_at')
-                ->where('payment_status', 'paid')
-                ->whereBetween('created_at', [$start, $end])
-                ->selectRaw('DATE(created_at) as day, SUM(total_tzs) as revenue_tzs')
-                ->groupByRaw('DATE(created_at)')
-                ->orderBy('day')
-                ->get();
-
-            $chartData = [];
-            foreach ($chartRows as $row) {
-                $day = is_string($row->day) ? substr($row->day, 0, 10) : $row->day;
-                $chartData[] = [
-                    'label' => Carbon::parse($day)->format('M j'),
-                    'revenue_tzs' => (float) $row->revenue_tzs,
-                ];
-            }
+            $clock = $this->clock($request);
+            $chartData = DB::table('orders')->whereNull('deleted_at')->whereBetween('paid_at', [$start, $end])->orderBy('paid_at')->get(['paid_at', 'total_tzs'])
+                ->groupBy(fn ($row) => Carbon::parse($row->paid_at, 'UTC')->setTimezone($clock)->toDateString())
+                ->map(fn ($rows, $day) => ['label' => Carbon::parse($day)->format('M j'), 'revenue_tzs' => (float) $rows->sum('total_tzs')])
+                ->values();
 
             $categoryRows = DB::table('order_items as oi')
                 ->join('orders as ord', 'oi.order_id', '=', 'ord.id')
@@ -127,8 +125,7 @@ class AdminReportController extends Controller
                 ->whereNull('oi.deleted_at')
                 ->whereNull('ord.deleted_at')
                 ->whereNull('p.deleted_at')
-                ->where('ord.payment_status', 'paid')
-                ->whereBetween('ord.created_at', [$start, $end])
+                ->whereBetween('ord.paid_at', [$start, $end])
                 ->groupBy('c.id', 'c.name')
                 ->selectRaw('c.name as category_name, SUM(oi.line_total_tzs) as revenue_tzs, SUM(oi.quantity) as units_sold, COUNT(DISTINCT ord.id) as orders_count')
                 ->orderByDesc('revenue_tzs')
@@ -150,25 +147,23 @@ class AdminReportController extends Controller
 
             $recentOrders = DB::table('orders')
                 ->whereNull('deleted_at')
-                ->where('payment_status', 'paid')
-                ->whereBetween('created_at', [$start, $end])
-                ->orderByDesc('created_at')
+                ->whereBetween('paid_at', [$start, $end])
+                ->orderByDesc('paid_at')
                 ->limit(10)
-                ->select('id', 'order_number', 'customer_name', 'created_at', 'total_tzs', 'order_status')
+                ->select('id', 'order_number', 'customer_name', 'paid_at', 'total_tzs', 'order_status')
                 ->get()
                 ->map(fn ($o) => [
                     'id' => $o->id,
                     'order_number' => $o->order_number,
                     'customer_name' => $o->customer_name,
-                    'created_at' => $o->created_at,
+                    'created_at' => $o->paid_at,
                     'total_tzs' => (float) $o->total_tzs,
                     'order_status' => $o->order_status,
                 ]);
 
             $pmRows = DB::table('orders')
                 ->whereNull('deleted_at')
-                ->where('payment_status', 'paid')
-                ->whereBetween('created_at', [$start, $end])
+                ->whereBetween('paid_at', [$start, $end])
                 ->groupBy('payment_method')
                 ->selectRaw('payment_method, COUNT(*) as cnt')
                 ->orderByDesc('cnt')
@@ -196,6 +191,7 @@ class AdminReportController extends Controller
                     'total_orders' => $ordersCur,
                     'avg_order_value_tzs' => $avgCur,
                     'refunds_tzs' => $refundsCur,
+                    'shipping_tzs' => $this->shippingSumTz($start, $end),
                     'total_revenue_change_pct' => $this->pctChange($revCur, $revPrev),
                     'total_orders_change_pct' => $this->pctChange((float) $ordersCur, (float) $ordersPrev),
                     'avg_order_value_change_pct' => $this->pctChange($avgCur, $avgPrev),
@@ -235,7 +231,7 @@ class AdminReportController extends Controller
                 ->whereNull('oi.deleted_at')
                 ->whereNull('ord.deleted_at')
                 ->where('ord.payment_status', 'paid')
-                ->whereBetween('ord.created_at', [$start, $end])
+                ->whereBetween('ord.paid_at', [$start, $end])
                 ->sum('oi.quantity');
 
             $unitsSoldPrev = (int) DB::table('order_items as oi')
@@ -243,7 +239,7 @@ class AdminReportController extends Controller
                 ->whereNull('oi.deleted_at')
                 ->whereNull('ord.deleted_at')
                 ->where('ord.payment_status', 'paid')
-                ->whereBetween('ord.created_at', [$prevStart, $prevEnd])
+                ->whereBetween('ord.paid_at', [$prevStart, $prevEnd])
                 ->sum('oi.quantity');
 
             $lowStock = (int) DB::table('products')
@@ -267,7 +263,7 @@ class AdminReportController extends Controller
                 ->whereNull('ord.deleted_at')
                 ->whereNull('p.deleted_at')
                 ->where('ord.payment_status', 'paid')
-                ->whereBetween('ord.created_at', [$start, $end])
+                ->whereBetween('ord.paid_at', [$start, $end])
                 ->groupBy('p.id', 'p.name', 'c.name')
                 ->selectRaw('p.id, p.name, c.name as category_name, SUM(oi.quantity) as units, SUM(oi.line_total_tzs) as revenue_tzs')
                 ->orderByDesc('units')
@@ -287,7 +283,7 @@ class AdminReportController extends Controller
                 ->whereNull('oi.deleted_at')
                 ->whereNull('ord.deleted_at')
                 ->where('ord.payment_status', 'paid')
-                ->whereBetween('ord.created_at', [$start, $end])
+                ->whereBetween('ord.paid_at', [$start, $end])
                 ->distinct()
                 ->pluck('oi.product_id');
 
@@ -323,7 +319,7 @@ class AdminReportController extends Controller
                 ->whereNull('ord.deleted_at')
                 ->whereNull('p.deleted_at')
                 ->where('ord.payment_status', 'paid')
-                ->whereBetween('ord.created_at', [$start, $end])
+                ->whereBetween('ord.paid_at', [$start, $end])
                 ->groupBy('c.id', 'c.name')
                 ->selectRaw('c.name as category_name, COUNT(DISTINCT p.id) as product_count, SUM(oi.quantity) as units_sold, SUM(oi.line_total_tzs) as revenue_tzs')
                 ->orderByDesc('revenue_tzs')
@@ -337,7 +333,7 @@ class AdminReportController extends Controller
                 ->whereNull('ord.deleted_at')
                 ->whereNull('p.deleted_at')
                 ->where('ord.payment_status', 'paid')
-                ->whereBetween('ord.created_at', [$prevStart, $prevEnd])
+                ->whereBetween('ord.paid_at', [$prevStart, $prevEnd])
                 ->groupBy('c.id', 'c.name')
                 ->selectRaw('c.name as category_name, SUM(oi.line_total_tzs) as revenue_tzs')
                 ->get()

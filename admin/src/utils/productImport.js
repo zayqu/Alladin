@@ -2,6 +2,7 @@ import * as XLSX from "xlsx";
 import { uploadImportBatches } from "@/utils/spreadsheetImport.js";
 
 export const PRODUCT_IMPORT_HEADERS = [
+  "sku",
   "name",
   "category",
   "brand",
@@ -10,6 +11,7 @@ export const PRODUCT_IMPORT_HEADERS = [
   "original_price",
   "original_price_currency",
   "stock_quantity",
+  "minimum_order_quantity",
   "status",
   "description",
   "sort_order",
@@ -17,6 +19,7 @@ export const PRODUCT_IMPORT_HEADERS = [
 ];
 
 const EXAMPLE_ROW = [
+  "CHAIR-001",
   "Sample product name",
   "Chargers & cables",
   "Anker",
@@ -25,7 +28,8 @@ const EXAMPLE_ROW = [
   59.99,
   "USD",
   25,
-  "active",
+  10,
+  "draft",
   "Optional product description",
   0,
   "https://example.com/image-1.jpg, https://example.com/image-2.jpg",
@@ -34,25 +38,29 @@ const EXAMPLE_ROW = [
 const INSTRUCTIONS = [
   ["Product import template"],
   [""],
-  ["Required columns: name, category, price, currency"],
-  ["Optional columns: brand, original_price, original_price_currency, stock_quantity, status, description, sort_order, image_urls"],
-  ["currency: active code such as USD, TZS, or CNY (each row can use a different currency)"],
-  ["original_price: optional higher price shown as a discount on the shop (leave blank if not on sale)"],
-  ["category and brand can be names (recommended) or numeric IDs from the admin store"],
-  ["if a category or brand name does not exist yet, it is created automatically during import"],
-  ["status must be draft or active (defaults to draft if empty)"],
-  ["image_urls accepts one or more image URLs separated by commas (first URL becomes the cover image)"],
-  ["Image URLs are saved on the product as-is — the shop loads them directly from that address"],
-  ["Existing products match by name + category and will be updated"],
-  ["Upload processes 50 products per batch to keep the admin panel responsive"],
+  ["Write your products on the Products sheet. The Example sheet shows one row and is never imported"],
+  ["A new product needs: name, category, price, currency"],
+  ["sku: your own code for one product. Use it always: two products can have the same name"],
+  ["To change a product, write its sku and only the columns you want to change. An empty cell changes nothing"],
+  ["Without sku, a product is found by name and category, but only when no other product has the same ones"],
+  ["To empty brand, description or original_price, write the word clear"],
+  ["currency: an active code such as USD, TZS, or CNY. It is needed next to every price"],
+  ["original_price: a higher price, shown as a discount in the shop"],
+  ["minimum_order_quantity: the smallest number a customer can order"],
+  ["category and brand can be names (recommended) or numbers from the admin. A new name is created for you"],
+  ["status is draft or active. A new product is a draft when you leave it empty"],
+  ["image_urls: one or more photo addresses separated by commas. The first is the main photo. Products that have photos keep them"],
+  ["Before anything is saved you see how many products are new and how many change"],
   [""],
   ["Do not rename or remove the header row on the Products sheet"],
 ];
 
 /** Download a ready-to-fill Excel template for bulk product import. */
 export function downloadProductImportTemplate() {
-  const productsSheet = XLSX.utils.aoa_to_sheet([PRODUCT_IMPORT_HEADERS, EXAMPLE_ROW]);
+  const productsSheet = XLSX.utils.aoa_to_sheet([PRODUCT_IMPORT_HEADERS]);
+  const exampleSheet = XLSX.utils.aoa_to_sheet([PRODUCT_IMPORT_HEADERS, EXAMPLE_ROW]);
   productsSheet["!cols"] = [
+    { wch: 14 },
     { wch: 24 },
     { wch: 20 },
     { wch: 14 },
@@ -61,20 +69,26 @@ export function downloadProductImportTemplate() {
     { wch: 14 },
     { wch: 18 },
     { wch: 14 },
+    { wch: 24 },
     { wch: 10 },
     { wch: 28 },
     { wch: 8 },
     { wch: 48 },
   ];
 
+  exampleSheet["!cols"] = productsSheet["!cols"];
+
   const instructionsSheet = XLSX.utils.aoa_to_sheet(INSTRUCTIONS);
   const workbook = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(workbook, instructionsSheet, "Instructions");
   XLSX.utils.book_append_sheet(workbook, productsSheet, "Products");
+  XLSX.utils.book_append_sheet(workbook, exampleSheet, "Example");
   XLSX.writeFile(workbook, "product-import-template.xlsx");
 }
 
 const HEADER_ALIASES = {
+  product_code: "sku",
+  moq: "minimum_order_quantity",
   product_name: "name",
   title: "name",
   category_name: "category",
@@ -136,45 +150,34 @@ export function parseProductImportWorkbook(buffer) {
   return rawRows
     .map((row, index) => {
       const mapped = mapProductImportRow(row);
-      if (!mapped.name && !mapped.category) return null;
+      if (!Object.values(mapped).some((value) => value !== null)) return null;
       return { ...mapped, _row: index + 2 };
     })
     .filter(Boolean);
 }
 
-/** Split rows into batches for progressive upload. */
-export function chunkProductImportRows(rows, size = 50) {
-  const chunks = [];
-  for (let i = 0; i < rows.length; i += size) {
-    chunks.push(rows.slice(i, i + size));
+/** Two rows about the same product: which one counts? Found in the whole file, before anything is sent. */
+export function repeatedProductRows(rows) {
+  const seen = new Map();
+  const errors = [];
+  for (const row of rows) {
+    const text = (value) => String(value ?? "").trim().toLowerCase();
+    const key = row.sku != null ? `sku ${text(row.sku)}` : `name ${text(row.name)}|${text(row.category)}`;
+    if (seen.has(key)) errors.push({ row: row._row, name: row.name ?? row.sku, messages: [`The same product is already in row ${seen.get(key)}. Keep one of them${row.sku != null ? "" : ", or give each its own sku"}.`] });
+    else seen.set(key, row._row);
   }
-  return chunks;
-}
-
-/** Client-side sanity check before upload (server still validates). */
-export function validateProductImportRowsPreview(rows) {
-  const issues = [];
-  rows.forEach((row, index) => {
-    const mapped = mapProductImportRow(row);
-    if (!mapped.name && !mapped.category) return;
-    const rowNum = row._row ?? index + 2;
-    if (!mapped.name) issues.push({ row: rowNum, message: "Missing product name" });
-    if (!mapped.category) issues.push({ row: rowNum, message: "Missing category" });
-    if (mapped.price == null || mapped.price === "") {
-      issues.push({ row: rowNum, message: "Missing price" });
-    }
-    if (!mapped.currency) issues.push({ row: rowNum, message: "Missing currency code" });
-  });
-  return issues;
+  return errors;
 }
 
 export function parseProductImportFile(arrayBuffer) {
   return parseProductImportWorkbook(arrayBuffer);
 }
 
-export function uploadProductImportRows(rows, options) {
+/** With `preview` the server only says what would happen. */
+export function uploadProductImportRows(rows, { preview = false, ...options }) {
   return uploadImportBatches(rows, {
     ...options,
+    extra: preview ? { preview: true } : undefined,
     endpoint: "/api/v1/admin/importProductsBatch",
   });
 }

@@ -23,7 +23,7 @@ export default function SalesReportPage() {
   const fetchReport = React.useCallback(async () => {
     setLoading(true);
     try {
-      const { data } = await api.get("/api/v1/admin/getSalesReport", { params: { period } });
+      const { data } = await api.get("/api/v1/admin/getSalesReport", { params: { period, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone } });
       setKpis(data.kpis ?? null);
       setChart(Array.isArray(data.chart) ? data.chart : []);
       setCategorySales(Array.isArray(data.category_sales) ? data.category_sales : []);
@@ -51,28 +51,33 @@ export default function SalesReportPage() {
     kpis && !loading
       ? [
           {
-            label: "Total Revenue",
+            label: "Paid for goods",
             value: formatMoneyTzs(kpis.total_revenue_tzs),
             color: "text-zinc-900 dark:text-zinc-100",
             change: kpis.total_revenue_change_pct,
           },
           {
-            label: "Total Orders",
+            label: "Paid orders",
             value: String(kpis.total_orders ?? 0),
             color: "text-zinc-900 dark:text-zinc-100",
             change: kpis.total_orders_change_pct,
           },
           {
-            label: "Avg Order Value",
+            label: "Average order",
             value: formatMoneyTzs(kpis.avg_order_value_tzs),
             color: "text-zinc-900 dark:text-zinc-100",
             change: kpis.avg_order_value_change_pct,
           },
           {
-            label: "Refunds (period)",
+            label: "Given back",
             value: formatMoneyTzs(kpis.refunds_tzs),
             color: "text-zinc-900 dark:text-zinc-100",
             change: kpis.refunds_change_pct,
+          },
+          {
+            label: "Paid for shipping",
+            value: formatMoneyTzs(kpis.shipping_tzs),
+            color: "text-zinc-900 dark:text-zinc-100",
           },
         ]
       : [];
@@ -82,7 +87,7 @@ export default function SalesReportPage() {
       <div className="flex flex-wrap items-center justify-between gap-3 sm:flex-nowrap">
         <div>
           <h1 className="admin-page-title">Sales Report</h1>
-          <p className="admin-page-subtitle">Revenue and order analytics overview</p>
+          <p className="admin-page-subtitle">Each payment and each refund stands on the day it happened</p>
         </div>
         <div className="flex items-center gap-3">
           <select
@@ -109,14 +114,16 @@ export default function SalesReportPage() {
         <p className="text-sm text-zinc-500">Loading report…</p>
       ) : null}
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4">
         {kpiCards.map((kpi) => (
           <div key={kpi.label} className="admin-card p-4">
             <p className="admin-stat-label">{kpi.label}</p>
             <p className={`text-2xl font-bold mt-1 ${kpi.color}`}>{kpi.value}</p>
-            <p className={`text-xs mt-1.5 ${Number(kpi.change) >= 0 ? "text-emerald-400" : "text-red-400"}`}>
-              {fmtPct(kpi.change)}
-            </p>
+            {kpi.change === undefined ? null : (
+              <p className={`text-xs mt-1.5 ${Number(kpi.change) >= 0 ? "text-emerald-400" : "text-red-400"}`}>
+                {fmtPct(kpi.change)}
+              </p>
+            )}
           </div>
         ))}
       </div>

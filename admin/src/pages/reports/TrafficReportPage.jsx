@@ -15,7 +15,7 @@ export default function TrafficReportPage() {
   const load = React.useCallback(async () => {
     setLoading(true);
     try {
-      const { data } = await api.get("/api/v1/admin/getTrafficReport", { params: { period } });
+      const { data } = await api.get("/api/v1/admin/getTrafficReport", { params: { period, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone } });
       setDisclaimer(data.disclaimer ?? "");
       setKpis(Array.isArray(data.kpis) ? data.kpis : []);
       setSessionData(Array.isArray(data.session_data) ? data.session_data : []);

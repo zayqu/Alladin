@@ -45,6 +45,21 @@ class Order extends Model
 
     protected $hidden = ['checkout_key'];
 
+    /** The days the money came and went back are written once, so a later change of the order never moves them to another month. */
+    protected static function booted(): void
+    {
+        static::saving(function (Order $order) {
+            if (! $order->isDirty('payment_status')) {
+                return;
+            }
+            match ($order->payment_status) {
+                'paid' => [$order->paid_at ??= now(), $order->refunded_at = null],
+                'refunded' => $order->refunded_at ??= now(),
+                default => [$order->paid_at = null, $order->refunded_at = null],
+            };
+        });
+    }
+
     protected function casts(): array
     {
         return [
@@ -59,6 +74,8 @@ class Order extends Model
             'reserved_until' => 'datetime',
             'stock_short' => 'boolean',
             'dispatched_at' => 'datetime',
+            'paid_at' => 'datetime',
+            'refunded_at' => 'datetime',
         ];
     }
 

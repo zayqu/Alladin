@@ -30,7 +30,7 @@ export default function CustomersReportPage() {
   const load = React.useCallback(async () => {
     setLoading(true);
     try {
-      const { data } = await api.get("/api/v1/admin/getCustomersReport", { params: { period } });
+      const { data } = await api.get("/api/v1/admin/getCustomersReport", { params: { period, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone } });
       setKpis(data.kpis ?? null);
       setSegments(Array.isArray(data.segments) ? data.segments : []);
       setTopCustomers(Array.isArray(data.top_customers) ? data.top_customers : []);

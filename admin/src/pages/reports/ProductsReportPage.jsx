@@ -39,7 +39,7 @@ export default function ProductsReportPage() {
   const load = React.useCallback(async () => {
     setLoading(true);
     try {
-      const { data } = await api.get("/api/v1/admin/getProductsReport", { params: { period } });
+      const { data } = await api.get("/api/v1/admin/getProductsReport", { params: { period, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone } });
       setKpis(data.kpis ?? null);
       setBestSellers(data.best_sellers ?? []);
       setSlowMovers(data.slow_movers ?? []);
