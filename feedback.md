@@ -7,6 +7,10 @@
 
 ## 1. Executive summary
 
+### Confirmed production evidence — 28 December 2026 (EAT)
+
+The owner approved redacted diagnostic findings. Authenticated read-only cPanel access was subsequently obtained. The API access log confirms four native-client-like GET requests to Messages returned zero-byte HTTP 403 responses at 08:56:16–20 EAT, with successful native-like HTTP 200 requests in the same time window. The account-level Laravel log has no 28 December entries. A fresh ordinary unsigned request from the server returned the expected JSON 401, and public catalogue GET returned JSON 200. This establishes a real server-observed intermittent denial, not merely the phone's internet indicator. The precise rejecting security layer/rule still needs hosting-owned error/audit logs. Also confirmed: four API routes in `maziku` are absent from the deployed route file (new FB-073). Do not treat branch tests as production release verification.
+
 ### Hosting incident investigation — 28 December 2026 (EAT)
 
 **FB-070 remains open.** Correct the earlier characterization that hosting firewall blocks were confirmed. The development notes attributed previous connection resets to the host, while the actual support correspondence shows that Asura did not identify blocks in the checks it completed. The current root cause remains unproven. The owner has requested a worldwide-ready shop and app, and an explicit language-selection and translation architecture is now required (FB-072).
@@ -364,6 +368,15 @@ Rechecked the ten commits through [9484a0a](https://github.com/zayqu/Alladin/tre
 - **Impact.** A buyer can believe the basket disappeared or submit a basket they have not been able to confirm.
 - **Recommendation.** Give both clients explicit loading, empty, loaded and stale states. Preserve and label old contents with last sync time. Block submission until the server confirms the reviewed version and expose Retry without losing delivery information.
 - **Acceptance.** Simulate a failed first load and failed refresh with one line. Neither shows an authoritative empty state or submits. A recovery with changed amounts requires review. A successful empty response alone shows Continue shopping.
+
+#### FB-073 — The installed app can run ahead of the deployed production API
+
+**Release compatibility / functionality · P1 · OPEN; independently confirmed on deployed server** — API at `api.daraja.co.tz`, mobile preview, web, receipt, request and notification features.
+
+- **Evidence.** Read-only hosting inspection on 28 December found `getConversations` in the live route file under `auth:sanctum`, while `getNotices`, `getNoticeSettings`, `addQuoteRequest` and `sendPaymentProof` were all absent by exact route-name lookup. At [dcf816d](https://github.com/zayqu/Alladin/tree/dcf816dc9cc5ed8177537a6eb6f7b2684def6430/api/routes/api.php), the `maziku` source includes all four. The live conversation controller's unread response only includes unread messages, while the newer branch also includes notice count and supports request conversation topics. This is confirmed deployment skew. The phone's precise installed revision/runtime and actual missing-endpoint responses have not been measured, and this mismatch alone does not explain the four 403 responses from a route that exists.
+- **Impact.** A preview or updated app can call routes unavailable on the deployed backend, leaving users with feature errors (including receipt upload or requests after an order), while CI continues to pass against newer source. This inhibits safe payment and first-customer readiness.
+- **Recommendation.** Before any feature is promoted, inventory the installed app's version, runtime, update channel and actual API endpoint, then compare deployed API/web/admin versions and required migrations against the approved branch artifact. Publish non-sensitive release identifiers and a capability manifest; use backward-compatible API versioning and gate new features until compatible server deployment and schema are ready. Stage and verify the release with synthetic data, explicit rollback, tested migration compatibility and payment safeguards. Do not deploy from this audit. If the currently deployed app calls unavailable routes, release an approved compatible client/server sequence or temporarily gate unavailable features truthfully in the appropriate runtime. Never solve the problem by bypassing authentication or weakening security controls.
+- **Acceptance.** Before V2 release or approved preview promotion, inventory and test all endpoints used by the installed app with synthetic customer data; missing routes and incompatible versions produce explicit actionable messages; receipt workflow remains pending until finance verification; version/capability checks allow an older supported app and prevent unsupported capabilities. The deployed versions and checksums/identifiers, migration status, feature route presence, staging tests and rollback plan appear in one release record. No mobile build, deployment or production changes were performed by the auditor.
 
 ## 4. UI/UX and Figma
 
@@ -970,6 +983,14 @@ Proposed sequence within the existing owner-approved milestones. P0s are escalat
 | P1 | FB-071 | App/API | Distinct connectivity and API errors, correct JSON contract |
 | P1 | FB-072 | Product, app/web/API, content QA | Extensible locale registry, language parity checks and phased reviewed coverage |
 
+### Confirmed server and deployment action order
+
+| Priority | ID | Required action |
+| --- | --- | --- |
+| P0 | FB-070 | Hosting must correlate exact four zero-byte 403 timestamps with security/server records; correct verified rule and retest three affected networks. |
+| P1 | FB-071, FB-029 | Separate 403 and other HTTP errors from offline detection, and recover fresh catalogue data independently. |
+| P1 | FB-073 | Align server and client capabilities before release; verify all routes and migrations in staging. |
+
 ## 12. Verification results
 
 **Audit window** — 26 December 2026 EAT. Normal browsing only on the public shop. The first connected browser showed a signed-in navigation state. Only public storefront pages were used there. The guest path used a separate signed-out browser. No real customer account pages, credentials or payment sessions were used.
@@ -1149,6 +1170,29 @@ The source review and offline fixtures used only authorized repository material.
 **Proposed provider change, subject to owner and provider approval:** configure the API virtual host to serve machine-readable responses without interactive HTML verification, while retaining non-interactive security protections. Use narrowly scoped host/path policy, distinct rate limits on public reads and authenticated or sensitive actions, consistent response content types and appropriate statuses. Maintain browser protections on the shop/admin and investigate erroneous challenges there separately. Apply through Asura's approved configuration process, document exact before/after rule and rollback method. Do not make changes from the audit role. There is already an active owner escalation, so avoid duplicate tickets.
 
 **Acceptance:** normal public reads on all three reported connections must produce the expected JSON over valid HTTPS, and an unsigned customer endpoint must return its intended authorization response without challenge. An authorized synthetic Messages account must work in staging and the owner's phone app must recover after the approved production correction. Correlate at least one failed request to a specific rule or application fault, verify no unexpected HTML responses, confirm subsequent public checks at low frequency over 24 hours, and verify authentication and rate-limit controls remain effective in isolated staging. Document server/app versions, timestamps and before/after result. No production changes, credentials, real customer messages, intrusive tests or actual payments performed in this review.
+
+### Authenticated server recheck — 28 December 2026 (EAT)
+
+**Supersedes the earlier access blocker.** The owner authorized the redacted report and secure sign-in. Authenticated cPanel access was obtained; terminal commands were read-only, returning aggregated endpoint status counts and route names without copying customer data, credentials, addresses, or raw logs to GitHub.
+
+| 28 Dec API SSL access-log filter | Total | Native-client-like (user-agent keyword heuristic) |
+| --- | ---: | ---: |
+| Conversations HTTP 200 | 6 | 2 |
+| Conversations HTTP 204 | 4 | 0 |
+| Conversations HTTP 401 | 1 | 0 |
+| Conversations HTTP 403 | 4 | 4 |
+| Products public HTTP 200 | 10 | 3 |
+| Products public HTTP 204 | 1 | 0 |
+| Categories public HTTP 200 | 4 | 3 |
+| Categories public HTTP 204 | 1 | 0 |
+
+These are counts from the current accessible log at inspection, including all request methods in the aggregate; they are not a complete historical incident count or proof of an individual user's identity. The four native-like HTTP 403 observations were specifically GETs to `/api/v1/customer/getConversations`. The log recorded each with zero response bytes. Their timestamps were 28 December 2026 at **08:56:16, 08:56:17 (twice), 08:56:20 EAT** (log timezone +0100 corresponds to 06:56:16–20 local server time, or 05:56:16–20 UTC). Native-like successful GETs were logged at 08:56:15 and 08:56:20 EAT with 1,140 bytes. Ask the provider to identify the security event/rule or other component that returned the empty 403 responses at these exact times, and explain the simultaneous successes. Do not infer a specific client identity from user-agent classification.
+
+**Independent live checks from the host:** ordinary `Accept: application/json` requests without credentials to public catalogue and protected conversations returned HTTP 200 application/json (5,179 bytes, 0.323 s) and HTTP 401 application/json (30 bytes, 0.318 s) respectively. The deployed conversations route uses Sanctum authentication and its controller returns a JSON list. The existing Laravel log had zero entries dated 28 December and was last modified 27 December. The checked API .htaccess files had no matching deny, forbid, challenge, bot, ModSecurity or User-Agent directives. These checks do not exclude unlogged application authorization errors, server-level rules or other frontend infrastructure. Hosting-owned Apache/ModSecurity/LiteSpeed error/audit logs were not readable by the account, so no rule ID is confirmed. A subsequent account-level error-view navigation was unavailable. No access-control settings were changed.
+
+**Revised diagnosis:** a server-side rejection of actual native-like Messages requests is proven, and the app's general connection error text is demonstrably misleading for those requests (FB-070/071). The source and recorded access behavior are consistent with a pre-application security/edge denial, but a 403 with an empty response alone cannot establish which layer generated it. Public product and category requests that reached the access log succeeded; the screenshot's Shop refresh failure may reflect other requests that timed out or failed before logging. Correlate failed native requests and server logs before making a specific assertion or broad firewall change. The current public API test from the host is healthy.
+
+**Separate production release mismatch (FB-073):** live API route file lacked getNotices, getNoticeSettings, addQuoteRequest, sendPaymentProof, all present in the authorized repository branch. Retest on a version-aligned staging environment and do not use the presence of new app features as evidence of live backend readiness. The previously approved fix plan remains appropriate. Send no additional provider communications without authorization; the existing owner escalation remains active.
 
 ---
 
