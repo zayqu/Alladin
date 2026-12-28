@@ -107,6 +107,7 @@ What is done, what comes next and what waits for the owner is in [MILESTONES.md]
 - SVG uploads are no longer accepted in the admin: an SVG can carry scripts
 - **On a phone the website looks like the app** (owner, 28 Dec): no footer below 1024 px. Its links stand on `/account`, which is the same list as the app's Account screen and also works signed out. Put a new footer link there too
 - **The phone browser is the model and the app follows it** (owner, 28 Dec), not the other way round. The app's top part on every tab is `ShopTopBar`: logo, name, currency, wishlist, notifications, messages, search, the same as `ShopLayout`. Change both together. Pages behind the tabs keep the phone's own back arrow. Photos on product cards slide in both
+- Before every upload to GitHub: fetch again. On 28 Dec an upload replaced two reviewer notes in `feedback.md` that came in meanwhile (put back the same hour)
 - **The app never says "No internet" any more.** We cannot prove it. When other places answer it says the problem is ours, otherwise "We couldn't connect". A web page that comes instead of data (a robot check) counts as an error
 - 28 Dec, morning: the phone app failed on three networks while the shop worked in the browser of the same phone. Both use api.daraja.co.tz. From outside, alladinevents.com answered with "Bot Verification". So the likely cause is the robot check, which an app cannot answer; Asura must confirm and exempt the API
 
