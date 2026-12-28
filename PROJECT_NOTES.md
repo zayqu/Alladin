@@ -108,6 +108,8 @@ What is done, what comes next and what waits for the owner is in [MILESTONES.md]
 - Goods return to the stock by themselves only while `dispatched_at` is empty
 - What an order page may say about paying comes from `orderOutcome` and `outcomeSteps`. Use `paymentKey` as the key of the payment block, never a counter: a counter throws away a receipt that is being filled in
 - `price_tzs` can be empty (no exchange rate). Never read that as zero
+- Prices to pay are whole shillings per piece (`CartPrice`, `lineTzs` in `shared/productPriceMath.js`: change both together). The currency on screen is only an estimate and never changes the amount
+- Checkout sends `checkout_key` and what was on screen (`shared/checkoutAttempt.js`). The server answers 409 `basket_changed` with the differences, 422 `coupon_problem`, or the first order with `already_placed`. Coupons: only through `CouponDiscount`
 - ModSecurity in cPanel is off for the shop, admin and API (seen 28 Dec; switched off by the owner; probably the cause of the empty 403 answers to the app). Do not switch it on for all sites; later one by one, with a test
 
 ## The way of an order (28 December 2026)
@@ -134,7 +136,7 @@ What is done, what comes next and what waits for the owner is in [MILESTONES.md]
 - What can be done ("Review", "Send your receipt again") or what changed ("There is a newer price") is worked out when the list is read, never stored
 - Emails: two switches per customer. Invoices, receipts and password emails always go out
 - Phone notifications: `PushSender` sends through Expo, `mobile/src/utils/push.js` is the phone's side. The words of a message never stand on the lock screen. Part of the installed app: works from version 1.1.0, older apps do nothing
-- `mobile/app.config.js` takes `google-services.json` from the file variable `GOOGLE_SERVICES_JSON` on expo.dev (production and preview). Both key files are on expo.dev since 28 Dec. The version is 1.1.0 since 28 Dec: test apps 1.0.8 get no updates any more, install the 1.1.0 one. `expo-store-review` is built in for the review stars, not used yet
+- `mobile/app.config.js` takes `google-services.json` from the file variable `GOOGLE_SERVICES_JSON` on expo.dev (production and preview). Both key files are on expo.dev since 28 Dec. The version is 1.1.0 since 28 Dec: test apps 1.0.8 get no updates any more, install the 1.1.0 one. The free Expo plan gives 60 workflow minutes a month (used up on 28 Dec 2026, new ones on 1 January): the test app is now updated by hand, not with every push. New apps have an own allowance: Builds > Build from GitHub (Android, maziku, preview, preview). `expo-store-review` is built in for the review stars, not used yet
 - **Still needed for phones:** Android needs a Firebase project of the owner with its key (FCM V1) on expo.dev and `google-services.json` for the build; iPhone needs Apple's push key. Without them "Turn on" says it could not. Do this before the 1.1.0 build. Never put the key in the repository
 - 28 Dec: the Firebase project "Alladin" (`alladin-2fbe5`, free plan, in the owner's personal Google account, statistics and AI helper off) has the Android app `com.alladinevents.app`. Still to do by the owner himself, because they are keys: download the private key and `google-services.json`, and put both on expo.dev
 - The server must be allowed to reach `exp.host`

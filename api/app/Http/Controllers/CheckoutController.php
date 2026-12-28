@@ -4,31 +4,38 @@ namespace App\Http\Controllers;
 
 use App\Models\Cart;
 use App\Models\CartItem;
-use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Payment;
 use App\Models\Product;
 use App\Models\StoreSetting;
+use App\Services\OrderMailer;
+use App\Services\OrderPaymentFulfillmentService;
 use App\Services\OrderPaymentStarter;
 use App\Services\OrderStock;
 use App\Services\QuoteRequests;
 use App\Support\CartPrice;
 use App\Support\CheckoutGateways;
+use App\Support\CheckoutRefused;
+use App\Support\CouponDiscount;
 use App\Support\DeliveryDetails;
 use App\Support\MinimumOrderQuantity;
 use App\Support\OrderedCartLines;
 use App\Support\ProductColors;
 use App\Support\ProductPhotos;
+use App\Support\ReviewedBasket;
 use App\Support\ShippingChoice;
 use Exception;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use RuntimeException;
 
 class CheckoutController extends Controller
 {
@@ -221,7 +228,7 @@ class CheckoutController extends Controller
 
             return response()->json(['items' => [['id' => 'quote', 'product_image' => ProductPhotos::ofQuotes([$line->quote_id])[$line->quote_id] ?? null] + (array) $line]]);
         }
-        $items = $this->priced($this->chosenLines($data['items']), CartPrice::forCurrency(isset($data['currency_id']) ? (int) $data['currency_id'] : null));
+        $items = $this->priced($this->chosenLines($data['items']), new CartPrice);
         if ($problem = $this->orderProblem($items)) {
             return response()->json($problem, 422);
         }
@@ -238,7 +245,7 @@ class CheckoutController extends Controller
     {
         try {
             $cart = $this->resolveOrCreateCart($request);
-            $prices = CartPrice::forCurrency($cart->currency_id);
+            $prices = new CartPrice;
 
             $items = $this->savedLines($cart);
             $units = $items->groupBy('product_id')->map->sum('quantity');
@@ -246,11 +253,6 @@ class CheckoutController extends Controller
                 // The minimum counts all colours together, so each line only has to add what the others leave open.
                 $line->minimum_order_quantity = max(1, MinimumOrderQuantity::forProduct($line) - ($units[$line->product_id] - $line->quantity));
                 unset($line->description);
-                // Lines saved before the minimum applied would only be refused at checkout.
-                if ($line->color === '' && $line->quantity < $line->minimum_order_quantity && $line->stock_quantity >= $line->minimum_order_quantity) {
-                    $line->quantity = $line->minimum_order_quantity;
-                    CartItem::whereKey($line->id)->update(['quantity' => $line->quantity]);
-                }
                 $line->price_tzs = $prices->tzs($line);
                 $line->product_name = ProductColors::label($line->product_name, $line->color);
 
@@ -407,46 +409,16 @@ class CheckoutController extends Controller
                 'subtotal_tzs' => 'required|numeric|min:0',
             ]);
 
-            $coupon = Coupon::where('code', strtoupper($data['code']))
-                ->where('is_active', true)
-                ->whereNull('deleted_at')
-                ->first();
-
-            if (! $coupon) {
-                return response()->json(['error' => 'Invalid or expired coupon code'], 422);
-            }
-
-            if ($coupon->expires_at && $coupon->expires_at->isPast()) {
-                return response()->json(['error' => 'This coupon has expired'], 422);
-            }
-
-            if ($coupon->usage_limit && $coupon->usage_count >= $coupon->usage_limit) {
-                return response()->json(['error' => 'This coupon has reached its usage limit'], 422);
-            }
-
-            $subtotal = (float) $data['subtotal_tzs'];
-
-            if ($subtotal < (float) $coupon->minimum_order_tzs) {
-                return response()->json([
-                    'error' => 'Order minimum for this coupon is TZS '.number_format((float) $coupon->minimum_order_tzs),
-                ], 422);
-            }
-
-            $discount = 0;
-            if ($coupon->type === 'percentage') {
-                $discount = $subtotal * ((float) $coupon->value / 100);
-                if ($coupon->maximum_discount_tzs) {
-                    $discount = min($discount, (float) $coupon->maximum_discount_tzs);
-                }
-            } else {
-                $discount = (float) $coupon->value;
+            ['coupon' => $coupon, 'discount' => $discount, 'error' => $error] = CouponDiscount::for($data['code'], (float) $data['subtotal_tzs']);
+            if ($error) {
+                return response()->json(['error' => $error], 422);
             }
 
             return response()->json([
                 'message' => 'Coupon applied successfully',
                 'coupon_id' => $coupon->id,
                 'coupon_code' => $coupon->code,
-                'discount_tzs' => round($discount, 2),
+                'discount_tzs' => $discount,
             ], 200);
         } catch (Exception $e) {
             Log::error('applyCoupon: '.$e->getMessage());
@@ -487,7 +459,36 @@ class CheckoutController extends Controller
         ]);
     }
 
+    /** Places the order once: the same decision sent again, after a lost answer or by a double tap, finds the same order. */
     public function checkout(Request $request)
+    {
+        $sent = Validator::make($request->all(), ReviewedBasket::RULES + self::CHOSEN_RULES + ['quote_id' => 'nullable|integer', 'coupon_code' => 'nullable|string|max:64']);
+        $key = $request->user() && $sent->passes() ? ReviewedBasket::key($sent->validated()) : null;
+        if ($key && $order = $this->placedBefore($request, $key)) {
+            return $order;
+        }
+        $answer = $this->placeOrder($request, $key);
+
+        // Refused only because the first one was just saved: its pieces are taken and its cart is empty.
+        return $key && $answer->status() >= 400 && ! isset($answer->getData(true)['order']) ? $this->placedBefore($request, $key) ?? $answer : $answer;
+    }
+
+    private function placedBefore(Request $request, string $key): ?JsonResponse
+    {
+        $order = Order::where('user_id', $request->user()->id)->where('checkout_key', $key)->first();
+        if (! $order) {
+            return null;
+        }
+        $payment = ['method' => $order->payment_method, 'checkout_url' => null, 'instructions' => null];
+        if ($order->order_status === 'pending_payment' && CheckoutGateways::needsInstructions($order->payment_method)) {
+            // The first try may have stopped before the invoice; every email still goes out once.
+            $payment = app(OrderPaymentStarter::class)->start($order, $order->payment_method);
+        }
+
+        return response()->json(['message' => 'Order placed', 'order' => $order, 'payment' => $payment, 'already_placed' => true]);
+    }
+
+    private function placeOrder(Request $request, ?string $key): JsonResponse
     {
         try {
             $user = $request->user();
@@ -518,7 +519,7 @@ class CheckoutController extends Controller
                 'quote_id' => 'nullable|integer',
                 'notes' => 'nullable|string|max:500',
                 'privacy_policy_accepted' => 'sometimes|boolean',
-            ] + self::CHOSEN_RULES + ShippingChoice::RULES);
+            ] + self::CHOSEN_RULES + ShippingChoice::RULES + ReviewedBasket::RULES);
 
             $problems = ShippingChoice::check($data);
             // Older apps leave the country out.
@@ -583,10 +584,15 @@ class CheckoutController extends Controller
             }
 
             $currencyId = $data['currency_id'] ?? $cart?->currency_id;
-            $prices = CartPrice::forCurrency($currencyId === null ? null : (int) $currencyId);
+            $prices = new CartPrice;
             $items = $quoteId ? collect([app(QuoteRequests::class)->line((int) $quoteId, $user->id)])
                 : $this->priced($direct ? $this->chosenLines($data['items']) : $this->savedLines($cart), $prices);
 
+            // Before anything else: the order may only hold what the customer saw. Older apps do not say what they showed.
+            $changes = $quoteId ? [] : ReviewedBasket::changes($data['reviewed'] ?? null, $items);
+            if ($changes !== [] && $items->isNotEmpty()) {
+                return response()->json(['error' => implode(' ', $changes).' Look at your order again, then place it.', 'code' => 'basket_changed', 'changes' => $changes], 409);
+            }
             if ($items->isEmpty()) {
                 return response()->json(['error' => 'Cart is empty'], 422);
             }
@@ -599,52 +605,42 @@ class CheckoutController extends Controller
                 $subtotal += ((float) $line->price_tzs) * (int) $line->quantity;
             }
 
-            $coupon = null;
-            $discountTzs = 0;
-            if (! empty($data['coupon_code'])) {
-                $coupon = Coupon::where('code', strtoupper($data['coupon_code']))
-                    ->where('is_active', true)
-                    ->whereNull('deleted_at')
-                    ->first();
-
-                if ($coupon && (! $coupon->expires_at || ! $coupon->expires_at->isPast())) {
-                    if (! $coupon->usage_limit || $coupon->usage_count < $coupon->usage_limit) {
-                        if ($subtotal >= (float) $coupon->minimum_order_tzs) {
-                            if ($coupon->type === 'percentage') {
-                                $discountTzs = $subtotal * ((float) $coupon->value / 100);
-                                if ($coupon->maximum_discount_tzs) {
-                                    $discountTzs = min($discountTzs, (float) $coupon->maximum_discount_tzs);
-                                }
-                            } else {
-                                $discountTzs = (float) $coupon->value;
-                            }
-                        }
-                    }
-                }
-            }
-
-            $discountTzs = min($discountTzs, $subtotal);
-
-            // Shipping is never part of this: Alladin prices it after packing, or the customer's own agent ships.
-            $total = $subtotal - $discountTzs;
-
-            $user = $request->user();
-
             $order = null;
 
-            DB::transaction(function () use ($data, $items, $currencyId, $user, $subtotal, $discountTzs, $total, $coupon, $quoteId, &$order) {
+            DB::transaction(function () use ($data, $items, $currencyId, $user, $subtotal, $quoteId, $key, &$order) {
                 // Checked again with the products locked: two people may order the last pieces at the same moment.
                 $free = OrderStock::lockFree($items->pluck('product_id')->filter());
+                if ($key && Order::where('user_id', $user->id)->where('checkout_key', $key)->exists()) {
+                    throw new RuntimeException('Placed a moment ago.');
+                }
                 foreach ($items->whereNotNull('product_id')->groupBy('product_id') as $productId => $lines) {
                     if (($free[$productId] ?? 0) < $lines->sum('quantity')) {
                         throw ValidationException::withMessages(['items' => 'Someone else just ordered '.$lines[0]->plain_name.'. '.($free[$productId] ?? 0).' left.']);
                     }
                 }
 
+                $coupon = ['coupon' => null, 'discount' => 0, 'error' => null];
+                if (! empty($data['coupon_code'])) {
+                    $coupon = CouponDiscount::for($data['coupon_code'], $subtotal, lock: true);
+                    // Never at another price than the one on screen.
+                    if ($coupon['error']) {
+                        throw new CheckoutRefused(['error' => $coupon['error'].'. Remove the coupon or use another one.', 'code' => 'coupon_problem'], 422);
+                    }
+                }
+                // Shipping is never part of this: Alladin prices it after packing, or the customer's own agent ships.
+                $total = $subtotal - $coupon['discount'];
+                if (isset($data['reviewed_total_tzs']) && abs($data['reviewed_total_tzs'] - $total) >= 1) {
+                    throw new CheckoutRefused([
+                        'error' => 'The total is TZS '.number_format($total).' now, not TZS '.number_format($data['reviewed_total_tzs']).'. Look at your order again, then place it.',
+                        'code' => 'basket_changed', 'discount_tzs' => $coupon['discount'],
+                    ], 409);
+                }
+
                 $orderNumber = 'ALL-'.strtoupper(Str::random(10));
 
                 $order = Order::create([
                     'order_number' => $orderNumber,
+                    'checkout_key' => $key,
                     'user_id' => $user?->id,
                     'guest_email' => $data['guest_email'] ?? null,
                     'guest_phone' => $data['guest_phone'] ?? null,
@@ -665,10 +661,10 @@ class CheckoutController extends Controller
                     'order_status' => 'pending_payment',
                     'currency_id' => $currencyId,
                     'current_shipping_location_id' => null,
-                    'coupon_id' => $coupon?->id,
-                    'coupon_code' => $coupon?->code,
+                    'coupon_id' => $coupon['coupon']?->id,
+                    'coupon_code' => $coupon['coupon']?->code,
                     'subtotal_tzs' => $subtotal,
-                    'discount_tzs' => $discountTzs,
+                    'discount_tzs' => $coupon['discount'],
                     'total_tzs' => $total,
                     'reserved_until' => $quoteId ? null : OrderStock::holdEnds(),
                 ]);
@@ -698,9 +694,17 @@ class CheckoutController extends Controller
                     'provider' => $data['payment_method'],
                     'amount_tzs' => $total,
                     'status' => 'pending',
-                    'raw_payload' => OrderedCartLines::remember($items->pluck('id')),
+                    'raw_payload' => OrderedCartLines::remember($items),
                 ]);
             });
+
+            // A coupon paid for everything: there is no money to wait for.
+            if ((float) $order->total_tzs <= 0) {
+                app(OrderPaymentFulfillmentService::class)->fulfillPaidOrder($order);
+                OrderMailer::queue($order->id, OrderMailer::OWNER_PAID);
+
+                return response()->json(['message' => 'Order placed', 'order' => $order, 'payment' => ['method' => $order->payment_method, 'checkout_url' => null, 'instructions' => null]], 201);
+            }
 
             // Stock, coupon use and the paid status are only applied once payment is confirmed.
             try {
@@ -714,6 +718,8 @@ class CheckoutController extends Controller
                 'order' => $order,
                 'payment' => $payment,
             ], 201);
+        } catch (CheckoutRefused $e) {
+            return response()->json($e->answer, $e->status);
         } catch (ValidationException $e) {
             return response()->json(['error' => $e->validator->errors()->first(), 'errors' => array_map(fn (array $messages) => $messages[0], $e->errors())], 422);
         } catch (Exception $e) {

@@ -2,6 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 
 const DRAFT_KEY = "alladin-checkout-draft";
 const RECEIPT_KEY = "alladin-order-receipt";
+const ATTEMPT_KEY = "alladin-checkout-attempt";
 
 export async function saveCheckoutDraft({ couponCode }) {
   try {
@@ -50,5 +51,23 @@ export async function readOrderReceipt(expectedOrderId) {
     return data.order ?? null;
   } catch {
     return null;
+  }
+}
+
+/** The order that may still be on its way (shared/checkoutAttempt.js). Kept when the app is closed. */
+export async function readAttempt() {
+  try {
+    return JSON.parse(await AsyncStorage.getItem(ATTEMPT_KEY));
+  } catch {
+    return null;
+  }
+}
+
+export async function saveAttempt(attempt) {
+  try {
+    if (attempt) await AsyncStorage.setItem(ATTEMPT_KEY, JSON.stringify(attempt));
+    else await AsyncStorage.removeItem(ATTEMPT_KEY);
+  } catch {
+    /* the server still refuses to sell the same pieces twice */
   }
 }

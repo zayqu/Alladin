@@ -1,12 +1,10 @@
-# Sends every new version on maziku to the test app already on the phone.
+# Sends the newest version on maziku to the test app already on the phone.
+# Start it by hand on expo.dev when there is something new to try: each run takes about 2 of the 60 free minutes a month.
 # Open the app, close it and open it again: no new download is needed.
 # The Play Store app listens to the "production" channel and is not touched.
 name: Update the test app
 
 on:
-  push:
-    branches: ["maziku"]
-    paths: ["mobile/**", "shared/**"]
   workflow_dispatch: {}
 
 jobs:

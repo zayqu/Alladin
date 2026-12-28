@@ -12,6 +12,8 @@ import {
   readCheckoutDraft,
   clearCheckoutDraft,
   saveOrderReceipt,
+  readAttempt,
+  saveAttempt,
 } from "@/utils/checkoutDraft.js";
 import { clearBuyNow, readBuyNow } from "@/utils/buyNow.js";
 import PageSpinner from "@/components/shop/PageSpinner.jsx";
@@ -24,6 +26,7 @@ import { AGENT_FIELDS, EMPTY_AGENT, OWN_AGENT, SHIPPING, SHIPPING_CHOICES, shipp
 import { REQUESTS } from "@shared/requests.js";
 import { chargeNote, exactTzs } from "@shared/settlement.js";
 import { clearCheckoutForm, readCheckoutForm, saveCheckoutForm } from "@shared/checkoutForm.js";
+import { ALREADY_PLACED, NO_ANSWER, basketOf, checkoutAttempt, reviewedBasket } from "@shared/checkoutAttempt.js";
 import { useStoreThemeStore } from "@/stores/storeThemeStore.js";
 import { usePrivacyPolicyStore, userNeedsPolicyAcceptance } from "@/stores/privacyPolicyStore.js";
 
@@ -61,6 +64,7 @@ const CheckoutPage = () => {
   const buying = useSearchParams()[0].get("buy") === "now";
   const [buyNow] = React.useState(() => (buying ? readBuyNow() : null));
   const [buyNowItems, setBuyNowItems] = React.useState([]);
+  const [reloads, setReloads] = React.useState(0);
   const items = buying ? buyNowItems : cartItems;
   const selectedCurrencyId = useCurrencyStore((s) => s.selectedCurrencyId);
   const displayCode = useCurrencyStore((s) => s.getSelectedCurrency)()?.code;
@@ -133,7 +137,7 @@ const CheckoutPage = () => {
         navigate(buyNow.from, { replace: true });
       });
     return () => { current = false; };
-  }, [buying, buyNow, selectedCurrencyId, navigate]);
+  }, [buying, buyNow, selectedCurrencyId, navigate, reloads]);
 
   React.useEffect(() => {
     if (buying) return;
@@ -221,10 +225,12 @@ const CheckoutPage = () => {
   const discountTzs = couponDiscountTzs;
   const totalTzs = Math.max(0, subtotalTzs - discountTzs);
 
+  const couponFor = React.useRef(null);
   const applyCouponRequest = React.useCallback(
-    async (code) => {
+    async (code, quiet = false) => {
       const trimmed = code.trim();
       if (!trimmed) return;
+      couponFor.current = subtotalTzs;
       setCouponBusy(true);
       setCouponError("");
       try {
@@ -235,7 +241,7 @@ const CheckoutPage = () => {
           { headers: { "X-Guest-Token": hdrToken } }
         );
         setCouponDiscountTzs(Number(data.discount_tzs ?? 0));
-        toast.success("Coupon applied");
+        if (!quiet) toast.success("Coupon applied");
       } catch (err) {
         setCouponDiscountTzs(0);
         setCouponError(err?.response?.data?.error ?? "Invalid coupon");
@@ -266,6 +272,13 @@ const CheckoutPage = () => {
     return () => window.clearTimeout(timer);
   }, [cartLoading, items.length, couponCode, applyCouponRequest]);
 
+  // Another number of pieces or another price: the coupon is worked out again.
+  React.useEffect(() => {
+    if (!(couponDiscountTzs > 0) || couponFor.current === null || couponFor.current === subtotalTzs || !(subtotalTzs > 0)) return;
+    const timer = window.setTimeout(() => void applyCouponRequest(couponCode, true), 0);
+    return () => window.clearTimeout(timer);
+  }, [subtotalTzs, couponDiscountTzs, couponCode, applyCouponRequest]);
+
   const readyToOrder = () => {
     if (!formRef.current?.reportValidity()) return false;
     if (!ownAgent && !shippingUnderstood) {
@@ -287,6 +300,8 @@ const CheckoutPage = () => {
   const placeOrder = async (inWindow = false) => {
     setLoading(true);
     const hdrToken = guestToken ?? getGuestToken();
+    const attempt = checkoutAttempt(readAttempt(), basketOf({ userId: user?.id, items, quote: buyNow?.quote, coupon: couponCode }));
+    saveAttempt(attempt);
     try {
       const { data } = await api.post(
         "/api/v1/checkout",
@@ -303,12 +318,16 @@ const CheckoutPage = () => {
           currency_id: selectedCurrencyId,
           items: buying && !buyNow.quote ? buyNow.items : undefined,
           quote_id: buyNow?.quote,
+          checkout_key: attempt.key,
+          ...(buyNow?.quote ? {} : reviewedBasket(items, totalTzs)),
           coupon_code: couponCode.trim() ? couponCode.trim().toUpperCase() : undefined,
           privacy_policy_accepted: mustAcceptPolicy ? policyAccepted : undefined,
         },
         { headers: { "X-Guest-Token": hdrToken } }
       );
       orderPlaced.current = true;
+      saveAttempt(null);
+      if (data.already_placed) toast(ALREADY_PLACED, { duration: 8000 });
       clearCheckoutForm();
       saveOrderReceipt(data.order);
       if (buying) clearBuyNow();
@@ -327,16 +346,27 @@ const CheckoutPage = () => {
       navigate(`/order-confirm/${data.order.id}`, { replace: true });
       void fetchCart(selectedCurrencyId, { silent: true });
     } catch (err) {
-      if (err?.response?.data?.code === "payment_method_unavailable") void loadPaymentMethods();
+      const code = err?.response?.data?.code;
+      if (code === "payment_method_unavailable") void loadPaymentMethods();
+      if (code === "coupon_problem") {
+        setCouponDiscountTzs(0);
+        setCouponError(err.response.data.error);
+      }
+      if (code === "basket_changed") {
+        if (err.response.data.discount_tzs !== undefined) setCouponDiscountTzs(Number(err.response.data.discount_tzs));
+        if (buying) setReloads((n) => n + 1);
+        else void fetchCart(selectedCurrencyId, { silent: true });
+      }
       if (err?.response?.data?.errors) {
         setFieldErrors(err.response.data.errors);
         window.setTimeout(() => document.querySelector('[aria-invalid="true"]')?.focus(), 0);
       }
-      const msg = err?.response?.data?.error ?? err?.response?.data?.message ?? "Checkout failed";
-      toast.error(typeof msg === "string" ? msg : "Checkout failed");
+      const msg = err?.response ? err.response.data?.error ?? err.response.data?.message ?? "Checkout failed" : NO_ANSWER;
+      toast.error(typeof msg === "string" ? msg : "Checkout failed", { duration: 8000 });
       // The order was saved: continue from there instead of creating a second one.
       const savedOrder = err?.response?.data?.order;
       if (savedOrder?.id) {
+        saveAttempt(null);
         if (buying) clearBuyNow();
         saveOrderReceipt(savedOrder);
         navigate(`/order-confirm/${savedOrder.id}`, { replace: true });

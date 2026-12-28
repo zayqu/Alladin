@@ -120,33 +120,29 @@ class BuyNowTest extends TestCase
 
     public static function currencies(): array
     {
-        // 22.77 dollars is 64,823.913 shillings: seen as 64,824. In Kenya it is 2,936.9…: seen as 2,937.
-        return ['shillings' => ['TZS', 1, 0, 64824], 'dollars' => ['USD', 2846.9, 2, 22.77], 'Kenya' => ['KES', 22.072, 0, 2937]];
+        return ['shillings' => ['TZS', 1, 0], 'dollars' => ['USD', 2846.9, 2], 'Kenya' => ['KES', 22.072, 0]];
     }
 
+    /** 22.77 dollars is 64,823.913 shillings, so one chair costs 64,824 whatever currency is on screen. */
     #[DataProvider('currencies')]
-    public function test_every_total_is_the_price_shown_times_the_quantity(string $code, float $rate, int $decimals, float $shown): void
+    public function test_the_same_basket_costs_the_same_shillings_in_every_currency(string $code, float $rate, int $decimals): void
     {
         $this->currency('USD', 2846.9, 2);
         $currency = $this->currency($code, $rate, $decimals);
-        $chair = $this->chair('Oval', ['Gold', 'Silver'], ['price' => 22.77, 'currency_code' => 'USD', 'minimum_order_quantity' => 1]);
-        $total = function (array $lines, string $route) use ($chair, $currency, $rate, $decimals) {
-            if ($route === 'getCart') {
-                CartItem::query()->forceDelete();
-                foreach ($lines as $color => $quantity) {
-                    $this->postJson('/api/v1/addCartItem', ['product_id' => $chair->id, 'color' => $color, 'quantity' => $quantity, 'currency_id' => $currency])->assertOk();
-                }
+        $chair = $this->chair('Oval', ['Gold', 'Silver'], ['price' => 22.77, 'currency_code' => 'USD', 'minimum_order_quantity' => 1, 'stock_quantity' => 1000]);
+
+        foreach ([['Gold' => 1], ['Gold' => 9], ['Gold' => 6, 'Silver' => 4], ['Gold' => 100]] as $lines) {
+            CartItem::query()->forceDelete();
+            foreach ($lines as $color => $quantity) {
+                $this->postJson('/api/v1/addCartItem', ['product_id' => $chair->id, 'color' => $color, 'quantity' => $quantity, 'currency_id' => $currency])->assertOk();
             }
             $items = collect($lines)->map(fn ($quantity, $color) => ['product_id' => $chair->id, 'color' => $color, 'quantity' => $quantity])->values()->all();
-            $rows = $this->postJson("/api/v1/$route", ['currency_id' => $currency, 'items' => $items])->assertOk()->json('items');
-
-            return round(collect($rows)->sum(fn ($row) => $row['price_tzs'] * $row['quantity']) / $rate, $decimals);
-        };
-
-        foreach ([['Gold' => 1], ['Gold' => 9], ['Gold' => 10], ['Gold' => 6, 'Silver' => 4], ['Gold' => 100]] as $lines) {
             foreach (['getBuyNow', 'getCart'] as $route) {
-                $this->assertEquals(round($shown * array_sum($lines), $decimals), $total($lines, $route), "$code $route ".json_encode($lines));
+                $rows = collect($this->postJson("/api/v1/$route", ['currency_id' => $currency, 'items' => $items])->assertOk()->json('items'));
+                $this->assertEquals(64824 * array_sum($lines), $rows->sum(fn ($row) => $row['price_tzs'] * $row['quantity']), "$code $route");
             }
+            $this->postJson('/api/v1/checkout', self::DELIVERY + ['currency_id' => $currency])->assertCreated()
+                ->assertJsonPath('order.total_tzs', number_format(64824 * array_sum($lines), 2, '.', ''));
         }
     }
 }

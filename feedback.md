@@ -309,6 +309,8 @@ Rechecked the ten commits through [9484a0a](https://github.com/zayqu/Alladin/tre
 - **Recommendation.** Have Finance choose one unit, discount and settlement rounding policy. Store a fixed TZS quote with rate time and validity. Use decimal or integer arithmetic for it. Format every estimate from that quote and show any rounding adjustment. Respect the saved price lock.
 - **Acceptance.** Run the 26,000-price check in section 12 with zero unexplained differences. Assert the same payable TZS for unchanged contents across USD, TZS, KES, two colours, coupon, app, web, invoice, receipt and full refund.
 
+**Answer (28 December 2026):** solved with update 51. One rule: a piece costs whole shillings, times the quantity, minus a discount in whole shillings. The currency on screen no longer changes what is paid; every other currency is one estimate made from that total. The price lock counts in every currency. Shop, app and server give the same answer on 26,000 random prices (0 differences), and a test places the same basket in TZS, USD and KES. Seen side effect: 2.68 dollars each can read as 26.75 for ten, because only the total is converted. Orders from before this date that hold parts of a shilling keep them.
+
 #### FB-047 — A lost response can create two orders for one decision
 
 **Checkout recovery · P1 · NEW** — Buy now and cart retry · FB-008, FB-014
@@ -317,6 +319,8 @@ Rechecked the ten commits through [9484a0a](https://github.com/zayqu/Alladin/tre
 - **Impact.** A buyer on a weak connection may receive multiple invoices and reserve more units than intended. No duplicate transaction was submitted.
 - **Recommendation.** Create a unique checkout attempt before first submission. Reuse it across timeouts, resumes and double taps. Bind it to the customer and reviewed basket, enforce uniqueness in storage and return the existing order on retry.
 - **Acceptance.** In staging, drop the response after commit for each path. Retry twice, including concurrently with stock for three orders. Assert one order, payment, reservation and invoice per attempt. A deliberate repeat purchase gets a fresh attempt.
+
+**Answer (28 December 2026):** solved with update 51. The shop and the app make a key per decision and keep it when the page or app closes. The same key with the same basket finds the first order, also for buy now, a double tap and an empty cart after the first try; the database refuses a second one. The invoice goes out once. The customer reads that the order may have arrived and can press again safely. Tried in a browser: answer thrown away after the save, page reloaded, pressed again, one order. A new purchase after a finished one gets a new key.
 
 #### FB-048 — The confirmed basket can differ from the reviewed basket
 
@@ -327,6 +331,8 @@ Rechecked the ten commits through [9484a0a](https://github.com/zayqu/Alladin/tre
 - **Recommendation.** Use a reviewed basket version containing IDs, variants, quantities, quotes and discounts. If it changes, show the differences and ask again. Remove only the purchased quantity at the captured version and preserve later edits.
 - **Acceptance.** Review A and B, withdraw B or raise A’s minimum, then submit. No partial order is placed until accepted. Adding two more units to the reviewed ten during checkout leaves two in the cart. Buy now never consumes the saved cart.
 
+**Answer (28 December 2026):** solved with update 51. The order carries what was on screen (products, colours, pieces, prices, total). When anything differs, nothing is saved, the customer reads what changed and must press again. The cart no longer raises a quantity to the minimum by itself. After an order only the ordered pieces leave the cart line. Apps from before this rule do not say what they showed and work as before.
+
 #### FB-049 — Coupon preview, recorded total and usage can disagree
 
 **Discount integrity · P1 · NEW** — Admin coupons, both checkouts and paid order service
@@ -335,6 +341,8 @@ Rechecked the ten commits through [9484a0a](https://github.com/zayqu/Alladin/tre
 - **Impact.** An expired offer can consume a redemption with zero benefit. An excessive discount can produce an invalid order total or a storage error. Two pending buyers may rely on the last use.
 - **Recommendation.** Use one server quote for preview and commit. Cap eligible discounts, explicitly handle free orders, reject invalid percentages, require renewed consent on expiry and reserve limited uses atomically with release on expiry.
 - **Acceptance.** Test a TZS 12,000 credit against TZS 10,000, a 101% entry, expiry between review and submit, and two eligible buyers for the last use. No negative amounts, hidden repricing or usage without a benefit.
+
+**Answer (28 December 2026):** solved with update 51. Preview and order use one calculation (`CouponDiscount`). A discount is never more than the products, percentages over 100 and zero values are refused in the admin and in imports. A coupon that ended between looking and ordering stops the order with the reason. A limited use is kept for an unpaid order until its hold ends. An order that costs nothing after the coupon is paid at once, and the administrators get an email.
 
 #### FB-050 — A paid stock shortage still promises packing
 

@@ -1,6 +1,7 @@
 /** Session draft so checkout survives refresh (navigation state alone does not). */
 const DRAFT_KEY = "alladin-checkout-draft";
 const RECEIPT_KEY = "alladin-order-receipt";
+const ATTEMPT_KEY = "alladin-checkout-attempt";
 
 export function saveCheckoutDraft({ couponCode }) {
   try {
@@ -49,5 +50,23 @@ export function readOrderReceipt(expectedOrderId) {
     return data.order ?? null;
   } catch {
     return null;
+  }
+}
+
+/** The order that may still be on its way (shared/checkoutAttempt.js). Kept when the page is closed. */
+export function readAttempt() {
+  try {
+    return JSON.parse(localStorage.getItem(ATTEMPT_KEY));
+  } catch {
+    return null;
+  }
+}
+
+export function saveAttempt(attempt) {
+  try {
+    if (attempt) localStorage.setItem(ATTEMPT_KEY, JSON.stringify(attempt));
+    else localStorage.removeItem(ATTEMPT_KEY);
+  } catch {
+    /* private mode */
   }
 }

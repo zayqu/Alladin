@@ -1,6 +1,6 @@
 import { useCurrencyStore } from "@/stores/currencyStore.js";
 import { exactTzs } from "@shared/settlement.js";
-import { convertWithRates, formatWithRates, lineAmount } from "@shared/productPriceMath.js";
+import { convertWithRates, formatWithRates, lineTzs } from "@shared/productPriceMath.js";
 
 export function convertProductAmount(amount, fromCurrencyCode, targetCurrency = null, ratesList = null) {
   const currency =
@@ -24,10 +24,8 @@ export function formatMoneyTzs(amountTzs, currencyOverride = null, ratesList = n
   return formatProductPrice(amountTzs, "TZS", currencyOverride, ratesList);
 }
 
-/** Price for several pieces: exactly the shown price of one, times the quantity. */
+/** Price for several pieces, the same as the cart will say. */
 export function formatLinePrice(unitAmount, quantity, fromCurrencyCode) {
-  const { getSelectedCurrency, list } = useCurrencyStore.getState();
-  const currency = getSelectedCurrency();
-  const total = lineAmount(unitAmount, quantity, fromCurrencyCode, currency, list ?? []);
-  return total == null ? formatProductPrice(Number(unitAmount) * quantity, fromCurrencyCode) : formatProductPrice(total, currency?.code ?? "TZS");
+  const total = lineTzs(unitAmount, quantity, fromCurrencyCode, useCurrencyStore.getState().list ?? []);
+  return total == null ? formatProductPrice(Number(unitAmount) * quantity, fromCurrencyCode) : formatMoneyTzs(total);
 }

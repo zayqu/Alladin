@@ -6,6 +6,7 @@ use App\Models\Coupon;
 use App\Services\Concerns\ImportRowHelpers;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class CouponImportService
@@ -94,7 +95,7 @@ class CouponImportService
         $validator = Validator::make($normalized, [
             'code' => 'nullable|string|max:64',
             'type' => 'required|string|in:percentage,fixed,percent,%',
-            'value' => 'required|numeric|min:0',
+            'value' => ['required', 'numeric', 'min:0.01', Rule::when(strtolower((string) ($normalized['type'] ?? '')) !== 'fixed', 'max:100')],
             'minimum_order_tzs' => 'nullable|numeric|min:0',
             'maximum_discount_tzs' => 'nullable|numeric|min:0',
             'usage_limit' => 'nullable|integer|min:1',

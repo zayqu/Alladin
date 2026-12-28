@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\Currency;
 use App\Models\StoreSetting;
 use App\Models\User;
+use App\Services\AdminPermissionService;
+use App\Support\MoneyConverter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
@@ -67,7 +69,7 @@ class SecurityTest extends TestCase
     {
         $admin = $this->user('admin', 'boss');
         $manager = $this->user('manager', 'manager');
-        $this->mock(\App\Services\AdminPermissionService::class, fn ($m) => $m->shouldReceive('userCan')->andReturnTrue());
+        $this->mock(AdminPermissionService::class, fn ($m) => $m->shouldReceive('userCan')->andReturnTrue());
         Sanctum::actingAs($manager);
 
         $this->putJson("/api/v1/admin/updateAdminUser/{$manager->id}", ['role' => 'admin'])->assertForbidden();
@@ -88,14 +90,14 @@ class SecurityTest extends TestCase
         $cart = fn (int $currency) => (float) $this->postJson('/api/v1/getCart', ['currency_id' => $currency])->json('items.0.price_tzs');
         $rate = function (int $value) use ($usd) {
             $usd->update(['rate_to_tzs' => $value]);
-            \App\Support\MoneyConverter::clearCache();
+            MoneyConverter::clearCache();
         };
-        \App\Support\MoneyConverter::clearCache();
+        MoneyConverter::clearCache();
 
         $this->postJson('/api/v1/addCartItem', ['product_id' => $product, 'quantity' => 1, 'currency_id' => $tzs])->assertJsonPath('items.0.price_tzs', 26000);
         $rate(2800);
         $this->assertSame(26000.0, $cart($tzs));
-        $this->assertSame(28000.0, $cart($usd->id), 'in dollars the customer still sees exactly $10');
+        $this->assertSame(26000.0, $cart($usd->id), 'the currency on screen does not change what is paid');
 
         DB::table('products')->where('id', $product)->update(['price' => 11]);
         $this->assertSame(30800.0, $cart($tzs), 'a price changed by the store applies at once');

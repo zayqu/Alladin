@@ -23,11 +23,13 @@ export function convertWithRates(amount, fromCurrencyCode, targetCurrency, rates
   return (value * fromRate) / toRate;
 }
 
-/** The price of one piece as the customer sees it, times the quantity: the same rule as the server (CartPrice). */
-export function lineAmount(unitAmount, quantity, fromCurrencyCode, targetCurrency, ratesList) {
-  const unit = convertWithRates(unitAmount, fromCurrencyCode, targetCurrency, ratesList);
-  if (unit == null) return null;
-  return Number(unit.toFixed(Number(targetCurrency?.decimal_places ?? 2))) * quantity;
+/**
+ * What several pieces cost, in shillings: one piece in whole shillings, times the quantity. The same rule as the
+ * server (CartPrice). Another currency is an estimate made from this, rounded once at the end.
+ */
+export function lineTzs(unitAmount, quantity, fromCurrencyCode, ratesList) {
+  const unit = convertWithRates(unitAmount, fromCurrencyCode, { code: "TZS" }, ratesList);
+  return unit == null ? null : Math.round(Number(unit.toPrecision(15))) * quantity;
 }
 
 export function formatWithRates(amount, fromCurrencyCode, targetCurrency, ratesList) {

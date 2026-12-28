@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class AdminCouponController extends Controller
@@ -47,7 +48,7 @@ class AdminCouponController extends Controller
             $data = $request->validate([
                 'code' => 'nullable|string|max:64|unique:coupons,code',
                 'type' => 'required|string|in:percentage,fixed',
-                'value' => 'required|numeric|min:0',
+                'value' => ['required', 'numeric', 'min:0.01', Rule::when($request->input('type') === 'percentage', 'max:100')],
                 'minimum_order_tzs' => 'nullable|numeric|min:0',
                 'maximum_discount_tzs' => 'nullable|numeric|min:0',
                 'usage_limit' => 'nullable|integer|min:1',
@@ -89,10 +90,12 @@ class AdminCouponController extends Controller
                 return response()->json(['error' => 'Coupon not found'], 404);
             }
 
+            // A new kind is checked against the old value: 5,000 off must not become 5,000 percent.
+            $request->mergeIfMissing(['value' => $coupon->value]);
             $data = $request->validate([
                 'code' => 'sometimes|string|max:64|unique:coupons,code,'.$id,
                 'type' => 'sometimes|string|in:percentage,fixed',
-                'value' => 'sometimes|numeric|min:0',
+                'value' => ['sometimes', 'numeric', 'min:0.01', Rule::when($request->input('type', $coupon->type) === 'percentage', 'max:100')],
                 'minimum_order_tzs' => 'nullable|numeric|min:0',
                 'maximum_discount_tzs' => 'nullable|numeric|min:0',
                 'usage_limit' => 'nullable|integer|min:1',

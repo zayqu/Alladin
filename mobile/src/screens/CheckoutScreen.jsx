@@ -13,10 +13,10 @@ import { useCartStore } from "../stores/cartStore";
 import { useCurrencyStore } from "../stores/currencyStore";
 import { useUserStore } from "../stores/userStore";
 import { useAppTheme } from "../hooks/useAppTheme";
-import { formatMoney } from "../utils/formatMoney";
+import { exactTzs } from "@shared/settlement.js";
 import { useToastStore } from "../stores/toastStore";
 import { openPayment } from "../utils/openPayment";
-import { clearCheckoutDraft, readCheckoutDraft, saveOrderReceipt } from "../utils/checkoutDraft";
+import { clearCheckoutDraft, readAttempt, readCheckoutDraft, saveAttempt, saveOrderReceipt } from "../utils/checkoutDraft";
 import {
   navigateToCart,
   navigateToPrivacyPolicy,
@@ -35,9 +35,10 @@ import { BUY_NOW, CART, CHECKOUT, ORDERS_PAUSED, PRIVACY, ORDER_CONFIRM } from "
 import { REQUESTS } from "@shared/requests.js";
 import { AGENT_FIELDS, EMPTY_AGENT, OWN_AGENT, SHIPPING, SHIPPING_CHOICES, shippingConsent, shippingPayload } from "@shared/shipping.js";
 import { clearCheckoutForm, readCheckoutForm, saveCheckoutForm } from "@shared/checkoutForm.js";
+import { ALREADY_PLACED, NO_ANSWER, basketOf, checkoutAttempt, reviewedBasket } from "@shared/checkoutAttempt.js";
 import { usePrivacyPolicyStore, userNeedsPolicyAcceptance } from "../stores/privacyPolicyStore";
 
-const fmt = (amount) => formatMoney(amount, { code: "TZS", decimal_places: 0 });
+const fmt = exactTzs;
 
 /** An accepted price is bought like "Buy now", but the server brings its line. */
 const NO_ITEMS = [];
@@ -98,6 +99,7 @@ export default function CheckoutScreen({ navigation, route }) {
   const quote = state.quote;
   const buyNow = quote ? NO_ITEMS : state.buyNow;
   const [buyNowItems, setBuyNowItems] = React.useState([]);
+  const [reloads, setReloads] = React.useState(0);
   const items = buyNow ? buyNowItems : cartItems;
 
   const [savedForm] = React.useState(() => readCheckoutForm(user?.id));
@@ -177,7 +179,7 @@ export default function CheckoutScreen({ navigation, route }) {
         navigation.goBack();
       });
     return () => { current = false; };
-  }, [authed, buyNow, quote, fetchCart, selectedCurrencyId, navigation]);
+  }, [authed, buyNow, quote, fetchCart, selectedCurrencyId, navigation, reloads]);
 
   const loadPaymentMethods = React.useCallback(
     () =>
@@ -243,10 +245,12 @@ export default function CheckoutScreen({ navigation, route }) {
   const discountTzs = couponDiscountTzs;
   const totalTzs = Math.max(0, subtotalTzs - discountTzs);
 
+  const couponFor = React.useRef(null);
   const applyCoupon = React.useCallback(
-    async (codeOverride) => {
+    async (codeOverride, quiet = false) => {
       const trimmed = (codeOverride ?? couponCode).trim();
       if (!trimmed) return;
+      couponFor.current = subtotalTzs;
       setCouponBusy(true);
       setCouponError("");
       try {
@@ -261,7 +265,7 @@ export default function CheckoutScreen({ navigation, route }) {
           { headers: hdr ? { "X-Guest-Token": hdr } : {} }
         );
         setCouponDiscountTzs(Number(data.discount_tzs ?? 0));
-        useToastStore.getState().show("Coupon applied");
+        if (!quiet) useToastStore.getState().show("Coupon applied");
       } catch (e) {
         setCouponDiscountTzs(0);
         setCouponError(e?.response?.data?.error ?? "Invalid coupon");
@@ -285,6 +289,13 @@ export default function CheckoutScreen({ navigation, route }) {
       void applyCoupon(trimmed);
     })();
   }, [cartLoading, items.length, couponCode, applyCoupon]);
+
+  // Another number of pieces or another price: the coupon is worked out again.
+  React.useEffect(() => {
+    if (!(couponDiscountTzs > 0) || couponFor.current === null || couponFor.current === subtotalTzs || !(subtotalTzs > 0)) return;
+    const timer = setTimeout(() => void applyCoupon(couponCode, true), 0);
+    return () => clearTimeout(timer);
+  }, [subtotalTzs, couponDiscountTzs, couponCode, applyCoupon]);
 
   const submit = async () => {
     if (items.length === 0) {
@@ -314,8 +325,9 @@ export default function CheckoutScreen({ navigation, route }) {
       return;
     }
     setLoading(true);
+    const attempt = checkoutAttempt(await readAttempt(), basketOf({ userId: user?.id, items, quote, coupon: couponCode }));
+    await saveAttempt(attempt);
     try {
-      if (!buyNow) await fetchCart(selectedCurrencyId, { silent: true });
       const { data } = await http.post(
         "/v1/checkout",
         {
@@ -330,11 +342,15 @@ export default function CheckoutScreen({ navigation, route }) {
           currency_id: selectedCurrencyId,
           items: quote ? undefined : buyNow,
           quote_id: quote,
+          checkout_key: attempt.key,
+          ...(quote ? {} : reviewedBasket(items, totalTzs)),
           coupon_code: couponCode.trim() ? couponCode.trim().toUpperCase() : undefined,
           privacy_policy_accepted: mustAcceptPolicy ? policyAccepted : undefined,
         }
       );
       orderPlaced.current = true;
+      await saveAttempt(null);
+      if (data.already_placed) Alert.alert("Checkout", ALREADY_PLACED);
       clearCheckoutForm();
       await saveOrderReceipt(data.order);
       if (!buyNow) await clearCheckoutDraft();
@@ -347,16 +363,27 @@ export default function CheckoutScreen({ navigation, route }) {
       if (payment.checkout_url) return;
       void fetchCart(selectedCurrencyId, { silent: true });
     } catch (e) {
-      if (e?.response?.data?.code === "payment_method_unavailable") void loadPaymentMethods();
+      const code = e?.response?.data?.code;
+      if (code === "payment_method_unavailable") void loadPaymentMethods();
+      if (code === "coupon_problem") {
+        setCouponDiscountTzs(0);
+        setCouponError(e.response.data.error);
+      }
+      if (code === "basket_changed") {
+        if (e.response.data.discount_tzs !== undefined) setCouponDiscountTzs(Number(e.response.data.discount_tzs));
+        if (buyNow) setReloads((n) => n + 1);
+        else void fetchCart(selectedCurrencyId, { silent: true });
+      }
       if (e?.response?.data?.errors) {
         setFieldErrors(e.response.data.errors);
         scrollRef.current?.scrollTo({ y: 0, animated: true });
       }
-      const msg = e?.response?.data?.error ?? e?.response?.data?.message ?? "Checkout failed";
+      const msg = e?.response ? e.response.data?.error ?? e.response.data?.message ?? "Checkout failed" : NO_ANSWER;
       Alert.alert("Checkout", typeof msg === "string" ? msg : "Checkout failed");
       // The order was saved: continue from there instead of creating a second one.
       const savedOrder = e?.response?.data?.order;
       if (savedOrder?.id) {
+        await saveAttempt(null);
         await saveOrderReceipt(savedOrder);
         navigation.replace("OrderConfirm", { orderId: savedOrder.id });
       }

@@ -308,8 +308,9 @@ class PaymentFallbackTest extends TestCase
         $this->postJson('/api/v1/updateCartItem', ['cart_item_id' => $item, 'quantity' => 0])->assertJsonCount(0, 'items');
 
         DB::table('cart_items')->update(['deleted_at' => null, 'quantity' => 1]);
-        $this->postJson('/api/v1/getCart')->assertJsonPath('items.0.quantity', 10);
-        $this->assertSame(10, (int) DB::table('cart_items')->value('quantity'));
+        // Never raised quietly: the cart says what is missing and the customer decides.
+        $this->postJson('/api/v1/getCart')->assertJsonPath('items.0.quantity', 1)->assertJsonPath('items.0.minimum_order_quantity', 10);
+        $this->assertSame(1, (int) DB::table('cart_items')->value('quantity'));
 
         DB::table('products')->where('id', $this->productId)->update(['stock_quantity' => 5]);
         $this->postJson('/api/v1/addCartItem', $add)->assertStatus(422);

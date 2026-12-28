@@ -11,6 +11,7 @@ class Order extends Model
 
     protected $fillable = [
         'order_number',
+        'checkout_key',
         'user_id',
         'guest_email',
         'guest_phone',
@@ -41,6 +42,8 @@ class Order extends Model
         'stock_short',
         'dispatched_at',
     ];
+
+    protected $hidden = ['checkout_key'];
 
     protected function casts(): array
     {
