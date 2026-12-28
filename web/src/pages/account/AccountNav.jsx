@@ -17,7 +17,7 @@ const AccountNav = () => {
   const waiting = { "/account/messages": unread, "/account/notifications": notices };
   return (
     <nav
-      className="flex gap-0 mb-8 flex-wrap border-b"
+      className="hidden lg:flex gap-0 mb-8 flex-wrap border-b"
       style={{ borderColor: "var(--border)" }}
       aria-label="Account"
     >

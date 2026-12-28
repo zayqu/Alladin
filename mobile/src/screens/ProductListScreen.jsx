@@ -12,10 +12,10 @@ import { asList } from "../utils/apiList";
 import ProductCard from "../components/shop/ProductCard";
 import CatalogueFilterModal from "../components/shop/CatalogueFilterModal";
 import ScreenHeader from "../components/shop/ScreenHeader";
+import WishlistHeaderButton from "../components/shop/WishlistHeaderButton";
 import CantFind from "../components/shop/CantFind";
 import Chip from "../components/shop/Chip";
 import ShopSearchBar from "../components/shop/ShopSearchBar";
-import WishlistHeaderButton from "../components/shop/WishlistHeaderButton";
 import { navigateToProductDetail } from "../navigation/navigateProductDetail";
 import { RADIUS, panelStyle, productGridCardWidth } from "../theme/ui";
 import BannerPlacementStrip from "../components/shop/BannerPlacementStrip";
@@ -213,11 +213,8 @@ export default function ProductListScreen({ route, navigation }) {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={tabMode ? ["top", "left", "right"] : ["bottom", "left", "right"]}>
-      <ScreenHeader
-        title={heading}
-        rightSlot={tabMode ? <WishlistHeaderButton navigation={navigation} colors={colors} /> : null}
-      />
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={tabMode ? ["left", "right"] : ["bottom", "left", "right"]}>
+      <ScreenHeader title={heading} />
       <CatalogueFilterModal
         visible={filterOpen}
         onClose={() => setFilterOpen(false)}
@@ -250,13 +247,16 @@ export default function ProductListScreen({ route, navigation }) {
       ) : null}
 
       <View style={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 8, gap: 10 }}>
-        <ShopSearchBar
-          colors={colors}
-          value={searchInput}
-          onChangeText={setSearchInput}
-          onSubmit={(q) => setSearchInput(q)}
-          onSelectProduct={(p) => navigateToProductDetail(navigation, p)}
-        />
+        {/* The tab has the search of the top bar. */}
+        {tabMode ? null : (
+          <ShopSearchBar
+            colors={colors}
+            value={searchInput}
+            onChangeText={setSearchInput}
+            onSubmit={(q) => setSearchInput(q)}
+            onSelectProduct={(p) => navigateToProductDetail(navigation, p)}
+          />
+        )}
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           <Text accessibilityLiveRegion="polite" style={{ flex: 1, color: colors.muted, fontSize: 15 }}>
             {searchPending ? "Searching…" : meta ? `${meta.total} product${meta.total !== 1 ? "s" : ""}` : ""}

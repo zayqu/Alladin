@@ -10,7 +10,7 @@ import lamp from "../../../assets/offline-lamp.png";
 /**
  * Shown when the shop can't be reached. `compact` sits above saved products; otherwise it fills the empty space.
  * `reason` is "offline" (no answer came) or "server" (the shop answered with an error). No answer does not prove
- * that the internet is off, so that is checked before telling anybody to turn it on.
+ * that the internet is off, so nobody is told that it is: when other places answer, the problem is ours.
  * `title` and `body` replace the words about products.
  */
 export default function ConnectionNotice({ reason = "offline", compact = false, busy = false, onRetry, style, title: givenTitle, body }) {

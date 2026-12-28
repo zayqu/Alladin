@@ -25,7 +25,7 @@ export default function OrdersScreen({ navigation, route }) {
   // In the menu the page stays and offers to sign in; opened from elsewhere it goes to the sign-in page.
   const tabMode = route.params?.tabMode === true;
   const authed = useRequireAuth(navigation, { nextScreen: "Orders", redirect: !tabMode });
-  const edges = tabMode ? ["top", "left", "right"] : ["bottom", "left", "right"];
+  const edges = tabMode ? ["left", "right"] : ["bottom", "left", "right"];
   const [orders, setOrders] = React.useState([]);
   const [meta, setMeta] = React.useState(null);
   const [page, setPage] = React.useState(1);

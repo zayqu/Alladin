@@ -8,6 +8,7 @@ use App\Services\OrderActivityService;
 use App\Services\OrderMailer;
 use App\Services\OrderStock;
 use App\Support\CheckoutGateways;
+use App\Support\SafeUpload;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -35,8 +36,8 @@ class PaymentProofController extends Controller
         ]);
         abort_unless(Order::where('user_id', $request->user()->id)->whereKey($orderId)->exists(), 404, 'Order not found');
 
-        $path = $request->file('file')?->store('payment-proofs/'.$orderId, 'local');
-        $answer = DB::transaction(function () use ($orderId, $data, $path, $request) {
+        [$path, $mime] = SafeUpload::store($request->file('file'), 'payment-proofs/'.$orderId);
+        $answer = DB::transaction(function () use ($orderId, $data, $path, $mime) {
             $order = Order::query()->lockForUpdate()->findOrFail($orderId);
             if ($order->order_status !== 'pending_payment' || $order->payment_status === 'paid' || ! CheckoutGateways::needsInstructions((string) $order->payment_method)) {
                 return 'This order is not waiting for a bank transfer.';
@@ -49,7 +50,7 @@ class PaymentProofController extends Controller
             PaymentProof::where('order_id', $orderId)->where('status', 'sent')->update(['status' => 'replaced']);
             $proof = PaymentProof::create([
                 'order_id' => $orderId, 'message' => $data['message'] ?? null, 'file_path' => $path,
-                'mime' => $path ? $request->file('file')->getMimeType() : null, 'status' => 'sent',
+                'mime' => $mime, 'status' => 'sent',
             ]);
             // The pieces stay kept while staff look for the money. Only once, and only if they are still kept.
             $until = OrderStock::holdEnds();

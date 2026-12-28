@@ -39,6 +39,6 @@ export default function ProductPrice({ product, size = "md", showSale = true }) 
 const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
   original: { fontSize: 13, textDecorationLine: "line-through" },
-  price: { fontSize: 15, fontWeight: "700" },
+  price: { fontSize: 17, fontWeight: "600" },
   priceLg: { fontSize: 24, fontWeight: "700" },
 });

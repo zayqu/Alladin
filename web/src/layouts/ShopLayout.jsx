@@ -121,22 +121,22 @@ const ShopLayout = () => {
           <div className="ml-auto flex shrink-0 items-center">
             {currencies.length > 1 && (
               <label className="flex items-center" title="Currency">
-                <MapPinIcon className="h-5 w-5" aria-hidden />
+                <MapPinIcon className="h-5 w-5 max-[379px]:hidden" aria-hidden />
                 <select value={currencyPreference} onChange={changeCurrency} className="store-header-currency" aria-label="Currency">
                   <option value="">{automaticLabel}</option>
                   {currencies.map((c) => <option key={c.id} value={c.id}>{c.code}</option>)}
                 </select>
               </label>
             )}
-            <Link to="/account/wishlist" className="relative p-2.5 lg:hidden" aria-label="Wishlist">
+            <Link to="/account/wishlist" className="relative p-2.5 max-[379px]:px-2 lg:hidden" aria-label="Wishlist">
               <HeartIcon className="h-6 w-6" />
               <CountBadge count={isAuthenticated ? wishlistCount : 0} />
             </Link>
-            <Link to="/account/notifications" className="relative p-2.5" aria-label={notices ? `Notifications, ${notices} new` : "Notifications"}>
+            <Link to="/account/notifications" className="relative p-2.5 max-[379px]:px-2" aria-label={notices ? `Notifications, ${notices} new` : "Notifications"}>
               <BellIcon className="h-6 w-6" />
               <CountBadge count={isAuthenticated ? notices : 0} />
             </Link>
-            <Link to="/account/messages" className="relative p-2.5" aria-label={unread ? `Messages, ${unread} new` : "Messages"}>
+            <Link to="/account/messages" className="relative p-2.5 max-[379px]:px-2" aria-label={unread ? `Messages, ${unread} new` : "Messages"}>
               <ChatBubbleLeftEllipsisIcon className="h-6 w-6" />
               <CountBadge count={isAuthenticated ? unread : 0} />
             </Link>
@@ -163,9 +163,9 @@ const ShopLayout = () => {
 
       <ShopMobileNav />
 
-      {/* Footer — compact on mobile (tabs handle primary navigation) */}
-      <footer className="store-footer store-footer-with-mobile-nav">
-        <div className="store-container py-8 md:py-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 text-sm hidden md:grid">
+      {/* On a phone there is no footer, as in the app: its links stand on the Account page. */}
+      <footer className="store-footer hidden lg:block">
+        <div className="store-container py-8 md:py-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 text-sm">
           <div>
             <p className="font-bold text-lg mb-3" style={{ color: "var(--text-primary)" }}>{storeName}</p>
             <p className="leading-relaxed">
@@ -210,7 +210,7 @@ const ShopLayout = () => {
           </div>
         </div>
         {footerBanners.length > 0 ? (
-          <div className="store-container pt-6 pb-2 hidden md:block">
+          <div className="store-container pt-6 pb-2">
             <BannerPlacementStrip banners={footerBanners} variant="footer" />
           </div>
         ) : null}
@@ -220,8 +220,7 @@ const ShopLayout = () => {
            
           >
             <ThemeToggleButton className="p-2.5" />
-            <p className="hidden md:block">© {new Date().getFullYear()} {storeName}. All rights reserved.</p>
-            <p className="flex gap-4 text-sm md:hidden"><Link to="/account/messages/general" className="py-1 font-semibold underline underline-offset-4">Write to us</Link><Link to="/help" className="py-1 underline underline-offset-4">Help</Link>{brand.has_returns_policy ? <Link to="/returns" className="py-1 underline underline-offset-4">Returns</Link> : null}</p>
+            <p>© {new Date().getFullYear()} {storeName}. All rights reserved.</p>
             <p>{welcomeMsg}</p>
           </div>
         </div>

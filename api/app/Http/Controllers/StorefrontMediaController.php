@@ -27,7 +27,7 @@ class StorefrontMediaController extends Controller
             abort(404);
         }
 
-        $headers = ['Cache-Control' => 'public, max-age=604800'];
+        $headers = ['Cache-Control' => 'public, max-age=604800', 'X-Content-Type-Options' => 'nosniff', 'Content-Security-Policy' => "default-src 'none'; style-src 'unsafe-inline'; sandbox"];
 
         return Storage::disk('public')->response($this->lightVersion($path, (int) $request->query('w')) ?? $path, null, $headers);
     }

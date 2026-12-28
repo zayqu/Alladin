@@ -7,8 +7,8 @@ export const ON_PRIMARY = "#0a0a0a";
 
 export function screenTitleStyle(colors) {
   return {
-    fontSize: 28,
-    lineHeight: 34,
+    fontSize: 26,
+    lineHeight: 32,
     fontWeight: "700",
     color: colors.text,
     letterSpacing: -0.4,

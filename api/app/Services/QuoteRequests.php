@@ -8,6 +8,7 @@ use App\Models\QuoteRequest;
 use App\Models\User;
 use App\Support\MoneyConverter;
 use App\Support\ProductPhotos;
+use App\Support\SafeUpload;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -39,8 +40,9 @@ class QuoteRequests
             $asked = DB::transaction(function () use ($user, $data, $photos, &$paths) {
                 $asked = QuoteRequest::create($data + ['user_id' => $user->id, 'status' => 'waiting', 'waiting_since' => now()]);
                 foreach ($photos as $photo) {
-                    $paths[] = $path = $photo->store('quote-requests/'.$asked->id, 'local');
-                    $asked->photos()->create(['path' => $path, 'mime' => $photo->getMimeType()]);
+                    [$path, $mime] = SafeUpload::store($photo, 'quote-requests/'.$asked->id, 'photos');
+                    $paths[] = $path;
+                    $asked->photos()->create(['path' => $path, 'mime' => $mime]);
                 }
 
                 return $asked;
@@ -62,10 +64,10 @@ class QuoteRequests
         if (! $tzs || round($tzs) < 1) {
             $this->refuse('This price cannot be changed into shillings. Check the currency and its rate.', 'unit_price');
         }
-        $path = $photo?->store('quotes/'.$requestId, 'local');
+        [$path, $mime] = SafeUpload::store($photo, 'quotes/'.$requestId, 'photo');
 
         try {
-            $quote = DB::transaction(function () use ($requestId, $data, $photo, $path, $staffId, $tzs) {
+            $quote = DB::transaction(function () use ($requestId, $data, $path, $mime, $staffId, $tzs) {
                 $asked = QuoteRequest::lockForUpdate()->findOrFail($requestId);
                 $before = isset($data['quote_id']) ? Quote::where('quote_request_id', $asked->id)->with('order')->findOrFail($data['quote_id']) : null;
                 if ($asked->status === 'closed') {
@@ -82,7 +84,7 @@ class QuoteRequests
                     'product_id' => $data['product_id'] ?? null, 'title' => $data['title'], 'description' => $data['description'] ?? null, 'quantity' => $data['quantity'],
                     'unit_price' => $data['unit_price'], 'currency_code' => strtoupper($data['currency_code']), 'unit_price_tzs' => round($tzs),
                     'production_days' => $data['production_days'] ?? null, 'note' => $data['note'] ?? null,
-                    'photo_path' => $path ?? $before?->photo_path, 'photo_mime' => $photo?->getMimeType() ?? $before?->photo_mime,
+                    'photo_path' => $path ?? $before?->photo_path, 'photo_mime' => $mime ?? $before?->photo_mime,
                     'valid_until' => now()->addDays((int) $data['days'])->toDateString(), 'status' => 'offered', 'created_by_user_id' => $staffId,
                 ]);
                 $asked->update(['status' => 'quoted', 'waiting_since' => null]);

@@ -175,7 +175,7 @@ export function buildMobileColors(isDark, brand = DEFAULT_BRAND) {
     accentSoft: isDark ? rgbaFromHex(primary, 0.28) : mixWithWhite(primary, 0.88),
     primary: primary,
     secondary: brand.secondary_color || DEFAULT_BRAND.secondary_color,
-    tabBarBg: isDark ? "#000000" : "#ffffff",
+    tabBarBg: isDark ? "#1c1c1e" : "#ffffff",
     headerBg: brand.secondary_color || DEFAULT_BRAND.secondary_color,
     /** Floating chips on product images — matches web `.dark .product-card__wishlist`. */
     overlayOnImage: isDark ? "rgba(44, 44, 46, 0.95)" : "rgba(255, 255, 255, 0.95)",

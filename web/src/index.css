@@ -252,7 +252,7 @@ html {
 
 .store-main-with-mobile-nav {
   padding-top: 0.75rem;
-  padding-bottom: calc(var(--store-mobile-nav-height) + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(var(--store-mobile-nav-height) + 1.25rem + env(safe-area-inset-bottom, 0px));
 }
 
 @media (min-width: 768px) {
@@ -267,9 +267,6 @@ html {
     padding-bottom: 3rem;
   }
 
-  .store-footer-with-mobile-nav {
-    padding-bottom: 0;
-  }
 }
 
 /* Compact sticky shop header on phones */
@@ -299,13 +296,9 @@ html {
   color: var(--text-secondary);
 }
 
-.store-footer-with-mobile-nav {
-  padding-bottom: calc(var(--store-mobile-nav-height) + env(safe-area-inset-bottom, 0px));
-}
-
-/* The buy bar on a product page may not cover the end of the footer. */
+/* The buy bar on a product page may not cover the end of the page. */
 @media (max-width: 1023px) {
-  body:has(.pdp-sticky-actions) .store-footer-with-mobile-nav {
+  body:has(.pdp-sticky-actions) .store-main-with-mobile-nav {
     padding-bottom: calc(var(--store-mobile-nav-height) + 8rem + env(safe-area-inset-bottom, 0px));
   }
 }
@@ -629,6 +622,55 @@ html {
 /* The whole product is in view without scrolling, also on a small laptop */
 .product-photo {
   height: min(100vw - 2rem, max(18rem, 100svh - 15rem), 40rem);
+}
+
+.product-card__photos {
+  display: flex;
+  height: 100%;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.product-card__photos::-webkit-scrollbar {
+  display: none;
+}
+
+.product-card__photos img {
+  flex: 0 0 100%;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  scroll-snap-align: center;
+}
+
+.product-card__dots {
+  position: absolute;
+  inset: auto 0 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  pointer-events: none;
+}
+
+@media (min-width: 768px) {
+  .product-card__dots {
+    display: none;
+  }
+}
+
+.product-card__dots span {
+  width: 5px;
+  height: 5px;
+  border-radius: 9999px;
+  background: var(--border-strong, var(--border));
+}
+
+.product-card__dots span[data-on] {
+  width: 6px;
+  height: 6px;
+  background: var(--brand-primary);
 }
 
 .product-card__title {

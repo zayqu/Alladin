@@ -8,6 +8,7 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Models\QuoteRequest;
 use App\Models\User;
+use App\Support\SafeUpload;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
@@ -108,12 +109,12 @@ class Conversations
         }
         $conversation = self::saved($conversation);
 
-        $path = $file?->store('messages/'.$conversation->id, 'local');
+        [$path, $mime] = SafeUpload::store($file, 'messages/'.$conversation->id);
         try {
-            $message = DB::transaction(function () use ($conversation, $data, $file, $path, $fromStaff, $request) {
+            $message = DB::transaction(function () use ($conversation, $data, $path, $mime, $fromStaff, $request) {
                 $message = $conversation->messages()->create([
                     'from_staff' => $fromStaff, 'sender_id' => $request->user()->id, 'body' => trim($data['body'] ?? '') ?: null,
-                    'file_path' => $path, 'mime' => $file?->getMimeType(), 'product_id' => $data['product_id'] ?? null, 'client_key' => $data['key'],
+                    'file_path' => $path, 'mime' => $mime, 'product_id' => $data['product_id'] ?? null, 'client_key' => $data['key'],
                 ]);
                 $conversation->update(['last_message_at' => now(), 'needs_answer' => ! $fromStaff]);
 

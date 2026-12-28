@@ -28,6 +28,7 @@ export default function ProductCard({ product, onPress, style, width, browseOnly
   const outOfStock = !canOrderMinimum(product) || isOutOfStock(product);
   const minimum = minimumOrderQuantity(product);
   const colorCount = productColors(product.images).length;
+  const note = [minimum > 1 && `Min. order ${minimum}`, colorCount > 1 && `${colorCount} colours`].filter(Boolean).join(" · ");
   const wishlisted = wishlistItems.some((i) => (i.product_id ?? i.id) === product.id);
   const cardWidth = width ?? productGridCardWidth(screenWidth);
 
@@ -102,12 +103,11 @@ export default function ProductCard({ product, onPress, style, width, browseOnly
           ) : null}
         </View>
         <View style={{ paddingTop: 8, paddingBottom: 6, gap: 2 }}>
-          <Text style={{ color: colors.text, fontSize: 14, lineHeight: 19 }} numberOfLines={2}>
+          <Text style={{ color: colors.text, fontSize: 15, lineHeight: 20 }} numberOfLines={2}>
             {product.name}
           </Text>
           <ProductPrice product={product} />
-          {colorCount > 1 ? <Text style={{ color: colors.muted, fontSize: 12 }}>{colorCount} colours</Text> : null}
-          {minimum > 1 ? <Text style={{ color: colors.muted, fontSize: 12 }}>Min. order {minimum}</Text> : null}
+          {note ? <Text style={{ color: colors.muted, fontSize: 13 }}>{note}</Text> : null}
         </View>
       </TouchableOpacity>
     </View>

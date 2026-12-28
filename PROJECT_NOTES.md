@@ -101,6 +101,15 @@ Read this first, before any work. Update it after every job. Owner: Maziku. The 
 
 What is done, what comes next and what waits for the owner is in [MILESTONES.md](MILESTONES.md). It is the only list; do not start another one here.
 
+## Files from customers, and the phone website (28 December 2026)
+
+- **Every private photo goes through `SafeUpload`** (messages, bank receipts, price requests, our price photos). It draws the photo again and keeps only that new picture: hidden code and the place where it was taken are gone. Limits: 5 MB, 50 megapixels. PDFs are kept as they are: open them only in the browser. Files are on the private disk with a random name, never in a public folder. Use `SafeUpload` for any new upload
+- SVG uploads are no longer accepted in the admin: an SVG can carry scripts
+- **On a phone the website looks like the app** (owner, 28 Dec): no footer below 1024 px. Its links stand on `/account`, which is the same list as the app's Account screen and also works signed out. Put a new footer link there too
+- **The phone browser is the model and the app follows it** (owner, 28 Dec), not the other way round. The app's top part on every tab is `ShopTopBar`: logo, name, currency, wishlist, notifications, messages, search, the same as `ShopLayout`. Change both together. Pages behind the tabs keep the phone's own back arrow. Photos on product cards slide in both
+- **The app never says "No internet" any more.** We cannot prove it. When other places answer it says the problem is ours, otherwise "We couldn't connect". A web page that comes instead of data (a robot check) counts as an error
+- 28 Dec, morning: the phone app failed on three networks while the shop worked in the browser of the same phone. Both use api.daraja.co.tz. From outside, alladinevents.com answered with "Bot Verification". So the likely cause is the robot check, which an app cannot answer; Asura must confirm and exempt the API
+
 ## Notifications (27 December 2026, Figma screens 113 to 115)
 
 - One list for the customer: `customer_notices`, written by `CustomerNotices`. Order news comes from the order history (`OrderActivityLog`), so a new kind of history line is told there. Nobody gets news about what they did themselves. Messages are not copied: the list shows conversations with something unread

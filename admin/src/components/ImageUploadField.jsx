@@ -33,13 +33,12 @@ export default function ImageUploadField({
       "image/gif",
       "image/webp",
       "image/bmp",
-      "image/svg+xml",
     ];
     const ext = file?.name?.split(".").pop()?.toLowerCase() ?? "";
-    const allowedExt = ["jpg", "jpeg", "png", "gif", "webp", "bmp", "svg"];
+    const allowedExt = ["jpg", "jpeg", "png", "gif", "webp", "bmp"];
     const typeOk = file && (allowedTypes.includes(file.type) || allowedExt.includes(ext));
     if (!typeOk) {
-      toast.error("Choose an image file (JPG, PNG, WebP, GIF, SVG)");
+      toast.error("Choose an image file (JPG, PNG, WebP, GIF)");
       return;
     }
     if (file.size > 5120 * 1024) {
@@ -98,7 +97,7 @@ export default function ImageUploadField({
             {uploading ? "Uploading…" : value ? "Replace image" : "Upload image"}
             <input
               type="file"
-              accept="image/jpeg,image/png,image/webp,image/gif,image/bmp,image/svg+xml,.jpg,.jpeg,.png,.webp,.gif,.bmp,.svg"
+              accept="image/jpeg,image/png,image/webp,image/gif,image/bmp,.jpg,.jpeg,.png,.webp,.gif,.bmp"
               className="hidden"
               onChange={(e) => void handleFile(e)}
             />
@@ -116,7 +115,7 @@ export default function ImageUploadField({
         </div>
       </div>
       <p className="text-xs text-zinc-500">
-        {hint || "JPG, PNG, WebP, GIF, SVG — max 5 MB. WebP recommended for quality and smaller file size."}
+        {hint || "JPG, PNG, WebP, GIF — max 5 MB. WebP recommended for quality and smaller file size."}
       </p>
     </div>
   );

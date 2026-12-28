@@ -1,5 +1,5 @@
 import React from "react";
-import { createBrowserRouter, Navigate } from "react-router-dom";
+import { createBrowserRouter } from "react-router-dom";
 import ShopLayout from "@/layouts/ShopLayout.jsx";
 import RequireAuth from "@/components/RequireAuth.jsx";
 
@@ -32,6 +32,7 @@ const RequestPage = later(() => import("@/pages/account/RequestPage.jsx"));
 const QuotePage = later(() => import("@/pages/account/QuotePage.jsx"));
 const NotificationsPage = later(() => import("@/pages/account/NotificationsPage.jsx"));
 const NoticeSettingsPage = later(() => import("@/pages/account/NoticeSettingsPage.jsx"));
+const AccountPage = later(() => import("@/pages/account/AccountPage.jsx"));
 const PrivacyPolicyPage = later(() => import("@/pages/shop/PrivacyPolicyPage.jsx"));
 const LoginPage = later(() => import("@/pages/auth/LoginPage.jsx"));
 const RegisterPage = later(() => import("@/pages/auth/RegisterPage.jsx"));
@@ -72,7 +73,7 @@ const router = createBrowserRouter([
       {
         path: "account",
         children: [
-          { index: true, element: <Navigate to="orders" replace /> },
+          { index: true, element: <AccountPage /> },
           {
             path: "orders",
             element: (

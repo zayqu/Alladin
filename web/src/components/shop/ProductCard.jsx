@@ -3,7 +3,6 @@ import { Link, useNavigate } from "react-router-dom";
 import { useReturnHere } from "@/utils/signInReturn.js";
 import { HeartIcon } from "@heroicons/react/24/outline";
 import { HeartIcon as HeartSolid } from "@heroicons/react/24/solid";
-import { HiOutlineCube } from "react-icons/hi2";
 import api from "@/api/http.js";
 import { useUserStore } from "@/stores/userStore.js";
 import { useWishlistStore } from "@/stores/wishlistStore.js";
@@ -11,9 +10,7 @@ import { ProductPrice } from "@/components/shop/ProductPrice.jsx";
 import { useToast } from "@/hooks/toast.js";
 import { productColors } from "@shared/productColors.js";
 import { canOrderMinimum, isOutOfStock, minimumOrderQuantity } from "@shared/productStock.js";
-import { resolveMediaUrl } from "@/utils/mediaUrl.js";
-import { photoSources } from "@shared/mediaUrl.js";
-import { productImageUrl } from "@/components/shop/ProductImageGallery.jsx";
+import ProductCardPhotos from "@/components/shop/ProductCardPhotos.jsx";
 
 /** Photo, name, price, minimum order. Colour, quantity and buying are on the product page, as in the app. */
 export default function ProductCard({ product }) {
@@ -28,7 +25,6 @@ export default function ProductCard({ product }) {
   const soldOut = !canOrderMinimum(product) || isOutOfStock(product);
   const minimum = minimumOrderQuantity(product);
   const colorCount = productColors(product.images).length;
-  const photo = resolveMediaUrl(product.primary_image) || productImageUrl(product.images?.[0]);
   const wishlisted = wishlistItems.some((i) => (i.product_id ?? i.id) === product.id);
   const note = [minimum > 1 && `Min. order ${minimum}`, colorCount > 1 && `${colorCount} colours`].filter(Boolean).join(" · ");
 
@@ -51,11 +47,7 @@ export default function ProductCard({ product }) {
     <article className="product-card relative">
       <Link to={`/products/${product.slug ?? product.id}`} className="block min-w-0">
         <div className="product-card__image-wrap">
-          {photo ? (
-            <img {...photoSources(photo, "(min-width: 1280px) 290px, (min-width: 640px) 30vw, 45vw")} alt="" loading="lazy" decoding="async" className="h-full w-full object-contain" />
-          ) : (
-            <span className="flex h-full items-center justify-center"><HiOutlineCube className="h-12 w-12" style={{ color: "var(--text-muted)" }} aria-hidden /></span>
-          )}
+          <ProductCardPhotos product={product} />
           {soldOut && (
             <span className="absolute left-2 top-2 rounded px-2 py-1 text-xs font-semibold" style={{ background: "var(--text-primary)", color: "var(--bg-base)" }}>Sold out</span>
           )}

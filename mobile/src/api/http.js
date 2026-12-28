@@ -31,6 +31,13 @@ http.interceptors.request.use((config) => {
   return config;
 });
 
+// A robot check or a page of the network instead of our data. The app cannot answer it, so it counts as an error.
+const onlyData = (response) => (typeof response.data === "string" && /^\s*</.test(response.data)
+  ? Promise.reject(Object.assign(new Error("A page came instead of data"), { response, config: response.config }))
+  : response);
+publicHttp.interceptors.response.use(onlyData);
+http.interceptors.response.use(onlyData);
+
 // The server no longer accepts this sign-in: sign out here too, instead of showing empty pages.
 http.interceptors.response.use(undefined, (error) => {
   const { useUserStore } = require("../stores/userStore");

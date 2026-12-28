@@ -9,7 +9,7 @@ export const REQUESTS = {
   emptyTitle: "No requests yet",
   emptyBody: "Tell us what you need and how many. We look for it in China and send you a price.",
   emptyGroup: "Nothing here",
-  loadFailed: "We can’t load your requests right now. Check your connection.",
+  loadFailed: "We can’t load your requests right now",
   missing: "This request is not in your account.",
   retry: "Try again",
   what: "What do you need?",

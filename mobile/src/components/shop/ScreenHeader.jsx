@@ -10,7 +10,7 @@ export default function ScreenHeader({ title, subtitle, rightSlot }) {
       style={{
         paddingHorizontal: 16,
         paddingBottom: 10,
-        paddingTop: 4,
+        paddingTop: 12,
         flexDirection: "row",
         alignItems: "flex-start",
         justifyContent: "space-between",

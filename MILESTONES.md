@@ -91,9 +91,14 @@ Smaller drawn parts to check against the shop when Figma is open: search by word
 
 - **Price requests** (part A) in shop, app and admin, tested from the request to the order. After it is live: one try by the owner, then add the photo of the offer to the order line
 - **Notifications** (part B): list, needs action, email choices, in shop and app. Phone notifications are built; they wait for the owner's Firebase key, and must be tried on his phone before 1.1.0
+- Photos from customers are cleaned before they are kept; phone website without a footer; the app has the same top part, menu colour and product cards as the phone website
 - "New version" message with its three boxes in General Settings, and the honest "We can't reach the shop" screen. Fill the Google Play version only after Google approves 1.1.0
 - Store pictures: need the real product photos from the shop, so after the block is gone. Version 1.1.0 after the owner's phone test
 - Owner said yes on 27 Dec to sending the app to Google **after** he has seen everything (texts, pictures, answers)
+
+## Before any new feature: the review of 28 December (feedback.md)
+
+Six findings about money and stock, each to check in the code first, then fix with a test: FB-040 (pay and do not pay on one page), FB-041 (an invoice that says paid), FB-042 (a missing currency rate makes a price zero), FB-043 (unpaid orders in the dispatch list), FB-044 (delivered goods back in stock), FB-045 (Excel import removes working photos). Then FB-046 to FB-069.
 
 ## Waiting for the owner
 

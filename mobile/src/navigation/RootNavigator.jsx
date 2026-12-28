@@ -53,6 +53,7 @@ import { onPushTap, registerPhone } from "../utils/push";
 import { NOTICES, noticeScreen } from "@shared/notices.js";
 import { canSearchByPhoto } from "../utils/photoParts";
 import BannerPopup from "../components/shop/BannerPopup";
+import ShopTopBar from "../components/shop/ShopTopBar";
 import UpdateNotice from "../components/shop/UpdateNotice";
 import { useAppUpdate } from "../hooks/useAppUpdate";
 import PrivacyPolicyGate from "../components/shop/PrivacyPolicyGate";
@@ -93,7 +94,7 @@ function MainTabs() {
     <>
     <Tab.Navigator
       screenOptions={{
-        headerShown: false,
+        header: ({ navigation: nav }) => <ShopTopBar navigation={nav} />,
         tabBarStyle: {
           borderTopWidth: StyleSheet.hairlineWidth,
           borderTopColor: colors.border,

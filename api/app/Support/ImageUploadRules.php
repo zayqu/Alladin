@@ -4,8 +4,8 @@ namespace App\Support;
 
 final class ImageUploadRules
 {
-    /** Allowed image mime types including WebP for lightweight uploads. */
-    public const MIMES = 'jpeg,jpg,png,gif,webp,bmp,svg';
+    /** No SVG: that is a page that can carry scripts, not only a picture. */
+    public const MIMES = 'jpeg,jpg,png,gif,webp,bmp';
 
     public const MAX_KB = 5120;
 

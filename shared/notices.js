@@ -7,7 +7,7 @@ export const NOTICES = {
   emptyTitle: "Nothing new",
   emptyBody: "We tell you here about your orders, prices and messages.",
   emptyGroup: "Nothing here",
-  loadFailed: "We can’t load your notifications right now.",
+  loadFailed: "We can’t load your notifications right now",
   saved: (time) => `Showing what we knew at ${time}.`,
   retry: "Try again",
   older: "Show older",

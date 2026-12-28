@@ -27,7 +27,7 @@ export const CHAT = {
   photo: "Photo",
   pdf: "PDF",
   photoFailed: "The photo could not be opened",
-  loadFailed: "We can’t load your messages right now. Check your connection.",
+  loadFailed: "We can’t load your messages right now",
   offline: "No connection. New messages show when it is back.",
   retry: "Try again",
   missing: "This order is not in your account.",

@@ -132,7 +132,7 @@ const ProfilePage = () => {
   };
 
   return (
-    <AccountShell>
+    <AccountShell title="Profile">
       <div className="grid lg:grid-cols-2 gap-6">
         <StorePanel title="Profile details">
           <form onSubmit={handleProfile} className="space-y-4">

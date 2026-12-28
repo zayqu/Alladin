@@ -10,7 +10,6 @@ import { navigateToBrands } from "../navigation/getRootNavigation";
 import { useTabScreenPadding } from "../hooks/useTabScreenPadding";
 import { asList } from "../utils/apiList";
 import ScreenHeader from "../components/shop/ScreenHeader";
-import ShopSearchBar from "../components/shop/ShopSearchBar";
 import CategoryTile from "../components/shop/CategoryTile";
 import BannerPlacementStrip from "../components/shop/BannerPlacementStrip";
 import { useBanners } from "../hooks/useBanners";
@@ -56,14 +55,14 @@ export default function CategoriesScreen({ navigation }) {
 
   if (loading && rows.length === 0 && !loadError) {
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg, justifyContent: "center" }} edges={["top", "left", "right"]}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg, justifyContent: "center" }} edges={["left", "right"]}>
         <ActivityIndicator color={colors.accent} />
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={["top", "left", "right"]}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={["left", "right"]}>
       <ScreenHeader title="Categories" />
 
       {loadError && rows.length === 0 ? (
@@ -87,15 +86,9 @@ export default function CategoriesScreen({ navigation }) {
               />
             ) : null}
             <View style={{ paddingHorizontal: 16 }}>
-              <ShopSearchBar
-                colors={colors}
-                onSubmit={(query) =>
-                  navigateToProductList(navigation, { title: "Search results", initialSearch: query })
-                }
-              />
               <TouchableOpacity
                 onPress={() => navigateToBrands(navigation)}
-                style={{ marginTop: 10, alignSelf: "flex-start" }}
+                style={{ alignSelf: "flex-start" }}
               >
                 <Text style={{ color: colors.text, fontWeight: "600", fontSize: 13 }}>
                   {CATALOG_CROSS_LINKS.browseBrands}

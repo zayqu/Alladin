@@ -59,8 +59,8 @@ export default function AccountScreen({ navigation }) {
   const bottomPad = useTabScreenPadding(16);
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={["top", "left", "right"]}>
-      <ScrollView contentContainerStyle={{ paddingVertical: 8, paddingBottom: bottomPad }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={["left", "right"]}>
+      <ScrollView contentContainerStyle={{ paddingBottom: bottomPad }}>
         <ScreenHeader title="Account" subtitle={token ? [user?.name, user?.phone].filter(Boolean).join(" · ") : undefined} />
 
         <View style={{ paddingHorizontal: 16 }}>

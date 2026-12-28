@@ -10,7 +10,7 @@ const TABS = [
   { to: "/categories", label: "Categories", icon: "categories", isActive: (path) => path.startsWith("/categories") },
   { to: "/cart", label: "Cart", icon: "cart", isActive: (path) => path === "/cart" || path === "/checkout", showBadge: true },
   { to: "/account/orders", label: "Orders", icon: "orders", isActive: (path) => path.startsWith("/account/orders") || path.startsWith("/order-confirm") },
-  { to: "/account/profile", label: "Account", icon: "account", isActive: (path) => /^\/(account\/(profile|wishlist)|auth)/.test(path) },
+  { to: "/account", label: "Account", icon: "account", isActive: (path) => /^\/(account(?!\/orders)|auth|help|returns|privacy-policy)/.test(path) },
 ];
 
 function MenuIcon({ name }) {
