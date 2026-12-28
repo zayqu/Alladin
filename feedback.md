@@ -7,6 +7,10 @@
 
 ## 1. Executive summary
 
+### Follow-up decision — mobile availability, 28 December 2026 (EAT)
+
+Owner reports that the Shop and Messages screens fail across three different internet connections. The screenshots show saved product cards under "No internet connection" and an unavailable message list. The public shop and the public catalogue API responded from the connected browser during this independent review. That establishes reachability from one route at one moment, but does not establish reachability from the phone or prove a permanent recovery. Escalate FB-070 before soliciting customers. Correct the error handling in FB-071 and reopen the mobile portion of FB-029. Retain the campaign in draft and continue the financial integrity review.
+
 ### Current decision — 28 December 2026 (EAT)
 
 Rechecked the ten commits through [9484a0a](https://github.com/zayqu/Alladin/tree/9484a0ab136c1bcfe12b6f9ed6ab4f29564e3dd6). Bank receipt submission, quote requests and customer notifications are now implemented in source and covered by passing API tests. The earlier verification and the development agent's answers were restored by the development team and are preserved here. Six new P0 findings still require remediation or independent evidence before payment and dispatch sign-off. A real customer loss has not been demonstrated. The marketing invitation remains in draft as directed by the owner. See [today's verification](#verification-on-28-december-2026).
@@ -145,6 +149,15 @@ Rechecked the ten commits through [9484a0a](https://github.com/zayqu/Alladin/tre
 - **Impact.** A bad replacement can remove the cover and every colour a customer could select. Even valid URLs can lose the colour mapping. No catalogue mutation was performed.
 - **Recommendation.** Hold bulk image replacement until it has a recoverable path. Stage and validate the full set, preview the colour diff and switch records atomically. Defer cleanup of old files until storage recovery is proven. Default to preserving existing photos.
 - **Acceptance.** Seed a gold and silver gallery in isolated storage. Test invalid-only, mixed, interrupted, empty and valid replacements. Failed or omitted changes keep both files, primary and colours byte-for-byte. A successful change preserves approved variants and can be rolled back.
+
+#### FB-070 — Customers cannot reliably reach the catalogue and support service
+
+**Availability / platform · P0 · OPEN; intermittent incident reported, exact cause pending provider evidence** — mobile Shop and Messages, `alladinevents.com`, API at `api.daraja.co.tz`.
+
+- **Evidence.** Owner supplied two screenshots on 28 December 2026 and reports trying three different internet connections. Shop shows cached products and a refresh notice, Messages fails to load. `PROJECT_NOTES.md:123–128` records two earlier incidents attributed by the developer to hosting firewall blocks (latest 27 December), when the shop/API connections closed while other sites worked. It explicitly says the cause was not fixed. `MILESTONES.md` records the Asura investigation as pending. Independently observed today: public [shop](https://alladinevents.com/) loaded current catalogue, and [public API](https://api.daraja.co.tz/api/v1/getProductsPublic?per_page=1) returned "Products fetched successfully" and a published item. No contemporaneous phone HTTP status, server firewall logs, or hosting-provider confirmation available. A working browser route does not rule out intermittent or network-specific blocks. API and web revisions served to the phone are unknown.
+- **Impact.** Customers on affected networks cannot refresh products or access the only approved customer-support channel. Cached prices can be misleading and customers may abandon before registration or payment. Shared carrier addresses may affect multiple people if a false-positive rule blocks one address. Exact extent is unknown.
+- **Recommendation.** Platform owner and Asura should correlate the failed request times from each affected network with firewall/WAF, access and application logs, record the rule ID or rejection reason privately, and check DNS A/AAAA, TLS/SNI and origin routing for the shop and API. Confirm whether requests reach Laravel. Apply a narrow provider-approved correction to the offending rule if proven, retaining authentication, defensive rate controls and other security protections. Do not disable the firewall broadly, bypass blocks, or publish customer network identifiers. Add low-volume external availability monitoring for the public health and catalogue endpoints, response status and duration, with an alert after consecutive failures. Confirm matching deployed server/app revisions and endpoint URL in the installed preview. If authenticated Messages alone fails, inspect its endpoint and migration status in isolated staging or approved read-only logs.
+- **Acceptance.** With owner cooperation, test the same installed app across the three reported networks after the provider's correction. Shop loads fresh results, prices and categories, and synthetic authorized support account opens Messages and refreshes normally. Record timestamps, anonymized network labels, request IDs and statuses. Confirm sustained public API success over at least 24 hours with low-frequency checks. Simulate rejection, timeout and server failure in staging. The app must retain safe browse-only cache and never authorize checkout with unverified prices. No actual customer account accessed, no firewall or production changes made by reviewer. Close only with incident root-cause and post-fix evidence.
 
 ## 3. Functionality
 
@@ -436,6 +449,15 @@ Rechecked the ten commits through [9484a0a](https://github.com/zayqu/Alladin/tre
 - **Impact.** Low-vision buyers may miss an error or which delivery option is selected. The calculations use default tokens. Rendered device contrast still needs verification.
 - **Recommendation.** Use a single source of truth. Try #B8B8B8 for dark hints, #E58E87 for dark errors, #828282 for required light outlines and #86868B for dark outlines. Keep gold fills with black text (10.00:1). Add a distinct checked mark or selected label.
 - **Acceptance.** Measure final rendered colours after settings load at 390, 768 and 1440 px and on a native device. Require at least 4.5:1 for normal [text](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) and 3:1 for [necessary controls and state cues](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html). Confirm keyboard focus and spoken selection in both themes.
+
+#### FB-071 — Mobile connectivity notices confuse API errors with lost internet
+
+**Mobile UX / reliability · P1 · NEW; source and offline reproduction verified** — `mobile/src/screens/MessagesScreen.jsx:23–47`, `mobile/src/components/shop/ConnectionNotice.jsx:16–40`, `mobile/src/utils/internetWorks.js:1–13`, `mobile/src/screens/HomeScreen.jsx:104–126`, `shared/messages.js:30`, `mobile/src/api/http.js`.
+
+- **Evidence.** Both screenshots use the existing shared notices. Messages catches every failure with no reason and renders a connection notice whose default reason is "offline". A 500 or 404 response from a reachable API is therefore indistinguishable from a transport failure by that screen. The shared probe checks three external URLs with HEAD and returns false if all fail or take longer than five seconds. Failure of those probes cannot establish loss of all internet connectivity. The notice also accepts any HTTP response as proof of connection without assessing captive portal or expected response. It runs on busy state changes only; Messages does not supply busy state or error reason while refreshing. Compact text always describes the last visit, which may be inappropriate for other resources. Offline synthetic fixtures using the pinned source and mocked fetch reproduced false for blocked/slow probes, true for a responding HTTP 503, and the exact "No internet"/Wi-Fi advice branch for a Messages server error passed with default reason and failed probes. Sending reason "server" produced server-unreachable text instead. The installed phone version is not identified.
+- **Impact.** Repeated network switching cannot fix an API-side problem. Wrong instructions shift troubleshooting burden to customers, hide actionable HTTP error distinctions, and undermine trust in the app-only support channel.
+- **Recommendation.** Introduce a shared typed error classification for transport loss, timeout, 401/session expiry, permission denied, missing endpoint or incompatible version, 429 with retry time, 5xx, malformed payload and unknown. Use native connectivity state if available in the installed runtime, treating unknown internet reachability as unknown. Without affirmative offline evidence, default to "We couldn’t connect to Alladin. Please try again in a moment." For an actual server response, state that Alladin cannot load the requested content, and handle sign-in only for a definitively rejected session. Make third-party probes optional, bounded, abortable and never the deciding offline evidence. Refresh should show in-flight status, prevent duplicates, re-evaluate reason and safely clear a prior error after successful data. Show last successful refresh time for cached products and use service-specific wording for Messages. Log anonymized endpoint, status, duration, request ID and app/runtime version to authorized diagnostics, without credentials, conversations, personal data or receipt URLs. No new app build authorized during audit.
+- **Acceptance.** Automated fixtures cover device offline, connected device with all external probes unavailable, slow network, DNS/TLS/timeout, 401, 403, 404, 429, 500, malformed response, empty successful list and recovery. Shop and Messages show actionable, distinct notices. A reachable API response never triggers "Turn on Wi-Fi", and a blocked or slow probe never alone triggers "No internet connection". One retry in flight, stale prices visibly marked and never accepted as settlement, no stale notices after recovery. Verify in approved preview on physical Android, and in iOS staging when available.
 
 ## 5. SEO
 
@@ -919,6 +941,13 @@ Proposed sequence within the existing owner-approved milestones. P0s are escalat
 
 **Response format for each new ID.** Record date, decision, responsible owner, implementation commit, environment, exact fixture, expected and observed results, residual risk and independent retest. Until that evidence is appended, the status here remains NEW. Never copy customer or banking details into the response.
 
+### Mobile incident prioritization
+
+| Priority | Finding | Responsible owner | Evidence required |
+| --- | --- | --- | --- |
+| P0 | FB-070 | Hosting owner, Asura, API lead | Correlated incident evidence and verified multi-network recovery |
+| P1 | FB-071, FB-029 | Mobile lead, QA | Error matrix and partial catalogue recovery on physical device |
+
 ## 12. Verification results
 
 **Audit window** — 26 December 2026 EAT. Normal browsing only on the public shop. The first connected browser showed a signed-in navigation state. Only public storefront pages were used there. The guest path used a separate signed-out browser. No real customer account pages, credentials or payment sessions were used.
@@ -1053,6 +1082,24 @@ To reproduce, use sequential product IDs starting at 1 and normalize each vector
 | FB-025, acquisition and scalability | Developer reports mobile download banner removed and product naming improved. No latest independent live retest. No customer acquisition, publishing, real payments or load testing performed. | Retest UI and store release. Keep campaign draft. Capacity at 1,000 and 1,500 users remains unverified. |
 
 The source review and offline fixtures used only authorized repository material. No mobile build, deployment, production infrastructure changes, payment submission, intrusive assessment or production load test was performed.
+
+### Mobile incident verification and latest status — 28 December 2026 (EAT)
+
+**Source target:** [d5e00fc](https://github.com/zayqu/Alladin/tree/d5e00fc82a5892c524cd7b7bafb9e67c7cac9f9c). At the time of this review, no new commit followed the previous audit commit on `maziku`. Thus no new source fixes to FB-040–069 were independently demonstrated. Live catalogue data can change independently of Git. [CI run 52236403043](https://github.com/zayqu/Alladin/actions/runs/52236403043) completed successfully for API, admin/web and release jobs. Its API log confirms 217 PHP tests and 1,622 assertions passed. The previous independent standalone JS result remains 40/42, pending a change and rerun.
+
+| Issue(s) | Disposition based on independent evidence and remaining criteria |
+| --- | --- |
+| FB-070/071 | New owner screenshots plus source and offline tests. Public shop and API reached from connected browser; exact cause of current phone error remains unverified. Prior host blocks reported by developer. Urgent platform investigation and app error classification needed. |
+| FB-010 | Partial. Live home now shows "Open Oval Ring Chair, Gold or Silver", and related recommendations show "Open Oval Ring Chair" separately. New CJ listing "Influencer-style Makeup Chair, Nordic Dining Chair" is public. Complete naming, specification, SKU and landed-cost review remains. Milestone notes separately say CJ has no Tanzania route for that item, so confirm own-agent fulfilment or draft decision. |
+| FB-054 | Independently retested on live Oval Medallion Chair. Entering 10.5 in Gold becomes 105 pieces and TZS 6,738,060 (current live price TZS 64,172 per piece). No cart addition/order/payment. Bug still open. |
+| FB-007/009/011/021/022 | Earlier live sample passes retained. Wider rounding (FB-046), wholesale search (FB-059), navigation metadata (FB-057/058) and full index coverage acceptance remain pending. |
+| FB-017/018/020 | Homepage proposition, minimum, separate freight, named quantity controls and navigation remain visible. Full native, tablet and accessibility regression evidence pending. |
+| FB-003/004/005/006/013/015/016 | Developer progress and previously verified source/test evidence retained: receipt upload, revised order outcomes, admin switches, shipping choice, reservation workflow, returns screen. Payment/messaging errors, dispatch, shipping amounts, finance reconciliation and policy publication remain pending. |
+| FB-029 | Mobile portion reopened. HomeScreen still awaits both product and category requests in a single Promise.all, then awaits every selected category row in another Promise.all; extracted promise fixture with successful products and failed categories rejects the whole result. One metadata/row failure can retain stale content even if catalogue data succeeds. Split first page from secondary rows, use partial successful results, and show local errors. |
+| FB-008/012/014/019/023/030–032 | Prior developer fixes and source/test evidence retained, independent end-to-end acceptance still outstanding. |
+| FB-024–028, FB-033–039, FB-040–069 | Prior statuses and remaining blockers retained, including search/traffic measurement, security assurance, capacity, first genuine customer and the financial/catalogue P0s. No independent evidence of closure from a later branch commit. |
+
+**Release constraint.** The observed phone error may be a hosting block, API deployment mismatch, a different API response, or network reachability failure. Do not label any one of these the proven current root cause until correlated logs are available. The preview/release profiles point to `https://api.daraja.co.tz`; true development configurations can use a LAN or loopback address. Verify actual installed app settings, runtime and channel; do not infer them from source. No real account or private message read and no changes made to the server, app, payment systems or campaign. Only normal public browsing and isolated JS fixtures were performed.
 
 ---
 
