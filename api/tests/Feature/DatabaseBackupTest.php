@@ -61,7 +61,7 @@ class DatabaseBackupTest extends TestCase
         $set(['password' => 'short', 'password_confirmation' => 'short'])->assertStatus(422);
         $name = $set()->assertOk()->assertJsonPath('attention', false)->json('backups.0.name');
 
-        $this->assertStringNotContainsString(StoreSetting::current()->backup_lock, $this->getJson('/api/v1/admin/getStoreSettings')->getContent());
+        $this->getJson('/api/v1/admin/getStoreSettings')->assertOk()->assertJsonMissingPath('settings.backup_lock')->assertJsonMissingPath('settings.backup_key');
         $this->get("/api/v1/admin/downloadBackup/$name")->assertOk()->assertDownload($name);
         $this->getJson('/api/v1/admin/downloadBackup/..%2F.env')->assertNotFound();
         $this->getJson('/api/v1/admin/downloadBackup/alladin-1.backup')->assertNotFound();
@@ -74,7 +74,7 @@ class DatabaseBackupTest extends TestCase
     {
         $tricky = "O'Brien \\ \"x\"; -- 椅子 🎉\nline two";
         DB::table('categories')->insert(['id' => 0 + 7, 'name' => $tricky, 'slug' => 'c', 'is_active' => true]);
-        StoreSetting::current()->forceFill(['backup_lock' => ($l = LockedFile::lockFor(self::PASSWORD))['lock'], 'backup_salt' => $l['salt']])->save();
+        StoreSetting::current()->forceFill(['backup_lock' => ($l = LockedFile::lockFor(self::PASSWORD))['lock'], 'backup_key' => $l['key']])->save();
         $file = $this->dir.'/'.app(DatabaseBackup::class)->make();
         $this->assertStringNotContainsString('Brien', file_get_contents($file));
 
@@ -103,7 +103,7 @@ class DatabaseBackupTest extends TestCase
 
     public function test_seven_are_kept_and_a_failure_is_told(): void
     {
-        StoreSetting::current()->forceFill(['backup_lock' => ($l = LockedFile::lockFor(self::PASSWORD))['lock'], 'backup_salt' => $l['salt']])->save();
+        StoreSetting::current()->forceFill(['backup_lock' => ($l = LockedFile::lockFor(self::PASSWORD))['lock'], 'backup_key' => $l['key']])->save();
         foreach (range(1, 9) as $day) {
             $this->travel(1)->days();
             $this->artisan('backup:make')->assertSuccessful();

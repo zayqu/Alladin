@@ -8,7 +8,7 @@ use Illuminate\Http\Request;
 
 class StoreSetting extends Model
 {
-    protected $hidden = ['backup_lock', 'backup_salt'];
+    protected $hidden = ['backup_lock', 'backup_key'];
 
     protected $fillable = [
         'store_name',

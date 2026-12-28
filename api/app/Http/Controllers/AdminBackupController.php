@@ -34,8 +34,8 @@ class AdminBackupController extends Controller
         if (! Hash::check($data['my_password'], $request->user()->password)) {
             throw ValidationException::withMessages(['my_password' => 'That is not your sign-in password.']);
         }
-        ['lock' => $lock, 'salt' => $salt] = LockedFile::lockFor($data['password']);
-        StoreSetting::current()->forceFill(['backup_lock' => $lock, 'backup_salt' => $salt])->save();
+        ['lock' => $lock, 'key' => $key] = LockedFile::lockFor($data['password']);
+        StoreSetting::current()->forceFill(['backup_lock' => $lock, 'backup_key' => $key])->save();
 
         return $this->makeBackup($request, $backup);
     }

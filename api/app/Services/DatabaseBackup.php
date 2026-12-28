@@ -58,7 +58,7 @@ class DatabaseBackup
             array_map(unlink(...), glob($dir.'/*.part') ?: []);
             $name = 'alladin-'.now()->format('Y-m-d-His').'.backup';
             // Only a finished file gets the real name, and only then an old one goes.
-            LockedFile::write("$dir/$name.part", $this->sql(), $settings->backup_lock, $settings->backup_salt);
+            LockedFile::write("$dir/$name.part", $this->sql(), $settings->backup_lock, $settings->backup_key);
             rename("$dir/$name.part", "$dir/$name");
             foreach (array_slice(self::all(), config('backup.keep')) as $old) {
                 unlink($dir.'/'.$old['name']);

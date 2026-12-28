@@ -8,10 +8,10 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // With these a backup can be locked, not opened. The password itself is never kept.
+        // With these a backup can be locked. Opening it needs the owner's password, which is never kept.
         Schema::table('store_settings', function (Blueprint $table) {
-            $table->char('backup_lock', 64)->nullable();
-            $table->char('backup_salt', 32)->nullable();
+            $table->text('backup_lock')->nullable();
+            $table->text('backup_key')->nullable();
         });
     }
 

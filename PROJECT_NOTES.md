@@ -161,7 +161,7 @@ What is done, what comes next and what waits for the owner is in [MILESTONES.md]
 ## Backup (28 December 2026)
 
 - `backup:make` writes the whole database into one locked file. Cron runs it at 02:40 server time; `BACKUP_DIR` in `.env` is `~/alladin-backups`, outside every website. Seven files are kept. When it fails, the administrators get an email; after two days without a new file it stands on the dashboard
-- The owner's password is never kept. The server holds only a public key that locks (`LockedFile`). A lost password means lost backups. Never ask for it, never type it
+- The owner's password is never kept. The server holds a public key that locks, and the key that opens, itself locked with the password (`LockedFile`; openssl, because this server's PHP has no sodium). A lost password means lost backups. Never ask for it, never type it
 - To put one back: `php tools/open-backup.php FILE.backup` makes a `.sql`; load it into an **empty** database, compare, and only then point the shop to it. Delete the `.sql` afterwards. Tried on 28 Dec with MariaDB: all 61 tables came back the same
 - Sign-ins, cache and waiting jobs are left empty on purpose: after a restore everybody signs in again
 - Shipping prices: each has its own `reference`; `ShippingQuotes::close` when an order ends; a refund needs `shipping_refund` when shipping was paid
