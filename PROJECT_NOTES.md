@@ -157,3 +157,11 @@ What is done, what comes next and what waits for the owner is in [MILESTONES.md]
 - Apps from before this message cannot show it. They get the same words as a popup banner (`StoreSetting::updatePopupFor`), known by sending no `X-App-Version`. The code of the July app in Google Play is not in this repository, so nobody can promise it shows popups
 - **Data on, no products.** Twice the server's firewall blocked the owner's own connection (last: 27 Dec, evening; the shop and API closed the connection while GitHub and Google worked). The app said "No internet connection", which was wrong. `ConnectionNotice` now checks the internet first (`internetWorks.js`) and says either "No internet connection" or "We can't reach the shop right now... The problem is on our side"
 - That is only the right message. **The cause is not fixed**: the host (Asura) blocks addresses. Phone companies give many customers the same address, so one block can hide the shop from many people. Asura must say what triggers it and stop blocking visitors on the web ports. Never work around a block
+
+## Backup (28 December 2026)
+
+- `backup:make` writes the whole database into one locked file. Cron runs it at 02:40 server time; `BACKUP_DIR` in `.env` is `~/alladin-backups`, outside every website. Seven files are kept. When it fails, the administrators get an email; after two days without a new file it stands on the dashboard
+- The owner's password is never kept. The server holds only a public key that locks (`LockedFile`). A lost password means lost backups. Never ask for it, never type it
+- To put one back: `php tools/open-backup.php FILE.backup` makes a `.sql`; load it into an **empty** database, compare, and only then point the shop to it. Delete the `.sql` afterwards. Tried on 28 Dec with MariaDB: all 61 tables came back the same
+- Sign-ins, cache and waiting jobs are left empty on purpose: after a restore everybody signs in again
+- Shipping prices: each has its own `reference`; `ShippingQuotes::close` when an order ends; a refund needs `shipping_refund` when shipping was paid

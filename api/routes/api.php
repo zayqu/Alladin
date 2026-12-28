@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AdminBackupController;
 use App\Http\Controllers\AdminBannerController;
 use App\Http\Controllers\AdminBannerImportController;
 use App\Http\Controllers\AdminBrandImportController;
@@ -184,6 +185,12 @@ Route::prefix('v1')->group(function () {
         // Store identity & behaviour (admin-managed)
         Route::get('getStoreSettings', [AdminStoreSettingController::class, 'getStoreSettings']);
         Route::put('updateStoreSettings', [AdminStoreSettingController::class, 'updateStoreSettings']);
+        Route::get('getBackups', [AdminBackupController::class, 'getBackups']);
+        Route::get('downloadBackup/{name}', [AdminBackupController::class, 'downloadBackup']);
+        Route::middleware('throttle:6,1')->group(function () {
+            Route::post('setBackupPassword', [AdminBackupController::class, 'setBackupPassword']);
+            Route::post('makeBackup', [AdminBackupController::class, 'makeBackup']);
+        });
 
         // Currencies
         Route::get('getCurrencies', [CurrencyController::class, 'getCurrencies']);

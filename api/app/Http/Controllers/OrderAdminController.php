@@ -7,6 +7,7 @@ use App\Models\OrderEmail;
 use App\Models\OrderShipmentEvent;
 use App\Models\Payment;
 use App\Models\PaymentProof;
+use App\Services\CustomerNotices;
 use App\Services\OrderActivityService;
 use App\Services\OrderMailer;
 use App\Services\OrderMoves;
@@ -133,6 +134,7 @@ class OrderAdminController extends Controller
                 'payments' => $payments,
                 'shipment_events' => $events,
                 'shipping_quote' => ShippingQuotes::current($id),
+                'shipping_quotes' => ShippingQuotes::all($id),
                 'route' => OrderRoute::of($order),
                 'handover' => HandoverController::forOrder($id),
                 'dispatch_problem' => OrderMoves::dispatchProblem(Order::findOrFail($id)),
@@ -240,7 +242,7 @@ class OrderAdminController extends Controller
 
             $staffId = $request->user()?->id;
             if ($data['payment_status'] === 'refunded') {
-                app(RefundRecorder::class)->record($order, $data['refund_reference'] ?? null, $staffId);
+                app(RefundRecorder::class)->record($order, $data['refund_reference'] ?? null, $staffId, $request->only(['shipping_refund', 'shipping_refund_note']));
 
                 return response()->json(['message' => 'Refund written down'], 200);
             }
@@ -362,6 +364,9 @@ class OrderAdminController extends Controller
             return response()->json(['message' => 'This order already has its pieces']);
         }
         $stock->take($order);
+        if (! $order->fresh()->stock_short) {
+            CustomerNotices::piecesAreHere($order);
+        }
 
         return $order->fresh()->stock_short
             ? response()->json(['error' => 'There are still not enough pieces. Raise the stock of the product first.'], 422)

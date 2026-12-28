@@ -45,7 +45,7 @@ const TransactionDetailPage = () => {
     (async () => {
       try {
         const { data } = await api.get(`/api/v1/admin/getPayment/${id}`);
-        if (!cancel) setPayment(data.payment ?? null);
+        if (!cancel) setPayment(data.payment ? { ...data.payment, shipping_quote: data.shipping_quote } : null);
       } catch (e) {
         toast.error(formatApiErrorMessage(e, "Could not load payment"));
         navigate("/payments/transactions");
@@ -84,6 +84,8 @@ const TransactionDetailPage = () => {
       return "";
     }
   })();
+
+  const shippingApart = payment.shipping_quote?.status === "paid" ? Number(payment.shipping_quote.received_tzs ?? payment.shipping_quote.amount_tzs) : 0;
 
   return (
     <div className="max-w-3xl space-y-6">
@@ -175,8 +177,8 @@ const TransactionDetailPage = () => {
               <span>{formatMoneyTzs(payment.subtotal_tzs)}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-zinc-500">Shipping</span>
-              <span>{formatMoneyTzs(payment.shipping_fee_tzs)}</span>
+              <span className="text-zinc-500">{shippingApart ? "Shipping, paid apart" : "Shipping"}</span>
+              <span>{formatMoneyTzs(shippingApart || payment.shipping_fee_tzs)}</span>
             </div>
           </div>
         </div>
@@ -191,7 +193,7 @@ const TransactionDetailPage = () => {
 
       {payment.status === "completed" ? (
         <div className="admin-card p-5">
-          <RecordRefund paymentMethod={payment.payment_method} url={`/api/v1/admin/refundPayment/${id}`} amountTzs={payment.amount_tzs} onRecorded={() => navigate(`/orders/view/${payment.order_id}`)} />
+          <RecordRefund paymentMethod={payment.payment_method} url={`/api/v1/admin/refundPayment/${id}`} amountTzs={payment.amount_tzs} shippingTzs={payment.shipping_quote?.refund ? 0 : shippingApart} onRecorded={() => navigate(`/orders/view/${payment.order_id}`)} />
         </div>
       ) : null}
 

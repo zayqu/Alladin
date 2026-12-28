@@ -22,7 +22,7 @@ class DashboardQueueTest extends TestCase
         app(AdminPermissionService::class)->grantAllRights($admin->id);
         Sanctum::actingAs($admin);
 
-        $this->getJson('/api/v1/admin/getDashboardStats')->assertOk()->assertJsonPath('queue', []);
+        $this->getJson('/api/v1/admin/getDashboardStats')->assertOk()->assertJsonPath('queue.*.code', ['backup']);
 
         $order = fn (string $number, string $status, string $payment, string $created) => DB::table('orders')->insert([
             'order_number' => $number, 'customer_name' => 'C', 'customer_phone' => '1', 'shipping_address_line1' => 'x', 'shipping_city' => 'y',
@@ -34,6 +34,6 @@ class DashboardQueueTest extends TestCase
         $order('A4', 'cancelled', 'pending', '2026-11-01 10:00:00');
 
         $queue = $this->getJson('/api/v1/admin/getDashboardStats')->assertOk()->json('queue');
-        $this->assertSame([['transfers', 2, '2026-12-01 10:00:00'], ['prepare', 1, '2026-12-03 10:00:00']], array_map(fn ($q) => array_values($q), $queue));
+        $this->assertSame([['backup', 1, null], ['transfers', 2, '2026-12-01 10:00:00'], ['prepare', 1, '2026-12-03 10:00:00']], array_map(fn ($q) => array_values($q), $queue));
     }
 }

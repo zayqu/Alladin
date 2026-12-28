@@ -18,9 +18,10 @@ class OrderRoute
             return null;
         }
         $agent = $order->shipping_by === ShippingChoice::OWN_AGENT;
+        $short = (bool) ($order->stock_short ?? $order->stock_review ?? false);
         [$now, $progress] = match ($order->order_status) {
-            'awaiting_fulfillment' => ['Order confirmed', 0.0],
-            'processing' => ['We pack your order', 0.1],
+            'awaiting_fulfillment' => [$short ? 'We look for the missing pieces' : 'Order confirmed', 0.0],
+            'processing' => [$short ? 'We look for the missing pieces' : 'We pack your order', 0.1],
             'delivered' => [$agent ? 'With your agent' : 'Delivered', 1.0],
             default => [$agent ? 'On the way to your agent' : 'On the way', $agent ? 0.6 : 0.3],
         };

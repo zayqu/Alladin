@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Mail\OrderConfirmationMail;
+use App\Mail\OwnerOrderMail;
 use App\Mail\ShippingQuoteMail;
 use App\Models\Order;
 use App\Models\Product;
@@ -14,6 +16,7 @@ use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -49,7 +52,7 @@ class ShippingChoiceTest extends TestCase
         Mail::fake();
     }
 
-    private function order(array $details): \Illuminate\Testing\TestResponse
+    private function order(array $details): TestResponse
     {
         Sanctum::actingAs($this->customer);
 
@@ -65,14 +68,14 @@ class ShippingChoiceTest extends TestCase
         return $order;
     }
 
-    private function asAdmin(string $method, string $path, array $data = []): \Illuminate\Testing\TestResponse
+    private function asAdmin(string $method, string $path, array $data = []): TestResponse
     {
         Sanctum::actingAs($this->admin);
 
         return $this->json($method, '/api/v1/admin/'.$path, $data);
     }
 
-    private function answer(Order $order, int $quoteId, bool $accept): \Illuminate\Testing\TestResponse
+    private function answer(Order $order, int $quoteId, bool $accept): TestResponse
     {
         Sanctum::actingAs($this->customer);
 
@@ -98,7 +101,7 @@ class ShippingChoiceTest extends TestCase
 
         $order = $this->packed(self::AGENT);
         $this->assertSame(['own_agent', 'Silent Ocean', 'MAZ-01', 'Guangzhou', 'China', null], [$order->shipping_by, $order->agent_name, $order->agent_mark, $order->shipping_city, $order->shipping_country, $order->shipping_region]);
-        $this->assertSame(['ship' => 1, 'no_photo' => 1], $this->waiting());
+        $this->assertSame(['backup' => 1, 'ship' => 1, 'no_photo' => 1], $this->waiting());
         $this->asAdmin('POST', "sendShippingQuote/{$order->id}", ['amount_tzs' => 100])->assertStatus(422);
 
         // The next checkout offers both addresses again, each for its own choice.
@@ -130,14 +133,21 @@ class ShippingChoiceTest extends TestCase
         Sanctum::actingAs($this->customer);
         $this->getJson("/api/v1/customer/getMyOrder/{$order->id}")->assertOk()->assertJsonPath('shipping_quote.status', 'offered')->assertJsonPath('shipping_quote.instructions', null);
         $this->answer($order, $quote['id'], true)->assertOk()->assertJsonPath('shipping_quote.status', 'accepted')
-            ->assertJsonPath('shipping_quote.reference', $order->order_number.'-S')->assertJsonPath('shipping_quote.instructions', 'Pay here');
+            ->assertJsonPath('shipping_quote.reference', $order->order_number.'-S2')->assertJsonPath('shipping_quote.instructions', 'Pay here');
         $this->answer($order, $quote['id'], true)->assertOk();
         Mail::assertSent(ShippingQuoteMail::class, 3);
         $this->assertSame(1, $this->waiting()['shipping_money']);
         $this->assertArrayNotHasKey('ship', $this->waiting());
         $this->assertSame([$order->id], $this->asAdmin('GET', 'getOrders?shipping=accepted')->assertOk()->json('orders.data.*.id'));
 
-        $this->asAdmin('POST', "markShippingPaid/{$order->id}", ['quote_id' => $quote['id']])->assertOk();
+        // The money of the first price does not pay this one, too little is refused, and nothing is paid twice.
+        $this->asAdmin('POST', "markShippingPaid/{$order->id}", ['quote_id' => $first, 'received_tzs' => 900000])->assertStatus(422);
+        $this->asAdmin('POST', "markShippingPaid/{$order->id}", ['quote_id' => $quote['id']])->assertStatus(422);
+        $this->asAdmin('POST', "markShippingPaid/{$order->id}", ['quote_id' => $quote['id'], 'received_tzs' => 849999])->assertStatus(422);
+        $this->asAdmin('POST', "markShippingPaid/{$order->id}", ['quote_id' => $quote['id'], 'received_tzs' => 850000, 'bank_reference' => 'CRDB 77'])->assertOk();
+        $this->asAdmin('POST', "markShippingPaid/{$order->id}", ['quote_id' => $quote['id'], 'received_tzs' => 850000])->assertStatus(422);
+        $this->asAdmin('GET', "getOrder/{$order->id}")->assertOk()->assertJsonPath('shipping_quotes.0.reference', $order->order_number.'-S2')->assertJsonPath('shipping_quotes.1.reference', $order->order_number.'-S')
+            ->assertJsonPath('shipping_quotes.0.bank_reference', 'CRDB 77')->assertJsonPath('shipping_quotes.0.received_tzs', 850000);
         $this->assertSame(1, $this->waiting()['ship']);
         $this->asAdmin('POST', "sendShippingQuote/{$order->id}", ['amount_tzs' => 1])->assertStatus(422);
         $this->asAdmin('POST', "withdrawShippingQuote/{$order->id}", ['quote_id' => $quote['id']])->assertStatus(422);
@@ -147,6 +157,49 @@ class ShippingChoiceTest extends TestCase
         $titles = $this->getJson("/api/v1/customer/getMyOrder/{$order->id}")->json('activities.*.title');
         $this->assertContains('Shipping paid', $titles);
         $this->assertContains('You accepted the shipping price', $titles);
+        $this->assertStringNotContainsString('CRDB 77', $this->getJson("/api/v1/customer/getMyOrder/{$order->id}")->getContent());
+    }
+
+    /** Packed, with a shipping price that the customer accepted. */
+    private function accepted(int $amount): Order
+    {
+        $order = $this->packed();
+        $id = $this->asAdmin('POST', "sendShippingQuote/{$order->id}", ['amount_tzs' => $amount])->assertCreated()->json('shipping_quote.id');
+        $this->asAdmin('POST', "markShippingPaid/{$order->id}", ['quote_id' => $id, 'received_tzs' => $amount])->assertStatus(422);
+        $this->answer($order, $id, true)->assertOk();
+
+        return $order;
+    }
+
+    public function test_a_cancelled_order_no_longer_waits_for_shipping_money(): void
+    {
+        $order = $this->accepted(50000);
+        $this->asAdmin('PUT', "updateOrderStatus/{$order->id}", ['order_status' => 'cancelled'])->assertOk();
+        $quote = ShippingQuote::where('order_id', $order->id)->first();
+        $this->assertSame('withdrawn', $quote->status);
+        $this->asAdmin('POST', "markShippingPaid/{$order->id}", ['quote_id' => $quote->id, 'received_tzs' => 50000])->assertStatus(422);
+        $this->assertArrayNotHasKey('shipping_money', $this->waiting());
+    }
+
+    public function test_a_refund_says_what_happens_with_the_shipping_money(): void
+    {
+        foreach ([['returned', null], ['kept', 'The goods had already left']] as [$answer, $why]) {
+            $order = $this->accepted(50000);
+            $quote = ShippingQuote::where('order_id', $order->id)->first();
+            $this->asAdmin('POST', "markShippingPaid/{$order->id}", ['quote_id' => $quote->id, 'received_tzs' => 50000])->assertOk();
+            $refund = fn (array $more) => $this->asAdmin('PUT', "updateOrderPaymentStatus/{$order->id}", $more + ['payment_status' => 'refunded', 'refund_reference' => 'BANK-'.$answer]);
+
+            $refund([])->assertStatus(422)->assertJsonValidationErrors('shipping_refund');
+            if ($why) {
+                $refund(['shipping_refund' => $answer])->assertStatus(422)->assertJsonValidationErrors('shipping_refund_note');
+            }
+            $this->assertSame('paid', $order->fresh()->payment_status);
+            $refund(['shipping_refund' => $answer, 'shipping_refund_note' => $why])->assertOk();
+            $this->assertSame([$answer, $why, 'refunded'], [$quote->fresh()->refund, $quote->fresh()->refund_note, $order->fresh()->payment_status]);
+            Sanctum::actingAs($this->customer);
+            $seen = $this->getJson("/api/v1/customer/getMyOrder/{$order->id}")->assertOk()->assertJsonPath('shipping_quote.refund', $answer);
+            $this->assertStringNotContainsString('already left', $seen->getContent());
+        }
     }
 
     public function test_a_late_or_refused_price_asks_for_a_new_one(): void
@@ -167,10 +220,10 @@ class ShippingChoiceTest extends TestCase
     {
         foreach ([[[], 'After packing we send you the shipping price'], [self::AGENT, 'We hand your goods to your agent: Silent Ocean']] as [$details, $words]) {
             $order = Order::findOrFail($this->order($details)->assertCreated()->json('order.id'));
-            $this->assertStringContainsString($words, (new \App\Mail\OrderConfirmationMail($order, 'TZS', 'TZS', 'Pay here'))->render());
-            $this->assertStringContainsString($details ? 'mark MAZ-01' : 'Send the price after packing', (new \App\Mail\OwnerOrderMail($order))->render());
+            $this->assertStringContainsString($words, (new OrderConfirmationMail($order, 'TZS', 'TZS', 'Pay here'))->render());
+            $this->assertStringContainsString($details ? 'mark MAZ-01' : 'Send the price after packing', (new OwnerOrderMail($order))->render());
         }
-        $quote = ShippingQuote::create(['order_id' => $order->id, 'amount_tzs' => 850000, 'note' => 'By sea', 'valid_until' => '2027-01-10', 'status' => 'accepted']);
+        $quote = ShippingQuote::create(['order_id' => $order->id, 'amount_tzs' => 850000, 'reference' => $order->order_number.'-S', 'note' => 'By sea', 'valid_until' => '2027-01-10', 'status' => 'accepted']);
         $this->assertStringContainsString('TZS 850,000', (new ShippingQuoteMail($quote))->render());
         $this->assertStringContainsString($order->order_number.'-S', (new ShippingQuoteMail($quote, true))->render());
     }

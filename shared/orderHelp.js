@@ -13,6 +13,14 @@ export const ORDER_LOAD = {
   orders: "My orders",
 };
 
+/** Paid, but the pieces were sold to someone else before the money came. */
+export const STOCK_REVIEW = {
+  title: "We look for the missing pieces",
+  body: "Your payment arrived and your money is safe. Some pieces of this order are sold out right now. We check if we can get them and write to you here. Please don’t pay again.",
+  refund: "If you would rather have your money back, write to us about this order.",
+  next: "We check if we can get the missing pieces, then write to you.",
+};
+
 const moment = (date) => serverDate(date).toLocaleString(undefined, { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
 
 /** Whether the pieces of an unpaid order are still kept: "kept", "ended", or null when that says nothing. */
@@ -42,6 +50,7 @@ export const paymentKey = (order) => JSON.stringify([order.payment_method, order
 export function orderNext(order, quote) {
   const own = order.shipping_by === OWN_AGENT;
   const agent = agentWords(order);
+  if (order.stock_review) return STOCK_REVIEW.next;
   switch (order.order_status) {
     case "pending_payment":
       if (proofWaiting(order)) return "We look for your money in our bank account, then email you.";

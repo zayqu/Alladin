@@ -54,8 +54,14 @@ class CustomerNotices
     public static function paid(Order $order): void
     {
         if ($order->user_id) {
-            self::order($order, 'order', "order-{$order->id}-paid", 'Payment received', 'We prepare your order now.');
+            self::order($order, 'order', "order-{$order->id}-paid", 'Payment received', $order->stock_short ? 'Some pieces are sold out right now. Open your order to see what happens.' : 'We prepare your order now.');
         }
+    }
+
+    /** The money came after the pieces were sold, and now they are back. */
+    public static function piecesAreHere(Order $order): void
+    {
+        self::order($order, 'order', "order-{$order->id}-pieces-".now()->timestamp, 'Your products are here', 'All pieces of your order are back. We prepare it now.');
     }
 
     public static function shippingPrice(ShippingQuote $quote): void

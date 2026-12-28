@@ -9,7 +9,7 @@ class ShippingQuote extends Model
 {
     protected $table = 'order_shipping_quotes';
 
-    protected $fillable = ['order_id', 'amount_tzs', 'note', 'valid_until', 'status', 'created_by_user_id', 'answered_at', 'paid_at'];
+    protected $fillable = ['order_id', 'amount_tzs', 'note', 'valid_until', 'status', 'created_by_user_id', 'answered_at', 'paid_at', 'reference', 'received_tzs', 'bank_reference', 'paid_by_user_id', 'refund', 'refund_note'];
 
     protected function casts(): array
     {

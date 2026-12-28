@@ -33,7 +33,7 @@ class OrderConfirmationMail extends Mailable
     {
         return new Envelope(subject: $this->bankDetails
             ? 'Invoice for your Alladin order '.$this->order->order_number
-            : 'Your Alladin order '.$this->order->order_number.' is confirmed');
+            : ($this->order->stock_short ? 'We received your payment for Alladin order '.$this->order->order_number : 'Your Alladin order '.$this->order->order_number.' is confirmed'));
     }
 
     public function content(): Content

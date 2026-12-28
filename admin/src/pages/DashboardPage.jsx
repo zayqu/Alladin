@@ -37,6 +37,7 @@ const buildLast30DaysRevenue = (rows) => {
 
 /** What each waiting list means, and the page where it is handled. */
 const QUEUES = {
+  backup: ["Backup needs you", "No password yet, or no new backup for two days", "/settings/general#backup"],
   proofs: ["Payment receipts to check", "A customer says the money is sent. Look in your bank account, then confirm", "/orders/all?needs=proof"],
   messages: ["Messages to answer", "A customer wrote to you and waits for an answer", "/customers/messages"],
   price_requests: ["Price requests to answer", "A customer asks what something costs", "/sourcing/requests"],
@@ -65,7 +66,7 @@ function waitingSince(date) {
 
 function ActionQueue({ queue }) {
   const { canPath } = usePermissions();
-  const rows = queue.filter((q) => QUEUES[q.code] && canPath(QUEUES[q.code][2].split("?")[0]));
+  const rows = queue.filter((q) => QUEUES[q.code] && canPath(QUEUES[q.code][2].split(/[?#]/)[0]));
   return (
     <section>
       <h2 className="admin-section-title mb-3">Needs your action</h2>

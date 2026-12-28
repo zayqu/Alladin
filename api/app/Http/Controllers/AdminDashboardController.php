@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\DatabaseBackup;
 use App\Services\ShippingQuotes;
+use App\Support\PanelRoles;
 use Exception;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -158,7 +160,7 @@ class AdminDashboardController extends Controller
                 ->whereNotExists(fn ($q) => $q->select(DB::raw(1))->from('product_images as i')->whereColumn('i.product_id', 'p.id')->whereNull('i.deleted_at')),
         ];
 
-        $out = [];
+        $out = PanelRoles::isAdministrator(request()->user()?->id) && DatabaseBackup::needsAttention() ? [['code' => 'backup', 'waiting' => 1, 'oldest' => null]] : [];
         foreach ($queues as $code => $query) {
             if ($waiting = (clone $query)->count()) {
                 $timed = ! in_array($code, ['out_of_stock', 'no_photo', 'no_price'], true);

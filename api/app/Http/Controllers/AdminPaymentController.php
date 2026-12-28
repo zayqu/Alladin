@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Services\RefundRecorder;
+use App\Services\ShippingQuotes;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -124,6 +125,7 @@ class AdminPaymentController extends Controller
             return response()->json([
                 'message' => 'Payment fetched',
                 'payment' => $row,
+                'shipping_quote' => ShippingQuotes::current((int) $row->order_id),
             ], 200);
         } catch (Exception $e) {
             Log::error('getPayment: '.$e->getMessage());
@@ -141,7 +143,7 @@ class AdminPaymentController extends Controller
             return response()->json(['error' => 'Payment not found'], 404);
         }
 
-        $refunds->record($order, $request->input('refund_reference'), $request->user()?->id);
+        $refunds->record($order, $request->input('refund_reference'), $request->user()?->id, $request->only(['shipping_refund', 'shipping_refund_note']));
 
         return response()->json(['message' => 'Refund written down'], 200);
     }

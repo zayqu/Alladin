@@ -14,6 +14,7 @@ export default function ShippingPrice({ order, quote, canEdit, onChanged, bare =
   const [amount, setAmount] = React.useState("");
   const [note, setNote] = React.useState("");
   const [days, setDays] = React.useState("7");
+  const [arrived, setArrived] = React.useState(null);
   const [busy, setBusy] = React.useState(false);
 
   const post = async (path, body, done) => {
@@ -37,9 +38,11 @@ export default function ShippingPrice({ order, quote, canEdit, onChanged, bare =
     const ok = await confirm({ title: `Send ${exactTzs(number)}?`, message: "The customer sees this shipping price in their order and gets an email.", confirmLabel: "Send price", variant: "neutral" });
     if (ok) await post("sendShippingQuote", { amount_tzs: number, note: note.trim() || undefined, days: Number(days) }, "Shipping price sent");
   };
-  const paid = async () => {
-    const ok = await confirm({ title: "Has the shipping money arrived?", message: `Check your bank account for ${exactTzs(quote.amount_tzs)} with reference ${quote.reference}.`, confirmLabel: "Yes, mark as paid", variant: "warning" });
-    if (ok) await post("markShippingPaid", { quote_id: quote.id }, "Shipping marked as paid");
+  const came = Number((arrived?.amount ?? "").replace(/[,\s]/g, ""));
+  const missing = quote ? Math.ceil(Number(quote.amount_tzs)) - came : 0;
+  const paid = async (e) => {
+    e.preventDefault();
+    await post("markShippingPaid", { quote_id: quote.id, received_tzs: came, bank_reference: arrived.reference.trim() || undefined }, "Shipping marked as paid");
   };
   const withdraw = async () => {
     const ok = await confirm({ title: "Take this price back?", message: "The customer can no longer accept or pay it. You can send another one.", confirmLabel: "Take it back", variant: "danger" });
@@ -60,7 +63,7 @@ export default function ShippingPrice({ order, quote, canEdit, onChanged, bare =
   const canSend = canEdit && order.payment_status === "paid" && order.order_status !== "cancelled" && quote?.status !== "paid" && !open && !(Number(order.shipping_fee_tzs) > 0);
   const status = {
     offered: `Sent. The customer can accept until ${quote ? day(quote.valid_until) : ""}.`,
-    accepted: `Accepted. Look for this money in your bank with reference ${quote?.reference}.`,
+    accepted: `Accepted. Look for this money in your bank with reference ${quote?.reference}. Another reference belongs to another price.`,
     declined: "The customer refused this price. Message them, or send another one.",
     expired: "Nobody answered in time. Send a new price.",
     paid: "Paid. You can ship the order.",
@@ -81,9 +84,25 @@ export default function ShippingPrice({ order, quote, canEdit, onChanged, bare =
         <p className="text-sm text-zinc-500">{order.payment_status === "paid" ? "No shipping price sent yet. Pack the order, then send the price." : "Send a shipping price after the products are paid and packed."}</p>
       )}
 
-      {canEdit && open ? (
+      {canEdit && open && arrived ? (
+        <form onSubmit={(e) => void paid(e)} className="space-y-3">
+          <div>
+            <label htmlFor="shipping-received" className="admin-label">How much arrived in your bank? (TZS)</label>
+            <input id="shipping-received" value={arrived.amount} onChange={(e) => setArrived({ ...arrived, amount: e.target.value })} inputMode="numeric" required autoFocus className="admin-input w-full" />
+            {came > 0 && missing > 0 ? <p className="mt-1 text-sm" role="alert">{exactTzs(missing)} is missing. Ask the customer to send the rest first.</p> : null}
+            {came > 0 && missing < 0 ? <p className="mt-1 text-sm">{exactTzs(-missing)} too much. Tell the customer what happens with it.</p> : null}
+          </div>
+          <div>
+            <label htmlFor="shipping-bank-reference" className="admin-label">What the bank wrote (optional)</label>
+            <input id="shipping-bank-reference" value={arrived.reference} onChange={(e) => setArrived({ ...arrived, reference: e.target.value })} maxLength={120} placeholder={quote.reference} className="admin-input w-full" />
+          </div>
+          <button type="submit" disabled={busy || !Number.isInteger(came) || came < 1 || missing > 0} className="admin-btn-primary w-full">{busy ? "Saving…" : "The money is there, save"}</button>
+          <button type="button" onClick={() => setArrived(null)} disabled={busy} className="admin-btn-outline w-full">Not now</button>
+        </form>
+      ) : null}
+      {canEdit && open && !arrived ? (
         <>
-          <button type="button" onClick={() => void paid()} disabled={busy} className="admin-btn-primary w-full">Shipping money arrived</button>
+          {quote.status === "accepted" ? <button type="button" onClick={() => setArrived({ amount: "", reference: "" })} disabled={busy} className="admin-btn-primary w-full">Shipping money arrived</button> : null}
           <button type="button" onClick={() => void withdraw()} disabled={busy} className="admin-btn-outline w-full">Take the price back</button>
         </>
       ) : null}

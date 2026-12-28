@@ -38,6 +38,8 @@ How to use it: work from top to bottom, one thing at a time. A new small request
 | No home country any more: country chosen by the customer, neutral examples, countries by name, four wrong country codes repaired (Vietnam, Vanuatu, Yemen, Zimbabwe), own agent clearly only in China | update 49 |
 | Delivery time says it depends on the country (owner, 28 Dec) | update 50 |
 | Checkout: one press is one order, only what was on screen, same shillings in every currency, coupons by one rule (FB-046 to FB-049) | update 51 |
+| Paid orders without pieces, shipping money by its own reference, refunds that ask about shipping (FB-050 to FB-052) | update 52 |
+| Nightly locked backup of the database, with a download for administrators | update 52 |
 
 ## Next, in this order
 
@@ -108,7 +110,16 @@ Smaller drawn parts to check against the shop when Figma is open: search by word
 
 ## Before any new feature: the review of 28 December (feedback.md)
 
-The six findings about money and stock (FB-040 to FB-045) are fixed with update 45, FB-046 to FB-049 with update 51. Next: FB-050 to FB-069, the P1 ones first, then languages (FB-072).
+The six findings about money and stock (FB-040 to FB-045) are fixed with update 45, FB-046 to FB-049 with update 51, FB-050 to FB-052 with update 52. Next: FB-053 to FB-069, the P1 ones first, then languages (FB-072).
+
+## "Production ready" list (video from the owner, 28 December), before Google Play
+
+Checked in the code on 28 Dec. There already: small images (3), long lists in pages (4), no keys in shop or app (5), owner check (6), limited sign-in tries (7), input checked on the server (8), one order per press (9), emails after the answer (10), time limits for outside services (11), emails tried again with longer waits (12), tests before every update (14), an update that undoes itself (16).
+
+To do:
+- **13, nightly backup**: built (update 52). The owner still has to choose the password in Admin > General Settings > Backup, and download a file every week to a USB drive. He said no to Google Drive: do not use it. Later his own Kali computer fetches the file, as a second copy on a separate disk. Not in the backup: photos and files sent by customers. Ask Asura what they keep
+- **15, a message to the owner when errors jump**
+- 1 and 2, measure the slow questions to the database; add indexes and keep pages that rarely change only where it helps
 
 ## Waiting for the owner
 

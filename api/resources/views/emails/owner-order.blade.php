@@ -13,7 +13,7 @@
         @if ($transfer)
         A customer chose to pay by bank transfer. Look for this amount and reference in your bank account. When the money is there, open the order and set the payment to Paid.
         @else
-        The payment is confirmed. The order is ready to prepare.
+        {{ $order->stock_short ? 'The payment is confirmed, but the pieces were sold to someone else before the money came. Get more, or talk to the customer about a refund.' : 'The payment is confirmed. The order is ready to prepare.' }}
         @endif
       </p>
 

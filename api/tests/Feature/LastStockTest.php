@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Mail\OrderConfirmationMail;
 use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\Product;
@@ -100,12 +101,28 @@ class LastStockTest extends TestCase
         $this->admin('PUT', "updateOrderPaymentStatus/{$second}", ['payment_status' => 'paid'])->assertOk()->assertJsonPath('stock_short', false);
         $this->assertSame(0, $this->stock());
 
+        // The customer knows the money arrived, and is neither told that we pack nor asked for more.
+        $see = function () use ($late) {
+            Sanctum::actingAs(User::where('email', 'asha@x.test')->first());
+
+            return $this->getJson("/api/v1/customer/getMyOrder/{$late}")->assertOk()->assertJsonMissingPath('order.stock_short');
+        };
+        $see()->assertJsonPath('order.stock_review', true)->assertJsonPath('route.now', 'We look for the missing pieces');
+        $this->assertTrue($this->getJson('/api/v1/customer/getMyOrders')->assertOk()->assertJsonMissingPath('orders.data.0.stock_short')->json('orders.data.0.stock_review'));
+        $mail = new OrderConfirmationMail(Order::find($late), 'TZS', 'TZS');
+        $this->assertStringContainsString('Some pieces of this order are sold out', $mail->render());
+        $this->assertStringNotContainsString('being prepared', $mail->render());
+        $this->assertStringNotContainsString('After packing', $mail->render());
+        $this->admin('POST', "sendShippingQuote/{$late}", ['amount_tzs' => 100])->assertStatus(422);
+
         $this->assertContains('stock_short', array_column($this->admin('GET', 'getDashboardStats')->json('queue'), 'code'));
         $this->assertSame([$late], $this->admin('GET', 'getOrders?needs=stock')->json('orders.data.*.id'));
         $this->admin('POST', "takeOrderStock/{$late}")->assertStatus(422);
         $this->chair->update(['stock_quantity' => 12]);
         $this->admin('POST', "takeOrderStock/{$late}")->assertOk();
         $this->assertSame([2, false], [$this->stock(), Order::find($late)->stock_short]);
+        $see()->assertJsonPath('order.stock_review', false)->assertJsonPath('route.now', 'Order confirmed');
+        $this->assertDatabaseHas('customer_notices', ['order_id' => $late, 'title' => 'Your products are here']);
     }
 
     public function test_an_expired_hold_can_be_renewed_while_the_pieces_are_there(): void

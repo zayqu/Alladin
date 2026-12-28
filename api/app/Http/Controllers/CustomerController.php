@@ -102,6 +102,7 @@ class CustomerController extends Controller
 
             $orders = $query->paginate($request->per_page ?? 15);
             ProductPhotos::onLines($orders->items(), 'photo');
+            array_map(self::hideStock(...), $orders->items());
 
             return response()->json([
                 'message' => 'Orders fetched successfully',
@@ -112,6 +113,13 @@ class CustomerController extends Controller
 
             return response()->json(['error' => 'Error fetching orders'], 500);
         }
+    }
+
+    /** The customer reads that we look for the missing pieces, never how our stock is kept. */
+    private static function hideStock(object $order): void
+    {
+        $order->stock_review = (bool) $order->stock_short && $order->payment_status === 'paid' && in_array($order->order_status, ['awaiting_fulfillment', 'processing'], true);
+        unset($order->stock_short, $order->checkout_key);
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -157,7 +165,7 @@ class CustomerController extends Controller
 
             // With its time zone, so every device shows its own local time.
             $order->reserved_until = $order->reserved_until ? Carbon::parse($order->reserved_until)->toIso8601String() : null;
-            unset($order->stock_short);
+            self::hideStock($order);
             $order->payment_proof = PaymentProofController::latest($id);
 
             $shipmentEvents = DB::table('order_shipment_events as ose')

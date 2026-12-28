@@ -15,7 +15,7 @@ import { useFormatMoney } from "../hooks/useFormatMoney";
 import { useRequireAuth } from "../navigation/useRequireAuth";
 import { proofWaiting } from "@shared/paymentProof.js";
 import { HANDOVER } from "@shared/handover.js";
-import { ORDER_LOAD, orderNext, paymentKey } from "@shared/orderHelp.js";
+import { ORDER_LOAD, STOCK_REVIEW, orderNext, paymentKey } from "@shared/orderHelp.js";
 import { OrderStatusBadge, PaymentStatusBadge } from "../components/shop/StatusBadge";
 import { panelStyle, screenSubtitleStyle, screenTitleStyle, sectionTitleStyle, RADIUS } from "../theme/ui";
 import { navigateToConversation } from "../navigation/getRootNavigation";
@@ -25,7 +25,7 @@ import HandoverFiles from "../components/shop/HandoverFiles";
 import RouteLine from "../components/shop/RouteLine";
 import PendingPayment from "../components/shop/PendingPayment";
 import ShippingQuote from "../components/shop/ShippingQuote";
-import { OWN_AGENT, agentLines, shippingText, showsShippingQuote } from "@shared/shipping.js";
+import { OWN_AGENT, agentLines, paidInTotal, shippingText, showsShippingQuote } from "@shared/shipping.js";
 import { serverDate } from "@shared/serverTime.js";
 
 function formatPaymentMethod(method) {
@@ -126,6 +126,13 @@ export default function AccountOrderDetailScreen({ navigation, route }) {
 
         {pending ? <PendingPayment key={paymentKey(order)} order={order} colors={colors} onChanged={refresh} /> : null}
 
+        {order.stock_review ? (
+          <View style={panelStyle(colors, { padding: 16, marginTop: 20 })} accessibilityRole="alert">
+            <Text style={{ color: colors.text, fontSize: 17, fontWeight: "700" }}>{STOCK_REVIEW.title}</Text>
+            <Text style={{ color: colors.text, fontSize: 15, lineHeight: 22, marginTop: 6 }}>{STOCK_REVIEW.body} {STOCK_REVIEW.refund}</Text>
+          </View>
+        ) : null}
+
         {showsShippingQuote(order) ? (
           <>
             <Text style={heading}>Shipping</Text>
@@ -212,6 +219,7 @@ export default function AccountOrderDetailScreen({ navigation, route }) {
             ) : null}
             <SummaryRow colors={colors} label="Shipping" value={shippingText(order, quote, fmt)} />
             <SummaryRow colors={colors} total label="Total" value={fmt(order.total_tzs)} />
+            {paidInTotal(order, quote) ? <SummaryRow colors={colors} label="You paid, with shipping" value={fmt(paidInTotal(order, quote))} /> : null}
           </View>
         </View>
 

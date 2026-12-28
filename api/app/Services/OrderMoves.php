@@ -49,6 +49,9 @@ class OrderMoves
         }
 
         $order->order_status = $to;
+        if ($to === 'cancelled') {
+            ShippingQuotes::close($order);
+        }
         if (in_array($to, self::LEFT, true)) {
             $order->dispatched_at ??= now();
         } elseif ($from === 'shipped' && $to !== 'cancelled') {

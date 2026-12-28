@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>{{ $bankDetails ? 'Invoice' : 'Order confirmed' }}</title>
+<title>{{ $bankDetails ? 'Invoice' : ($order->stock_short ? 'Payment received' : 'Order confirmed') }}</title>
 </head>
 <body style="margin:0; padding:0; background:#f4f4f5; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color:#0A0A0A;">
   <div style="max-width:560px; margin:0 auto; padding:24px 16px;">
@@ -13,7 +13,7 @@
 
     <div style="background:#ffffff; border-radius:12px; overflow:hidden; border:1px solid #e5e5e5;">
       <div style="background:#0A0A0A; color:#ffffff; padding:20px 24px;">
-        <p style="margin:0; font-size:13px; color:#EAAE36; font-weight:600; text-transform:uppercase; letter-spacing:0.5px;">{{ $bankDetails ? 'Invoice' : 'Order confirmed' }}</p>
+        <p style="margin:0; font-size:13px; color:#EAAE36; font-weight:600; text-transform:uppercase; letter-spacing:0.5px;">{{ $bankDetails ? 'Invoice' : ($order->stock_short ? 'Payment received' : 'Order confirmed') }}</p>
         <h1 style="margin:6px 0 0; font-size:20px;">Thank you{{ $order->customer_name ? ', '.$order->customer_name : '' }}!</h1>
       </div>
 
@@ -21,6 +21,8 @@
         <p style="margin:0 0 16px; font-size:14px; color:#52525b;">
           @if ($bankDetails)
           Your order is saved. Send {{ $format($order->total_tzs) }} to the bank account below. We prepare your order once the money arrives.
+          @elseif ($order->stock_short)
+          We've received your payment, and your money is safe. Some pieces of this order are sold out right now. We check if we can get them and write to you in your account. If you would rather have your money back, write to us about this order. Please do not pay again.
           @else
           We've received your payment and your order is now being prepared.
           @endif
@@ -97,7 +99,7 @@
         <p style="margin:16px 0 0; font-size:13px; line-height:1.5; color:#52525b;">
           @if ($order->shipping_by === 'own_agent')
           We hand your goods to your agent: {{ $order->agent_name }}, {{ $order->agent_phone }}{{ $order->agent_mark ? ', shipping mark '.$order->agent_mark : '' }}. You pay your agent for shipping.
-          @elseif ((float) $order->shipping_fee_tzs <= 0)
+          @elseif ((float) $order->shipping_fee_tzs <= 0 && ! (! $bankDetails && $order->stock_short))
           After packing we send you the shipping price. You accept and pay it before we ship.
           @endif
         </p>

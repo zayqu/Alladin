@@ -1,4 +1,5 @@
 import React from "react";
+import BackupCard from "@/components/BackupCard.jsx";
 import {
   onMounted,
   ref,
@@ -917,6 +918,7 @@ const GeneralSettingsPage = () => {
           </button>
         </div>
       </form>
+      <BackupCard />
     </div>
   );
 };

@@ -12,7 +12,7 @@
       @if ($forOwner)
       <h1 style="margin:0 0 12px; font-size:20px;">{{ $quote->status === 'accepted' ? 'The customer accepted the shipping price' : 'The customer refused the shipping price' }}</h1>
       <p style="margin:0 0 16px;">{{ $order->customer_name }}, order {{ $order->order_number }}, {{ $amount }}.
-        {{ $quote->status === 'accepted' ? 'Look for this amount in your bank with reference '.$order->order_number.'-S. Then mark the shipping as paid.' : 'Message the customer, or send another price.' }}</p>
+        {{ $quote->status === 'accepted' ? 'Look for this amount in your bank with reference '.$quote->reference.'. Then mark the shipping as paid.' : 'Message the customer, or send another price.' }}</p>
       @else
       <h1 style="margin:0 0 12px; font-size:20px;">Your order is packed</h1>
       <p style="margin:0 0 16px;">Hello {{ $order->customer_name }}, this is the price to ship order {{ $order->order_number }} to {{ $order->shipping_city }}, {{ $order->shipping_country }}.</p>

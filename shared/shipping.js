@@ -37,13 +37,17 @@ export const shippingConsent = (brand) => `${SHIPPING.consent}${brand?.delivery_
 export function shippingText(order, quote, money) {
   if (order.shipping_by === OWN_AGENT) return "By your agent";
   if (Number(order.shipping_fee_tzs) > 0) return money(order.shipping_fee_tzs);
-  if (quote?.status === "paid") return `${money(quote.amount_tzs)}, paid`;
+  if (quote?.status === "paid") return `${money(quote.amount_tzs)}, ${{ returned: "given back", kept: "paid, not given back" }[quote.refund] ?? "paid"}`;
   if (quote?.status === "accepted" || quote?.status === "offered") return `${money(quote.amount_tzs)}, separate`;
   return "Not included";
 }
 
+/** Goods and shipping together, once both are paid. Null when there is only one payment. */
+export const paidInTotal = (order, quote) => (order.payment_status === "paid" && quote?.status === "paid" ? Number(order.total_tzs) + Number(quote.received_tzs ?? quote.amount_tzs) : null);
+
 /** Shows the shipping part of an order that is paid and still going on. */
 export const showsShippingQuote = (order) =>
+  !order.stock_review &&
   order.shipping_by !== OWN_AGENT && !(Number(order.shipping_fee_tzs) > 0) && order.payment_status === "paid" && order.order_status !== "cancelled"
   && !["shipped", "delivered"].includes(order.order_status);
 

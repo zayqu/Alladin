@@ -353,6 +353,8 @@ Rechecked the ten commits through [9484a0a](https://github.com/zayqu/Alladin/tre
 - **Recommendation.** Accept late funds as agreed, acknowledge the money and publish a customer-safe availability state with a responsible contact and next update. Pause packing and freight promises. Offer owner-approved restock or refund choices through a pre-dispatch case.
 - **Acceptance.** Pay after an expired hold when another order has the last units. The buyer sees payment received and availability under review on both clients and email. No second payment prompt, dispatch or other buyer’s data. Restock or reconciliation closes the case once.
 
+**Answer (28 December 2026):** solved with update 52. When the money comes after the pieces were sold, the customer reads in shop, app, email and notification that the payment arrived, that the pieces are sold out, that we write to them, that they can have the money back, and not to pay again. No packing, no shipping price, no second payment. Staff cannot send a shipping price before the pieces are there. When they are, the customer is told once. How our stock is kept is not shown.
+
 #### FB-051 — Shipping receipts need to identify the accepted quote
 
 **Freight reconciliation · P1 · NEW** — Offer, replacement, bank matching and cancellation · FB-006
@@ -362,6 +364,8 @@ Rechecked the ten commits through [9484a0a](https://github.com/zayqu/Alladin/tre
 - **Recommendation.** Version references, retain the accepted quote and capture the matched amount, currency, time, reviewer and private bank evidence. Close outstanding requests with the parent order. Route late or mismatched funds to review without releasing goods.
 - **Acceptance.** Quote 50,000 then replace with 60,000 TZS. Simulate late settlement of the first, an expired unanswered offer, an accepted cancelled order and a repeat bank record. Only the active confirmed match clears freight once.
 
+**Answer (28 December 2026):** solved with update 52. Every shipping price has its own reference (-S, -S2, -S3). Only a price the customer accepted can be marked as paid, once, and staff writes how much really arrived; too little is refused, too much is pointed out. The amount, the person, the time and the words of the bank are kept for the team only. Cancelling or refunding an order closes its open shipping prices. All earlier prices with their references stand in the order, so late money can be recognised.
+
 #### FB-052 — A paid freight amount can disappear from the total and refund decision
 
 **Shipping and refunds · P1 · NEW** — Order detail, shipping panel and finance review · FB-002, FB-006
@@ -370,6 +374,8 @@ Rechecked the ten commits through [9484a0a](https://github.com/zayqu/Alladin/tre
 - **Impact.** A goods refund can look like full settlement. Completed deliveries can still look pending.
 - **Recommendation.** Show goods, freight, total received, outstanding and returned amounts separately. Require an explicit approved freight decision including any non-refundable amount. Render past freight as history after dispatch.
 - **Acceptance.** With TZS 600,000 goods and 50,000 freight, show 650,000 received. A goods-only refund leaves a visible 50,000 disposition. A combined reversal reconciles both. Delivered orders show no future shipping instruction. Own-agent orders never show a freight debt to Alladin.
+
+**Answer (28 December 2026):** solved with update 52. The order in the admin shows the order, shipping, received in total, given back and still with us, in exact shillings. A refund cannot be written down before a person says whether the shipping money went back too, or why it is kept. The customer sees what was paid with shipping, and later "given back" or "paid, not given back". Own-agent orders show no shipping money.
 
 #### FB-053 — Two different chairs can collide in the problem form
 

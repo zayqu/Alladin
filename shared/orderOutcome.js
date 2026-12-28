@@ -1,4 +1,4 @@
-import { holdState } from "./orderHelp.js";
+import { STOCK_REVIEW, holdState } from "./orderHelp.js";
 import { PROOF, proofWaiting } from "./paymentProof.js";
 import { packingSteps } from "./shipping.js";
 
@@ -18,6 +18,9 @@ export function orderOutcome(order, checked = true) {
     return payment === "paid"
       ? { kind: "cancelled", title: "Order cancelled", body: "This order was cancelled after payment. Message us about your money.", step: "Cancelled" }
       : { kind: "cancelled", title: "Order cancelled", body: "Nothing to pay. If you already sent money, message us with your order number.", step: "Cancelled" };
+  }
+  if (payment === "paid" && order.stock_review) {
+    return { kind: "review", title: "Payment received", body: `${STOCK_REVIEW.body} ${STOCK_REVIEW.refund}`, step: "Payment received" };
   }
   if (payment === "paid") {
     return { kind: "paid", title: "Order confirmed", body: "We’ve received your payment and will keep you updated until delivery.", step: "Payment received" };

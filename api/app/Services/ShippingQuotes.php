@@ -19,7 +19,7 @@ class ShippingQuotes
     /** The price that counts now, as the customer and the admin see it. */
     public static function current(int $orderId): ?array
     {
-        $quote = ShippingQuote::where('order_id', $orderId)->where('status', '!=', 'withdrawn')->latest('id')->with('order')->first();
+        $quote = ShippingQuote::where('order_id', $orderId)->where('status', '!=', 'withdrawn')->latest('id')->first();
         if (! $quote) {
             return null;
         }
@@ -31,16 +31,35 @@ class ShippingQuotes
             'note' => $quote->note,
             'valid_until' => $quote->valid_until->toDateString(),
             'status' => $state,
-            'reference' => self::reference($quote->order),
+            'reference' => $quote->reference,
             'instructions' => $state === 'accepted' ? CheckoutGateways::instructions('manual_transfer') : null,
             'paid_at' => $quote->paid_at?->toIso8601String(),
+            'refund' => $quote->refund,
+            'received_tzs' => $quote->received_tzs,
         ];
     }
 
-    /** Differs from the reference of the goods, so the owner knows which money arrived. */
-    public static function reference(Order $order): string
+    /** Every price ever sent, for the staff: late money may carry the reference of an older one. */
+    public static function all(int $orderId): array
     {
-        return $order->order_number.'-S';
+        return ShippingQuote::where('order_id', $orderId)->latest('id')->get()->map(fn (ShippingQuote $quote) => [
+            'id' => $quote->id, 'reference' => $quote->reference, 'amount_tzs' => $quote->amount_tzs, 'status' => $quote->state(), 'created_at' => $quote->created_at?->toIso8601String(),
+            'received_tzs' => $quote->received_tzs, 'bank_reference' => $quote->bank_reference, 'refund' => $quote->refund, 'refund_note' => $quote->refund_note,
+        ])->all();
+    }
+
+    /** Differs from the reference of the goods and from every earlier price, so the owner knows which money arrived. */
+    private static function newReference(Order $order): string
+    {
+        $before = ShippingQuote::where('order_id', $order->id)->count();
+
+        return $order->order_number.'-S'.($before ? $before + 1 : '');
+    }
+
+    /** The order was cancelled or refunded: nobody may pay for its shipping any more. Call it with the order locked. */
+    public static function close(Order $order): void
+    {
+        ShippingQuote::where('order_id', $order->id)->whereIn('status', ['offered', 'accepted'])->update(['status' => 'withdrawn', 'updated_at' => now()]);
     }
 
     public function offer(int $orderId, int $amountTzs, ?string $note, int $days, ?int $staffId): ShippingQuote
@@ -53,11 +72,15 @@ class ShippingQuotes
             if ($order->payment_status !== 'paid' || $order->order_status === 'cancelled') {
                 $this->refuse('Send a shipping price once the goods are paid.');
             }
+            if ($order->stock_short) {
+                $this->refuse('There are not enough pieces for this order. Get them first, then send the shipping price.');
+            }
             if (ShippingQuote::where('order_id', $order->id)->where('status', 'paid')->exists()) {
                 $this->refuse('Shipping for this order is already paid.');
             }
             ShippingQuote::where('order_id', $order->id)->where('status', '!=', 'withdrawn')->update(['status' => 'withdrawn', 'updated_at' => now()]);
             $quote = ShippingQuote::create([
+                'reference' => self::newReference($order),
                 'order_id' => $order->id, 'amount_tzs' => $amountTzs, 'note' => $note,
                 'valid_until' => now()->addDays($days)->toDateString(), 'status' => 'offered', 'created_by_user_id' => $staffId,
             ]);
@@ -95,16 +118,21 @@ class ShippingQuotes
         return $quote;
     }
 
-    public function markPaid(int $orderId, int $quoteId, ?int $staffId): void
+    /** @param  int  $received  what really arrived in the bank account */
+    public function markPaid(int $orderId, int $quoteId, int $received, ?string $bankReference, ?int $staffId): void
     {
-        DB::transaction(function () use ($orderId, $quoteId, $staffId) {
+        DB::transaction(function () use ($orderId, $quoteId, $received, $bankReference, $staffId) {
             $order = $this->lock($orderId);
             $quote = $this->find($order, $quoteId);
-            if (! in_array($quote->status, ['offered', 'accepted'], true)) {
-                $this->refuse('Only an open shipping price can be marked as paid.');
+            if ($quote->state() !== 'accepted' || $order->payment_status !== 'paid') {
+                $this->refuse('Only a shipping price that the customer accepted can be marked as paid.');
             }
-            $quote->update(['status' => 'paid', 'paid_at' => now()]);
+            if ($received < (float) $quote->amount_tzs) {
+                $this->refuse('TZS '.number_format((float) $quote->amount_tzs - $received).' is missing. Ask the customer to send the rest, or take this price back.');
+            }
+            $quote->update(['status' => 'paid', 'paid_at' => now(), 'received_tzs' => $received, 'bank_reference' => $bankReference, 'paid_by_user_id' => $staffId]);
             $this->log($order, $quote, $staffId);
+            OrderActivityService::log($order, 'shipping_money', null, null, null, 'TZS '.number_format($received).($bankReference ? ', '.$bankReference : ''), $staffId, showToCustomer: false);
         });
     }
 
@@ -125,7 +153,7 @@ class ShippingQuotes
     public static function needingPrice(Builder $orders): Builder
     {
         return $orders->where('o.shipping_by', ShippingChoice::ALLADIN)->where('o.payment_status', 'paid')
-            ->where('o.order_status', 'processing')
+            ->where('o.order_status', 'processing')->where('o.stock_short', false)
             // Older orders may hold a shipping fee that was paid with the goods.
             ->where('o.shipping_fee_tzs', 0)
             ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('order_shipping_quotes as sq')->whereColumn('sq.order_id', 'o.id')

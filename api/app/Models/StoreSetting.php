@@ -8,6 +8,8 @@ use Illuminate\Http\Request;
 
 class StoreSetting extends Model
 {
+    protected $hidden = ['backup_lock', 'backup_salt'];
+
     protected $fillable = [
         'store_name',
         'tagline',

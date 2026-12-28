@@ -23,6 +23,14 @@ const options = (values) => values.map((value) => ({ value, label: statusText(va
 const ORDER_STATUSES = options(["pending_payment", "awaiting_fulfillment", "processing", "shipped", "delivered", "cancelled"]);
 const PAYMENT_STATUSES = options(["pending", "unpaid", "paid"]);
 const LEFT = ["shipped", "delivered"];
+
+/** What came in and what went back, goods and shipping apart. */
+function moneyOf(order, shippingPaid, proven) {
+  const goods = ["paid", "refunded"].includes(order.payment_status) ? Number(order.total_tzs) : 0;
+  const shipping = shippingPaid ? Number(shippingPaid.received_tzs ?? shippingPaid.amount_tzs) : 0;
+  const returned = (order.payment_status === "refunded" && proven ? goods : 0) + (shippingPaid?.refund === "returned" ? shipping : 0);
+  return { goods, shipping, returned, received: goods + shipping, shippingOpen: shippingPaid && !shippingPaid.refund ? shipping : 0, keptWhy: shippingPaid?.refund === "kept" ? shippingPaid.refund_note : null };
+}
 const PAYMENT_METHODS = { manual_transfer: "Bank transfer", paypal: "PayPal", azampay: "Mobile money or card" };
 
 const dateTime = (value) => (value ? serverDate(value).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "");
@@ -62,6 +70,8 @@ function formatActivityRow(log) {
 
   if (log.activity_type === "handover") return { when, who, summary: `${log.new_value === "removed" ? "Proof of handover taken away" : `Proof of handover added (${log.new_value})`}${log.note ? `: ${log.note}` : ""}` };
   if (log.activity_type === "payment_proof") return { when, who, summary: `Payment not received: ${log.note}` };
+  if (log.activity_type === "shipping_money") return { when, who, summary: `Shipping money found in the bank: ${log.note}` };
+  if (log.activity_type === "shipping_refund") return { when, who, summary: `Shipping money ${log.new_value === "returned" ? "given back" : "kept"}: ${log.note}` };
   if (log.activity_type === "refund_reference") return { when, who, summary: `Refund reference: ${log.note}` };
 
   return { when, who, summary: "Order updated" };
@@ -87,6 +97,7 @@ const OrderDetailPage = () => {
   const [payments, setPayments] = React.useState([]);
   const [proofs, setProofs] = React.useState([]);
   const [quote, setQuote] = React.useState(null);
+  const [allQuotes, setAllQuotes] = React.useState([]);
   const [route, setRoute] = React.useState(null);
   const [handover, setHandover] = React.useState([]);
   /** Why the goods may not leave yet, or null. */
@@ -114,6 +125,7 @@ const OrderDetailPage = () => {
       setPayments(data.payments ?? []);
       setProofs(data.payment_proofs ?? []);
       setQuote(data.shipping_quote ?? null);
+      setAllQuotes(data.shipping_quotes ?? []);
       setRoute(data.route ?? null);
       setHandover(data.handover ?? []);
       setDispatchProblem(data.order.dispatched_at ? null : data.dispatch_problem ?? null);
@@ -210,6 +222,8 @@ const OrderDetailPage = () => {
   const waitingTransfer = order.order_status === "pending_payment" && ["pending", "unpaid"].includes(order.payment_status) && order.payment_method === "manual_transfer";
   const unproven = order.payment_status === "refunded" && !activityLogs.some((log) => log.activity_type === "refund_reference");
   const ended = order.order_status === "cancelled" || order.payment_status === "refunded";
+  // Only a refund with its reference counts as given back.
+  const money = moneyOf(order, allQuotes.find((q) => q.status === "paid"), !unproven);
   const pieces = items.reduce((n, item) => n + Number(item.quantity), 0);
 
   const receipts = <PaymentProofs proofs={proofs} amount={exactTzs(order.total_tzs)} reference={order.order_number} canEdit={canEdit && waitingTransfer} busy={savingPayment} onConfirm={() => void markPaid()} onChanged={() => void fetchOrder()} />;
@@ -322,7 +336,7 @@ const OrderDetailPage = () => {
                 </div>
               ))}
               {order.payment_status === "paid" ? (
-                <RecordRefund paymentMethod={order.payment_method} url={`/api/v1/admin/updateOrderPaymentStatus/${order.id}`} method="put" body={{ payment_status: "refunded" }} amountTzs={order.total_tzs} onRecorded={() => void fetchOrder()} />
+                <RecordRefund paymentMethod={order.payment_method} url={`/api/v1/admin/updateOrderPaymentStatus/${order.id}`} method="put" body={{ payment_status: "refunded" }} amountTzs={order.total_tzs} shippingTzs={money.shippingOpen} onRecorded={() => void fetchOrder()} />
               ) : null}
               </div>
             </Fold>
@@ -337,13 +351,31 @@ const OrderDetailPage = () => {
                 ["Items", order.subtotal_tzs],
                 ["Discount", Number(order.discount_tzs) ? -Number(order.discount_tzs) : null],
                 ["Shipping", Number(order.shipping_fee_tzs) || null],
-                ["Shipping, paid apart", quote?.status === "paid" ? quote.amount_tzs : null],
               ].filter(([, amount]) => amount !== null && amount !== undefined).map(([label, amount]) => (
                 <div key={label} className="flex justify-between gap-4"><dt className="text-zinc-500">{label}</dt><dd>{formatMoneyTzs(amount)}</dd></div>
               ))}
-              <div className="flex justify-between gap-4 pt-2 text-lg font-bold" style={{ borderTop: "1px solid var(--line)" }}><dt>Total</dt><dd>{formatMoneyTzs(order.total_tzs)}</dd></div>
-              <div className="flex justify-between gap-4 text-sm text-zinc-500"><dt>The customer owes or paid</dt><dd>{exactTzs(order.total_tzs)}</dd></div>
+              <div className="flex justify-between gap-4 pt-2 text-lg font-bold" style={{ borderTop: "1px solid var(--line)" }}><dt>Order total</dt><dd>{formatMoneyTzs(order.total_tzs)}</dd></div>
             </dl>
+            <h3 className="mb-2 mt-5 font-semibold">Money, in shillings</h3>
+            <dl className="space-y-2">
+              {[
+                ["Order", money.goods ? `${exactTzs(order.total_tzs)}, received` : order.order_status === "cancelled" ? "Nothing received" : `${exactTzs(order.total_tzs)}, not received yet`],
+                quote && order.shipping_by !== OWN_AGENT ? ["Shipping, apart", `${exactTzs(quote.status === "paid" ? money.shipping : quote.amount_tzs)}, ${{ paid: "received", accepted: "accepted, not received yet", offered: "waiting for an answer", expired: "price ran out", declined: "refused" }[quote.status]}`] : null,
+                ["Received in total", exactTzs(money.received)],
+                money.returned ? ["Given back", exactTzs(money.returned)] : null,
+                money.returned ? ["Still with us", exactTzs(money.received - money.returned)] : null,
+              ].filter(Boolean).map(([label, text]) => (
+                <div key={label} className="flex justify-between gap-4"><dt className="text-zinc-500">{label}</dt><dd className={`text-right ${text.length < 18 ? "whitespace-nowrap" : ""}`}>{text}</dd></div>
+              ))}
+            </dl>
+            {money.keptWhy ? <p className="mt-2 text-sm text-zinc-500">Shipping money kept: {money.keptWhy}</p> : null}
+            {allQuotes.length > 1 ? (
+              <details className="mt-3 text-sm">
+                <summary className="cursor-pointer text-zinc-500">All shipping prices and their references</summary>
+                <ul className="mt-2 space-y-1">{allQuotes.map((q) => <li key={q.id}><strong>{q.reference}</strong>: {exactTzs(q.amount_tzs)}, {({ withdrawn: "no longer valid", offered: "sent", accepted: "accepted", declined: "refused", expired: "ran out", paid: "paid" })[q.status]}</li>)}</ul>
+                <p className="mt-2 text-zinc-500">Money with the reference of an old price does not pay the new one. Message the customer first.</p>
+              </details>
+            ) : null}
             {payments.length > 0 ? (
               <ul className="mt-4 space-y-2 text-sm text-zinc-500">
                 {payments.map((p) => (
@@ -365,7 +397,7 @@ const OrderDetailPage = () => {
 
           {canEdit && unproven ? (
             <section className="admin-card p-5">
-              <RecordRefund paymentMethod={order.payment_method} url={`/api/v1/admin/updateOrderPaymentStatus/${order.id}`} method="put" body={{ payment_status: "refunded" }} amountTzs={order.total_tzs} onRecorded={() => void fetchOrder()} />
+              <RecordRefund paymentMethod={order.payment_method} url={`/api/v1/admin/updateOrderPaymentStatus/${order.id}`} method="put" body={{ payment_status: "refunded" }} amountTzs={order.total_tzs} shippingTzs={money.shippingOpen} onRecorded={() => void fetchOrder()} />
             </section>
           ) : null}
 

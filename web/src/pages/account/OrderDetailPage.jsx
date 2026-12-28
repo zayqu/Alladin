@@ -18,8 +18,8 @@ import PendingPayment from "@/components/shop/PendingPayment.jsx";
 import ShippingQuote from "@/components/shop/ShippingQuote.jsx";
 import StoreNotice from "@/components/shop/StoreNotice.jsx";
 import { proofWaiting } from "@shared/paymentProof.js";
-import { ORDER_LOAD, orderNext, paymentKey } from "@shared/orderHelp.js";
-import { OWN_AGENT, agentLines, shippingText, showsShippingQuote } from "@shared/shipping.js";
+import { ORDER_LOAD, STOCK_REVIEW, orderNext, paymentKey } from "@shared/orderHelp.js";
+import { OWN_AGENT, agentLines, paidInTotal, shippingText, showsShippingQuote } from "@shared/shipping.js";
 import { serverDate } from "@shared/serverTime.js";
 
 const OrderDetailPage = () => {
@@ -113,6 +113,10 @@ const OrderDetailPage = () => {
         </div>
       </div>
 
+      {order.stock_review ? (
+        <StoreNotice action={<WriteToUs order={order.id} className="btn-outline" />}><strong>{STOCK_REVIEW.title}.</strong> {STOCK_REVIEW.body} {STOCK_REVIEW.refund}</StoreNotice>
+      ) : null}
+
       <div className="grid lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-6">
           <StorePanel title="Items">
@@ -168,6 +172,7 @@ const OrderDetailPage = () => {
                 <span style={{ color: "var(--text-primary)" }}>Total</span>
                 <span style={{ color: "var(--text-primary)" }}>{formatMoneyTzs(order.total_tzs)}</span>
               </div>
+              {paidInTotal(order, quote) ? <p className="flex justify-between gap-4 text-sm"><span>You paid, with shipping</span><span>{formatMoneyTzs(paidInTotal(order, quote))}</span></p> : null}
             </div>
           </StorePanel>
 
