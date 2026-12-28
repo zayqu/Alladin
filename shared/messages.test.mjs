@@ -34,7 +34,7 @@ test("business details show only when they are complete", () => {
 });
 
 test("the delivery time shows only when the owner wrote it", () => {
-  const brand = { delivery_time: "30 to 35 days to Tanzania after payment" };
+  const brand = { delivery_time: "30 to 35 days after payment" };
   assert.match(shippingConsent(brand), /pay it separately\. Delivery takes about 30 to 35 days/);
   assert.doesNotMatch(shippingConsent({}), /Delivery/);
   assert.equal(helpQuestions(brand).length, helpQuestions({}).length + 1);

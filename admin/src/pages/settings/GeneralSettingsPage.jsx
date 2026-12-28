@@ -690,7 +690,7 @@ const GeneralSettingsPage = () => {
             onChange={(event) => {
               form.value.deliveryTime = event.target.value;
             }}
-            placeholder="30 to 35 days after payment, or 7 days by express"
+            placeholder="30 to 35 days after payment, or 7 days by express, depending on your country"
             className={classList("admin-input w-full")}
           />
           <div>

@@ -36,6 +36,7 @@ How to use it: work from top to bottom, one thing at a time. A new small request
 | China business address (sent by the owner 28 Dec) on Help and in the footer | 28 Dec |
 | The three oval ring chairs have their own names (gold or silver, flat seat, curved seat); prices and links unchanged | 27 Dec |
 | No home country any more: country chosen by the customer, neutral examples, countries by name, four wrong country codes repaired (Vietnam, Vanuatu, Yemen, Zimbabwe), own agent clearly only in China | update 49 |
+| Delivery time says it depends on the country (owner, 28 Dec) | update 50 |
 
 ## Next, in this order
 
@@ -119,5 +120,5 @@ The six findings about money and stock (FB-040 to FB-045) are fixed with update 
 - Softaculous in cPanel still lists the old WordPress. If it ever writes files back into the shop folder, remove that entry
 - Four older Google verification files lie in the shop folder. On 27 Dec Search Console listed only the owner for `https://alladinevents.com/`. The files do no harm; leave them unless the owner wants them gone
 - Decisions in `feedback.md`: FB-005, FB-010, FB-015, FB-024, FB-025, FB-027, FB-028, FB-033, FB-036, FB-037
-- Firebase: the project is made (28 Dec). The owner still has to sign in to Expo and put the two key files there, before version 1.1.0 is built
+- Firebase: the project is made (28 Dec). The notification key (FCM V1) is on expo.dev since 28 Dec, 14:07. Still to come: `google-services.json` as the file variable `GOOGLE_SERVICES_JSON` on expo.dev, then version 1.1.0 can be built
 - Asura: why does the firewall block visitors, and can it stop for the web ports? (27 Dec, second time)
