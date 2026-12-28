@@ -139,11 +139,14 @@ const CheckoutPage = () => {
     return () => { current = false; };
   }, [buying, buyNow, selectedCurrencyId, navigate, reloads]);
 
+  const cartChecked = React.useRef(false);
   React.useEffect(() => {
     if (buying) return;
     void fetchCart(selectedCurrencyId, { silent: true }).then((loaded) => {
       setCartLoading(false);
-      if (!loaded && !useCartStore.getState().cart) navigate("/cart", { replace: true });
+      // Never start paying from a cart we could not check: the cart page says so and tries again.
+      if (!loaded && !cartChecked.current) navigate("/cart", { replace: true });
+      cartChecked.current = true;
     });
   }, [buying, fetchCart, selectedCurrencyId, navigate]);
 

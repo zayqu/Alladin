@@ -159,10 +159,16 @@ export default function CheckoutScreen({ navigation, route }) {
     })();
   }, [state.couponCode, buyNow]);
 
+  const cartChecked = React.useRef(false);
   React.useEffect(() => {
     if (!authed) return;
     if (!buyNow) {
-      void fetchCart(selectedCurrencyId, { silent: true }).finally(() => setCartLoading(false));
+      // Never start paying from a cart we could not check: the cart screen says so and tries again.
+      void fetchCart(selectedCurrencyId, { silent: true }).then((loaded) => {
+        if (loaded || cartChecked.current) setCartLoading(false);
+        else navigation.replace("Tabs", { screen: "CartTab" });
+        cartChecked.current = true;
+      });
       return;
     }
     let current = true;

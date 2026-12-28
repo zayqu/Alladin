@@ -55,6 +55,11 @@ class StorefrontPageTest extends TestCase
         $this->assertSame(['22.77', 'USD', 'https://schema.org/InStock', 10], [$offer['price'], $offer['priceCurrency'], $offer['availability'], $offer['eligibleQuantity']['minValue']]);
         $this->assertSame('https://shop.test/categories/chairs', $this->schema($page, 'BreadcrumbList')['itemListElement'][1]['item']);
 
+        // A customer who comes from another page gets the very same words.
+        $about = $this->getJson('/api/v1/getProductPublic/chair-1')->json('about');
+        $this->assertEquals($this->schema($page, 'Product'), $about['schema'][0]);
+        $this->assertStringContainsString('content="'.e($about['description']).'"', $page['head']);
+
         // The website finds exactly the answer it would have asked for.
         $this->assertEquals($this->getJson('/api/v1/getProductPublic/chair-1')->json('product.name'), $page['data']['/api/v1/getProductPublic/chair-1']['product']['name']);
         $this->assertArrayHasKey('/api/v1/getProductReviews/chair-1', $page['data']);

@@ -135,7 +135,7 @@ class StorefrontPage
             // The shop as a whole, not this week's banner. The same words as HomePage.jsx.
             'title' => $this->title(rtrim(explode('. ', (string) $this->store->welcome_message)[0], '.')),
             'heading' => $banner->title ?? $this->store->store_name,
-            'description' => $this->sentence($this->store->welcome_message, $banner->subtitle ?? null),
+            'description' => self::sentence($this->store->welcome_message, $banner->subtitle ?? null),
             'text' => $banner->subtitle ?? $this->store->welcome_message,
             'image' => PublicMediaUrl::resolve($banner->image_url ?? null),
             'products' => $products->unique('id'),
@@ -161,16 +161,22 @@ class StorefrontPage
         $this->ask(ProductController::class, 'getProductReviewsPublic', [], $slug, 'getProductReviews');
         $this->allCategories();
 
+        return self::ofProduct($product, collect($answer->images), $this->store->store_name);
+    }
+
+    /** Everything a product page says about itself. The website asks for the same words when a customer moves to it (`about`). */
+    private static function ofProduct(object $product, Collection $images, string $store): array
+    {
         $minimum = (int) $product->minimum_order_quantity;
-        $colors = collect($answer->images)->pluck('color')->filter()->unique()->values();
-        $photos = collect($answer->images)->pluck('image_url')->filter()->unique()->values();
-        $crumbs = [['/', $this->store->store_name], ['/categories/'.$product->category_slug, $product->category_name], ['/products/'.$slug, $product->name]];
+        $colors = $images->pluck('color')->filter()->unique()->values();
+        $photos = $images->pluck('image_url')->filter()->unique()->values();
+        $crumbs = [['/', $store], ['/categories/'.$product->category_slug, $product->category_name], ['/products/'.$product->slug, $product->name]];
         $offer = [
-            '@type' => 'Offer', 'url' => self::url('/products/'.$slug),
+            '@type' => 'Offer', 'url' => self::url('/products/'.$product->slug),
             'price' => self::amount($product), 'priceCurrency' => $product->currency_code,
             'availability' => 'https://schema.org/'.($product->stock_quantity >= max(1, $minimum) ? 'InStock' : 'OutOfStock'),
             'itemCondition' => 'https://schema.org/NewCondition',
-            'seller' => ['@type' => 'Organization', 'name' => $this->store->store_name],
+            'seller' => ['@type' => 'Organization', 'name' => $store],
         ];
         // The price is for one piece, but one piece alone cannot be ordered.
         if ($minimum > 1) {
@@ -179,20 +185,28 @@ class StorefrontPage
         $facts = self::price($product).' each'.($minimum > 1 ? ", from {$minimum} pieces" : '').'.'.($colors->isNotEmpty() ? ' Colours: '.$colors->implode(', ').'.' : '');
 
         return [
-            'path' => '/products/'.$slug,
+            'path' => '/products/'.$product->slug,
             'type' => 'product',
-            'title' => $this->title($product->name),
+            'title' => "{$product->name} | {$store}",
             'heading' => $product->name,
-            'description' => $this->sentence($facts, $product->description),
-            'text' => $this->sentence($facts, $product->description, 2000),
+            'description' => self::sentence($facts, $product->description),
+            'text' => self::sentence($facts, $product->description, 2000),
             'image' => $photos[0] ?? null,
             'crumbs' => array_slice($crumbs, 0, 2),
             'schema' => [
                 array_filter(['@type' => 'Product', 'name' => $product->name, 'description' => trim((string) $product->description) ?: $facts, 'image' => $photos->take(6)->all(), 'sku' => $product->sku ?: null,
                     'brand' => $product->brand_name ? ['@type' => 'Brand', 'name' => $product->brand_name] : null, 'category' => $product->category_name, 'color' => $colors->implode(', ') ?: null]) + ['offers' => $offer],
-                $this->crumbList($crumbs),
+                self::crumbList($crumbs),
             ],
         ];
+    }
+
+    /** @return array{description: string, image: ?string, schema: list<array>} for a customer who came here from another page of the shop */
+    public static function about(object $product, Collection $images): array
+    {
+        $page = self::ofProduct($product, $images, StoreSetting::current()->store_name);
+
+        return ['description' => $page['description'], 'image' => self::photo($page['image'], 1000), 'schema' => $page['schema']];
     }
 
     /** A category or a brand. */
@@ -229,8 +243,8 @@ class StorefrontPage
             'title' => $this->title($name.($page > 1 ? ", page {$page}" : '')),
             'heading' => $name,
             'description' => $cheapest
-                ? $this->sentence("{$name}: {$list->total} ".($list->total === 1 ? 'design' : 'designs').($page === 1 && $list->last_page === 1 ? ' from '.self::price($cheapest).' each' : '').'.', $this->store->welcome_message)
-                : $this->sentence($name.'.', $this->store->welcome_message),
+                ? self::sentence("{$name}: {$list->total} ".($list->total === 1 ? 'design' : 'designs').($page === 1 && $list->last_page === 1 ? ' from '.self::price($cheapest).' each' : '').'.', $this->store->welcome_message)
+                : self::sentence($name.'.', $this->store->welcome_message),
             'products' => $products,
             'crumbs' => [$crumbs[0]],
             'groups' => collect([
@@ -240,7 +254,7 @@ class StorefrontPage
             'image' => $cheapest->primary_image ?? null,
             // An empty group is not worth finding until something is on sale in it.
             'noindex' => $products->isEmpty(),
-            'schema' => [$this->crumbList($crumbs)],
+            'schema' => [self::crumbList($crumbs)],
         ];
     }
 
@@ -250,7 +264,7 @@ class StorefrontPage
         $all = $this->allCategories();
 
         return ['path' => '/categories', 'title' => $this->title('Categories'), 'heading' => 'Categories',
-            'description' => $this->sentence($all->pluck('name')->implode(', ').'.', $this->store->welcome_message),
+            'description' => self::sentence($all->pluck('name')->implode(', ').'.', $this->store->welcome_message),
             'groups' => $all->map(fn ($c) => ['/categories/'.$c->slug, $c->name]), 'noindex' => $all->isEmpty()];
     }
 
@@ -260,7 +274,7 @@ class StorefrontPage
         $brands = collect($this->ask(BrandController::class, 'getBrandsPublic', ['per_page' => 100])->brands->data ?? []);
 
         return ['path' => '/brands', 'title' => $this->title('Brands'), 'heading' => 'Shop by brand',
-            'description' => $this->sentence($brands->pluck('name')->implode(', '), $this->store->welcome_message),
+            'description' => self::sentence($brands->pluck('name')->implode(', '), $this->store->welcome_message),
             'groups' => $brands->map(fn ($b) => ['/brands/'.$b->slug, $b->name]), 'noindex' => $brands->isEmpty()];
     }
 
@@ -324,7 +338,7 @@ class StorefrontPage
         return $of && $of !== $store ? "{$of} | {$store}" : $store;
     }
 
-    private function sentence(?string $first, ?string $then, int $limit = 160): string
+    private static function sentence(?string $first, ?string $then, int $limit = 160): string
     {
         $text = collect([$first, $then])->map(fn ($part) => trim((string) preg_replace('/\s+/', ' ', strip_tags((string) $part))))->filter()->implode(' ');
 
@@ -347,7 +361,7 @@ class StorefrontPage
         return $url && str_contains($url, '/api/v1/media/') ? $url.'?w='.$width : $url;
     }
 
-    private function crumbList(array $crumbs): array
+    private static function crumbList(array $crumbs): array
     {
         return ['@type' => 'BreadcrumbList', 'itemListElement' => array_map(fn ($crumb, $i) => ['@type' => 'ListItem', 'position' => $i + 1, 'name' => $crumb[1], 'item' => self::url($crumb[0])], $crumbs, array_keys($crumbs))];
     }

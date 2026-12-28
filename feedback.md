@@ -397,6 +397,8 @@ Rechecked the ten commits through [9484a0a](https://github.com/zayqu/Alladin/tre
 - **Recommendation.** Give both clients explicit loading, empty, loaded and stale states. Preserve and label old contents with last sync time. Block submission until the server confirms the reviewed version and expose Retry without losing delivery information.
 - **Acceptance.** Simulate a failed first load and failed refresh with one line. Neither shows an authoritative empty state or submits. A recovery with changed amounts requires review. A successful empty response alone shows Continue shopping.
 
+**Answer (28 December 2026): done, live with update 54 on the website; the app gets it by its own update.** A failed first load says "We could not load your cart" with a button to try again, never "empty". A failed refresh keeps the products, says that prices and stock may have changed, and offers a retry. Checkout does not open from a cart that could not be checked. The last sync time is not shown.
+
 #### FB-073 — The installed app can run ahead of the deployed production API
 
 **Release compatibility / functionality · P1 · OPEN; independently confirmed on deployed server** — API at `api.daraja.co.tz`, mobile preview, web, receipt, request and notification features.
@@ -601,6 +603,8 @@ Draft until the relevant stock and policies are confirmed. Apply through editabl
 - **Recommendation.** Use one route-specific metadata record for initial render and client navigation. Replace description, social tags, breadcrumbs and Product/Offer together. Remove product-only nodes on listing, private and missing pages.
 - **Acceptance.** Compare the settled head after direct load, related click, browser back and reload for all five chairs. Exactly one matching Product on each product URL, no previous SKU, and no Product on a search or error page.
 
+**Answer (28 December 2026): done, live with update 54.** Description, social tags, product and price now change with the page, and product data disappears on lists. The words come from one place on the server (`StorefrontPage::about`). Tried: direct load, related product, back, and Categories.
+
 #### FB-058 — A removed page can return after a correct 404
 
 **Cache correctness · P1 · NEW** — Storefront front controller, page data and stock freshness · FB-023, FB-029
@@ -610,6 +614,8 @@ Draft until the relevant stock and policies are confirmed. Apply through editabl
 - **Recommendation.** Separate refresh locking from the success timestamp. Invalidate or replace the former positive entry on an authoritative removal. Bound the stale-on-error window, carry actual generation time and invalidate page and sitemap together. Recheck volatile stock independently.
 - **Acceptance.** With a fake clock and local API, repeat the 0/601/602 sequence plus parallel refresh, timeout, price change and republication. Every completed read after removal remains 404/noindex until republished. Timeouts cannot extend stale content indefinitely.
 
+**Answer (28 December 2026): done, live with update 54.** A removed page is forgotten at once, and the sitemap copy with it. A failed answer no longer makes an old copy look new; an old copy is used for at most a day. Tried with a pretend server: 200, time passes, no answer, removed, back again. Open on purpose: a page may still show stock up to ten minutes old; checkout always asks again.
+
 #### FB-059 — Adding the buyer’s wholesale intent removes all five chairs
 
 **Swahili discovery · P2 · NEW** — Store search, filters and the chair landing page · FB-011, FB-024
@@ -618,6 +624,8 @@ Draft until the relevant stock and policies are confirmed. Apply through editabl
 - **Impact.** The intended wholesale segment can conclude the range is empty precisely when it expresses purchase intent. External keyword volume remains unknown.
 - **Recommendation.** Interpret `kwa jumla`, bulk and wholesale as intent when a product noun is present. Rank by relevant quantity evidence. Preserve colour, product and price constraints. Offer a one-tap broader query and sourcing help without inventing a discount.
 - **Acceptance.** On the five-chair fixture both phrases return the five eligible designs. Gold and price filters still narrow results. A table-only search never becomes a chair match. Test English and Swahili with both a true empty catalogue and a failed request.
+
+**Answer (28 December 2026): done, live with update 54.** Words about how or for how much somebody buys (`jumla`, wholesale, en gros, bei, price and the same in the other languages) no longer hide products. `viti vya harusi kwa jumla` finds the chairs, `meza kwa jumla` never does. Not done: sorting by quantity.
 
 ## 6. Customer acquisition
 

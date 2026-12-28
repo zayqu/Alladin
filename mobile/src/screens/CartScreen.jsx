@@ -137,7 +137,9 @@ export default function CartScreen({ navigation }) {
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 }}
         ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
         ListHeaderComponent={
-          combined && items.length > 0 ? (
+          failed && items.length > 0 ? (
+            <ConnectionNotice compact busy={cartRefreshing} body={CART.stale} style={{ marginBottom: 12 }} onRetry={() => void refresh(selectedCurrencyId, { pullOnly: true })} />
+          ) : combined && items.length > 0 ? (
             <Text style={{ color: colors.text, fontSize: 14, lineHeight: 20, marginBottom: 12 }}>{CART.combined}</Text>
           ) : loading && items.length > 0 && !cartRefreshing ? (
             <View style={{ paddingVertical: 10, alignItems: "center" }}>
@@ -149,7 +151,7 @@ export default function CartScreen({ navigation }) {
           loading && items.length === 0 ? (
             <ActivityIndicator style={{ marginTop: 40 }} color={colors.accent} />
           ) : failed ? (
-            <ConnectionNotice busy={cartRefreshing} onRetry={() => void refresh(selectedCurrencyId, { pullOnly: true })} />
+            <ConnectionNotice busy={cartRefreshing} title={CART.failedTitle} onRetry={() => void refresh(selectedCurrencyId, { pullOnly: true })} />
           ) : (
             <View style={{ alignItems: "center", marginTop: 40, paddingHorizontal: 24 }}>
               <Ionicons name="cart-outline" size={56} color={colors.muted} />

@@ -10,6 +10,7 @@ use App\Support\ProductImageSource;
 use App\Support\ProductPhotos;
 use App\Support\PublicMediaUrl;
 use App\Support\SearchWords;
+use App\Support\StorefrontPage;
 use App\Support\UniqueSlug;
 use Exception;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -158,8 +159,9 @@ class ProductController extends Controller
 
             return response()->json([
                 'message' => 'Product fetched successfully',
-                'product' => $this->enrichProductPricing($product),
+                'product' => $product = $this->enrichProductPricing($product),
                 'images' => $images,
+                'about' => StorefrontPage::about((object) $product, $images->map(fn ($image) => (object) $image)),
             ], 200);
         } catch (Exception $e) {
             Log::error('Error fetching product: '.$e->getMessage());

@@ -14,7 +14,7 @@ use Illuminate\Support\Str;
  */
 class SearchWords
 {
-    /** @var array{things: array<string, string>, looks: array<string, string>, uses: array<string, true>, small: array<string, true>}|null word => the English word */
+    /** @var array{things: array<string, string>, looks: array<string, string>, uses: array<string, true>, deal: array<string, true>, small: array<string, true>}|null word => the English word */
     private static ?array $lists = null;
 
     /** Narrows a query on `products as p`, `categories as c`, `brands as b`, and returns it with the best matches first when $rank. */
@@ -24,6 +24,11 @@ class SearchWords
         $words = self::words($typed);
         $uses = array_values(array_filter($words, fn ($w) => self::find('uses', $w) !== null));
         $needed = array_values(array_diff($words, $uses)) ?: $words;
+        $asked = preg_split('/[^\p{L}\p{M}\p{N}]+/u', $typed, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        // Only "wholesale" or "price", and no product: everything is for sale that way.
+        if ($words === [] && array_filter($asked, self::isDeal(...))) {
+            return;
+        }
 
         $query->where(function ($q) use ($typed, $needed) {
             $q->where('p.name', 'like', self::like($typed))->orWhere('p.slug', 'like', self::like($typed));
@@ -42,6 +47,11 @@ class SearchWords
                 $query->orderByRaw('CASE WHEN LOWER(COALESCE(p.description, \'\')) LIKE ? OR LOWER(p.name) LIKE ? THEN 0 ELSE 1 END', ['%wedding%', '%wedding%']);
             }
         }
+    }
+
+    private static function isDeal(string $word): bool
+    {
+        return self::find('deal', $word) !== null;
     }
 
     private static function fits(Builder $query, string $word): void
@@ -79,7 +89,7 @@ class SearchWords
             array_push($words, ...(preg_match('/\p{Han}/u', $word) ? self::cut($word) : [$word]));
         }
 
-        return array_values(array_unique(array_filter($words, fn ($w) => self::find('small', $w) === null)));
+        return array_values(array_unique(array_filter($words, fn ($w) => self::find('small', $w) === null && ! self::isDeal($w))));
     }
 
     /** Chinese is written without spaces: takes the longest words we know, and keeps the rest as it is. */
@@ -92,7 +102,7 @@ class SearchWords
             $known = null;
             for ($length = 4; $length > 0 && $known === null; $length--) {
                 $part = mb_substr($text, $at, $length);
-                foreach (['things', 'looks', 'uses', 'small'] as $list) {
+                foreach (['things', 'looks', 'uses', 'deal', 'small'] as $list) {
                     if (mb_strlen($part) === $length && self::find($list, $part) !== null) {
                         [$known, $step] = [$part, $length];
                         break;
@@ -122,7 +132,7 @@ class SearchWords
                     }
                 }
             }
-            foreach (['uses', 'small'] as $kind) {
+            foreach (['uses', 'deal', 'small'] as $kind) {
                 self::$lists[$kind] = array_fill_keys(array_map(self::plain(...), explode(' ', $source[$kind])), $kind);
             }
         }

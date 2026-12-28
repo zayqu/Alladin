@@ -172,3 +172,10 @@ What is done, what comes next and what waits for the owner is in [MILESTONES.md]
 - A problem report belongs to an order line, not to a product name. `problemItems` in `shared/orderProblems.js` makes the names to choose from
 - A typed number of pieces goes through `typedPieces` in `shared/quantity.js`, never through "remove what is not a digit"
 - `colors.accentInk` in the app is gold for lines and marks that must be seen on white; `accent` stays for filled buttons
+
+## Cart that could not load, page data, search for "jumla" (28 December 2026, update 54)
+
+- Cart stores have `failed`. Empty and failed is not an empty cart
+- `usePageHead(title, { about })`: after the first move inside the shop it writes all tags itself. `about` comes with `getProductPublic`
+- `page.php` keeps each answer in a file; `.busy` marks that somebody is fetching, `.map` is the sitemap. A 404 deletes both. PHP 7.4: keep it simple
+- Search words that say how somebody buys are in the list `deal` of `search-words.php`

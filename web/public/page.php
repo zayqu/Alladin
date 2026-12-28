@@ -12,17 +12,29 @@ $api = preg_match('~<meta name="api-origin" content="(https?://[^"]+)"~', $html,
 $path = rtrim((string) parse_url((string) $_SERVER['REQUEST_URI'], PHP_URL_PATH), '/');
 $path = $path === '' ? '/' : $path;
 
-/** Asks the API, and keeps a good answer for ten minutes. An older one is used when the API does not answer. */
+/**
+ * Asks the API, and keeps a good answer for ten minutes. When the API does not answer, the last good one is used for
+ * at most a day. A page that is gone is forgotten at once, and the list of pages (sitemap) with it.
+ */
 function ask(string $url): ?string
 {
     $dir = sys_get_temp_dir() . '/alladin-pages-' . md5(__DIR__);
-    $file = $dir . '/' . sha1($url);
+    $file = $dir . '/' . sha1($url) . (substr($url, -8) === '/sitemap' ? '.map' : '');
     $kept = is_file($file) ? (string) file_get_contents($file) : null;
-    if ($kept !== null && time() - (int) filemtime($file) < 600) {
+    $age = $kept === null ? 0 : time() - (int) filemtime($file);
+    if ($age > 86400) {
+        $kept = null;
+    }
+    if ($kept !== null && $age < 600) {
         return $kept;
     }
+    // One visitor fetches the new answer, others use the old one meanwhile. The age of the old one stays true.
+    $busy = $file . '.busy';
     if ($kept !== null) {
-        @touch($file); // others use the old answer while this visitor fetches the new one
+        if (is_file($busy) && time() - (int) filemtime($busy) < 30) {
+            return $kept;
+        }
+        @touch($busy);
     }
     $curl = curl_init($url);
     curl_setopt_array($curl, [CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 2, CURLOPT_TIMEOUT => 4, CURLOPT_HTTPHEADER => ['Accept: application/json']]);
@@ -33,7 +45,13 @@ function ask(string $url): ?string
         return $kept;
     }
     // Only pages that exist are kept, so wrong addresses cannot fill the disk.
-    if (strpos($answer, '"status":404') === false) {
+    $read = json_decode($answer, true);
+    if (is_array($read) && isset($read['status']) && $read['status'] === 404) {
+        if (is_file($file)) {
+            @unlink($file);
+            array_map('unlink', glob($dir . '/*.map') ?: []);
+        }
+    } else {
         if (!is_dir($dir)) {
             @mkdir($dir, 0700, true);
         }
@@ -41,6 +59,9 @@ function ask(string $url): ?string
         if (@file_put_contents($new, $answer) !== false) {
             @rename($new, $file);
         }
+    }
+    if (is_file($busy)) {
+        @unlink($busy);
     }
 
     return $answer;

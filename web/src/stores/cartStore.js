@@ -63,6 +63,7 @@ function applyCartPayload(set, data, guestToken) {
     items: Array.isArray(data.items) ? data.items : [],
     ...(data.combined ? { combined: true } : data.items?.length ? {} : { combined: false }),
     guestToken: token,
+    failed: false,
   });
 }
 
@@ -96,6 +97,8 @@ export const useCartStore = create(
       /** What was chosen before signing in has just joined an older cart. */
       combined: false,
       loading: false,
+      /** The last load failed: an empty list may not be an empty cart, and prices may be old. */
+      failed: false,
 
       getGuestToken: () => resolveGuestToken(get),
 
@@ -114,7 +117,7 @@ export const useCartStore = create(
           else if (data.combined) set({ combined: true });
           return true;
         } catch {
-          /* keep snapshot */
+          if (mine === latest) set({ failed: true }); // what is shown stays
           return false;
         } finally {
           if (!silent) set({ loading: false });
@@ -190,7 +193,7 @@ export const useCartStore = create(
         } catch {
           /* ignore */
         }
-        set({ cart: null, items: [], guestToken: null, combined: false });
+        set({ cart: null, items: [], guestToken: null, combined: false, failed: false });
       },
     }),
     {

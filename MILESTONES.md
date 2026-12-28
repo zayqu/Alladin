@@ -110,7 +110,7 @@ Smaller drawn parts to check against the shop when Figma is open: search by word
 
 ## Before any new feature: the review of 28 December (feedback.md)
 
-The six findings about money and stock (FB-040 to FB-045) are fixed with update 45, FB-046 to FB-049 with update 51, FB-050 to FB-052 with update 52, FB-053 to FB-056 with update 53. Next: FB-057 to FB-069 and FB-073, the P1 ones first, then languages (FB-072).
+The six findings about money and stock (FB-040 to FB-045) are fixed with update 45, FB-046 to FB-049 with update 51, FB-050 to FB-052 with update 52, FB-053 to FB-056 with update 53, FB-057, 058, 059 and 068 with update 54. Next: FB-064 to 067 and 073 (P1), then FB-060 to 063 and 069, the P1 ones first, then languages (FB-072).
 
 ## "Production ready" list (video from the owner, 28 December), before Google Play
 
@@ -132,5 +132,5 @@ To do:
 - Softaculous in cPanel still lists the old WordPress. If it ever writes files back into the shop folder, remove that entry
 - Four older Google verification files lie in the shop folder. On 27 Dec Search Console listed only the owner for `https://alladinevents.com/`. The files do no harm; leave them unless the owner wants them gone
 - Decisions in `feedback.md`: FB-005, FB-010, FB-015, FB-024, FB-025, FB-027, FB-028, FB-033, FB-036, FB-037
-- Firebase: the project is made (28 Dec). The notification key (FCM V1) is on expo.dev since 28 Dec, 14:07. `google-services.json` is there too. Test app 1.1.0 is on his phone and the first notification arrived (28 Dec, 15:17). Still to try: tapping it opens the right page
+- Firebase: the project is made (28 Dec). The notification key (FCM V1) is on expo.dev since 28 Dec, 14:07. `google-services.json` is there too. Test app 1.1.0 is on his phone and the first notification arrived (28 Dec, 15:17). Tapping it opens the right conversation (owner, 28 Dec, 18:17)
 - Asura: why does the firewall block visitors, and can it stop for the web ports? (27 Dec, second time)

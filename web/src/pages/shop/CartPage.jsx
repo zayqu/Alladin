@@ -16,7 +16,7 @@ import StoreNotice from "@/components/shop/StoreNotice.jsx";
 import PageSpinner from "@/components/shop/PageSpinner.jsx";
 import StorePanel from "@/components/shop/StorePanel.jsx";
 import QuantityStepper from "@/components/shop/QuantityStepper.jsx";
-import { CART } from "@shared/storefrontLabels.js";
+import { CART, CATALOG_LIST } from "@shared/storefrontLabels.js";
 
 const CartPage = () => {
   usePageHead("Cart", { noindex: true });
@@ -79,11 +79,28 @@ const CartPage = () => {
   const discountTzs = couponResult?.discount_tzs ?? 0;
   const totalTzs = Math.max(0, subtotalTzs - discountTzs);
 
+  const failed = useCartStore((s) => s.failed);
+  const [retrying, setRetrying] = React.useState(false);
+  const retry = async () => {
+    setRetrying(true);
+    await fetchCart(selectedCurrencyId, { silent: true });
+    setRetrying(false);
+  };
   const combined = useCartStore((s) => s.combined);
   const unpriced = items.some((item) => !(Number(item.price_tzs) > 0));
   const belowMinimum = items.some((item) => Number(item.quantity) < minimumOrderQuantity(item));
 
   if (loading) return <PageSpinner />;
+
+  if (items.length === 0 && failed) {
+    return (
+      <div className="mx-auto max-w-md py-20 text-center" role="alert">
+        <h1 className="store-page-title mb-2">{CART.failedTitle}</h1>
+        <p className="mb-6" style={{ color: "var(--text-secondary)" }}>{CART.failedBody}</p>
+        <button type="button" className="btn-primary" disabled={retrying} onClick={() => void retry()}>{retrying ? "Loading…" : CATALOG_LIST.retry}</button>
+      </div>
+    );
+  }
 
   if (items.length === 0) {
     return (
@@ -108,6 +125,12 @@ const CartPage = () => {
 
       <div className="grid lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2">
+          {failed ? (
+            <StoreNotice className="mb-3">
+              {CART.stale}{" "}
+              <button type="button" className="py-1 font-semibold underline" disabled={retrying} onClick={() => void retry()}>{retrying ? "Loading…" : CATALOG_LIST.retry}</button>
+            </StoreNotice>
+          ) : null}
           {unpriced ? <StoreNotice className="mb-3">{CART.noPriceHelp}</StoreNotice> : null}
           {combined ? <StoreNotice className="mb-3">{CART.combined}</StoreNotice> : null}
           {!belowMinimum && !unpriced && items.some((item) => minimumOrderQuantity(item) > 1) && (

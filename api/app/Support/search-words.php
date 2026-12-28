@@ -42,5 +42,7 @@ return [
     ],
     // What it is for. Next to another word these put the best matches first and hide nothing.
     'uses' => 'wedding banquet event party venue hall ceremony harusi arusi sherehe shughuli tukio matukio ukumbi ukumbini kumbi mariage fete evenement boda bodas fiesta evento eventos casamento festa matrimonio nozze hochzeit feier dugun parti свадьба свадебный свадебные свадьбы праздник زفاف عرس حفلة حفلات शादी विवाह समारोह 婚礼 婚宴 宴会 活动 派对 pernikahan nikah pesta acara',
-    'small' => 'ya vya za la wa cha kwa na the a an of for and with in or de du des le les un une pour et avec en el los las una para y con do da dos das um uma e com il lo gli i di per der die das und mit fur ein eine ve icin для и с на في من و مع के का की और लिए में 的 和 dan untuk dengan yang',
+    // How or for how much somebody buys. It says nothing about the product, so it never hides one.
+    'deal' => 'wholesale bulk jumla rejareja retail price prices cheap bei nafuu rahisi gros grossiste prix mayor mayoreo mayorista precio precios barato atacado preco precos ingrosso prezzo prezzi grosshandel preis preise toptan fiyat fiyati оптом опт оптовый оптовая цена цены جملة بالجملة سعر أسعار थोक कीमत दाम 批发 价格 grosir harga murah',
+    'small' => 'al por en all ya vya za la wa cha kwa na the a an of for and with in or de du des le les un une pour et avec en el los las una para y con do da dos das um uma e com il lo gli i di per der die das und mit fur ein eine ve icin для и с на في من و مع के का की और लिए में 的 和 dan untuk dengan yang',
 ];

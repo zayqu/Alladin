@@ -107,9 +107,11 @@ export const useCartStore = create(
           const { data } = await http.post("/v1/getCart", { currency_id: currencyId ?? undefined }, { headers });
           if (mine === latest) applyCartPayload(set, data, guest);
           else if (data.combined) set({ combined: true });
+          return true;
         } catch {
           // Keep existing cart snapshot on failure.
-          set({ failed: true });
+          if (mine === latest) set({ failed: true });
+          return false;
         } finally {
           if (!silent) {
             set({ loading: false, refreshing: false });
@@ -179,7 +181,7 @@ export const useCartStore = create(
 
       clearCart: async () => {
         await AsyncStorage.removeItem(GUEST_TOKEN_KEY);
-        set({ cart: null, items: [], guestToken: null, combined: false });
+        set({ cart: null, items: [], guestToken: null, combined: false, failed: false });
       },
     }),
     {

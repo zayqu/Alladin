@@ -49,6 +49,9 @@ export const CATALOG_CROSS_LINKS = {
 export const CART = {
   emptyTitle: "Your cart is empty",
   emptyBody: "Browse products and add items to continue.",
+  failedTitle: "We could not load your cart",
+  failedBody: "What you chose is not lost. Check your internet and try again.",
+  stale: "We could not refresh your cart. Prices and stock may have changed.",
   noPrice: "No price right now",
   noPriceHelp: "Remove what has no price to continue, or write to us for a price.",
   combined: "We added what you chose now to what was already in your cart. Check the quantities before you pay.",

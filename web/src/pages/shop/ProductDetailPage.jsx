@@ -98,7 +98,8 @@ function ProductDetail({ idOrSlug }) {
   const [reviewForm, setReviewForm] = React.useState({ rating: 5, title: "", body: "" });
   const [submittingReview, setSubmittingReview] = React.useState(false);
 
-  usePageHead(product ? product.name : "");
+  const [about, setAbout] = React.useState(null);
+  usePageHead(product ? product.name : "", { about });
 
   React.useEffect(() => {
     let cancelled = false;
@@ -111,6 +112,7 @@ function ProductDetail({ idOrSlug }) {
         if (cancelled) return;
         const p = pRes.data.product ?? pRes.data;
         setProduct(p);
+        setAbout(pRes.data.about ?? null);
         trackView(p);
         const imgs = pRes.data.images ?? [];
         setImages(imgs);

@@ -23,6 +23,7 @@ class SearchLanguagesTest extends TestCase
             ['chaises de mariage', $chairs], ['婚礼椅子', $chairs], ['Hochzeit Stuhl', $chairs], ['شادي', []],
             ['table ronde', ['round-table']], ['mesa redonda', ['round-table']], ['圆桌', ['round-table']], ['круглый стол', ['round-table']],
             ['chairs', $chairs], ['silla negra', []], ['spaceship', []],
+            ['viti vya harusi kwa jumla', $chairs], ['gold chairs wholesale', $gold], ['chaises en gros', $chairs], ['sillas al por mayor', $chairs], ['bei ya viti', $chairs], ['批发椅子', $chairs], ['meza kwa jumla', ['round-table']], ['spaceship wholesale', []], ['jumla', [...$chairs, 'round-table']],
         ];
     }
 
