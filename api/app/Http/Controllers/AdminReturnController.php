@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\ProductPhotos;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -21,6 +22,8 @@ class AdminReturnController extends Controller
                     'r.id',
                     'r.order_id',
                     'r.product_id',
+                    'r.order_item_id',
+                    'r.quantity',
                     'r.product_name',
                     'r.status',
                     'r.reason',
@@ -63,11 +66,15 @@ class AdminReturnController extends Controller
         try {
             $row = DB::table('order_returns as r')
                 ->join('orders as o', 'r.order_id', '=', 'o.id')
+                ->leftJoin('order_items as oi', 'oi.id', '=', 'r.order_item_id')
                 ->whereNull('r.deleted_at')
                 ->whereNull('o.deleted_at')
                 ->where('r.id', $id)
                 ->select(
                     'r.*',
+                    'oi.quantity as ordered_quantity',
+                    'oi.unit_price_tzs',
+                    'oi.color',
                     'o.order_number',
                     'o.customer_name',
                     'o.customer_email',
@@ -78,6 +85,8 @@ class AdminReturnController extends Controller
             if (! $row) {
                 return response()->json(['error' => 'Not found'], 404);
             }
+
+            ProductPhotos::onLines([$row], 'product_image');
 
             return response()->json([
                 'message' => 'Return fetched',

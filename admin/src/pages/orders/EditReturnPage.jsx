@@ -5,6 +5,7 @@ import api from "@/api/http";
 import toast from "react-hot-toast";
 import { formatApiErrorMessage } from "@/utils/apiError.js";
 import { confirm } from "@/hooks/confirm.js";
+import { exactTzs } from "@shared/settlement.js";
 
 const EditReturnPage = () => {
   const { id } = useParams();
@@ -106,6 +107,8 @@ const EditReturnPage = () => {
             <div>
               <p className="text-xs text-zinc-500">Product snapshot</p>
               <p className="font-medium text-zinc-900 dark:text-zinc-100">{ret.product_name ?? "—"}</p>
+              {ret.product_image ? <img src={ret.product_image} alt="" className="mt-2 h-20 w-20 rounded-lg border border-zinc-200 bg-white object-contain dark:border-zinc-700" /> : null}
+              {ret.quantity ? <p className="mt-1 text-zinc-600 dark:text-zinc-300">{ret.quantity}{ret.ordered_quantity ? ` of ${ret.ordered_quantity} pieces, ${exactTzs(ret.unit_price_tzs)} each` : " pieces"}</p> : null}
             </div>
           </div>
 

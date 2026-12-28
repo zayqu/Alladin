@@ -41,14 +41,19 @@ class OrderProblemController extends Controller
         return DB::transaction(function () use ($orderId, $item, $data, $name) {
             // Holding the order makes a double tap wait, then find the first report.
             DB::table('orders')->where('id', $orderId)->lockForUpdate()->first();
-            $open = DB::table('order_returns')->where('order_id', $orderId)->where('product_name', $name)
-                ->where('status', 'pending')->whereNull('deleted_at')->exists();
-            if ($open) {
+            $reports = DB::table('order_returns')->where('order_item_id', $item->id)->whereNull('deleted_at')->where('status', '!=', 'rejected')->get(['status', 'quantity']);
+            if ($reports->contains('status', 'pending')) {
                 return response()->json(['error' => 'You already reported this item. We are looking at it.'], 422);
+            }
+            $left = $item->quantity - (int) $reports->sum('quantity');
+            if ($data['quantity'] > $left) {
+                return response()->json(['error' => $left > 0 ? "You already reported some of these. You can report {$left} more." : 'You already reported all pieces of this item.'], 422);
             }
 
             DB::table('order_returns')->insert([
                 'order_id' => $orderId,
+                'order_item_id' => $item->id,
+                'quantity' => $data['quantity'],
                 'product_id' => $item->product_id,
                 'product_name' => $name,
                 'status' => 'pending',
@@ -65,6 +70,6 @@ class OrderProblemController extends Controller
     public static function forOrder(int $orderId)
     {
         return DB::table('order_returns')->where('order_id', $orderId)->whereNull('deleted_at')
-            ->orderByDesc('id')->get(['id', 'product_name', 'reason', 'status', 'created_at']);
+            ->orderByDesc('id')->get(['id', 'order_item_id', 'product_name', 'reason', 'status', 'created_at']);
     }
 }

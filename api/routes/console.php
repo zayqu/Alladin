@@ -2,6 +2,7 @@
 
 use App\Services\DatabaseBackup;
 use App\Services\ExchangeRates;
+use App\Support\ErrorAlert;
 use App\Support\PanelRoles;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -22,6 +23,7 @@ Artisan::command('currencies:add-world', function () {
 
 // Every night, by the server's own clock (cron). Quiet until the owner has chosen a password in the admin.
 Artisan::command('backup:make', function (DatabaseBackup $backup) {
+    ErrorAlert::rememberAddresses();
     if (! DatabaseBackup::isSetUp()) {
         return $this->info('No backup password yet');
     }

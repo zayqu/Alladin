@@ -63,9 +63,9 @@ function Choice({ choice, icon, selected, onSelect, colors }) {
       accessibilityRole="radio"
       accessibilityState={{ checked: selected }}
       onPress={onSelect}
-      style={{ marginTop: 10, padding: 14, minHeight: 60, flexDirection: "row", alignItems: "center", gap: 12, borderRadius: RADIUS.md, borderWidth: 1.5, borderColor: selected ? colors.accent : colors.bgElevated, backgroundColor: colors.bgElevated }}
+      style={{ marginTop: 10, padding: 14, minHeight: 60, flexDirection: "row", alignItems: "center", gap: 12, borderRadius: RADIUS.md, borderWidth: 1.5, borderColor: selected ? colors.accentInk : colors.borderStrong, backgroundColor: colors.bgElevated }}
     >
-      <Ionicons name={selected ? "radio-button-on" : "radio-button-off"} size={22} color={selected ? colors.accent : colors.muted} />
+      <Ionicons name={selected ? "radio-button-on" : "radio-button-off"} size={22} color={selected ? colors.accentInk : colors.muted} />
       {icon ? <Ionicons name={icon} size={20} color={colors.text} /> : null}
       <View style={{ flex: 1 }}>
         <Text style={{ fontWeight: "600", fontSize: 16, color: colors.text }}>{choice.label}</Text>

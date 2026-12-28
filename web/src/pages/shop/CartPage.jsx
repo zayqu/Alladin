@@ -152,7 +152,7 @@ const CartPage = () => {
 
                     {Number(item.quantity) < minimumOrderQuantity(item) && (
                       <div className="mt-2 text-sm">
-                        <p className="text-red-600">
+                        <p className="text-red-600 dark:text-red-400">
                           {item.color
                             ? `Add ${minimumOrderQuantity(item) - item.quantity} more in any colour. The minimum order is ${unitsInCart(items, item.product_id) + minimumOrderQuantity(item) - item.quantity} in total.`
                             : `Minimum order: ${minimumOrderQuantity(item)} units`}
@@ -206,7 +206,7 @@ const CartPage = () => {
                   <TagIcon className="w-4 h-4 text-green-600" />
                   <span className="font-semibold text-green-700 dark:text-green-400">{couponCode.toUpperCase()}</span>
                 </div>
-                <button type="button" onClick={removeCoupon} className="text-xs text-red-600 hover:underline">
+                <button type="button" onClick={removeCoupon} className="text-xs text-red-600 dark:text-red-400 hover:underline">
                   Remove
                 </button>
               </div>
@@ -223,7 +223,7 @@ const CartPage = () => {
                 </button>
               </form>
             )}
-            {couponError && <p className="text-xs text-red-600">{couponError}</p>}
+            {couponError && <p className="text-xs text-red-600 dark:text-red-400">{couponError}</p>}
 
             <div className="space-y-2 pt-2 text-sm">
               <div className="flex justify-between">

@@ -1,9 +1,10 @@
 import React from "react";
-import { ActivityIndicator, Alert, ScrollView, Share, TouchableOpacity, View, StyleSheet, useWindowDimensions } from "react-native";
+import { Keyboard, ActivityIndicator, Alert, ScrollView, Share, TouchableOpacity, View, StyleSheet, useWindowDimensions } from "react-native";
 import ConnectionNotice from "../components/shop/ConnectionNotice";
 import { Text, TextInput } from "../components/Text";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
+import { readPieces, typedPieces } from "@shared/quantity.js";
 import { PHOTO_SURFACE } from "@shared/design-tokens/theme.js";
 import RemoteImage from "../components/RemoteImage";
 import { SHOP_WEB_URL } from "../constants/config";
@@ -49,29 +50,39 @@ function normalizeImageUrl(row) {
 }
 
 /** Minus, a number that can be typed, plus. The box can be empty while typing; leaving it puts the number back. */
-function Stepper({ value, min, max, onChange, label = "Quantity", colors }) {
+function Stepper({ value, min, max, onChange, onProblem, label = "Quantity", colors }) {
   const [typed, setTyped] = React.useState(null);
   const limit = (n) => Math.min(max ?? n, Math.max(min, n));
+  const step = (n) => {
+    setTyped(null);
+    onProblem("");
+    onChange(limit(n));
+  };
   return (
     <View style={qtyControlStyle(colors)}>
-      <TouchableOpacity accessibilityLabel={`Fewer, ${label}`} disabled={value <= min} onPress={() => onChange(limit(value - 1))} style={[qtyBtnStyle(), { opacity: value <= min ? 0.3 : 1 }]}>
+      <TouchableOpacity accessibilityLabel={`Fewer, ${label}`} disabled={value <= min} onPress={() => step(value - 1)} style={[qtyBtnStyle(), { opacity: value <= min ? 0.3 : 1 }]}>
         <Ionicons name="remove" size={18} color={colors.text} />
       </TouchableOpacity>
       <TextInput
         accessibilityLabel={label}
         keyboardType="number-pad"
         selectTextOnFocus
-        maxLength={6}
+        maxLength={9}
         value={typed ?? String(value)}
         onChangeText={(t) => {
-          const digits = t.replace(/\D/g, "");
-          setTyped(digits);
-          if (digits) onChange(limit(Number(digits)));
+          setTyped(t);
+          const pieces = readPieces(t);
+          if (pieces !== null) onChange(limit(pieces));
+          onProblem(t.trim() ? typedPieces(t, { value, min, max }).problem : "");
         }}
-        onBlur={() => setTyped(null)}
+        onBlur={() => {
+          const { problem } = typed?.trim() ? typedPieces(typed, { value, min, max }) : {};
+          if (problem) useToastStore.getState().show(problem);
+          setTyped(null);
+        }}
         style={{ width: 56, height: 44, padding: 0, textAlign: "center", fontSize: 16, fontWeight: "600", color: colors.text }}
       />
-      <TouchableOpacity accessibilityLabel={`More, ${label}`} onPress={() => onChange(limit(value + 1))} style={qtyBtnStyle()}>
+      <TouchableOpacity accessibilityLabel={`More, ${label}`} onPress={() => step(value + 1)} style={qtyBtnStyle()}>
         <Ionicons name="add" size={18} color={colors.text} />
       </TouchableOpacity>
     </View>
@@ -79,7 +90,7 @@ function Stepper({ value, min, max, onChange, label = "Quantity", colors }) {
 }
 
 /** One order, several colours: each colour has its own number. Its photo opens that colour in the gallery. */
-function ColorQuantities({ options, quantities, total, max, shown, onShow, onChange, missing, colors }) {
+function ColorQuantities({ options, quantities, total, max, shown, onShow, onChange, onProblem, missing, colors }) {
   return (
     <View style={{ marginTop: 18 }}>
       <Text style={{ fontSize: 14, color: colors.muted, marginBottom: 8 }}>How many of each colour?</Text>
@@ -89,12 +100,12 @@ function ColorQuantities({ options, quantities, total, max, shown, onShow, onCha
           return (
             <View key={name} style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 10, borderTopWidth: i ? StyleSheet.hairlineWidth : 0, borderTopColor: colors.border }}>
               <TouchableOpacity onPress={() => onShow(name)} accessibilityRole="button" accessibilityLabel={`Show ${name}`} style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 10 }}>
-                <View style={{ width: 52, height: 52, borderRadius: RADIUS.sm, overflow: "hidden", borderWidth: 2, borderColor: shown === name ? colors.accent : colors.border }}>
+                <View style={{ width: 52, height: 52, borderRadius: RADIUS.sm, overflow: "hidden", borderWidth: 2, borderColor: shown === name ? colors.accentInk : colors.border }}>
                   <RemoteImage uri={normalizeImageUrl(image)} width={64} resizeMode="contain" containerStyle={{ flex: 1 }} />
                 </View>
                 <Text style={{ flex: 1, fontSize: 15, fontWeight: "600", color: colors.text }}>{name}</Text>
               </TouchableOpacity>
-              <Stepper label={`Quantity, ${name}`} value={count} min={0} max={max === null ? undefined : max - total + count} onChange={(n) => onChange(name, n)} colors={colors} />
+              <Stepper label={`Quantity, ${name}`} value={count} min={0} max={max === null ? undefined : max - total + count} onChange={(n) => onChange(name, n)} onProblem={onProblem} colors={colors} />
             </View>
           );
         })}
@@ -163,6 +174,8 @@ export default function ProductDetailScreen({ route, navigation }) {
   const [pickedColor, setPickedColor] = React.useState(null);
   const [quantities, setQuantities] = React.useState({});
   const [colorMissing, setColorMissing] = React.useState(false);
+  /** What is wrong with the number just typed. The first press on a button only says so. */
+  const [quantityProblem, setQuantityProblem] = React.useState("");
   const colorOptions = React.useMemo(() => productColors(images), [images]);
   // Several colours: any number of each in one go.
   const mixing = colorOptions.length > 1;
@@ -329,7 +342,16 @@ export default function ProductDetailScreen({ route, navigation }) {
     return true;
   };
 
+  const numberWasWrong = () => {
+    if (!quantityProblem) return false;
+    Keyboard.dismiss();
+    useToastStore.getState().show(`${quantityProblem} Check the number, then press again.`);
+    setQuantityProblem("");
+    return true;
+  };
+
   const handleAdd = async () => {
+    if (numberWasWrong()) return;
     if (!product || !inStock || qty > (stockQuantity(product) ?? qty) || needsColor()) return;
     setAddBusy(true);
     try {
@@ -348,6 +370,7 @@ export default function ProductDetailScreen({ route, navigation }) {
 
   /** Only what is chosen here goes to checkout. The cart is not used and not changed. */
   const handleBuyNow = () => {
+    if (numberWasWrong()) return;
     if (!product || !inStock || qty > (stockQuantity(product) ?? qty) || needsColor()) return;
     if (qty < minimum) {
       useToastStore.getState().show(BUY_NOW.tooFew(minimum, qty));
@@ -528,12 +551,12 @@ export default function ProductDetailScreen({ route, navigation }) {
           </Text>
         ) : mixing ? (
           <View onLayout={(e) => { colorTop.current = e.nativeEvent.layout.y; }}>
-            <ColorQuantities options={colorOptions} quantities={quantities} total={qty} max={stockQty} shown={color} onShow={showColor} onChange={setColorQuantity} missing={colorMissing} colors={colors} />
+            <ColorQuantities options={colorOptions} quantities={quantities} total={qty} max={stockQty} shown={color} onShow={showColor} onChange={setColorQuantity} onProblem={setQuantityProblem} missing={colorMissing} colors={colors} />
           </View>
         ) : (
           <View style={{ marginTop: 18, alignItems: "flex-start" }}>
             <Text style={{ fontSize: 14, color: colors.muted, marginBottom: 8 }}>Quantity</Text>
-            <Stepper value={qty} min={minimum} max={stockQty ?? undefined} onChange={setQty} colors={colors} />
+            <Stepper value={qty} min={minimum} max={stockQty ?? undefined} onChange={setQty} onProblem={setQuantityProblem} colors={colors} />
           </View>
         )}
 

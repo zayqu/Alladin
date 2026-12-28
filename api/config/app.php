@@ -71,6 +71,9 @@ return [
 
     'timezone' => 'UTC',
 
+    // Counts errors in files, because the database may be what is down.
+    'error_alert_store' => env('ERROR_ALERT_STORE', 'file'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration

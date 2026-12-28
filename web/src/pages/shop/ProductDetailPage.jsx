@@ -49,8 +49,7 @@ function Fact({ label, value }) {
   ) : null;
 }
 
-const ProductDetailPage = () => {
-  const { idOrSlug } = useParams();
+function ProductDetail({ idOrSlug }) {
   const navigate = useNavigate();
   const deliveryTime = useStoreThemeStore((s) => s.brand.delivery_time);
   const here = useReturnHere();
@@ -74,6 +73,8 @@ const ProductDetailPage = () => {
   const [adding, setAdding] = React.useState(false);
   const [picked, setPicked] = React.useState({ product: null, color: null, quantities: {} });
   const [colorMissing, setColorMissing] = React.useState(false);
+  /** What was wrong with the last typed number. The first press on a button only says so. */
+  const [quantityProblem, setQuantityProblem] = React.useState("");
   const colorRef = React.useRef(null);
   const colors = React.useMemo(() => productColors(images), [images]);
   // Several colours: any number of each in one go. The numbers belong to the product they were set on.
@@ -161,7 +162,15 @@ const ProductDetailPage = () => {
     return true;
   };
 
+  const numberWasWrong = () => {
+    if (!quantityProblem) return false;
+    showToast(`${quantityProblem} Check the number, then press again.`, "error");
+    setQuantityProblem("");
+    return true;
+  };
+
   const handleAddToCart = async () => {
+    if (numberWasWrong()) return;
     if (!product || !canOrderMinimum(product) || qty > (stockQuantity(product) ?? qty) || needsColor()) return;
     setAdding(true);
     const left = { ...own.quantities };
@@ -175,6 +184,7 @@ const ProductDetailPage = () => {
 
   /** Only what is chosen here goes to checkout. The cart is not used and not changed. */
   const handleBuyNow = () => {
+    if (numberWasWrong()) return;
     if (!product || !canOrderMinimum(product) || qty > (stockQuantity(product) ?? qty) || needsColor()) return;
     if (qty < minimum) {
       showToast(BUY_NOW.tooFew(minimum, qty), "error");
@@ -326,7 +336,7 @@ const ProductDetailPage = () => {
 
           {inStock && mixing && (
             <div ref={colorRef}>
-              <ColorQuantities colors={colors} quantities={own.quantities} max={stock ?? undefined} shown={color} onShow={showColor} onChange={setColorQuantity} missing={colorMissing} />
+              <ColorQuantities onProblem={setQuantityProblem} colors={colors} quantities={own.quantities} max={stock ?? undefined} shown={color} onShow={showColor} onChange={setColorQuantity} missing={colorMissing} />
               <div className="mt-4 flex items-baseline justify-between gap-4" aria-live="polite">
                 <span style={{ color: "var(--text-secondary)" }}>
                   {qty} {qty === 1 ? "piece" : "pieces"}{inCart > 0 ? `, ${inCart} in your cart` : ""}
@@ -341,7 +351,7 @@ const ProductDetailPage = () => {
             <div>
               <p className="mb-2" style={{ color: "var(--text-secondary)" }}>Quantity</p>
               <div className="flex flex-wrap items-center gap-4">
-                <QuantityStepper value={qty} min={minimum} max={stock ?? undefined} onChange={setQty} />
+                <QuantityStepper value={qty} min={minimum} max={stock ?? undefined} onChange={setQty} onProblem={setQuantityProblem} />
                 <div>
                   <p className="text-[1.375rem] font-bold leading-tight" aria-live="polite">{orderPrice}</p>
                   <p className="text-sm" style={{ color: "var(--text-secondary)" }}>{unitPrice} each</p>
@@ -491,6 +501,10 @@ const ProductDetailPage = () => {
       )}
     </div>
   );
-};
+}
 
-export default ProductDetailPage;
+/** Every product starts fresh: no number, colour, photo or review stays behind from the one before. */
+export default function ProductDetailPage() {
+  const { idOrSlug } = useParams();
+  return <ProductDetail key={idOrSlug} idOrSlug={idOrSlug} />;
+}

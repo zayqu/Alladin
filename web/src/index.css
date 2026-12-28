@@ -17,7 +17,7 @@
   --bg-surface: #e5e5e5;
   --text-primary: #1a1a1a;
   --text-secondary: #525252;
-  --text-muted: #6b6b6b;
+  --text-muted: #656565;
   --text-inverse: #fafafa;
   --text-on-brand: #f5f5f5;
   --text-on-brand-muted: rgba(245, 245, 245, 0.72);
@@ -52,7 +52,7 @@
   --text-on-brand-muted: rgba(245, 245, 245, 0.72);
   --btn-on-primary: #0a0a0a;
   --border: #38383a;
-  --border-strong: #48484a;
+  --border-strong: #86868b;
   --shadow-card: none;
   --brand-ink: var(--brand-primary);
   --bg-field: #2c2c2e;

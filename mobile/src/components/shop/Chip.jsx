@@ -19,7 +19,7 @@ export default function Chip({ label, active = false, onPress, children }) {
         paddingHorizontal: active ? 13 : 14,
         borderRadius: RADIUS.sm,
         borderWidth: active ? 2 : 1,
-        borderColor: active ? colors.accent : colors.borderStrong,
+        borderColor: active ? colors.accentInk : colors.borderStrong,
         backgroundColor: colors.bgElevated,
       }}
     >

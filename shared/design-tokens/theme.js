@@ -31,7 +31,7 @@ export const SURFACE_TOKENS = {
     bgInverse: LOGO_SECONDARY,
     textPrimary: "#1a1a1a",
     textSecondary: "#525252",
-    textMuted: "#6b6b6b",
+    textMuted: "#656565",
     textInverse: "#fafafa",
     onBrandText: ON_BRAND_TEXT,
     onBrandTextMuted: ON_BRAND_TEXT_MUTED,
@@ -47,12 +47,12 @@ export const SURFACE_TOKENS = {
     bgInverse: "#f5f5f5",
     textPrimary: "#ffffff",
     textSecondary: "#a1a1a6",
-    textMuted: "#8e8e93",
+    textMuted: "#9d9da3",
     textInverse: "#1a1a1a",
     onBrandText: ON_BRAND_TEXT,
     onBrandTextMuted: ON_BRAND_TEXT_MUTED,
     border: "#38383a",
-    borderStrong: "#48484a",
+    borderStrong: "#86868b",
     shadow: "none",
     shadowLg: "0 8px 24px rgba(0,0,0,0.5)",
   },
@@ -142,6 +142,13 @@ export function darken(hex, amount = 0.12) {
   return `#${[r, g, b].map((x) => x.toString(16).padStart(2, "0")).join("")}`;
 }
 
+/** `share` of the first colour, the rest of the second. */
+export function mixWith(hex, other, share) {
+  const [a, b] = [hexToRgb(hex), hexToRgb(other)];
+  if (!a || !b) return hex;
+  return `#${["r", "g", "b"].map((c) => Math.round(a[c] * share + b[c] * (1 - share)).toString(16).padStart(2, "0")).join("")}`;
+}
+
 export function rgbaFromHex(hex, alpha = 1) {
   const rgb = hexToRgb(hex);
   if (!rgb) return `rgba(0, 0, 0, ${alpha})`;
@@ -163,7 +170,7 @@ export function buildMobileColors(isDark, brand = DEFAULT_BRAND) {
     bgInverse: surfaces.bgInverse,
     surface: surfaces.bgMuted,
     border: isDark ? "#38383a" : "#e5e5e5",
-    borderStrong: isDark ? "#48484a" : "#d1d1d6",
+    borderStrong: surfaces.borderStrong,
     text: isDark ? "#ffffff" : "#1a1a1a",
     muted: isDark ? "#a1a1a6" : "#525252",
     caption: isDark ? "#b8b8b8" : surfaces.textSecondary,
@@ -171,6 +178,8 @@ export function buildMobileColors(isDark, brand = DEFAULT_BRAND) {
     onBrand: surfaces.onBrandText ?? ON_BRAND_TEXT,
     onBrandMuted: surfaces.onBrandTextMuted ?? ON_BRAND_TEXT_MUTED,
     accent: primary,
+    /** Gold for lines and marks that must be seen: deep enough on white, the brand gold in the dark. */
+    accentInk: isDark ? primary : mixWith(primary, "#1d1005", 0.52),
     accentHover: darken(primary, 0.1),
     accentSoft: isDark ? rgbaFromHex(primary, 0.28) : mixWithWhite(primary, 0.88),
     primary: primary,

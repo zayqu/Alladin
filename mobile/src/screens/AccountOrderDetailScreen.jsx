@@ -3,7 +3,7 @@ import { ActivityIndicator, ScrollView, View, StyleSheet } from "react-native";
 import ConnectionNotice from "../components/shop/ConnectionNotice";
 import EmptyState from "../components/shop/EmptyState";
 import { ListRows, SummaryRow } from "../components/shop/Rows";
-import { canReportProblem, problemStatusLabel } from "@shared/orderProblems.js";
+import { problemItems, canReportProblem, problemStatusLabel } from "@shared/orderProblems.js";
 import { Text } from "../components/Text";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -229,7 +229,7 @@ export default function AccountOrderDetailScreen({ navigation, route }) {
             <View style={panelStyle(colors, { padding: 16, gap: 16 })}>
               {problems.map((p) => (
                 <View key={p.id}>
-                  <Text style={{ color: colors.text, fontSize: 15, fontWeight: "600" }}>{p.product_name}</Text>
+                  <Text style={{ color: colors.text, fontSize: 15, fontWeight: "600" }}>{problemItems(lineItems).find((i) => i.id === p.order_item_id)?.label ?? p.product_name}</Text>
                   <Text style={{ color: colors.muted, marginTop: 2, fontSize: 14, lineHeight: 19 }}>{p.reason}</Text>
                   <Text style={{ color: colors.text, marginTop: 4, fontSize: 14, fontWeight: "600" }}>{problemStatusLabel(p.status)}</Text>
                 </View>
@@ -252,7 +252,7 @@ export default function AccountOrderDetailScreen({ navigation, route }) {
                   navigation.navigate("ReportProblem", {
                     orderId: order.id,
                     orderNumber: order.order_number,
-                    items: lineItems.map(({ id, product_name, quantity }) => ({ id, product_name, quantity: Number(quantity) })),
+                    items: lineItems.map(({ id, product_name, quantity, unit_price_tzs, product_image }) => ({ id, product_name, quantity: Number(quantity), unit_price_tzs, product_image })),
                   }),
               },
             ] : []),

@@ -637,7 +637,7 @@ const CheckoutPage = () => {
                   {couponBusy ? "…" : "Apply"}
                 </button>
               </div>}
-              {couponError && <p className="text-xs text-red-600">{couponError}</p>}
+              {couponError && <p className="text-xs text-red-600 dark:text-red-400">{couponError}</p>}
 
               <div className="space-y-2 pt-3 border-t text-sm" style={{ borderColor: "var(--border)" }}>
                 <div className="flex justify-between">

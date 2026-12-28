@@ -165,3 +165,10 @@ What is done, what comes next and what waits for the owner is in [MILESTONES.md]
 - To put one back: `php tools/open-backup.php FILE.backup` makes a `.sql`; load it into an **empty** database, compare, and only then point the shop to it. Delete the `.sql` afterwards. Tried on 28 Dec with MariaDB: all 61 tables came back the same
 - Sign-ins, cache and waiting jobs are left empty on purpose: after a restore everybody signs in again
 - Shipping prices: each has its own `reference`; `ShippingQuotes::close` when an order ends; a refund needs `shipping_refund` when shipping was paid
+
+## Error email, reports per line, typed quantities (28 December 2026, update 53)
+
+- `ErrorAlert` listens to everything written to the log as an error. Five in ten minutes: one email to the administrators, at most one in three hours. It counts in the **file** cache (`ERROR_ALERT_STORE`) and keeps the addresses there, renewed by the nightly backup, so it still works while the database is down. Emails and long numbers are cut out. If the whole server is down it cannot send: that needs a watcher from outside
+- A problem report belongs to an order line, not to a product name. `problemItems` in `shared/orderProblems.js` makes the names to choose from
+- A typed number of pieces goes through `typedPieces` in `shared/quantity.js`, never through "remove what is not a digit"
+- `colors.accentInk` in the app is gold for lines and marks that must be seen on white; `accent` stays for filled buttons

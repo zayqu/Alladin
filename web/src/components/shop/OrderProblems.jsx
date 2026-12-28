@@ -1,7 +1,7 @@
 import React from "react";
 import api from "@/api/http.js";
 import StorePanel from "@/components/shop/StorePanel.jsx";
-import { canReportProblem, PROBLEM_REASONS, problemStatusLabel } from "@shared/orderProblems.js";
+import { canReportProblem, PROBLEM_REASONS, problemItems, problemStatusLabel } from "@shared/orderProblems.js";
 
 /** Report damaged, missing or wrong items, and see what the shop answered. */
 export default function OrderProblems({ order, items, problems, onReported }) {
@@ -10,6 +10,7 @@ export default function OrderProblems({ order, items, problems, onReported }) {
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState("");
   const item = items.find((i) => String(i.id) === String(form.order_item_id));
+  const choices = problemItems(items);
   const set = (key) => (event) => setForm((f) => ({ ...f, [key]: event.target.value }));
 
   if (!canReportProblem(order) && problems.length === 0) return null;
@@ -38,7 +39,7 @@ export default function OrderProblems({ order, items, problems, onReported }) {
     <StorePanel title="Problem with this order?">
       {problems.map((p) => (
         <div key={p.id} className="text-sm">
-          <p className="font-semibold" style={{ color: "var(--text-primary)" }}>{p.product_name}</p>
+          <p className="font-semibold" style={{ color: "var(--text-primary)" }}>{choices.find((i) => i.id === p.order_item_id)?.label ?? p.product_name}</p>
           <p className="mt-0.5 break-words" style={{ color: "var(--text-secondary)" }}>{p.reason}</p>
           <p className="mt-1 font-medium" style={{ color: "var(--brand-ink)" }}>{problemStatusLabel(p.status)}</p>
         </div>
@@ -54,9 +55,10 @@ export default function OrderProblems({ order, items, problems, onReported }) {
           <label className="block">
             <span className="block mb-1.5 font-medium">Item</span>
             <select value={form.order_item_id} onChange={set("order_item_id")} className="store-select w-full">
-              {items.map((i) => <option key={i.id} value={i.id}>{i.product_name}</option>)}
+              {choices.map((i) => <option key={i.id} value={i.id}>{i.label}</option>)}
             </select>
           </label>
+          {item?.product_image ? <img src={item.product_image} alt={item.product_name} className="h-20 w-20 border bg-white object-contain" style={{ borderRadius: "var(--radius-sm)", borderColor: "var(--border)" }} /> : null}
           <label className="block">
             <span className="block mb-1.5 font-medium">What’s wrong?</span>
             <select value={form.reason} onChange={set("reason")} required className="store-select w-full">

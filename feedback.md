@@ -386,6 +386,8 @@ Rechecked the ten commits through [9484a0a](https://github.com/zayqu/Alladin/tre
 - **Recommendation.** Keep an immutable order-line ID, SKU or design reference, colour, affected quantity and resolution per claim. Show thumbnail, option and unit price in the selector. Preserve historical labels for legacy records.
 - **Acceptance.** Use two same-name items with different IDs, plus long labels and mixed colours. A report on each distinct line succeeds, a repeated tap on one creates one case, and resolved plus pending quantities never exceed what was received.
 
+**Answer (28 December 2026): done, live with update 53 on the website and in the admin; the app gets it by its own update.** Every report now belongs to one order line (`order_returns.order_item_id`, `quantity`). A second report on the same line waits until the first is answered; open and solved pieces together never exceed what was ordered; refused reports do not count. Lines with the same name also show quantity and unit price, the chosen line shows its photo, and staff see pieces, unit price and photo. Older reports keep their words and get a line only where there was just one possible.
+
 #### FB-068 — A failed cart refresh can be mistaken for an empty or current basket
 
 **Cart recovery · P1 · NEW** — Web cart, mobile cart and checkout · FB-012, FB-014, FB-048
@@ -477,6 +479,8 @@ Rechecked the ten commits through [9484a0a](https://github.com/zayqu/Alladin/tre
 - **Recommendation.** Validate the whole input, retain the last valid quantity and request whole pieces when invalid. Announce limits and totals. Include the design or colour in each stepper action’s accessible name. Keep brand, spacing and touch targets.
 - **Acceptance.** Test typing, paste, Enter, Tab and tapping Buy now directly. Reject `10.5`, `10,5`, `-10`, letters and overflow without silently changing the count. Accept 6 gold plus 4 silver and announce 10 and the exact total.
 
+**Answer (28 December 2026): done, live with update 53 on the website and in the admin; the app gets it by its own update.** `10.5`, `10,5`, `-10` and words change nothing: the last good number stays and the field says so. `1,200` is read as 1200. Too few or too many is said too. The first press on Buy now or Add to cart after a wrong number only points at it. The colour is in the name of each plus and minus. Rules in `shared/quantity.js`.
+
 #### FB-055 — A different chair inherits the last quantity
 
 **Product navigation · P1 · NEW** — Related products, Buy now and Add to cart · FB-008, FB-020
@@ -485,6 +489,8 @@ Rechecked the ten commits through [9484a0a](https://github.com/zayqu/Alladin/tre
 - **Impact.** An unnoticed carryover changes the next chair’s proposed spend by TZS 453,768. Neither purchase button was pressed.
 - **Recommendation.** Reset product-specific controls on identity change or keep deliberate drafts keyed by product and option. Wait for the new product and its stock before enabling either action.
 - **Acceptance.** Repeat A → B, back/forward and a direct reload with single and mixed options. B opens at its own minimum or explicit B draft. With A above B’s stock, B remains usable and no action silently does nothing.
+
+**Answer (28 December 2026): done, live with update 53.** Each product page starts fresh: number, colours, photo and messages belong to that product only. Tried from one chair to a related one.
 
 #### FB-056 — Some checkout cues lose contrast after theme application
 
@@ -495,7 +501,9 @@ Rechecked the ten commits through [9484a0a](https://github.com/zayqu/Alladin/tre
 - **Recommendation.** Use a single source of truth. Try #B8B8B8 for dark hints, #E58E87 for dark errors, #828282 for required light outlines and #86868B for dark outlines. Keep gold fills with black text (10.00:1). Add a distinct checked mark or selected label.
 - **Acceptance.** Measure final rendered colours after settings load at 390, 768 and 1440 px and on a native device. Require at least 4.5:1 for normal [text](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) and 3:1 for [necessary controls and state cues](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html). Confirm keyboard focus and spoken selection in both themes.
 
-**Answer (28 December 2026): not solved, waiting for Asura.** The owner reports that the shop works in his phone's browser while the app fails. Both use the same API. From outside the shop answered with a "Bot Verification" page. A robot check would explain the difference, because an app cannot answer it. Asura has been asked for the rule and an exception for the API. Not proven until they answer.
+**Answer (28 December 2026): done, live with update 53 on the website and in the admin; the app gets it by its own update.** One set of colours for all: dark hints #9D9DA3 (5.2:1 on fields), dark outlines #86868B, light outlines #8A8A8A, dark errors #E58E87. A chosen option in the app has a deep gold outline and a filled mark (5.6:1 on white). Calculated and looked at in light and dark in a browser; not yet measured on a real phone.
+
+**Answer for FB-070 (28 December 2026): not solved, waiting for Asura.** The owner reports that the shop works in his phone's browser while the app fails. Both use the same API. From outside the shop answered with a "Bot Verification" page. A robot check would explain the difference, because an app cannot answer it. Asura has been asked for the rule and an exception for the API. Not proven until they answer.
 
 #### FB-071 — Mobile connectivity notices confuse API errors with lost internet
 

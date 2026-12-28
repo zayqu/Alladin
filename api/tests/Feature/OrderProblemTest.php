@@ -64,4 +64,25 @@ class OrderProblemTest extends TestCase
         $this->postJson("/api/v1/customer/reportProblem/{$order}", $report + ['order_item_id' => $item])->assertNotFound();
         $this->assertSame(0, DB::table('order_returns')->count());
     }
+
+    public function test_every_line_has_its_own_reports_and_never_more_than_was_received(): void
+    {
+        $this->seed(RoleSeeder::class);
+        Sanctum::actingAs($user = User::factory()->create());
+        [$order, $first] = $this->order($user, 'delivered');
+        // Another design with the very same name.
+        $second = OrderItem::create(['order_id' => $order, 'product_id' => OrderItem::find($first)->product_id, 'product_name' => 'Oval Chair (Gold)', 'sku' => '', 'quantity' => 5, 'unit_price_tzs' => 20, 'line_total_tzs' => 100])->id;
+        $report = fn (int $item, int $quantity) => $this->postJson("/api/v1/customer/reportProblem/{$order}", ['order_item_id' => $item, 'reason' => 'Damaged', 'quantity' => $quantity, 'details' => 'The legs are bent']);
+
+        $report($first, 6)->assertCreated();
+        $report($second, 5)->assertCreated()->assertJsonPath('problems.0.order_item_id', $second);
+        $report($first, 1)->assertStatus(422);
+        DB::table('order_returns')->where('order_item_id', $first)->update(['status' => 'completed']);
+        $report($first, 5)->assertStatus(422)->assertJsonPath('error', 'You already reported some of these. You can report 4 more.');
+        $report($first, 4)->assertCreated();
+        // What was not accepted does not count.
+        DB::table('order_returns')->where('order_item_id', $second)->update(['status' => 'rejected']);
+        $report($second, 5)->assertCreated();
+        $this->assertSame([6, 5, 4, 5], DB::table('order_returns')->orderBy('id')->pluck('quantity')->map(fn ($q) => (int) $q)->all());
+    }
 }

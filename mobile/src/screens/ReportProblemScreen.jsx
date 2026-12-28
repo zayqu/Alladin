@@ -4,12 +4,15 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useHeaderHeight } from "@react-navigation/elements";
 import http from "../api/http";
 import { Text } from "../components/Text";
+import RemoteImage from "../components/RemoteImage";
 import Field from "../components/shop/Field";
 import { useAppTheme } from "../hooks/useAppTheme";
 import { useRequireAuth } from "../navigation/useRequireAuth";
 import { useToastStore } from "../stores/toastStore";
 import { primaryButtonStyle, primaryButtonTextStyle, RADIUS, screenSubtitleStyle, screenTitleStyle } from "../theme/ui";
-import { PROBLEM_REASONS } from "@shared/orderProblems.js";
+import { PHOTO_SURFACE } from "@shared/design-tokens/theme.js";
+import { readPieces } from "@shared/quantity.js";
+import { PROBLEM_REASONS, problemItems } from "@shared/orderProblems.js";
 
 function Choices({ label, options, value, onChange, colors }) {
   return (
@@ -30,7 +33,7 @@ function Choices({ label, options, value, onChange, colors }) {
                 paddingHorizontal: 14,
                 borderRadius: RADIUS.md,
                 borderWidth: selected ? 2 : 1,
-                borderColor: selected ? colors.accent : colors.borderStrong,
+                borderColor: selected ? colors.accentInk : colors.borderStrong,
                 backgroundColor: colors.surface,
               }}
             >
@@ -57,13 +60,13 @@ export default function ReportProblemScreen({ navigation, route }) {
   const item = items.find((i) => i.id === itemId);
 
   const submit = async () => {
-    const pieces = Number(quantity);
+    const pieces = readPieces(quantity);
     const missing = !item
       ? "Choose the item."
       : !reason
         ? "Choose what is wrong."
         : !(pieces >= 1 && pieces <= item.quantity)
-          ? `Enter between 1 and ${item.quantity} pieces.`
+          ? `Enter a whole number, from 1 to ${item.quantity}.`
           : details.trim().length < 5
             ? "Tell us what happened."
             : "";
@@ -95,14 +98,19 @@ export default function ReportProblemScreen({ navigation, route }) {
           <Text style={screenSubtitleStyle(colors)}>{orderNumber ? `Order ${orderNumber}` : null}</Text>
 
           {items.length > 1 ? (
-            <Choices label="Item" colors={colors} value={itemId} onChange={setItemId} options={items.map((i) => ({ value: i.id, label: i.product_name }))} />
+            <Choices label="Item" colors={colors} value={itemId} onChange={setItemId} options={problemItems(items).map((i) => ({ value: i.id, label: i.label }))} />
           ) : (
             <Text style={{ marginTop: 16, fontSize: 16, fontWeight: "600", color: colors.text }}>{item?.product_name}</Text>
           )}
+          {item?.product_image ? (
+            <View style={{ width: 88, height: 88, marginTop: 12, borderRadius: RADIUS.md, overflow: "hidden", borderWidth: 1, borderColor: colors.border }}>
+              <RemoteImage uri={item.product_image} width={88} resizeMode="contain" containerStyle={{ flex: 1, backgroundColor: PHOTO_SURFACE.bg }} accessibilityLabel={item.product_name} />
+            </View>
+          ) : null}
           <Choices label="Problem" colors={colors} value={reason} onChange={setReason} options={PROBLEM_REASONS.map((r) => ({ value: r, label: r }))} />
 
           <View style={{ marginTop: 8 }}>
-            <Field label={item ? `Pieces affected (you ordered ${item.quantity})` : "Pieces affected"} colors={colors} value={quantity} onChangeText={(t) => setQuantity(t.replace(/\D/g, ""))} keyboardType="number-pad" maxLength={6} />
+            <Field label={item ? `Pieces affected (you ordered ${item.quantity})` : "Pieces affected"} colors={colors} value={quantity} onChangeText={setQuantity} keyboardType="number-pad" maxLength={6} />
             <Field label="What happened" colors={colors} value={details} onChangeText={setDetails} multiline maxLength={1500} style={{ minHeight: 110, textAlignVertical: "top" }} />
           </View>
 
