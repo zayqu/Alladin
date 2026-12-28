@@ -113,6 +113,8 @@ Rechecked the ten commits through [9484a0a](https://github.com/zayqu/Alladin/tre
 - **Recommendation.** Derive the entire view from one server-confirmed state. Suppress transfer steps when unchecked, expired or closed. Show a status check and help. Refresh at the exact deadline and when the app resumes. Show date, time and zone.
 - **Acceptance.** With a saved receipt, simulate a failed lookup, an expired hold, renewal and a confirmed payment. Check the entire rendered page including secondary text. Zero transfer prompts during uncertainty, one after confirmed renewal, none once paid.
 
+**Answer (28 December 2026):** solved with update 45. The whole page now follows one state from the server (`shared/orderOutcome.js`, used by shop and app). No pay step is shown while the payment is unchecked, after the hold, or once cancelled or paid. A copy kept on the device never proves anything, also signed out. A page left open asks again at the moment the hold ends, and the date now shows the time. Tested over all rendered texts. Also found: in the app, choosing a receipt photo reloaded the order and lost the photo; fixed.
+
 #### FB-041 — A retried invoice can claim that unpaid goods are paid
 
 **Bank transfer email · P0 · NEW** — Invoice, resend and receipt · FB-003, FB-005, FB-032
@@ -121,6 +123,8 @@ Rechecked the ten commits through [9484a0a](https://github.com/zayqu/Alladin/tre
 - **Impact.** A customer may treat an unpaid order as settled or use outdated instructions. No delivered email was examined.
 - **Recommendation.** Pass an explicit message type and verify financial state at send time. A pending order with no valid destination or an expired hold must pause the invoice and notify staff. If the destination changed, require a new verified instruction version.
 - **Acceptance.** Queue with a fake mailer, disable instructions before retry, then repeat for expired, cancelled and paid. Capture subject and rendered body. Only confirmed payment produces a receipt. A valid pending transfer produces one invoice for the approved TZS amount.
+
+**Answer (28 December 2026):** solved with update 45. The receipt text can only be made for an order that is paid; anything else stops with an error. An invoice without bank details is not sent, is tried again, and then shows on the dashboard as not delivered. After the hold no invoice goes out. Covered by a test with bank transfer switched off before the retry.
 
 #### FB-042 — A missing source rate can turn a priced line into zero
 
@@ -131,6 +135,8 @@ Rechecked the ten commits through [9484a0a](https://github.com/zayqu/Alladin/tre
 - **Recommendation.** Reject unpriced lines before computing totals, creating holds or initiating payment. Show which item needs repricing, retain the cart and alert the catalogue owner. Distinguish a deliberately free line with its own explicit policy.
 - **Acceptance.** Remove one rate in a synthetic two-currency basket, then test a zero rate and a disabled currency. Both paths block before any order, payment, stock or email write. Restoring a valid rate requires a fresh total and confirmation.
 
+**Answer (28 December 2026):** solved with update 45. A line without a price above zero stops the order before anything is written, for the cart and Buy now. Cart pages in shop and app show "No price right now" and close the checkout button. The dashboard lists published products without a price. A coupon can no longer be worth more than the goods.
+
 #### FB-043 — The dispatch queue can include unpaid or short orders
 
 **Dispatch integrity · P0 · NEW** — Admin dashboard, status editor and shipment editor · FB-006, FB-016, Figma A10
@@ -139,6 +145,8 @@ Rechecked the ten commits through [9484a0a](https://github.com/zayqu/Alladin/tre
 - **Impact.** An order can stop reserving its goods during preparation or appear ready for handoff before all conditions are met. The 16-case model below found six conflicts. These are synthetic states.
 - **Recommendation.** Use one eligibility rule for queues, status changes and handoff. Keep preparation separate from dispatch. Recheck settled goods, allocated units and shipping entitlement under the order lock. Display the precise blocking reason alongside the disabled action.
 - **Acceptance.** Run all 16 cases below through queue and both write paths. Only the two eligible cases ship. A location note on an unpaid order preserves its reservation. Add a verified historical prepaid-freight case and block cancelled, refunded and disputed orders.
+
+**Answer (28 December 2026):** solved with update 45. One rule for the queue, the status list and the shipment form (`OrderMoves`). Nothing is prepared before the goods are paid. Nothing leaves before it is paid, all pieces are there, and shipping is paid or done by the customer's own agent. Staff reads the reason next to the choice. A place or note on an unpaid order keeps its reservation. Tested over every mix, by both ways.
 
 #### FB-044 — A second status change can put delivered goods back on sale
 
@@ -149,6 +157,8 @@ Rechecked the ten commits through [9484a0a](https://github.com/zayqu/Alladin/tre
 - **Recommendation.** Persist the physical dispatch event. Prevent impossible transitions and keep a return inspection separate from refund recording. Restore only the accepted, restockable quantity once per line.
 - **Acceptance.** With ten shipped and no return, every cancel/refund sequence restores zero. Returning three usable units restores three exactly once. A pre-dispatch cancellation of ten restores ten once, including a later refund.
 
+**Answer (28 December 2026):** solved with update 45. `orders.dispatched_at` remembers that the goods left, so no order of cancel and refund brings them back to the stock. Refunded orders no longer change. "Shipped" by mistake can be undone after a question. Still open: counting returned pieces back in from the returns page; until then staff raises the stock of the product by hand.
+
 #### FB-045 — Spreadsheet image replacement removes the working gallery first
 
 **Catalogue integrity · P0 · NEW** — Excel import, product photos and selectable colours · FB-010
@@ -157,6 +167,8 @@ Rechecked the ten commits through [9484a0a](https://github.com/zayqu/Alladin/tre
 - **Impact.** A bad replacement can remove the cover and every colour a customer could select. Even valid URLs can lose the colour mapping. No catalogue mutation was performed.
 - **Recommendation.** Hold bulk image replacement until it has a recoverable path. Stage and validate the full set, preview the colour diff and switch records atomically. Defer cleanup of old files until storage recovery is proven. Default to preserving existing photos.
 - **Acceptance.** Seed a gold and silver gallery in isolated storage. Test invalid-only, mixed, interrupted, empty and valid replacements. Failed or omitted changes keep both files, primary and colours byte-for-byte. A successful change preserves approved variants and can be rolled back.
+
+**Answer (28 December 2026):** solved with update 45. The Excel import never changes photos that are there. A product without photos gets the ones from the file; for the others the result says how many kept their photos. Replacing photos in bulk was removed, as advised, until there is a way back.
 
 #### FB-070 — Customers cannot reliably reach the catalogue and support service
 
@@ -440,7 +452,7 @@ Rechecked the ten commits through [9484a0a](https://github.com/zayqu/Alladin/tre
 
 **Update 39 · 27 December 2026 EAT**
 
-**Answer (28 December 2026): correct, and expected until update 44 is live.** The four routes belong to work that waited because the server could not be reached. Update 44 puts the code, the pages and the database changes live together. From now on the server part goes first, and the app gets a feature only after its route is live.
+**Answer (28 December 2026): solved with update 44, live at 11:05 EAT (a9ed183).** The four routes belonged to work that waited because the server could not be reached. Code, pages and three database changes went live together; getNotices answers 401 without a sign-in, as it should. From now on the server part goes first, and the app gets a feature only after its route is live.
 
 #### FB-054 — Typing `10.5` displays 105 pieces
 
@@ -480,7 +492,7 @@ Rechecked the ten commits through [9484a0a](https://github.com/zayqu/Alladin/tre
 - **Recommendation.** Introduce a shared typed error classification for transport loss, timeout, 401/session expiry, permission denied, missing endpoint or incompatible version, 429 with retry time, 5xx, malformed payload and unknown. Use native connectivity state if available in the installed runtime, treating unknown internet reachability as unknown. Without affirmative offline evidence, default to "We couldn’t connect to Alladin. Please try again in a moment." For an actual server response, state that Alladin cannot load the requested content, and handle sign-in only for a definitively rejected session. Make third-party probes optional, bounded, abortable and never the deciding offline evidence. Refresh should show in-flight status, prevent duplicates, re-evaluate reason and safely clear a prior error after successful data. Show last successful refresh time for cached products and use service-specific wording for Messages. Log anonymized endpoint, status, duration, request ID and app/runtime version to authorized diagnostics, without credentials, conversations, personal data or receipt URLs. No new app build authorized during audit.
 - **Acceptance.** Automated fixtures cover device offline, connected device with all external probes unavailable, slow network, DNS/TLS/timeout, 401, 403, 404, 429, 500, malformed response, empty successful list and recovery. Shop and Messages show actionable, distinct notices. A reachable API response never triggers "Turn on Wi-Fi", and a blocked or slow probe never alone triggers "No internet connection". One retry in flight, stale prices visibly marked and never accepted as settlement, no stale notices after recovery. Verify in approved preview on physical Android, and in iOS staging when available.
 
-**Answer (28 December 2026): partly done, not yet live.** The app no longer says that there is no internet and no longer tells anybody to turn on Wi-Fi. When other places answer it says the problem is on our side, otherwise "We couldn't connect". A web page instead of data now counts as an error. Still open: separate words for each kind of error, and one retry at a time.
+**Answer (28 December 2026): partly done, live on the website with update 44; the app gets it by its own update.** The app no longer says that there is no internet and no longer tells anybody to turn on Wi-Fi. When other places answer it says the problem is on our side, otherwise "We couldn't connect". A web page instead of data now counts as an error. Still open: separate words for each kind of error, and one retry at a time.
 
 #### FB-072 — Worldwide customers need full multilingual localization
 

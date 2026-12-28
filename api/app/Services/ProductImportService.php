@@ -5,13 +5,13 @@ namespace App\Services;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
-use App\Services\ProductImageAttachmentService;
+use App\Models\ProductImage;
 use App\Support\MoneyConverter;
 use App\Support\ProductImageUrls;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
-use Illuminate\Support\Facades\Validator;
 
 class ProductImportService
 {
@@ -39,6 +39,7 @@ class ProductImportService
      *   brands_created: int,
      *   images_imported: int,
      *   images_skipped: int,
+     *   images_kept: int,
      *   image_warnings: array<int, array{row: int, name: ?string, url: string, message: string}>,
      *   errors: array<int, array{row: int, name: ?string, messages: array<int, string>}>
      * }
@@ -52,6 +53,7 @@ class ProductImportService
         $this->brandsCreated = 0;
         $imagesImported = 0;
         $imagesSkipped = 0;
+        $imagesKept = 0;
         $imageWarnings = [];
         $errors = [];
 
@@ -101,6 +103,12 @@ class ProductImportService
             if ($imageUrls === null || $imageUrls === []) {
                 continue;
             }
+            // A file never touches photos that are there: customers choose colours by them. They are changed on the product page.
+            if (ProductImage::where('product_id', $product->id)->exists()) {
+                $imagesKept++;
+
+                continue;
+            }
 
             $imageResult = $this->importProductImages($product, $imageUrls, $rowNumber, $payload['name']);
             $imagesImported += $imageResult['imported'];
@@ -118,6 +126,7 @@ class ProductImportService
             'brands_created' => $this->brandsCreated,
             'images_imported' => $imagesImported,
             'images_skipped' => $imagesSkipped,
+            'images_kept' => $imagesKept,
             'image_warnings' => $imageWarnings,
             'errors' => $errors,
         ];
@@ -129,7 +138,7 @@ class ProductImportService
      */
     private function importProductImages(Product $product, array $urls, int $rowNumber, string $productName): array
     {
-        $result = $this->imageAttachmentService->attachUrls($product->id, $urls, replaceExisting: true);
+        $result = $this->imageAttachmentService->attachUrls($product->id, $urls);
 
         $warnings = array_map(fn (array $warning) => [
             'row' => $rowNumber,

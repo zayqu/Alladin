@@ -50,6 +50,7 @@ const QUEUES = {
   returns: ["Problems reported by customers", "Accept or refuse each one", "/orders/returns"],
   reviews: ["Reviews to approve", "Customers see a review only after you approve it", "/customers/reviews"],
   out_of_stock: ["Published products out of stock", "Nobody can order these", "/inventory/stock"],
+  no_price: ["Published products without a price", "Their currency has no exchange rate, so nobody can order them", "/catalogue/products"],
   no_photo: ["Published products without a photo", "Customers see an empty picture", "/catalogue/products"],
 };
 

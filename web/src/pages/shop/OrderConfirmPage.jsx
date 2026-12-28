@@ -12,11 +12,10 @@ import { readOrderReceipt } from "@/utils/checkoutDraft.js";
 import PageSpinner from "@/components/shop/PageSpinner.jsx";
 import StorePanel from "@/components/shop/StorePanel.jsx";
 import PendingPayment from "@/components/shop/PendingPayment.jsx";
-import { proofWaiting } from "@shared/paymentProof.js";
-import { orderOutcome } from "@shared/orderOutcome.js";
-import { ORDER_LOAD } from "@shared/orderHelp.js";
+import { orderOutcome, outcomeSteps } from "@shared/orderOutcome.js";
+import { ORDER_LOAD, paymentKey } from "@shared/orderHelp.js";
 import { ORDER_CONFIRM } from "@shared/storefrontLabels.js";
-import { packingSteps, shippingText } from "@shared/shipping.js";
+import { shippingText } from "@shared/shipping.js";
 
 function displayName(order) {
   if (!order) return "";
@@ -39,16 +38,6 @@ function cityLine(order) {
   const region = order.shipping_region ?? "";
   const country = order.shipping_country ?? "";
   return [city, region, country].filter(Boolean).join(", ");
-}
-
-function nextSteps({ order, paid, transfer }) {
-  return [
-    ...(paid ? [] : proofWaiting(order) ? ["We look for your money in our bank account, then email you."] : transfer
-      ? ["Send the payment to our bank account, with your order number as the reference.", "We confirm your order when the money arrives, and email you."]
-      : ["Finish the payment. We confirm your order as soon as it arrives."]),
-    ...packingSteps(order),
-    "Follow every step under Orders, until it is delivered.",
-  ];
 }
 
 const OrderConfirmPage = () => {
@@ -118,9 +107,9 @@ const OrderConfirmPage = () => {
     );
   }
 
-  const outcome = orderOutcome(order, Boolean(apiOrder) || !token);
-  const pending = outcome.kind === "pending";
-  const open = pending || outcome.kind === "unknown" || outcome.kind === "paid";
+  const outcome = orderOutcome(order, Boolean(apiOrder));
+  const pending = outcome.kind === "pending" || outcome.kind === "ended";
+  const steps = outcomeSteps(order, outcome);
   const OutcomeIcon = { paid: CheckCircleIcon, cancelled: XCircleIcon, refunded: ArrowUturnLeftIcon }[outcome.kind] ?? ClockIcon;
 
   return (
@@ -133,20 +122,20 @@ const OrderConfirmPage = () => {
 
       {pending && token && apiOrder ? (
         <StorePanel>
-          <PendingPayment key={attempt} order={apiOrder} onChanged={() => setAttempt((n) => n + 1)} />
+          <PendingPayment key={paymentKey(apiOrder)} order={apiOrder} onChanged={() => setAttempt((n) => n + 1)} />
           <button type="button" className="btn-soft w-full" onClick={() => setAttempt((n) => n + 1)} disabled={checkingPayment}>
             {checkingPayment ? "Checking…" : "Check payment status"}
           </button>
         </StorePanel>
       ) : null}
 
-      {outcome.kind === "unknown" ? (
+      {outcome.kind === "unknown" && token ? (
         <button type="button" className="btn-outline w-full" onClick={() => setAttempt((n) => n + 1)} disabled={checkingPayment}>{checkingPayment ? "Checking…" : "Check payment again"}</button>
       ) : null}
 
-      {open ? <StorePanel title="What happens next">
+      {steps.length ? <StorePanel title="What happens next">
         <ol className="space-y-3">
-          {nextSteps({ order, paid: paymentConfirmed, transfer: /transfer/.test(order.payment_method ?? "") }).map((step, i) => (
+          {[...steps, "Follow every step under Orders, until it is delivered."].map((step, i) => (
             <li key={step} className="flex gap-3">
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-sm font-semibold" style={{ background: "var(--brand-primary-soft)" }} aria-hidden>{i + 1}</span>
               <span style={{ color: "var(--text-secondary)" }}>{step}</span>

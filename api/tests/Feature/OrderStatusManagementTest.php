@@ -99,7 +99,7 @@ class OrderStatusManagementTest extends TestCase
     {
         $staff = $this->seedStaff();
         $order = $this->seedOrder();
-        $order->update(['order_status' => 'awaiting_fulfillment', 'payment_status' => 'paid']);
+        $order->update(['order_status' => 'awaiting_fulfillment', 'payment_status' => 'paid', 'shipping_by' => 'own_agent']);
         Sanctum::actingAs($staff);
 
         $this->putJson("/api/v1/admin/updateOrderStatus/{$order->id}", [

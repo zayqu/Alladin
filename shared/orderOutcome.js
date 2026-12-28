@@ -1,4 +1,6 @@
+import { holdState } from "./orderHelp.js";
 import { PROOF, proofWaiting } from "./paymentProof.js";
+import { packingSteps } from "./shipping.js";
 
 /**
  * What an order's confirmation page may say. It only speaks of a payment that the server has confirmed.
@@ -23,8 +25,21 @@ export function orderOutcome(order, checked = true) {
   if (proofWaiting(order)) {
     return { kind: "pending", title: PROOF.sentTitle, body: "We look for the money in our bank account, then email you.", step: "We check your payment" };
   }
+  if (holdState(order) === "ended") {
+    return { kind: "ended", title: "Check before you pay", body: "Your order is saved, but the products may be sold to someone else by now.", step: "Not paid" };
+  }
   if (payment === "failed") {
     return { kind: "pending", title: "The payment did not go through", body: "Your order is saved. Try again, or choose another way to pay.", step: "Payment did not go through" };
   }
   return { kind: "pending", title: "Order placed", body: "Your order is saved. Complete payment to confirm it.", step: "Waiting for your payment" };
+}
+
+/** "What happens next". Empty while we do not know the payment, and when the pieces are no longer kept: then nobody may be told to pay. */
+export function outcomeSteps(order, outcome) {
+  if (outcome.kind !== "pending" && outcome.kind !== "paid") return [];
+  const pay = outcome.kind === "paid" ? []
+    : proofWaiting(order) ? ["We look for your money in our bank account, then email you."]
+    : /transfer/.test(order.payment_method ?? "") ? ["Send the payment to our bank account, with your order number as the reference.", "We confirm your order when the money arrives, and email you."]
+    : ["Finish the payment. We confirm your order as soon as it arrives."];
+  return [...pay, ...packingSteps(order)];
 }

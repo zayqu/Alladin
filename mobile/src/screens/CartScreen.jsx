@@ -52,6 +52,7 @@ export default function CartScreen({ navigation }) {
   const fmt = useFormatMoney();
 
   const unitCount = selectCartItemCount({ items });
+  const unpriced = items.some((item) => !(Number(item.price_tzs) > 0));
   const belowMinimum = items.some((item) => Number(item.quantity) < minimumOrderQuantity(item));
 
   React.useEffect(() => {
@@ -185,9 +186,9 @@ export default function CartScreen({ navigation }) {
                   <Text style={{ fontWeight: "600", color: colors.text, fontSize: 16, lineHeight: 21 }} numberOfLines={3}>
                     {item.product_name}
                   </Text>
-                  <Text style={{ color: colors.muted, marginTop: 3, fontSize: 13 }}>{fmt(item.price_tzs)} each</Text>
+                  <Text style={{ color: colors.muted, marginTop: 3, fontSize: 13 }}>{item.price_tzs > 0 ? `${fmt(item.price_tzs)} each` : CART.noPrice}</Text>
                   <Text style={{ fontWeight: "600", color: colors.text, fontSize: 16, marginTop: 4 }}>
-                    {fmt((item.price_tzs ?? 0) * item.quantity)}
+                    {item.price_tzs > 0 ? fmt(item.price_tzs * item.quantity) : "—"}
                   </Text>
                 </View>
               </TouchableOpacity>
@@ -280,10 +281,10 @@ export default function CartScreen({ navigation }) {
               </View>
 
               <View style={{ marginTop: 16, paddingHorizontal: 2 }}>
-                <SummaryRow colors={colors} label={`Subtotal (${unitCount} ${unitCount === 1 ? "item" : "items"})`} value={fmt(subtotalTzs)} />
+                <SummaryRow colors={colors} label={`Subtotal (${unitCount} ${unitCount === 1 ? "item" : "items"})`} value={unpriced ? "—" : fmt(subtotalTzs)} />
                 {discountTzs > 0 ? <SummaryRow colors={colors} label="Discount" value={`− ${fmt(discountTzs)}`} valueColor={colors.success} /> : null}
                 <SummaryRow colors={colors} label="Shipping" value="Not included" />
-                <SummaryRow colors={colors} total label="Total" value={fmt(totalTzs)} />
+                <SummaryRow colors={colors} total label="Total" value={unpriced ? "—" : fmt(totalTzs)} />
                 <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 18, marginTop: 12 }}>
                   Shipping, import duties and taxes depend on your destination.
                 </Text>
@@ -304,11 +305,12 @@ export default function CartScreen({ navigation }) {
         >
           <TouchableOpacity
             onPress={goCheckout}
-            disabled={belowMinimum}
-            style={primaryButtonStyle(colors, { opacity: belowMinimum ? 0.55 : 1 })}
+            disabled={belowMinimum || unpriced}
+            style={primaryButtonStyle(colors, { opacity: belowMinimum || unpriced ? 0.55 : 1 })}
           >
-            <Text style={primaryButtonTextStyle(colors)}>Check out · {fmt(totalTzs)}</Text>
+            <Text style={primaryButtonTextStyle(colors)}>{unpriced ? "Check out" : `Check out · ${fmt(totalTzs)}`}</Text>
           </TouchableOpacity>
+          {unpriced ? <Text style={{ color: colors.dangerText, fontSize: 14, textAlign: "center", marginTop: 8 }}>{CART.noPriceHelp}</Text> : null}
           {!token ? (
             <Text style={{ color: colors.muted, fontSize: 13, textAlign: "center", marginTop: 8 }}>{CART.checkoutSignInRequired}</Text>
           ) : null}

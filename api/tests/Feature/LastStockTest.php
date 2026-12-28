@@ -6,6 +6,7 @@ use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
+use App\Support\MoneyConverter;
 use Database\Seeders\AdminPermissionSeeder;
 use Database\Seeders\AdminUserSeeder;
 use Database\Seeders\RoleSeeder;
@@ -30,6 +31,12 @@ class LastStockTest extends TestCase
         DB::table('categories')->insert(['id' => 1, 'name' => 'Chairs', 'slug' => 'chairs', 'is_active' => true]);
         DB::table('payment_gateways')->updateOrInsert(['provider_code' => 'manual_transfer'], ['display_name' => 'Bank transfer', 'instructions' => 'Pay here', 'is_active' => true, 'mode' => 'live']);
         $this->chair = Product::create(['category_id' => 1, 'name' => 'Chair', 'slug' => 'chair', 'price' => 1000, 'currency_code' => 'TZS', 'stock_quantity' => 10, 'status' => 'active']);
+    }
+
+    protected function tearDown(): void
+    {
+        MoneyConverter::clearCache();
+        parent::tearDown();
     }
 
     private function buy(string $who, int $pieces = 10, array $more = []): TestResponse
@@ -109,36 +116,112 @@ class LastStockTest extends TestCase
         $this->assertSame(0, $this->shown());
     }
 
-    public function test_cancelling_and_refunding_give_back_once_unless_the_goods_left(): void
+    private function move(int $id, string $to): TestResponse
+    {
+        return $this->admin('PUT', "updateOrderStatus/{$id}", ['order_status' => $to]);
+    }
+
+    private function pay(int $id, array $data = ['payment_status' => 'paid']): void
+    {
+        $this->admin('PUT', "updateOrderPaymentStatus/{$id}", $data)->assertOk();
+    }
+
+    private function paidOrder(string $who, int $pieces = 4, array $more = []): int
+    {
+        $id = $this->buy($who, $pieces, $more)->assertCreated()->json('order.id');
+        $this->pay($id);
+
+        return $id;
+    }
+
+    public function test_cancelling_and_refunding_give_back_once_while_the_goods_are_here(): void
     {
         $coupon = Coupon::create(['code' => 'TEN', 'type' => 'fixed', 'value' => 10, 'minimum_order_tzs' => 0, 'is_active' => true]);
-        $id = $this->buy('asha', 4, ['coupon_code' => 'TEN'])->assertCreated()->json('order.id');
-        $status = function (string $to) use (&$id) {
-            $this->admin('PUT', "updateOrderStatus/{$id}", ['order_status' => $to])->assertOk();
-        };
-        $pay = function (array $data) use (&$id) {
-            $this->admin('PUT', "updateOrderPaymentStatus/{$id}", $data)->assertOk();
-        };
-
-        // Prepared before the money was marked: the pieces still leave the stock, once.
-        $status('processing');
-        $pay(['payment_status' => 'paid']);
-        $this->assertSame([6, 'processing'], [$this->stock(), Order::find($id)->order_status]);
-        $pay(['payment_status' => 'pending']);
-        $pay(['payment_status' => 'paid']);
+        $id = $this->paidOrder('asha', 4, ['coupon_code' => 'TEN']);
+        $this->pay($id, ['payment_status' => 'pending']);
+        $this->pay($id);
         $this->assertSame([6, 1], [$this->stock(), (int) $coupon->fresh()->usage_count]);
 
-        $status('cancelled');
+        $this->move($id, 'cancelled')->assertOk();
         $this->assertSame(10, $this->stock());
-        $status('processing');
+        $this->move($id, 'shipped')->assertStatus(422);
+        $this->move($id, 'processing')->assertOk();
         $this->assertSame(6, $this->stock());
-        $pay(['payment_status' => 'refunded', 'refund_reference' => 'BANK-12345']);
+        $this->move($id, 'cancelled')->assertOk();
+        $this->pay($id, ['payment_status' => 'refunded', 'refund_reference' => 'BANK-12345']);
         $this->assertSame(10, $this->stock());
+        $this->move($id, 'processing')->assertStatus(422);
+    }
 
-        $id = $this->buy('juma', 4)->assertCreated()->json('order.id');
-        $pay(['payment_status' => 'paid']);
-        $status('delivered');
-        $pay(['payment_status' => 'refunded', 'refund_reference' => 'BANK-12346']);
-        $this->assertSame(6, $this->stock());
+    public function test_goods_that_left_never_come_back_by_a_change_of_status(): void
+    {
+        $agent = ['shipping_by' => 'own_agent', 'agent_name' => 'Ali Cargo', 'agent_phone' => '+8613800000000'];
+        foreach ([['refund'], ['cancelled', 'refund'], ['delivered', 'cancelled', 'refund'], ['delivered', 'shipped', 'cancelled']] as $n => $steps) {
+            Product::whereKey($this->chair->id)->update(['stock_quantity' => 10]);
+            $id = $this->paidOrder("buyer{$n}", 4, $agent);
+            $this->move($id, 'shipped')->assertOk();
+            foreach ($steps as $step) {
+                $step === 'refund' ? $this->pay($id, ['payment_status' => 'refunded', 'refund_reference' => "BANK-1234{$n}"]) : $this->move($id, $step)->assertOk();
+            }
+            $this->assertSame(6, $this->stock(), implode(', ', $steps));
+            $this->move($id, 'processing')->assertStatus(422);
+        }
+
+        // Shipped by mistake: back to preparing, and then the pieces are ours again.
+        Product::whereKey($this->chair->id)->update(['stock_quantity' => 10]);
+        $id = $this->paidOrder('mistake', 4, $agent);
+        $this->move($id, 'shipped')->assertOk();
+        $this->move($id, 'processing')->assertOk();
+        $this->move($id, 'cancelled')->assertOk();
+        $this->assertSame(10, $this->stock());
+    }
+
+    public function test_nothing_is_prepared_or_leaves_before_everything_is_settled(): void
+    {
+        $id = $this->buy('asha', 4)->assertCreated()->json('order.id');
+        $ready = fn () => $this->admin('GET', 'getOrders?shipping=ready')->json('orders.data.*.id');
+        foreach (['processing', 'shipped', 'delivered'] as $to) {
+            $this->move($id, $to)->assertStatus(422);
+            $this->admin('POST', "updateOrderShipment/{$id}", ['order_status' => $to, 'note' => 'x'])->assertStatus(422);
+        }
+        // A place or a note on an unpaid order keeps its pieces reserved.
+        $place = DB::table('shipping_locations')->insertGetId(['name' => 'Guangzhou', 'sort_order' => 0, 'is_active' => true]);
+        $this->admin('POST', "updateOrderShipment/{$id}", ['shipping_location_id' => $place])->assertOk();
+        $this->assertSame(['pending_payment', 6], [Order::find($id)->order_status, $this->shown()]);
+
+        // Every mix of paid, enough pieces and shipping settled: only the complete one leaves, by both ways.
+        $this->pay($id);
+        foreach ([false, true] as $paid) {
+            foreach ([false, true] as $short) {
+                foreach ([0, 5000] as $shippingPaid) {
+                    foreach (['updateOrderStatus', 'updateOrderShipment'] as $way) {
+                        Order::whereKey($id)->update(['order_status' => 'processing', 'dispatched_at' => null, 'payment_status' => $paid ? 'paid' : 'pending', 'stock_short' => $short, 'shipping_fee_tzs' => $shippingPaid]);
+                        $may = $paid && ! $short && $shippingPaid > 0;
+                        $this->assertSame($may ? [$id] : [], $ready());
+                        $this->admin($way === 'updateOrderStatus' ? 'PUT' : 'POST', "{$way}/{$id}", ['order_status' => 'shipped'])->assertStatus($may ? 200 : 422);
+                        $this->assertSame($may, Order::find($id)->dispatched_at !== null);
+                    }
+                }
+            }
+        }
+    }
+
+    public function test_a_product_without_an_exchange_rate_is_never_free(): void
+    {
+        DB::table('currencies')->insert(['code' => 'CNY', 'name' => 'Yuan', 'symbol' => 'Y', 'rate_to_tzs' => 0, 'is_active' => true]);
+        $lamp = Product::create(['category_id' => 1, 'name' => 'Lamp', 'slug' => 'lamp', 'price' => 12, 'currency_code' => 'CNY', 'stock_quantity' => 10, 'status' => 'active']);
+        $both = ['items' => [['product_id' => $this->chair->id, 'quantity' => 1], ['product_id' => $lamp->id, 'quantity' => 1]]];
+        foreach ([['rate_to_tzs' => 0], ['rate_to_tzs' => 380, 'is_active' => false]] as $broken) {
+            DB::table('currencies')->where('code', 'CNY')->update($broken);
+            MoneyConverter::clearCache();
+            $this->buy('asha', 1, $both)->assertStatus(422)->assertJsonPath('code', 'price_missing');
+            $this->postJson('/api/v1/getBuyNow', $both)->assertStatus(422);
+        }
+        $this->assertSame([0, 0, 0], [Order::count(), DB::table('payments')->count(), DB::table('order_emails')->count()]);
+        $this->assertContains('no_price', array_column($this->admin('GET', 'getDashboardStats')->json('queue'), 'code'));
+
+        DB::table('currencies')->where('code', 'CNY')->update(['is_active' => true]);
+        MoneyConverter::clearCache();
+        $this->assertEquals(5560, $this->buy('asha', 1, $both)->assertCreated()->json('order.total_tzs'));
     }
 }

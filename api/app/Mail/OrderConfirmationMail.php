@@ -22,7 +22,12 @@ class OrderConfirmationMail extends Mailable
         public string $currencyCode,
         public string $currencySymbol,
         public ?string $bankDetails = null
-    ) {}
+    ) {
+        // Without bank details this mail says that the money arrived.
+        if (! filled($bankDetails) && $order->payment_status !== 'paid') {
+            throw new \LogicException('Order '.$order->order_number.' is not paid, so it gets no receipt.');
+        }
+    }
 
     public function envelope(): Envelope
     {

@@ -183,6 +183,10 @@ class CheckoutController extends Controller
     private function orderProblem(Collection $items): ?array
     {
         foreach ($items as $line) {
+            // Its currency has no exchange rate: never count it as free.
+            if (! ($line->price_tzs > 0)) {
+                return ['error' => 'We can’t show a price for '.$line->product_name.' right now. Remove it, or write to us for a price.', 'code' => 'price_missing', 'product_id' => $line->product_id];
+            }
             $minimum = MinimumOrderQuantity::forProduct($line);
             $units = $items->where('product_id', $line->product_id)->sum('quantity');
             if ($units < $minimum) {
@@ -615,6 +619,8 @@ class CheckoutController extends Controller
                     }
                 }
             }
+
+            $discountTzs = min($discountTzs, $subtotal);
 
             // Shipping is never part of this: Alladin prices it after packing, or the customer's own agent ships.
             $total = $subtotal - $discountTzs;

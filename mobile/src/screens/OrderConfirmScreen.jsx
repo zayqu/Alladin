@@ -1,5 +1,5 @@
-import { ORDER_LOAD } from "@shared/orderHelp.js";
-import { orderOutcome } from "@shared/orderOutcome.js";
+import { ORDER_LOAD, paymentKey } from "@shared/orderHelp.js";
+import { orderOutcome, outcomeSteps } from "@shared/orderOutcome.js";
 import React from "react";
 import { ActivityIndicator, AppState, ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
 import { Text } from "../components/Text";
@@ -12,7 +12,7 @@ import { useAppTheme } from "../hooks/useAppTheme";
 import { useFormatMoney } from "../hooks/useFormatMoney";
 import { readOrderReceipt } from "../utils/checkoutDraft";
 import { panelStyle, primaryButtonStyle, primaryButtonTextStyle, outlineButtonStyle, outlineButtonTextStyle, screenTitleStyle, sectionTitleStyle } from "../theme/ui";
-import { packingSteps, shippingText } from "@shared/shipping.js";
+import { shippingText } from "@shared/shipping.js";
 import { ORDER_CONFIRM } from "@shared/storefrontLabels.js";
 import { SummaryRow } from "../components/shop/Rows";
 import PendingPayment from "../components/shop/PendingPayment";
@@ -58,16 +58,14 @@ export default function OrderConfirmScreen({ navigation, route }) {
     void (async () => {
       const receipt = await readOrderReceipt(orderId);
       if (cancelled) return;
-      if (receipt) {
-        setOrder(receipt);
-        setLoading(false);
-      }
       if (!token) {
-        if (!receipt) setLoading(false);
+        setOrder(receipt ?? null);
+        setChecked(false);
+        setLoading(false);
         return;
       }
       http
-        .get(`/v1/customer/getMyOrder/${orderId}`)
+        .get(`/v1/customer/getMyOrder/${orderId}`, { timeout: 10_000 })
         .then((r) => {
           if (cancelled) return;
           setOrder(r.data.order ?? receipt ?? null);
@@ -76,7 +74,7 @@ export default function OrderConfirmScreen({ navigation, route }) {
         .catch(() => {
           if (cancelled) return;
           setChecked(false);
-          if (!receipt) setOrder(null);
+          setOrder((known) => known ?? receipt ?? null);
         })
         .finally(() => {
           if (!cancelled) setLoading(false);
@@ -137,7 +135,8 @@ export default function OrderConfirmScreen({ navigation, route }) {
   }
 
   const outcome = orderOutcome(order, checked);
-  const pending = outcome.kind === "pending";
+  const pending = outcome.kind === "pending" || outcome.kind === "ended";
+  const steps = outcomeSteps(order, outcome);
   const paid = outcome.kind === "paid";
 
   return (
@@ -156,20 +155,20 @@ export default function OrderConfirmScreen({ navigation, route }) {
         <Text style={{ color: colors.muted, marginTop: 6, fontSize: 15, lineHeight: 21 }}>
           {order.order_number ? `Order ${order.order_number}. ` : ""}{outcome.body}
         </Text>
-        {pending && token ? <PendingPayment key={version} order={order} colors={colors} onChanged={() => setVersion((n) => n + 1)} /> : null}
+        {pending && token ? <PendingPayment key={paymentKey(order)} order={order} colors={colors} onChanged={() => setVersion((n) => n + 1)} /> : null}
 
-        {outcome.kind === "unknown" ? (
+        {outcome.kind === "unknown" && token ? (
           <TouchableOpacity accessibilityRole="button" onPress={() => setVersion((n) => n + 1)} style={outlineButtonStyle(colors, { marginTop: 20 })}>
             <Text style={outlineButtonTextStyle(colors)}>Check payment again</Text>
           </TouchableOpacity>
         ) : null}
 
-        {pending || paid ? <>
+        {steps.length ? <>
         <Text style={sectionTitleStyle(colors, { marginTop: 28, marginBottom: 10 })}>What happens next</Text>
         <View style={panelStyle(colors, { paddingHorizontal: 14 })}>
           {[
             [pending ? "time-outline" : "checkmark", outcome.step],
-            ...packingSteps(order).map((step, i) => [i ? "airplane-outline" : "cube-outline", step]),
+            ...steps.map((step, i) => [["airplane-outline", "cube-outline"][steps.length - 1 - i] ?? "wallet-outline", step]),
           ].map(([icon, label], i) => (
             <View
               key={label}

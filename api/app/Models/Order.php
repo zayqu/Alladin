@@ -39,6 +39,7 @@ class Order extends Model
         'total_tzs',
         'reserved_until',
         'stock_short',
+        'dispatched_at',
     ];
 
     protected function casts(): array
@@ -54,6 +55,7 @@ class Order extends Model
             'total_tzs' => 'decimal:2',
             'reserved_until' => 'datetime',
             'stock_short' => 'boolean',
+            'dispatched_at' => 'datetime',
         ];
     }
 

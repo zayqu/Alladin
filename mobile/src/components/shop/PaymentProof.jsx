@@ -35,6 +35,8 @@ export default function PaymentProof({ order, colors, onSent }) {
     setBusy(true);
     try {
       await http.post(`/v1/customer/sendPaymentProof/${order.id}`, form, { headers: { "Content-Type": "multipart/form-data" }, timeout: 90_000 });
+      setOpen(false);
+      setBusy(false);
       onSent();
     } catch (e) {
       setError(proofError(e));

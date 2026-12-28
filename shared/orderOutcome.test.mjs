@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { orderOutcome } from "./orderOutcome.js";
+import { orderOutcome, outcomeSteps } from "./orderOutcome.js";
 import { chargeNote, exactTzs } from "./settlement.js";
 
 const kind = (order_status, payment_status, checked) => orderOutcome({ order_status, payment_status }, checked).kind;
@@ -32,4 +32,15 @@ test("the amount to pay is always the exact shillings", () => {
   assert.equal(chargeNote("manual_transfer", 648240, "TZS"), "");
   assert.match(chargeNote("manual_transfer", 648240, "USD"), /^You pay TZS 648,240\./);
   assert.match(chargeNote("paypal", 648240, "KES"), /US dollars/);
+});
+
+test("nobody is told to pay while we do not know, or after the hold", () => {
+  const order = { order_status: "pending_payment", payment_status: "pending", payment_method: "manual_transfer", shipping_by: "alladin", reserved_until: new Date(Date.now() + 60_000).toISOString() };
+  const said = (o, checked = true) => { const outcome = orderOutcome(o, checked); return [outcome.title, outcome.body, outcome.step, ...outcomeSteps(o, outcome)].join(" "); };
+  assert.match(said(order), /Send the payment/);
+  const ended = { ...order, reserved_until: new Date(Date.now() - 60_000).toISOString() };
+  for (const text of [said(order, false), said(ended), said({ ...ended, payment_status: "failed" }), said({ ...order, payment_status: "paid", order_status: "awaiting_fulfillment" }), said({ ...order, order_status: "cancelled" })]) {
+    assert.doesNotMatch(text, /Send the payment|Finish the payment|Complete payment|Try again/);
+  }
+  assert.match(said({ ...ended, payment_proof: { status: "sent" } }), /look for your money/);
 });

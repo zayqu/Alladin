@@ -14,7 +14,7 @@ import { useAppTheme } from "../hooks/useAppTheme";
 import { useFormatMoney } from "../hooks/useFormatMoney";
 import { useRequireAuth } from "../navigation/useRequireAuth";
 import { proofWaiting } from "@shared/paymentProof.js";
-import { ORDER_LOAD, orderNext } from "@shared/orderHelp.js";
+import { ORDER_LOAD, orderNext, paymentKey } from "@shared/orderHelp.js";
 import { OrderStatusBadge, PaymentStatusBadge } from "../components/shop/StatusBadge";
 import { panelStyle, screenSubtitleStyle, screenTitleStyle, sectionTitleStyle, RADIUS } from "../theme/ui";
 import { navigateToConversation } from "../navigation/getRootNavigation";
@@ -117,7 +117,7 @@ export default function AccountOrderDetailScreen({ navigation, route }) {
           Placed {serverDate(order.created_at).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" })}
         </Text>
 
-        {pending ? <PendingPayment key={version} order={order} colors={colors} onChanged={refresh} /> : null}
+        {pending ? <PendingPayment key={paymentKey(order)} order={order} colors={colors} onChanged={refresh} /> : null}
 
         {showsShippingQuote(order, quote) ? (
           <>

@@ -6,7 +6,7 @@ import http from "../../api/http";
 import { openPayment } from "../../utils/openPayment";
 import { useToastStore } from "../../stores/toastStore";
 import { panelStyle, primaryButtonStyle, primaryButtonTextStyle, outlineButtonStyle, outlineButtonTextStyle } from "../../theme/ui";
-import { HOLD, holdState } from "@shared/orderHelp.js";
+import { HOLD, holdEndsIn, holdState } from "@shared/orderHelp.js";
 import { proofWaiting } from "@shared/paymentProof.js";
 import { exactTzs } from "@shared/settlement.js";
 import { CHECKOUT, ORDER_CONFIRM } from "@shared/storefrontLabels.js";
@@ -29,6 +29,14 @@ export default function PendingPayment({ order, colors, onChanged }) {
       active = false;
     };
   }, []);
+
+  // The page may stay open until the products are no longer kept: ask again at that moment.
+  React.useEffect(() => {
+    const wait = holdEndsIn(order);
+    if (wait === null) return undefined;
+    const timer = setTimeout(() => onChanged?.(), wait);
+    return () => clearTimeout(timer);
+  }, [order, onChanged]);
 
   const pay = async (method) => {
     setBusy(method);

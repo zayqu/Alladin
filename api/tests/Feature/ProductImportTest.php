@@ -330,4 +330,25 @@ class ProductImportTest extends TestCase
         $this->assertSame('https://cdn.example.com/two.jpg', $images->last()->image_url);
         $this->assertSame('', $images->first()->path);
     }
+
+    public function test_a_file_never_touches_photos_and_colours_that_are_there(): void
+    {
+        Sanctum::actingAs($this->admin);
+        $product = Product::create(['category_id' => DB::table('categories')->value('id'), 'name' => 'Oval Chair', 'slug' => 'oval-chair', 'price' => 10, 'currency_code' => 'USD', 'status' => 'active']);
+        foreach (['Gold', 'Silver'] as $n => $color) {
+            Storage::disk('public')->put("products/{$color}.jpg", $color);
+            ProductImage::create(['product_id' => $product->id, 'path' => "products/{$color}.jpg", 'color' => $color, 'sort_order' => $n, 'is_primary' => $n === 0]);
+        }
+        $before = ProductImage::orderBy('id')->get()->toArray();
+
+        foreach (['not-a-url', 'https://cdn.example.com/new.jpg', 'https://cdn.example.com/new.jpg, broken', ''] as $urls) {
+            $answer = $this->postJson('/api/v1/admin/importProductsBatch', ['rows' => [['_row' => 2, 'name' => 'Oval Chair', 'category' => 'Chargers', 'price' => 12, 'currency' => 'USD', 'image_urls' => $urls]]])
+                ->assertOk()->assertJsonPath('updated', 1)->assertJsonPath('images_skipped', 0);
+            $this->assertSame($urls === '' ? 0 : 1, $answer->json('images_kept'));
+        }
+
+        $this->assertSame($before, ProductImage::orderBy('id')->get()->toArray());
+        Storage::disk('public')->assertExists(['products/Gold.jpg', 'products/Silver.jpg']);
+        $this->assertEquals(12, $product->fresh()->price);
+    }
 }

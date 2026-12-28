@@ -21,6 +21,8 @@ export default function PaymentProof({ order, onSent }) {
     setBusy(true);
     try {
       await api.post(`/api/v1/customer/sendPaymentProof/${order.id}`, form, { headers: { "Content-Type": "multipart/form-data" }, timeout: 90_000 });
+      setOpen(false);
+      setBusy(false);
       onSent();
     } catch (e) {
       setError(proofError(e));

@@ -1,6 +1,6 @@
 # Alladin 2.0 milestones
 
-The one list of what is done, what is next and what waits for the owner. Updated after every job. Last change: 27 December 2026.
+The one list of what is done, what is next and what waits for the owner. Updated after every job. Last change: 28 December 2026.
 
 New here, person or AI agent? Read `PROJECT_NOTES.md` first (rules and how everything works), then this file, then the open answers in `feedback.md`. `TODO.md` holds the background on Chinese suppliers.
 
@@ -28,6 +28,10 @@ How to use it: work from top to bottom, one thing at a time. A new small request
 | Bank receipt inside the order: the customer sends it, the owner gets an email and confirms or refuses in the admin | update 42 |
 | Messages between customer and Alladin (shop, app, admin), help page, WhatsApp number taken away | update 42 |
 | Delivery time before ordering (owner: 30 to 35 days to Tanzania, 7 days by express), changed in General Settings | update 42 |
+| Price requests, notifications list with email choices, "new version" message | update 44 |
+| Customer photos cleaned before they are kept; phone website without a footer; the app has the same top part as the phone website | update 44 |
+| Money and stock safety: no "pay now" at the wrong moment, no receipt without payment, no order without a price, nothing shipped before it is settled, shipped goods never return to stock by themselves, Excel keeps photos (FB-040 to FB-045) | update 45 |
+| China business address (sent by the owner 28 Dec) on Help and in the footer | 28 Dec |
 | The three oval ring chairs have their own names (gold or silver, flat seat, curved seat); prices and links unchanged | 27 Dec |
 
 ## Next, in this order
@@ -49,7 +53,7 @@ How to use it: work from top to bottom, one thing at a time. A new small request
    - Next provider: 1688, when the owner has applied and is approved. It is the best fit for chairs
    - CJ's free limit: 50,000 points a day, one word search 50, one photo search 1,000. No purchase on CJ for 30 days pauses the access
 2. **App update in the stores.** New version number, new App Store text (it still says phones and chargers), Google upload key. Ask the owner before sending it in
-3. **Requests and quotes** (part A below): built on 27 Dec, waits for the server (update 44)
+3. **Requests and quotes** (part A below): live with update 44; one real try with the owner still to do
 4. **Shipping agents** (the owner wants Silent Ocean as the first partner, China to Tanzania): a page customers can see and an own dashboard for each agent. They offer their price in `order_shipping_quotes`, which already keeps several prices per order. Still to add: the agent on the price and the order, sign-in and rights, only their own orders visible
 5. **Warehouses**: the same, a page and an own dashboard: goods in, storage, goods out. A `warehouses` table and stock per warehouse exist
 6. **Then** the other parts of the table below
@@ -79,7 +83,7 @@ Smaller drawn parts to check against the shop when Figma is open: search by word
 - Express at checkout: today the customer reads the 7 days and asks for it in the messages. Let him choose normal or express himself; the shipping price can then be sent for the chosen one
 - The old order that says Refunded (PayPal, a test by the owner): look it up in PayPal, then add the reference or set it back to paid
 - Returns page: built with update 42, empty until the owner says yes to `returns-policy-draft.md`. He wants to change it himself later: Admin > General Settings
-- Business details (name, address, phone, email; asked for by Tanzania's Electronic Transactions Act, section 28) show on Help, Returns and in the footer when all four are filled in Admin > General Settings. The owner wants the China address and has not sent it yet, so the address is empty and nothing shows. The Tanzanian company address that stood there is kept on the server in `~/alladin-update-42/old-address.txt`
+- Business details (name, address, phone, email; asked for by Tanzania's Electronic Transactions Act, section 28) show on Help, Returns and in the footer when all four are filled in Admin > General Settings. The China address stands there since 28 Dec. The Tanzanian company address that stood there is kept on the server in `~/alladin-update-42/old-address.txt`
 - The privacy policy text (Admin > Settings) does not speak of messages, photos and receipts yet; the owner approves the text
 - Apps installed before the next store update still show the WhatsApp number, because they turn the phone number in General Settings into a WhatsApp link. The number stays there as business details, so this ends only when people update the app
 - Ordering without an account is not built, and its switch is gone from the admin. Everything now goes through an account; ask the owner before building it
@@ -87,7 +91,7 @@ Smaller drawn parts to check against the shop when Figma is open: search by word
 - Photos for the draft products
 - A customer who chose Alladin shipping cannot change to an own agent after ordering
 
-## Built, waiting for the server to be reachable (update 44)
+## Live with update 44, still to finish
 
 - **Price requests** (part A) in shop, app and admin, tested from the request to the order. After it is live: one try by the owner, then add the photo of the offer to the order line
 - **Notifications** (part B): list, needs action, email choices, in shop and app. Phone notifications are built; they wait for the owner's Firebase key, and must be tried on his phone before 1.1.0
@@ -98,7 +102,7 @@ Smaller drawn parts to check against the shop when Figma is open: search by word
 
 ## Before any new feature: the review of 28 December (feedback.md)
 
-Six findings about money and stock, each to check in the code first, then fix with a test: FB-040 (pay and do not pay on one page), FB-041 (an invoice that says paid), FB-042 (a missing currency rate makes a price zero), FB-043 (unpaid orders in the dispatch list), FB-044 (delivered goods back in stock), FB-045 (Excel import removes working photos). Then FB-046 to FB-069.
+The six findings about money and stock (FB-040 to FB-045) are fixed with update 45. Next: FB-046 to FB-069, the P1 ones first, then languages (FB-072).
 
 ## Waiting for the owner
 

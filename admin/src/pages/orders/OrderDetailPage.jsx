@@ -22,6 +22,7 @@ const options = (values) => values.map((value) => ({ value, label: statusText(va
 const ORDER_STATUSES = options(["pending_payment", "awaiting_fulfillment", "processing", "shipped", "delivered", "cancelled"]);
 const PAYMENT_STATUSES = options(["pending", "unpaid", "paid"]);
 const SHIPMENT_STATUS_OPTIONS = [{ value: "", label: "Keep as it is" }, ...options(["processing", "shipped", "delivered"])];
+const LEFT = ["shipped", "delivered"];
 const PAYMENT_METHODS = { manual_transfer: "Bank transfer", paypal: "PayPal", azampay: "Mobile money or card" };
 
 const dateTime = (value) => (value ? serverDate(value).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "");
@@ -77,6 +78,8 @@ const OrderDetailPage = () => {
   const [payments, setPayments] = React.useState([]);
   const [proofs, setProofs] = React.useState([]);
   const [quote, setQuote] = React.useState(null);
+  /** Why the goods may not leave yet, or null. */
+  const [dispatchProblem, setDispatchProblem] = React.useState(null);
   const [activityLogs, setActivityLogs] = React.useState([]);
   const [emails, setEmails] = React.useState([]);
   const [locations, setLocations] = React.useState([]);
@@ -104,6 +107,7 @@ const OrderDetailPage = () => {
       setPayments(data.payments ?? []);
       setProofs(data.payment_proofs ?? []);
       setQuote(data.shipping_quote ?? null);
+      setDispatchProblem(data.order.dispatched_at ? null : data.dispatch_problem ?? null);
       setActivityLogs(data.activity_logs ?? []);
       setEmails(data.emails ?? []);
       setLocations(asList(locRes.data.shipping_locations));
@@ -165,6 +169,10 @@ const OrderDetailPage = () => {
   };
 
   const saveOrderStatus = async () => {
+    if (order.order_status === "shipped" && ["awaiting_fulfillment", "processing"].includes(orderStatus)) {
+      const ok = await confirm({ title: "Are the goods still with us?", message: "Go back only if this order was marked as shipped by mistake.", confirmLabel: "Yes, they never left", variant: "warning" });
+      if (!ok) return;
+    }
     setSavingOrder(true);
     try {
       await api.put(`/api/v1/admin/updateOrderStatus/${order.id}`, {
@@ -324,7 +332,7 @@ const OrderDetailPage = () => {
               className="admin-input w-full"
             >
               {SHIPMENT_STATUS_OPTIONS.map((s) => (
-                <option key={s.value || "auto"} value={s.value}>
+                <option key={s.value || "auto"} value={s.value} disabled={Boolean(dispatchProblem) && LEFT.includes(s.value)}>
                   {s.label}
                 </option>
               ))}
@@ -437,8 +445,9 @@ const OrderDetailPage = () => {
                 <div key={field}>
                   <label htmlFor={field} className="admin-label">{label}</label>
                   <select id={field} value={value} onChange={(e) => setValue(e.target.value)} className="admin-input w-full">
-                    {choices.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+                    {choices.map((c) => <option key={c.value} value={c.value} disabled={field === "order-status" && Boolean(dispatchProblem) && LEFT.includes(c.value)}>{c.label}</option>)}
                   </select>
+                  {field === "order-status" && dispatchProblem && !["cancelled", "refunded"].includes(current) ? <p className="mt-2 text-sm text-zinc-500">Cannot be shipped yet. {dispatchProblem}</p> : null}
                   {value !== current ? (
                     <button type="button" onClick={() => void save()} disabled={saving} className="admin-btn-primary mt-2 w-full">{saving ? "Saving…" : `Save ${label.toLowerCase()}`}</button>
                   ) : null}

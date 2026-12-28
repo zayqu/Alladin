@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Mail\OrderConfirmationMail;
 use App\Models\Order;
+use App\Services\OrderMailer;
 use App\Services\OrderPaymentFulfillmentService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -66,6 +67,7 @@ class OrderConfirmationMailTest extends TestCase
         $order->update(['payment_method' => 'manual_transfer', 'total_tzs' => 10000.2]);
 
         foreach (['My bank 123', null] as $bankDetails) {
+            $order->update(['payment_status' => $bankDetails ? 'pending' : 'paid']);
             $html = (new OrderConfirmationMail($order, 'USD', '$', $bankDetails))->render();
             $this->assertStringContainsString('TZS 10,001', $html);
             $this->assertStringNotContainsString('$ ', $html);
@@ -74,5 +76,30 @@ class OrderConfirmationMailTest extends TestCase
         // A currency without a rate must never be printed next to an amount in shillings.
         $order->update(['payment_method' => 'paypal']);
         $this->assertStringContainsString('TZS 10,001', (new OrderConfirmationMail($order, 'XYZ', 'X'))->render());
+    }
+
+    public function test_an_unpaid_order_never_gets_a_receipt(): void
+    {
+        Mail::fake();
+        $order = $this->order();
+        $mailer = app(OrderMailer::class);
+        DB::table('payment_gateways')->updateOrInsert(['provider_code' => 'manual_transfer'], ['display_name' => 'Bank transfer', 'instructions' => 'My bank 123', 'is_active' => false, 'mode' => 'live']);
+
+        // Bank transfer was switched off before the invoice went out: nothing leaves, and it is tried again.
+        $this->assertSame('waiting', $mailer->sendNow($order, OrderMailer::INVOICE)->status);
+        $this->assertSame('skipped', $mailer->sendNow($order, OrderMailer::RECEIPT)->status);
+        DB::table('payment_gateways')->update(['is_active' => true]);
+        foreach ([['reserved_until' => now()->subMinute()], ['reserved_until' => null, 'order_status' => 'cancelled']] as $over) {
+            $order->update($over);
+            $this->assertSame('skipped', $mailer->sendNow($order, OrderMailer::INVOICE)->status);
+        }
+        Mail::assertNothingSent();
+
+        $order->update(['order_status' => 'pending_payment']);
+        $this->assertSame('sent', $mailer->sendNow($order, OrderMailer::INVOICE)->status);
+        Mail::assertSent(OrderConfirmationMail::class, fn ($mail) => str_starts_with($mail->envelope()->subject, 'Invoice') && ! str_contains($mail->render(), 'received your payment'));
+
+        $this->expectException(\LogicException::class);
+        new OrderConfirmationMail($order, 'TZS', 'TZS');
     }
 }

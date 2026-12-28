@@ -598,7 +598,7 @@ const CheckoutPage = () => {
                       </p>
                     </div>
                     <p className="text-sm font-semibold shrink-0" style={{ color: "var(--text-primary)" }}>
-                      {formatMoneyTzs((item.price_tzs ?? 0) * item.quantity)}
+                      {item.price_tzs > 0 ? formatMoneyTzs(item.price_tzs * item.quantity) : CART.noPrice}
                     </p>
                   </div>
                 ))}

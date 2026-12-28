@@ -26,6 +26,8 @@ function formatSummaryLine(summary) {
     }
   }
 
+  if (summary.images_kept) parts.push(`${summary.images_kept} kept the photos they have`);
+
   return parts.join(" · ");
 }
 
@@ -81,7 +83,7 @@ export default function ProductImportModal({ open, onClose, onComplete }) {
       processedRows: 0,
       totalRows: rows.length,
       percent: 0,
-      summary: { created: 0, updated: 0, failed: 0, categories_created: 0, brands_created: 0, images_imported: 0, images_skipped: 0, image_warnings: [], errors: [] },
+      summary: { created: 0, updated: 0, failed: 0, categories_created: 0, brands_created: 0, images_imported: 0, images_skipped: 0, images_kept: 0, image_warnings: [], errors: [] },
     });
 
     try {
@@ -120,7 +122,7 @@ export default function ProductImportModal({ open, onClose, onComplete }) {
           <div>
             <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">Import products from Excel</h2>
             <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
-              Download the template, fill it in, then upload. Imports run in batches of 50 rows. Use comma-separated URLs in the image_urls column for multiple photos.
+              Download the template, fill it in, then upload. Imports run in batches of 50 rows. Use comma-separated URLs in the image_urls column for multiple photos. Products that already have photos keep them: change those on the product page.
             </p>
           </div>
           <button
@@ -194,6 +196,7 @@ export default function ProductImportModal({ open, onClose, onComplete }) {
               <p className="text-zinc-600 dark:text-zinc-300">{formatSummaryLine(result)}</p>
               <p className="text-zinc-500 dark:text-zinc-400">
                 {result.created} created · {result.updated} updated · {result.failed} failed
+                {result.images_kept ? ` · ${result.images_kept} kept the photos they already have` : ""}
                 {(result.categories_created ?? 0) > 0 ? ` · ${result.categories_created} new categor${result.categories_created === 1 ? "y" : "ies"}` : ""}
                 {(result.brands_created ?? 0) > 0 ? ` · ${result.brands_created} new brand${result.brands_created === 1 ? "" : "s"}` : ""}
               </p>

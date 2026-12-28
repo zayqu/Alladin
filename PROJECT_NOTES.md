@@ -101,6 +101,14 @@ Read this first, before any work. Update it after every job. Owner: Maziku. The 
 
 What is done, what comes next and what waits for the owner is in [MILESTONES.md](MILESTONES.md). It is the only list; do not start another one here.
 
+## Rules for money and stock (28 December 2026)
+
+- Staff changes an order's step only through `OrderMoves::to`. It refuses what is not paid, short of pieces, or without paid shipping, and sets `dispatched_at`. `ShippingQuotes::readyToShip` is the same rule as a query: change both together
+- Goods return to the stock by themselves only while `dispatched_at` is empty
+- What an order page may say about paying comes from `orderOutcome` and `outcomeSteps`. Use `paymentKey` as the key of the payment block, never a counter: a counter throws away a receipt that is being filled in
+- `price_tzs` can be empty (no exchange rate). Never read that as zero
+- ModSecurity in cPanel is off for the shop, admin and API (seen 28 Dec; who switched it off is not known). Do not switch it on for all sites; later one by one, with a test
+
 ## Files from customers, and the phone website (28 December 2026)
 
 - **Every private photo goes through `SafeUpload`** (messages, bank receipts, price requests, our price photos). It draws the photo again and keeps only that new picture: hidden code and the place where it was taken are gone. Limits: 5 MB, 50 megapixels. PDFs are kept as they are: open them only in the browser. Files are on the private disk with a random name, never in a public folder. Use `SafeUpload` for any new upload

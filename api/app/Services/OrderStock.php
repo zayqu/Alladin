@@ -131,11 +131,14 @@ class OrderStock
         });
     }
 
-    /** Call after the status of an order changed: goods that never left come back, and a revived order takes them again. */
+    /**
+     * Call after the status of an order changed: goods that never left come back, and a revived order takes them again.
+     * Goods that left (`dispatched_at`) only come back when a person has them in hand and raises the stock.
+     */
     public function follow(Order $order, string $oldStatus): void
     {
         $ended = fn (string $status) => in_array($status, ['cancelled', 'refunded'], true);
-        if ($ended($order->order_status) && ! in_array($oldStatus, ['shipped', 'delivered'], true)) {
+        if ($ended($order->order_status) && ! $order->dispatched_at) {
             $this->giveBack($order);
         } elseif ($ended($oldStatus) && ! $ended($order->order_status) && $order->payment_status === 'paid') {
             $this->take($order, onlyGivenBack: true);

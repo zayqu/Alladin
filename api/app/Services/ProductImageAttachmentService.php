@@ -7,7 +7,6 @@ use App\Support\ProductImageSource;
 use App\Support\ProductImageUrls;
 use App\Support\PublicMediaUrl;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 
 class ProductImageAttachmentService
 {
@@ -20,21 +19,8 @@ class ProductImageAttachmentService
      *   images: array<int, ProductImage>
      * }
      */
-    public function attachUrls(int $productId, array $urls, bool $replaceExisting = false): array
+    public function attachUrls(int $productId, array $urls): array
     {
-        if ($replaceExisting) {
-            ProductImage::query()
-                ->where('product_id', $productId)
-                ->whereNull('deleted_at')
-                ->get()
-                ->each(function (ProductImage $image) {
-                    if ($image->path && Storage::disk('public')->exists($image->path)) {
-                        Storage::disk('public')->delete($image->path);
-                    }
-                    $image->delete();
-                });
-        }
-
         $existingUrls = ProductImage::query()
             ->where('product_id', $productId)
             ->whereNull('deleted_at')

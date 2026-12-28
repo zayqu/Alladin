@@ -146,8 +146,7 @@ class OrderMailer
         $proof = in_array($email->kind, [self::OWNER_PROOF, self::PROOF_REJECTED], true) ? PaymentProof::with('order')->find($email->ref) : null;
 
         return match ($email->kind) {
-            self::INVOICE => [$customer, $order->order_status === 'pending_payment' && $order->payment_status !== 'paid' && CheckoutGateways::needsInstructions((string) $order->payment_method)
-                ? $this->confirmation($order, CheckoutGateways::instructions($order->payment_method)) : null],
+            self::INVOICE => [$customer, $this->invoice($order)],
             self::RECEIPT => [$customer, $order->payment_status === 'paid' ? $this->confirmation($order) : null],
             self::OWNER_NEW => [PanelRoles::administratorEmails(), $order->order_status === 'pending_payment' ? new OwnerOrderMail($order) : null],
             self::OWNER_PAID => [PanelRoles::administratorEmails(), $order->payment_status === 'paid' ? new OwnerOrderMail($order) : null],
@@ -168,6 +167,20 @@ class OrderMailer
         }
 
         return [$message->from_staff ? ($conversation->user->email ?: $conversation->order?->customer_email) : PanelRoles::administratorEmails(), new MessageMail($message)];
+    }
+
+    /** None once the pieces are no longer kept: the customer checks in the shop first. Without bank details it fails, so it is tried again and staff sees it. */
+    private function invoice(Order $order): ?OrderConfirmationMail
+    {
+        if ($order->order_status !== 'pending_payment' || $order->payment_status === 'paid' || $order->reserved_until?->isPast() || ! CheckoutGateways::needsInstructions((string) $order->payment_method)) {
+            return null;
+        }
+        $bankDetails = CheckoutGateways::instructions($order->payment_method);
+        if (! filled($bankDetails)) {
+            throw new \RuntimeException('Bank transfer is switched off or has no bank details, so this invoice was not sent.');
+        }
+
+        return $this->confirmation($order, $bankDetails);
     }
 
     private function confirmation(Order $order, ?string $bankDetails = null): OrderConfirmationMail

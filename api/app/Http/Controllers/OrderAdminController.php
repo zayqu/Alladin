@@ -9,12 +9,14 @@ use App\Models\Payment;
 use App\Models\PaymentProof;
 use App\Services\OrderActivityService;
 use App\Services\OrderMailer;
+use App\Services\OrderMoves;
 use App\Services\OrderPaymentFulfillmentService;
 use App\Services\OrderStock;
 use App\Services\RefundRecorder;
 use App\Services\ShippingQuotes;
 use App\Support\ProductPhotos;
 use Exception;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -130,6 +132,7 @@ class OrderAdminController extends Controller
                 'payments' => $payments,
                 'shipment_events' => $events,
                 'shipping_quote' => ShippingQuotes::current($id),
+                'dispatch_problem' => OrderMoves::dispatchProblem(Order::findOrFail($id)),
                 'payment_proofs' => PaymentProof::where('order_id', $id)->latest('id')->get()->map->present(),
                 'activity_logs' => OrderActivityService::adminLogsForOrder($id),
                 'emails' => OrderEmail::where('order_id', $id)->orderBy('id')->get(['id', 'kind', 'ref', 'sent_to', 'status', 'attempts', 'next_try_at', 'sent_at', 'created_at']),
@@ -150,24 +153,19 @@ class OrderAdminController extends Controller
                 'note' => 'nullable|string|max:2000',
             ]);
 
-            $order = Order::find($id);
-            if (! $order) {
-                return response()->json(['error' => 'Order not found'], 404);
-            }
-
             $staffId = $request->user()?->id;
-            $oldOrderStatus = $order->order_status;
 
-            DB::transaction(function () use ($order, $data, $staffId, $oldOrderStatus) {
+            DB::transaction(function () use ($id, $data, $staffId) {
+                $order = Order::lockForUpdate()->findOrFail($id);
+                $oldOrderStatus = $order->order_status;
                 if (! empty($data['shipping_location_id'])) {
                     $order->current_shipping_location_id = $data['shipping_location_id'];
                 }
 
                 if (! empty($data['order_status'])) {
-                    $order->order_status = $data['order_status'];
-                } elseif (! empty($data['shipping_location_id'])
-                    && in_array($order->order_status, ['awaiting_fulfillment', 'pending_payment'], true)) {
-                    $order->order_status = 'processing';
+                    OrderMoves::to($order, $data['order_status']);
+                } elseif (! empty($data['shipping_location_id']) && $order->order_status === 'awaiting_fulfillment' && $order->payment_status === 'paid') {
+                    OrderMoves::to($order, 'processing');
                 }
 
                 $order->save();
@@ -184,7 +182,7 @@ class OrderAdminController extends Controller
                     $order,
                     'shipment',
                     null,
-                    $data['shipping_location_id'] ? (string) $data['shipping_location_id'] : null,
+                    ! empty($data['shipping_location_id']) ? (string) $data['shipping_location_id'] : null,
                     $data['shipping_location_id'] ?? null,
                     $data['note'] ?? null,
                     $staffId,
@@ -204,6 +202,8 @@ class OrderAdminController extends Controller
             });
 
             return response()->json(['message' => 'Shipment updated'], 200);
+        } catch (ValidationException|ModelNotFoundException $e) {
+            throw $e;
         } catch (Exception $e) {
             Log::error('Error updating shipment: '.$e->getMessage());
 
@@ -316,20 +316,20 @@ class OrderAdminController extends Controller
                 'order_status' => 'required|string|in:pending_payment,awaiting_fulfillment,processing,shipped,delivered,cancelled',
             ]);
 
-            $order = Order::find($id);
-            if (! $order) {
-                return response()->json(['error' => 'Order not found'], 404);
-            }
+            [$order, $oldStatus] = DB::transaction(function () use ($id, $data) {
+                $order = Order::lockForUpdate()->findOrFail($id);
+                $oldStatus = $order->order_status;
+                if ($oldStatus !== $data['order_status']) {
+                    OrderMoves::to($order, $data['order_status']);
+                    $order->save();
+                    app(OrderStock::class)->follow($order, $oldStatus);
+                }
 
-            if ($order->order_status === $data['order_status']) {
+                return [$order, $oldStatus];
+            });
+            if ($oldStatus === $data['order_status']) {
                 return response()->json(['message' => 'Order status unchanged'], 200);
             }
-
-            $oldStatus = $order->order_status;
-            DB::transaction(function () use ($order, $data, $oldStatus) {
-                $order->update(['order_status' => $data['order_status']]);
-                app(OrderStock::class)->follow($order, $oldStatus);
-            });
 
             OrderActivityService::log(
                 $order,
@@ -342,6 +342,8 @@ class OrderAdminController extends Controller
             );
 
             return response()->json(['message' => 'Order status updated successfully'], 200);
+        } catch (ValidationException|ModelNotFoundException $e) {
+            throw $e;
         } catch (Exception $e) {
             Log::error('updateOrderStatus: '.$e->getMessage());
 

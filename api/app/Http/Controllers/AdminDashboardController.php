@@ -151,6 +151,9 @@ class AdminDashboardController extends Controller
             'returns' => DB::table('order_returns')->whereNull('deleted_at')->where('status', 'pending'),
             'reviews' => DB::table('product_reviews')->whereNull('deleted_at')->where('is_approved', false),
             'out_of_stock' => DB::table('products')->whereNull('deleted_at')->where('status', 'active')->where('stock_quantity', 0),
+            'no_price' => DB::table('products as p')->whereNull('p.deleted_at')->where('p.status', 'active')
+                ->where(fn ($q) => $q->where('p.price', '<=', 0)->orWhere(fn ($c) => $c->where('p.currency_code', '!=', 'TZS')
+                    ->whereNotExists(fn ($r) => $r->select(DB::raw(1))->from('currencies as c')->whereColumn('c.code', 'p.currency_code')->whereNull('c.deleted_at')->where('c.is_active', true)->where('c.rate_to_tzs', '>', 0)))),
             'no_photo' => DB::table('products as p')->whereNull('p.deleted_at')->where('p.status', 'active')
                 ->whereNotExists(fn ($q) => $q->select(DB::raw(1))->from('product_images as i')->whereColumn('i.product_id', 'p.id')->whereNull('i.deleted_at')),
         ];
@@ -158,7 +161,7 @@ class AdminDashboardController extends Controller
         $out = [];
         foreach ($queues as $code => $query) {
             if ($waiting = (clone $query)->count()) {
-                $timed = ! in_array($code, ['out_of_stock', 'no_photo'], true);
+                $timed = ! in_array($code, ['out_of_stock', 'no_photo', 'no_price'], true);
                 $out[] = ['code' => $code, 'waiting' => $waiting, 'oldest' => $timed ? $query->min(['proofs' => 'pp.created_at', 'messages' => 'c.last_message_at', 'price_requests' => 'qr.waiting_since'][$code] ?? 'created_at') : null];
             }
         }

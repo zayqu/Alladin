@@ -510,7 +510,7 @@ export default function CheckoutScreen({ navigation, route }) {
                     <Text style={{ color: colors.muted, fontSize: 13, marginTop: 2 }}>Qty {item.quantity}</Text>
                   </View>
                   <Text style={{ fontSize: 14, fontWeight: "600", color: colors.text }}>
-                    {fmt((item.price_tzs ?? 0) * item.quantity)}
+                    {item.price_tzs > 0 ? fmt(item.price_tzs * item.quantity) : CART.noPrice}
                   </Text>
                 </View>
               ))}

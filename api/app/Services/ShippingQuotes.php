@@ -133,10 +133,10 @@ class ShippingQuotes
                     ->orWhere(fn ($offer) => $offer->where('sq.status', 'offered')->where('sq.valid_until', '>=', now()->toDateString()))));
     }
 
-    /** Prepared orders with nothing left to pay to us: shipping is paid, or the customer's own agent ships. */
+    /** Prepared orders with nothing left to wait for: paid, all pieces there, and shipping paid or done by the customer's own agent. Keep it equal to OrderMoves::dispatchProblem. */
     public static function readyToShip(Builder $orders): Builder
     {
-        return $orders->where('o.order_status', 'processing')
+        return $orders->where('o.order_status', 'processing')->where('o.payment_status', 'paid')->where('o.stock_short', false)
             ->where(fn ($q) => $q->where('o.shipping_by', ShippingChoice::OWN_AGENT)->orWhere('o.shipping_fee_tzs', '>', 0)
                 ->orWhereExists(fn ($s) => $s->selectRaw('1')->from('order_shipping_quotes as sq')->whereColumn('sq.order_id', 'o.id')->where('sq.status', 'paid')));
     }

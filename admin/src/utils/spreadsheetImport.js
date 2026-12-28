@@ -78,6 +78,7 @@ export async function uploadImportBatches(rows, { api, endpoint, chunkSize = 50,
     brands_created: 0,
     images_imported: 0,
     images_skipped: 0,
+    images_kept: 0,
     image_warnings: [],
     errors: [],
   };
@@ -96,6 +97,7 @@ export async function uploadImportBatches(rows, { api, endpoint, chunkSize = 50,
     summary.brands_created += data.brands_created ?? 0;
     summary.images_imported += data.images_imported ?? 0;
     summary.images_skipped += data.images_skipped ?? 0;
+    summary.images_kept += data.images_kept ?? 0;
     if (Array.isArray(data.image_warnings)) {
       summary.image_warnings.push(...data.image_warnings);
     }

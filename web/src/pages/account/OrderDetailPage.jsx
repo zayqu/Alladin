@@ -16,7 +16,7 @@ import PendingPayment from "@/components/shop/PendingPayment.jsx";
 import ShippingQuote from "@/components/shop/ShippingQuote.jsx";
 import StoreNotice from "@/components/shop/StoreNotice.jsx";
 import { proofWaiting } from "@shared/paymentProof.js";
-import { ORDER_LOAD, orderNext } from "@shared/orderHelp.js";
+import { ORDER_LOAD, orderNext, paymentKey } from "@shared/orderHelp.js";
 import { OWN_AGENT, agentLines, shippingText, showsShippingQuote } from "@shared/shipping.js";
 import { serverDate } from "@shared/serverTime.js";
 
@@ -226,7 +226,7 @@ const OrderDetailPage = () => {
             </div>
             {pending ? (
               <div className="mt-4">
-                <PendingPayment key={version} order={order} onChanged={refresh} />
+                <PendingPayment key={paymentKey(order)} order={order} onChanged={refresh} />
                 {proofWaiting(order) ? null : <CancelOrder orderId={order.id} onCancelled={refresh} />}
               </div>
             ) : null}

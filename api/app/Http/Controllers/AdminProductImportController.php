@@ -35,6 +35,7 @@ class AdminProductImportController extends Controller
                 'brands_created' => $result['brands_created'],
                 'images_imported' => $result['images_imported'],
                 'images_skipped' => $result['images_skipped'],
+                'images_kept' => $result['images_kept'],
                 'image_warnings' => $result['image_warnings'],
                 'errors' => $result['errors'],
             ], 200);

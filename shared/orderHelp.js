@@ -13,7 +13,7 @@ export const ORDER_LOAD = {
   orders: "My orders",
 };
 
-const day = (date) => serverDate(date).toLocaleDateString(undefined, { day: "numeric", month: "long" });
+const moment = (date) => serverDate(date).toLocaleString(undefined, { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
 
 /** Whether the pieces of an unpaid order are still kept: "kept", "ended", or null when that says nothing. */
 export function holdState(order, now = Date.now()) {
@@ -22,12 +22,21 @@ export function holdState(order, now = Date.now()) {
 }
 
 export const HOLD = {
-  kept: (order) => `We keep these products for you until ${day(order.reserved_until)}.`,
+  kept: (order) => `We keep these products for you until ${moment(order.reserved_until)}, your time.`,
   ended: "We no longer keep these products for you. Please don’t send money before you check.",
   check: "Check if I can still buy them",
   checking: "Checking…",
   again: "Good news: they are still here, and we keep them for you again.",
 };
+
+/** Milliseconds until the hold of an unpaid order ends, for a page that stays open. Null when there is nothing to wait for. */
+export function holdEndsIn(order, now = Date.now()) {
+  const left = holdState(order, now) === "kept" ? serverDate(order.reserved_until).getTime() - now + 1000 : null;
+  return left !== null && left < 2 ** 31 ? left : null;
+}
+
+/** Changes only when something about the payment changed, so a form that is being filled in stays when the order is read again. */
+export const paymentKey = (order) => JSON.stringify([order.payment_method, order.payment_status, order.reserved_until, order.payment_proof ?? null]);
 
 /** The next step of an order, also before its first update. Null when nothing is left to happen. */
 export function orderNext(order, quote) {
@@ -36,6 +45,7 @@ export function orderNext(order, quote) {
   switch (order.order_status) {
     case "pending_payment":
       if (proofWaiting(order)) return "We look for your money in our bank account, then email you.";
+      if (holdState(order) === "ended") return "Check first if you can still buy these products.";
       return order.payment_method === "manual_transfer" ? "We confirm your order when your money arrives, and email you." : "Finish the payment. Then we confirm your order.";
     case "awaiting_fulfillment":
       return own ? `We pack your order, then bring it to ${agent}.` : "We pack your order, then send you the shipping price.";

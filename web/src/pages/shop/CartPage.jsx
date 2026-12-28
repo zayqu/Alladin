@@ -80,6 +80,7 @@ const CartPage = () => {
   const totalTzs = Math.max(0, subtotalTzs - discountTzs);
 
   const combined = useCartStore((s) => s.combined);
+  const unpriced = items.some((item) => !(Number(item.price_tzs) > 0));
   const belowMinimum = items.some((item) => Number(item.quantity) < minimumOrderQuantity(item));
 
   if (loading) return <PageSpinner />;
@@ -107,8 +108,9 @@ const CartPage = () => {
 
       <div className="grid lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2">
+          {unpriced ? <StoreNotice className="mb-3">{CART.noPriceHelp}</StoreNotice> : null}
           {combined ? <StoreNotice className="mb-3">{CART.combined}</StoreNotice> : null}
-          {!belowMinimum && items.some((item) => minimumOrderQuantity(item) > 1) && (
+          {!belowMinimum && !unpriced && items.some((item) => minimumOrderQuantity(item) > 1) && (
             <p className="mb-3 flex items-center gap-3 rounded-lg px-4 py-3 text-green-700 dark:text-green-400" style={{ background: "color-mix(in srgb, var(--color-green-600) 10%, var(--bg-elevated))" }}>
               <CheckIcon className="h-5 w-5 shrink-0" aria-hidden /> Minimum order met.
             </p>
@@ -145,8 +147,8 @@ const CartPage = () => {
                         {item.product_name}
                       </h3>
                     </Link>
-                    <p className="mt-0.5 text-sm" style={{ color: "var(--text-secondary)" }}>{formatMoneyTzs(item.price_tzs)} each</p>
-                    <p className="mt-1 font-semibold sm:hidden">{formatMoneyTzs((item.price_tzs ?? 0) * item.quantity)}</p>
+                    <p className="mt-0.5 text-sm" style={{ color: "var(--text-secondary)" }}>{item.price_tzs > 0 ? `${formatMoneyTzs(item.price_tzs)} each` : CART.noPrice}</p>
+                    <p className="mt-1 font-semibold sm:hidden">{item.price_tzs > 0 ? formatMoneyTzs(item.price_tzs * item.quantity) : "—"}</p>
 
                     {Number(item.quantity) < minimumOrderQuantity(item) && (
                       <div className="mt-2 text-sm">
@@ -184,7 +186,7 @@ const CartPage = () => {
 
                   <div className="shrink-0 text-right hidden sm:block">
                     <p className="font-semibold" style={{ color: "var(--text-primary)" }}>
-                      {formatMoneyTzs((item.price_tzs ?? 0) * item.quantity)}
+                      {item.price_tzs > 0 ? formatMoneyTzs(item.price_tzs * item.quantity) : "—"}
                     </p>
                   </div>
                 </li>
@@ -227,7 +229,7 @@ const CartPage = () => {
               <div className="flex justify-between">
                 <span style={{ color: "var(--text-muted)" }}>Subtotal</span>
                 <span className="font-medium" style={{ color: "var(--text-primary)" }}>
-                  {formatMoneyTzs(subtotalTzs)}
+                  {unpriced ? "—" : formatMoneyTzs(subtotalTzs)}
                 </span>
               </div>
               {discountTzs > 0 && (
@@ -245,7 +247,7 @@ const CartPage = () => {
                 style={{ borderColor: "var(--border)", color: "var(--text-primary)" }}
               >
                 <span>{CART.estimatedTotal}</span>
-                <span>{formatMoneyTzs(totalTzs)}</span>
+                <span>{unpriced ? "—" : formatMoneyTzs(totalTzs)}</span>
               </div>
             </div>
 
@@ -259,7 +261,7 @@ const CartPage = () => {
                 }
                 navigate("/checkout");
               }}
-              disabled={belowMinimum}
+              disabled={belowMinimum || unpriced}
               className="btn-primary w-full py-3 mt-2 disabled:opacity-50"
             >
               {CART.proceedToCheckout}
