@@ -1,16 +1,19 @@
 import React from "react";
+import { countryChoices, countryName } from "@shared/i18n/translate.js";
 import { FlatList, Modal, StyleSheet, TouchableOpacity, View } from "react-native";
 import { Text, TextInput } from "../Text";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { inputStyle } from "../../theme/ui";
 
-/** Field that opens a searchable list, for long choices such as countries. */
+/** Field that opens a searchable list of countries. `options` and `value` are the English names we keep. */
 export default function ListPicker({ title, value, options, onChange, colors, invalid }) {
   const [open, setOpen] = React.useState(false);
   const [query, setQuery] = React.useState("");
   const q = query.trim().toLowerCase();
-  const shown = q ? options.filter((o) => o.toLowerCase().includes(q)) : options;
+  const choices = React.useMemo(() => countryChoices(options), [options]);
+  const shown = q ? choices.filter((c) => `${c.shown} ${c.name}`.toLowerCase().includes(q)) : choices;
+  const chosen = countryName(value);
 
   const close = () => {
     setQuery("");
@@ -23,10 +26,10 @@ export default function ListPicker({ title, value, options, onChange, colors, in
       <TouchableOpacity
         onPress={() => setOpen(true)}
         accessibilityRole="button"
-        accessibilityLabel={`${title}: ${value || "not chosen"}`}
+        accessibilityLabel={`${title}: ${chosen || "not chosen"}`}
         style={inputStyle(colors, { marginTop: 6, justifyContent: "center", ...(invalid ? { borderColor: colors.dangerText } : {}) })}
       >
-        <Text style={{ color: value ? colors.text : colors.muted, fontSize: 16, paddingRight: 24 }} numberOfLines={1}>{value || "Choose"}</Text>
+        <Text style={{ color: value ? colors.text : colors.muted, fontSize: 16, paddingRight: 24 }} numberOfLines={1}>{chosen || "Choose"}</Text>
         <Ionicons name="chevron-down" size={18} color={colors.muted} style={{ position: "absolute", right: 14 }} />
       </TouchableOpacity>
       <Modal visible={open} animationType="slide" presentationStyle="pageSheet" onRequestClose={close}>
@@ -49,21 +52,21 @@ export default function ListPicker({ title, value, options, onChange, colors, in
           </View>
           <FlatList
             data={shown}
-            keyExtractor={(item) => item}
+            keyExtractor={(item) => item.name}
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 }}
             ListEmptyComponent={<Text style={{ color: colors.muted, textAlign: "center", marginTop: 24 }}>No matches</Text>}
             renderItem={({ item }) => (
               <TouchableOpacity
                 accessibilityRole="button"
-                accessibilityState={{ selected: item === value }}
+                accessibilityState={{ selected: item.name === value }}
                 onPress={() => {
-                  onChange(item);
+                  onChange(item.name);
                   close();
                 }}
                 style={[styles.row, { borderBottomColor: colors.border }]}
               >
-                <Text style={{ color: item === value ? colors.accent : colors.text, fontWeight: item === value ? "700" : "400" }}>{item}</Text>
+                <Text style={{ color: item.name === value ? colors.accent : colors.text, fontWeight: item.name === value ? "700" : "400" }}>{item.shown}</Text>
               </TouchableOpacity>
             )}
           />

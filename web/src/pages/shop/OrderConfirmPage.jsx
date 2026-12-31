@@ -1,4 +1,5 @@
 import React from "react";
+import { countryName } from "@shared/i18n/translate.js";
 import { usePageHead } from "@/hooks/usePageHead.js";
 import { Link, useParams } from "react-router-dom";
 import { CheckCircleIcon } from "@heroicons/react/24/solid";
@@ -36,7 +37,7 @@ function cityLine(order) {
   if (!order) return "";
   const city = order.shipping_city ?? order.city ?? "";
   const region = order.shipping_region ?? "";
-  const country = order.shipping_country ?? "";
+  const country = countryName(order.shipping_country ?? "");
   return [city, region, country].filter(Boolean).join(", ");
 }
 

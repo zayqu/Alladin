@@ -4,6 +4,7 @@ namespace App\Mail;
 
 use App\Models\Quote;
 use App\Models\QuoteRequest;
+use App\Support\Words;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -20,7 +21,7 @@ class QuoteMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(subject: $this->quote
-            ? ($this->quote->version > 1 ? 'New price for ' : 'Your price for ').$this->asked->what.' ('.$this->asked->number().')'
+            ? ($this->quote->version > 1 ? Words::say('New price for {0}', $this->asked->what) : Words::say('Your price for {0}', $this->asked->what)).' ('.$this->asked->number().')'
             : 'Price request: '.number_format($this->asked->quantity).' '.$this->asked->unit.', '.$this->asked->what);
     }
 

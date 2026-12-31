@@ -1,3 +1,5 @@
+import { countryName } from "./i18n/translate.js";
+
 /** Dial codes for auth / profile forms (shared by web + mobile). Every country and territory, by name: none comes first. */
 export const COUNTRY_CODES = [
   { id: "AF", code: "+93", name: "Afghanistan", label: "🇦🇫 +93 Afghanistan" },
@@ -259,7 +261,7 @@ export function countrySelectLabel(entry) {
   const row = typeof entry === "string" ? COUNTRY_CODES.find((c) => c.code === entry || c.id === entry) : entry;
   if (!row) return typeof entry === "string" ? entry : "";
   const parts = row.label.split(" ");
-  return `${parts[0]} ${parts[1]} ${row.name}`;
+  return `${parts[0]} ${parts[1]} ${countryName(row.name)}`;
 }
 
 /** Compact label for narrow phone rows — flag + dial code only. */

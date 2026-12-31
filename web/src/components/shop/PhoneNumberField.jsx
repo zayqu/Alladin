@@ -1,4 +1,5 @@
 import { COUNTRY_CODES, countrySelectShortLabel } from "@shared/countryCodes.js";
+import { countryName } from "@shared/i18n/translate.js";
 
 export default function PhoneNumberField({
   id,
@@ -21,7 +22,7 @@ export default function PhoneNumberField({
       >
         {countryId ? null : <option value="">Code</option>}
         {COUNTRY_CODES.map((c) => (
-          <option key={c.id} value={c.id} title={`${c.name} (${c.code})`}>
+          <option key={c.id} value={c.id} title={`${countryName(c.name)} (${c.code})`}>
             {countrySelectShortLabel(c)}
           </option>
         ))}

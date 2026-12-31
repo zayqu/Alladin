@@ -3,6 +3,7 @@
 namespace App\Mail;
 
 use App\Models\ShippingQuote;
+use App\Support\Words;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -26,7 +27,7 @@ class ShippingQuoteMail extends Mailable
         $number = $this->quote->order->order_number;
 
         return new Envelope(subject: match (true) {
-            ! $this->forOwner => 'Shipping price for your Alladin order '.$number,
+            ! $this->forOwner => Words::say('Shipping price for your Alladin order {0}', $number),
             $this->quote->status === 'accepted' => 'Shipping accepted, money to check: '.$this->amount().', '.$number,
             default => 'Shipping price refused: '.$number,
         });

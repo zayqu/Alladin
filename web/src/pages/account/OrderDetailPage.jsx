@@ -23,7 +23,7 @@ import ReviewAsk from "@/components/shop/ReviewAsk.jsx";
 import OwnAgentInstead from "@/components/shop/OwnAgentInstead.jsx";
 import { OWN_AGENT, agentLines, canUseOwnAgent, paidInTotal, shippingLabel, shippingText, showsShippingQuote } from "@shared/shipping.js";
 import { serverDate } from "@shared/serverTime.js";
-import { dateLocale } from "@shared/i18n/translate.js";
+import { countryName, dateLocale } from "@shared/i18n/translate.js";
 
 const OrderDetailPage = () => {
   usePageHead("Order", { noindex: true });
@@ -221,7 +221,7 @@ const OrderDetailPage = () => {
             <p className="text-sm mt-2" style={{ color: "var(--text-secondary)" }}>
               {order.shipping_address_line1 ?? order.address ?? ""}
               <br />
-              {[order.shipping_city ?? order.city, order.shipping_region, order.shipping_country]
+              {[order.shipping_city ?? order.city, order.shipping_region, countryName(order.shipping_country)]
                 .filter(Boolean)
                 .join(", ")}
             </p>

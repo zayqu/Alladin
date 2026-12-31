@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Cart;
+use App\Models\CustomerNotice;
 use App\Models\ProductReview;
+use App\Models\PushDevice;
 use App\Models\StoreSetting;
 use App\Models\Wishlist;
 use App\Services\Conversations;
@@ -482,6 +484,8 @@ class CustomerController extends Controller
 
                 Conversations::forget($user);
                 QuoteRequests::forget($user);
+                CustomerNotice::where('user_id', $user->id)->delete();
+                PushDevice::where('user_id', $user->id)->delete();
                 Wishlist::where('user_id', $user->id)->forceDelete();
                 ProductReview::where('user_id', $user->id)->forceDelete();
 

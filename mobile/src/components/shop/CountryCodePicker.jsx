@@ -1,8 +1,9 @@
 import React from "react";
+import { countryName } from "@shared/i18n/translate.js";
 import { Modal, ScrollView, TouchableOpacity, View, StyleSheet } from "react-native";
 import { Text, TextInput } from "../Text";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { COUNTRY_CODES, countryIdFromDialCode, findCountryById } from "../../constants/countryCodes";
+import { COUNTRY_CODES, countryIdFromDialCode, countrySelectLabel, findCountryById } from "../../constants/countryCodes";
 import { inputStyle } from "../../theme/ui";
 
 export default function CountryCodePicker({ value, onChange, colors, style }) {
@@ -21,7 +22,7 @@ export default function CountryCodePicker({ value, onChange, colors, style }) {
     if (!q) return COUNTRY_CODES;
     return COUNTRY_CODES.filter(
       (c) =>
-        c.name.toLowerCase().includes(q) ||
+        `${countryName(c.name)} ${c.name}`.toLowerCase().includes(q) ||
         c.code.includes(q) ||
         c.id.toLowerCase().includes(q)
     );
@@ -36,7 +37,7 @@ export default function CountryCodePicker({ value, onChange, colors, style }) {
         accessibilityLabel="Country code"
       >
         <Text style={{ color: colors.text, fontWeight: "600" }} numberOfLines={1}>
-          {selected?.label || value || "Country code"}
+          {selected ? countrySelectLabel(selected) : value || "Country code"}
         </Text>
       </TouchableOpacity>
 
@@ -96,7 +97,7 @@ export default function CountryCodePicker({ value, onChange, colors, style }) {
                   }}
                 >
                   <Text style={{ color: active ? colors.accent : colors.text, fontWeight: active ? "700" : "500" }}>
-                    {c.label}
+                    {countrySelectLabel(c)}
                   </Text>
                 </TouchableOpacity>
               );

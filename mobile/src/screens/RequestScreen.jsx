@@ -1,4 +1,5 @@
 import React from "react";
+import { countryName } from "@shared/i18n/translate.js";
 import { Alert, ScrollView, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -41,7 +42,7 @@ export default function RequestScreen({ navigation, route }) {
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={["bottom", "left", "right"]}>
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
         <Text style={{ color: colors.text, fontSize: 20, lineHeight: 26, fontWeight: "700" }}>{request.what}</Text>
-        <Text style={[muted, { marginTop: 4 }]}>{amountLine(request)}, {request.deliver_country}{request.needed_by ? `. ${neededLine(request)}` : ""}</Text>
+        <Text style={[muted, { marginTop: 4 }]}>{amountLine(request)}, {countryName(request.deliver_country)}{request.needed_by ? `. ${neededLine(request)}` : ""}</Text>
         <RequestStateLine row={request} />
         {request.details ? <Text style={[body, { marginTop: 12 }]} data-own="1">{request.details}</Text> : null}
         {request.photos.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 14 }}>{request.photos.map((photo) => <PrivatePhoto key={photo} path={`getRequestPhoto/${photo}`} size={88} label={REQUESTS.photosTitle} />)}</View> : null}

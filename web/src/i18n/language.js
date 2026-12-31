@@ -3,10 +3,10 @@ import { startLanguage } from "@shared/i18n/languages.js";
 
 const KEY = "alladin-language";
 const LISTS = {
-  sw: () => import("@shared/i18n/sw.json"),
-  fr: () => import("@shared/i18n/fr.json"),
-  pt: () => import("@shared/i18n/pt.json"),
-  es: () => import("@shared/i18n/es.json"),
+  sw: () => Promise.all([import("@shared/i18n/sw.json"), import("@shared/i18n/countries/sw.json")]),
+  fr: () => Promise.all([import("@shared/i18n/fr.json"), import("@shared/i18n/countries/fr.json")]),
+  pt: () => Promise.all([import("@shared/i18n/pt.json"), import("@shared/i18n/countries/pt.json")]),
+  es: () => Promise.all([import("@shared/i18n/es.json"), import("@shared/i18n/countries/es.json")]),
 };
 
 function chosen() {
@@ -17,7 +17,7 @@ function chosen() {
 export async function loadLanguage() {
   const code = startLanguage(chosen(), { timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, locales: navigator.languages });
   try {
-    if (LISTS[code]) setLanguage(code, (await LISTS[code]()).default);
+    setLanguage(code, ...(LISTS[code] ? await LISTS[code]() : []).map((list) => list.default));
   } catch { /* English */ }
   document.documentElement.lang = language();
 }

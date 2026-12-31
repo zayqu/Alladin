@@ -5,6 +5,7 @@ namespace App\Mail;
 use App\Models\Order;
 use App\Support\CheckoutGateways;
 use App\Support\MoneyConverter;
+use App\Support\Words;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -32,8 +33,8 @@ class OrderConfirmationMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(subject: $this->bankDetails
-            ? 'Invoice for your Alladin order '.$this->order->order_number
-            : ($this->order->stock_short ? 'We received your payment for Alladin order '.$this->order->order_number : 'Your Alladin order '.$this->order->order_number.' is confirmed'));
+            ? Words::say('Invoice for your Alladin order {0}', $this->order->order_number)
+            : ($this->order->stock_short ? Words::say('We received your payment for Alladin order {0}', $this->order->order_number) : Words::say('Your Alladin order {0} is confirmed', $this->order->order_number)));
     }
 
     public function content(): Content

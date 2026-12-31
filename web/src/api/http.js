@@ -1,5 +1,6 @@
 import axios from "axios";
 import { takeAnswer } from "@/api/pageData.js";
+import { settledLanguage } from "@shared/i18n/translate.js";
 import { useUserStore } from "@/stores/userStore.js";
 
 const api = axios.create({
@@ -22,6 +23,8 @@ api.interceptors.request.use((config) => {
   const token = useUserStore.getState().token;
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
+    // Kept with the account: emails come in this language.
+    config.headers["X-Language"] = settledLanguage();
   }
   return config;
 });

@@ -157,7 +157,7 @@ class OrderMailer
 
                 return;
             }
-            Mail::mailer(config('mail.default') === 'log' ? 'sendmail' : null)->to($to)->send($mail);
+            Mail::mailer(config('mail.default') === 'log' ? 'sendmail' : null)->to($to)->locale($this->language($email))->send($mail);
             if ($email->kind === self::REVIEW) {
                 CustomerNotices::askReview($email->order);
             }
@@ -209,6 +209,19 @@ class OrderMailer
             self::PROOF_REJECTED => [$customer, $wantsNews && $proof?->status === 'rejected' && $order->payment_status !== 'paid' ? new PaymentProofMail($proof) : null],
             default => [null, null],
         };
+    }
+
+    /** A customer reads it in the language of the account; administrators and agents get English. */
+    private function language(OrderEmail $email): string
+    {
+        $customer = match ($email->kind) {
+            self::MESSAGE => Message::with('conversation.user')->find($email->ref)?->conversation?->user,
+            self::QUOTE => Quote::with('request.user')->find($email->ref)?->request->user,
+            self::INVOICE, self::RECEIPT, self::SHIPPING_PRICE, self::HANDOVER, self::REVIEW, self::PROOF_REJECTED => $email->order?->user,
+            default => null,
+        };
+
+        return $customer?->language ?? 'en';
     }
 
     /** Not while something is wrong, and not when the order went another way since. */

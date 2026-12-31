@@ -66,3 +66,38 @@ When we change these terms, the new text applies to new orders. For an order you
 
 Questions
 Write to us in your account, under Messages.`;
+
+export const PRIVACY_DRAFT = `This page says which information Alladin keeps about you, why, and what you can do. It is about our shop and our app.
+
+Who we are
+Alladin. Our name, address, phone and email are on the Help page.
+
+What we keep
+- Your account: name, phone number, email if you give it, the language you read, and your password in a form that nobody can read, also not us.
+- Your orders: products, amounts, the delivery address or your agent in China, notes, and where the order is.
+- Your payments: that you paid, and the receipt or bank message you send us. We do not ask for or keep card numbers.
+- What you send us: messages, photos, price requests, problem reports and reviews.
+- Your phone, when you allow notifications: a code that lets us send them.
+- Technical data: our server notes the internet address and the time of visits for a short time, to keep the shop safe and to find errors.
+
+What stays on your phone or computer
+Your choice of language, currency and colours, your cart and your last pages. Search with a photo works on your own device: we do not receive that photo.
+
+Why we use it
+To handle and deliver your orders, to answer you, to send you emails and notifications about your orders, to stop misuse, and to keep the books that the law asks for. We do not sell your information and we show no advertising from others.
+
+Who else sees it
+Only who needs it for your order: the company that ships it or your own agent, sometimes the supplier in China, our bank, and the companies that run our server, emails and phone notifications. For phone notifications these are Expo, Google and Apple. The words of our messages to you are not in the notification. When we ask a supplier for a price, we may show your description and photos, never your name or contact details. Some of these companies are in other countries than you.
+Your reviews are public, with your name.
+
+How long
+As long as you have an account. Orders and payments stay longer, as long as the law on bookkeeping asks. Our safety copies of the database are replaced after some weeks.
+
+What you can do
+You can see and change your details in your account, and choose which emails you get. You can delete your account yourself: Account, Profile and password, Delete account. Your name, phone, email, messages, photos, reviews and wishlist are then removed. Orders already placed stay without your name. You can also ask us for a copy of your information, or to correct or remove something. Write to us in your account or by the email on the Help page. If you are not happy with our answer, you can go to the data protection office of your country.
+
+Children
+The shop is for adults. A child needs a parent to order.
+
+Changes
+When this page changes in an important way, we ask you to read and accept it again.`;

@@ -52,6 +52,10 @@ class DeleteAccountTest extends TestCase
             'updated_at' => now(),
         ]);
 
+        // A phone that still belongs to nobody must not get news about the old orders.
+        DB::table('push_devices')->insert(['user_id' => $user->id, 'token' => 'ExponentPushToken[old]', 'platform' => 'android', 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('customer_notices')->insert(['user_id' => $user->id, 'kind' => 'order', 'event' => 'e1', 'title' => 'Order delivered', 'created_at' => now(), 'updated_at' => now()]);
+
         $response = $this->postJson('/api/v1/customer/deleteAccount', [
             'password' => 'secret123',
         ]);
@@ -60,6 +64,8 @@ class DeleteAccountTest extends TestCase
         $response->assertJsonPath('message', 'Your account has been permanently deleted.');
 
         $this->assertSoftDeleted('users', ['id' => $user->id]);
+        $this->assertDatabaseCount('push_devices', 0);
+        $this->assertDatabaseCount('customer_notices', 0);
         $fresh = User::withTrashed()->find($user->id);
         $this->assertSame('Deleted account', $fresh->name);
         $this->assertSame('deleted-'.$user->id.'@users.invalid', $fresh->email);

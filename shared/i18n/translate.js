@@ -5,14 +5,18 @@
  */
 let current = "en";
 let table = null;
+let countries = {};
+let settled = false;
 let patterns = [];
 let seen = new Map();
 
 const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-export function setLanguage(code, words) {
+export function setLanguage(code, words, countryNames) {
   current = words ? code : "en";
+  settled = true;
   table = words ?? null;
+  countries = (words && countryNames) || {};
   seen = new Map();
   patterns = Object.keys(words ?? {}).filter((key) => key.includes("{0}"))
     .sort((a, b) => b.replace(/\{\d\}/g, "").length - a.replace(/\{\d\}/g, "").length)
@@ -27,6 +31,15 @@ export function setLanguage(code, words) {
 }
 
 export const language = () => current;
+
+/** For the server, which keeps it with the account. Nothing while the list is still loading: the page asks for data before that. */
+export const settledLanguage = () => (settled ? current : undefined);
+
+/** Countries are kept by their English name and shown by their name in the chosen language. */
+export const countryName = (name) => countries[name] ?? name;
+
+/** For a list to choose from: [{ name, shown }], in the order of the chosen language. */
+export const countryChoices = (names) => names.map((name) => ({ name, shown: countryName(name) })).sort((a, b) => a.shown.localeCompare(b.shown, current));
 
 /** For dates: the chosen language, or the customer's own way of writing when that is the same language. */
 export function dateLocale() {

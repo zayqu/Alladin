@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { LANGUAGES, startLanguage } from "./i18n/languages.js";
-import { dateLocale, setLanguage, translate, translateProps } from "./i18n/translate.js";
+import { countrySelectLabel } from "./countryCodes.js";
+import { countryChoices, countryName, dateLocale, setLanguage, translate, translateProps } from "./i18n/translate.js";
 
 const list = (code) => JSON.parse(readFileSync(new URL(`./i18n/${code}.json`, import.meta.url), "utf8"));
 const holes = (text) => (text.match(/\{\d\}/g) ?? []).sort().join();
@@ -52,4 +53,17 @@ test("somebody's own words stay", () => {
   assert.equal(translateProps(mine), mine);
   setLanguage("en");
   assert.equal(translate("Cart"), "Cart");
+});
+
+test("countries have their own name in each language, and keep the English one for the server", () => {
+  const countries = JSON.parse(readFileSync(new URL("./i18n/countries/fr.json", import.meta.url), "utf8"));
+  setLanguage("fr", list("fr"), countries);
+  assert.equal(countryName("Germany"), "Allemagne");
+  assert.equal(countryName("Nowhere"), "Nowhere");
+  assert.deepEqual(countryChoices(["Zambia", "Germany", "Spain"]), [
+    { name: "Germany", shown: "Allemagne" }, { name: "Spain", shown: "Espagne" }, { name: "Zambia", shown: "Zambie" },
+  ]);
+  assert.match(countrySelectLabel("DE"), /\+49 Allemagne$/);
+  setLanguage("en");
+  assert.equal(countryName("Germany"), "Germany");
 });

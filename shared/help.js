@@ -13,6 +13,7 @@ export const HELP = {
     ["Can I cancel?", "You can cancel an order yourself until it is paid: open it and press Cancel order. If you have already sent the money, write to us about that order."],
     ["Something is wrong with my order", "Open the order and press Report a problem, or write to us about that order. A photo helps."],
     ["Can you find a product for me?", "Yes, ask us. Write to us and add a photo of what you are looking for."],
+    ["How do I delete my account?", "Sign in, open Account, then Profile and password, and press Delete account. It is for ever: your name, phone, email, messages, photos, reviews and wishlist are removed. Orders you already placed stay with us without your name, for our books."],
     ["How do I know it is really you?", "We only talk with you inside your account here, and our bank details are inside your order. If someone writes to you anywhere else in our name and asks for money, do not pay. Write to us here."],
   ],
 };

@@ -1,5 +1,6 @@
 import axios from "axios";
 import { Platform } from "react-native";
+import { settledLanguage } from "@shared/i18n/translate.js";
 import { API_BASE_URL, APP_VERSION } from "../constants/config";
 
 const options = {
@@ -24,6 +25,8 @@ http.interceptors.request.use((config) => {
     const token = useUserStore.getState().token;
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
+      // Kept with the account: emails and phone notifications come in this language.
+      config.headers["X-Language"] = settledLanguage();
     }
   } catch {
     /* store not ready yet */

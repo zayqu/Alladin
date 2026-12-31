@@ -1,4 +1,5 @@
 import React from "react";
+import { countryChoices } from "@shared/i18n/translate.js";
 import { usePageHead } from "@/hooks/usePageHead.js";
 import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import { HiOutlineCube } from "react-icons/hi2";
@@ -484,8 +485,8 @@ const CheckoutPage = () => {
                   {...invalid("shipping_country")}
                 >
                   <option value="">Choose a country</option>
-                  {delivery.countries.map((c) => (
-                    <option key={c} value={c}>{c}</option>
+                  {countryChoices(delivery.countries).map((c) => (
+                    <option key={c.name} value={c.name}>{c.shown}</option>
                   ))}
                 </select>
                 <FieldError name="shipping_country" errors={fieldErrors} />

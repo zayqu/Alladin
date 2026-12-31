@@ -41,7 +41,7 @@ How to use it: work from top to bottom, one thing at a time. A new small request
 | Paid orders without pieces, shipping money by its own reference, refunds that ask about shipping (FB-050 to FB-052) | update 52 |
 | Nightly locked backup of the database, with a download for administrators | update 52 |
 
-## Built and tested, waits for GitHub and going live (update 57)
+## Live with update 57 (31 December 2026, commit a49ba61)
 
 - Review list finished except languages: FB-060 to FB-063, FB-065, FB-069, FB-071, FB-073. Answers stand in `feedback.md`
 - Normal or express at checkout. Two times in Admin > General Settings; an empty express time hides the choice. The order, the emails and the admin show it
@@ -51,7 +51,15 @@ How to use it: work from top to bottom, one thing at a time. A new small request
 - Terms of service page, and drafts for Terms and Returns behind "Start with our draft" in Admin > General Settings. Customers see them after the owner saves
 - One question for a review, 3 days after "delivered" (30 days more with an own agent): email, notification and on the order. Google button when the link is filled in. The app shows the star window of the store after a review
 - **Shipping agents, first version**: own sign-in and pages (`/agent` on the admin address), prices for packed orders, choose one, collect, places, photos, delivered. Public page for agents who agreed. Staff: Orders > Shipping agents
+- Languages: Kiswahili, French, Portuguese and Spanish, tried on the live shop
 - Shop links open in the Android app (needs version 1.1.0 from Google Play)
+
+## Built and tested in the night of 31 December, not live yet (update 58)
+
+- Emails, phone notifications and country names in the customer's language
+- Help: "How do I delete my account?" (Google asks for such a page), and a privacy policy draft behind "Replace with our draft" in Admin > General Settings. Saving it asks every customer to accept again
+- Google Play 1.1.0: texts in five languages, data safety answers and a new wide picture in `store/google-play`. The page in the store today is wrong: phones and chargers, one country, free shipping, and "No data collected"
+- Goes live after the owner's test of the app, so that he tests what is live
 
 ## Next, in this order
 
@@ -73,7 +81,7 @@ How to use it: work from top to bottom, one thing at a time. A new small request
    - CJ's free limit: 50,000 points a day, one word search 50, one photo search 1,000. No purchase on CJ for 30 days pauses the access
 2. **App update in the stores. First thing now** (owner, 31 Dec): both stores still have the July app (iPhone build 25). It only knows Pesapal, cannot order, and shows shillings with a US$ sign. It has no updates over the air, so only a new store version helps. Since update 56 the server sends old apps to the website with a popup and a clear checkout message. New version number, new App Store text (it still says phones and chargers), Google upload key. Ask the owner before sending it in
 3. **Requests and quotes** (part A below): live with update 44, tried by the owner on 28 Dec: works
-4. **Languages** (FB-072), first part built: Kiswahili, French, Portuguese and Spanish in the shop and the app, following the country, with a globe to change it. Next: a person who speaks each language reads the payment, terms and returns words; emails and phone notifications; country names; then Arabic, Chinese, German and more
+4. **Languages** (FB-072), first part built: Kiswahili, French, Portuguese and Spanish in the shop and the app, following the country, with a globe to change it. Next: a person who speaks each language reads the payment, terms and returns words; then Arabic, Chinese, German and more
 5. **Warehouses**: the same, a page and an own dashboard: goods in, storage, goods out. A `warehouses` table and stock per warehouse exist
 6. **Then** the other parts of the table below
 

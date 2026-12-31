@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Support\ErrorAlert;
 use App\Support\SignInLimits;
+use App\Support\Words;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -35,11 +36,12 @@ class AppServiceProvider extends ServiceProvider
                 .'?token='.$token.'&email='.urlencode($notifiable->getEmailForPasswordReset());
 
             return (new MailMessage)
-                ->subject('Reset your Alladin password')
-                ->greeting('Reset your password')
-                ->line('We received a request to reset the password for your Alladin account.')
-                ->action('Reset password', $url)
-                ->line('This link expires in 60 minutes. If you did not request this, no action is needed — your password is still safe.');
+                ->subject(Words::say('Reset your Alladin password'))
+                ->greeting(Words::say('Reset your password'))
+                ->line(Words::say('We received a request to reset the password for your Alladin account.'))
+                ->action(Words::say('Reset password'), $url)
+                ->line(Words::say('This link expires in 60 minutes. If you did not request this, you do not need to do anything. Your password is still safe.'))
+                ->salutation('Alladin');
         });
     }
 }

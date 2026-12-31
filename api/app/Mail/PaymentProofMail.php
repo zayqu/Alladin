@@ -3,6 +3,7 @@
 namespace App\Mail;
 
 use App\Models\PaymentProof;
+use App\Support\Words;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Attachment;
@@ -29,7 +30,7 @@ class PaymentProofMail extends Mailable
 
         return new Envelope(subject: $this->forOwner
             ? 'Payment sent, please check: '.$this->amount().', '.$number
-            : 'We could not find your payment for order '.$number);
+            : Words::say('We could not find your payment for order {0}', $number));
     }
 
     public function content(): Content

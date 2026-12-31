@@ -1,4 +1,5 @@
 import React from "react";
+import { countryChoices } from "@shared/i18n/translate.js";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { PhotoIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import api from "@/api/http.js";
@@ -117,7 +118,7 @@ export default function NewRequestPage() {
           <Field name="target_price" title={`${REQUESTS.target}${currency ? `, ${currency}` : ""}`} hint={REQUESTS.targetHint} problems={problems}><input {...field("target_price")} inputMode="decimal" /></Field>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field name="deliver_country" title={REQUESTS.country} problems={problems}>
-              <select {...field("deliver_country")} autoComplete="country-name"><option value="">Choose a country</option>{countries.map((c) => <option key={c} value={c}>{c}</option>)}</select>
+              <select {...field("deliver_country")} autoComplete="country-name"><option value="">Choose a country</option>{countryChoices(countries).map((c) => <option key={c.name} value={c.name}>{c.shown}</option>)}</select>
             </Field>
             <Field name="deliver_city" title={REQUESTS.city} problems={problems}><input {...field("deliver_city")} maxLength={128} autoComplete="address-level2" /></Field>
           </div>

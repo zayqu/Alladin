@@ -30,7 +30,7 @@ import OwnAgentInstead from "../components/shop/OwnAgentInstead";
 import { OWN_AGENT, agentLines, canUseOwnAgent, paidInTotal, shippingLabel, shippingText, showsShippingQuote } from "@shared/shipping.js";
 import { serverDate } from "@shared/serverTime.js";
 import { connectionProblem } from "@shared/connection.js";
-import { dateLocale } from "@shared/i18n/translate.js";
+import { countryName, dateLocale } from "@shared/i18n/translate.js";
 
 function formatPaymentMethod(method) {
   if (!method) return "—";
@@ -273,7 +273,7 @@ export default function AccountOrderDetailScreen({ navigation, route }) {
             <Text style={{ color: colors.muted, marginTop: 3, fontSize: 14, lineHeight: 20 }}>
               {[
                 order.shipping_address_line1 ?? order.address,
-                [order.shipping_city ?? order.city, order.shipping_region, order.shipping_country].filter(Boolean).join(", "),
+                [order.shipping_city ?? order.city, order.shipping_region, countryName(order.shipping_country)].filter(Boolean).join(", "),
                 ...(ownAgent ? agentLines(order).slice(1) : [order.customer_phone ?? order.phone]),
               ].filter(Boolean).join("\n")}
             </Text>

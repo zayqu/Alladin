@@ -6,10 +6,10 @@ import { startLanguage } from "@shared/i18n/languages.js";
 
 const KEY = "alladin-language";
 const LISTS = {
-  sw: () => require("@shared/i18n/sw.json"),
-  fr: () => require("@shared/i18n/fr.json"),
-  pt: () => require("@shared/i18n/pt.json"),
-  es: () => require("@shared/i18n/es.json"),
+  sw: () => [require("@shared/i18n/sw.json"), require("@shared/i18n/countries/sw.json")],
+  fr: () => [require("@shared/i18n/fr.json"), require("@shared/i18n/countries/fr.json")],
+  pt: () => [require("@shared/i18n/pt.json"), require("@shared/i18n/countries/pt.json")],
+  es: () => [require("@shared/i18n/es.json"), require("@shared/i18n/countries/es.json")],
 };
 
 /** The language of the app: `code` is null until the choice of the customer is read. App.js draws everything anew when it changes. */
@@ -17,7 +17,7 @@ export const useLanguage = create((set) => {
   const start = (chosen) => {
     const { timeZone, locale } = Intl.DateTimeFormat().resolvedOptions();
     const code = startLanguage(chosen, { timeZone, locales: [locale] });
-    setLanguage(code, LISTS[code]?.());
+    setLanguage(code, ...(LISTS[code]?.() ?? []));
     set({ code });
   };
   return {

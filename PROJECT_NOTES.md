@@ -211,4 +211,21 @@ What is done, what comes next and what waits for the owner is in [MILESTONES.md]
 - Which language: the customer's choice, else the phone or computer when it is not English, else the country. Windows says Nairobi for ten countries: there English stays unless the region is Kenya or the other one that reads Kiswahili
 - Somebody's own words (products, chat, reviews, policies) get `data-own="1"` and are never translated
 - Dates: `dateLocale()`, never `undefined`. Messages outside the page (`window.confirm`): `translate()`. `Alert.alert` in the app does it by itself
-- Not translated yet: emails, notifications on the phone, country names, product names and the texts the owner writes
+- Not translated: product names and descriptions, and the texts the owner writes
+
+## Lessons of update 57
+
+- Upload at most 95 files at a time on GitHub, about one second a file; the first part with `[skip ci]` in its message
+- The upload cannot delete a file. An old file with text in it stops the language check: remove it on `https://github.com/zayqu/Alladin/delete/maziku/<path>`
+- `deploy.sh` does not copy `web/dist/.well-known`; copy `assetlinks.json` by hand when it changes, and leave the other files there alone
+- From the side panel of Chrome no own files can be uploaded. Work from the normal chat
+
+## Language on the server, countries, store texts (built in the night of 31 December 2026, update 58)
+
+- Shop and app send `X-Language` with a signed-in request; `RememberLanguage` keeps it in `users.language`. Only a settled language is sent (`settledLanguage()`), never the English of a page that is still loading
+- Emails: write `Words::say('Sentence with {0}', $part)`. Lists: `api/lang/<code>.json`. `OrderMailer::language()` decides who gets which language: customers their own, administrators and agents English
+- Phone notifications: `PushSender` translates the finished English text with `Words::known`. The list of notices in the database stays English, because shop and app translate it themselves
+- `LanguageTest` finds a sentence without translation, a lost changing part, and a word that differs from the shop
+- Countries: kept and sent by their English name, shown with `countryName()` / `countryChoices()`. The lists in `shared/i18n/countries` are written by `node shared/i18n/countries.mjs`, from Unicode
+- Deleting an account also removes its phones and notices
+- `store/google-play/README.md`: texts, data safety answers and steps for version 1.1.0. Nothing is sent without the owner's yes

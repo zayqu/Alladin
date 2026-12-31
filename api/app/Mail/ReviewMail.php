@@ -4,6 +4,7 @@ namespace App\Mail;
 
 use App\Models\Order;
 use App\Models\StoreSetting;
+use App\Support\Words;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -20,7 +21,7 @@ class ReviewMail extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: 'How was your Alladin order '.$this->order->order_number.'?');
+        return new Envelope(subject: Words::say('How was your Alladin order {0}?', $this->order->order_number));
     }
 
     public function content(): Content

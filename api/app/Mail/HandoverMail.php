@@ -4,6 +4,7 @@ namespace App\Mail;
 
 use App\Models\Order;
 use App\Support\ShippingChoice;
+use App\Support\Words;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -19,7 +20,7 @@ class HandoverMail extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: 'Photos and papers of your Alladin order '.$this->order->order_number);
+        return new Envelope(subject: Words::say('Photos and papers of your Alladin order {0}', $this->order->order_number));
     }
 
     public function content(): Content

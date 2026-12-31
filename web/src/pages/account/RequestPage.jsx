@@ -1,4 +1,5 @@
 import React from "react";
+import { countryName } from "@shared/i18n/translate.js";
 import { Link, useParams } from "react-router-dom";
 import { ChevronRightIcon } from "@heroicons/react/24/outline";
 import { CheckCircleIcon } from "@heroicons/react/24/solid";
@@ -40,7 +41,7 @@ export default function RequestPage() {
         <div className="space-y-8">
           <section>
             <h2 className="break-words text-xl font-semibold">{request.what}</h2>
-            <p className="mt-1" style={muted}>{amountLine(request)}, {request.deliver_country}{request.needed_by ? `. ${neededLine(request)}` : ""}</p>
+            <p className="mt-1" style={muted}>{amountLine(request)}, {countryName(request.deliver_country)}{request.needed_by ? `. ${neededLine(request)}` : ""}</p>
             <RequestStateLine row={request} />
             {request.details ? <p className="mt-3 whitespace-pre-line break-words" data-own="1">{request.details}</p> : null}
             {request.product ? <Link to={`/products/${request.product.slug}`} className="mt-3 inline-block font-semibold underline underline-offset-4" data-own="1">{request.product.name}</Link> : null}

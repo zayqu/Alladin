@@ -4,6 +4,7 @@ namespace App\Mail;
 
 use App\Models\Message;
 use App\Models\StoreSetting;
+use App\Support\Words;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -22,7 +23,17 @@ class MessageMail extends Mailable
         $order = $this->chat->conversation->order;
         $asked = $this->chat->conversation->quoteRequest;
 
-        return new Envelope(subject: ($this->chat->from_staff ? 'New message from '.StoreSetting::current()->store_name : 'Message from '.$this->chat->conversation->user->name)
+        if ($this->chat->from_staff) {
+            $shop = StoreSetting::current()->store_name;
+
+            return new Envelope(subject: match (true) {
+                (bool) $order => Words::say('New message from {0} about order {1}', $shop, $order->order_number),
+                (bool) $asked => Words::say('New message from {0} about price request {1}', $shop, $asked->number()),
+                default => Words::say('New message from {0}', $shop),
+            });
+        }
+
+        return new Envelope(subject: 'Message from '.$this->chat->conversation->user->name
             .($order ? ' about order '.$order->order_number : ($asked ? ' about price request '.$asked->number() : '')));
     }
 

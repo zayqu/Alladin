@@ -12,7 +12,7 @@ import { HiOutlineShoppingBag } from "react-icons/hi2";
 import toast from "react-hot-toast";
 import ImageUploadField from "@/components/ImageUploadField.jsx";
 import { resolveMediaUrl } from "@/utils/mediaUrl.js";
-import { RETURNS_DRAFT, TERMS_DRAFT } from "@/content/policyDrafts.js";
+import { PRIVACY_DRAFT, RETURNS_DRAFT, TERMS_DRAFT } from "@/content/policyDrafts.js";
 
 /** A page the owner writes. While the box is empty, our draft can be put in it; customers see it only after saving. */
 function OwnerText({ title, draft, value, onChange }) {
@@ -766,7 +766,11 @@ const GeneralSettingsPage = () => {
             Saving a changed policy publishes a new version — every customer is asked to re-accept before their next
             order.
           </p>
+          {form.value.privacyPolicy === PRIVACY_DRAFT
+            ? <p role="status" className="text-sm font-medium">This is our draft. Read it, change what you want, then save. A lawyer should look at it.</p>
+            : <button type="button" onClick={() => { form.value.privacyPolicy = PRIVACY_DRAFT; }} className="admin-btn-outline">Replace with our draft</button>}
           <textarea
+            aria-label="Privacy policy"
             value={form.value.privacyPolicy ?? ""}
             onChange={(event) => {
               form.value.privacyPolicy = event.target.value;

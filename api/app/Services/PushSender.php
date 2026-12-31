@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Models\PushDevice;
+use App\Models\User;
+use App\Support\Words;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -18,6 +20,9 @@ class PushSender
         if ($tokens->isEmpty()) {
             return;
         }
+        $language = User::whereKey($userId)->value('language');
+        $title = Words::known($title, $language);
+        $body = Words::known($body, $language);
         // Only when what it tells really happened.
         DB::afterCommit(fn () => defer(fn () => self::deliver($tokens->values()->all(), $title, $body, $target), always: true));
     }
