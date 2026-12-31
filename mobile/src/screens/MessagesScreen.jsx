@@ -12,6 +12,7 @@ import { useRequireAuth } from "../navigation/useRequireAuth";
 import { navigateToConversation } from "../navigation/getRootNavigation";
 import { panelStyle, tintButtonStyle, outlineButtonTextStyle } from "../theme/ui";
 import { CHAT, previewText, shortTime } from "@shared/messages.js";
+import { connectionProblem } from "@shared/connection.js";
 
 /** All conversations of the customer with the shop. */
 export default function MessagesScreen({ navigation }) {
@@ -25,8 +26,8 @@ export default function MessagesScreen({ navigation }) {
       const { data } = await http.get("/v1/customer/getConversations", { timeout: 20_000 });
       setRows(data.conversations);
       setFailed(false);
-    } catch {
-      setFailed(true);
+    } catch (error) {
+      setFailed(connectionProblem(error));
     }
   }, []);
   useFocusEffect(React.useCallback(() => { if (authed) void load(); }, [authed, load]));
@@ -42,9 +43,9 @@ export default function MessagesScreen({ navigation }) {
         keyExtractor={(row) => row.topic}
         contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
         ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
-        ListHeaderComponent={failed && rows ? <ConnectionNotice compact title={CHAT.loadFailed} onRetry={() => void load()} style={{ marginBottom: 12 }} /> : null}
+        ListHeaderComponent={failed && rows ? <ConnectionNotice reason={failed} compact title={CHAT.loadFailed} onRetry={() => load()} style={{ marginBottom: 12 }} /> : null}
         ListEmptyComponent={failed
-          ? <ConnectionNotice title={CHAT.loadFailed} onRetry={() => void load()} />
+          ? <ConnectionNotice reason={failed} title={CHAT.loadFailed} onRetry={() => load()} />
           : <EmptyState icon="chatbubble-ellipses-outline" title={CHAT.emptyTitle} body={CHAT.emptyBody} action={CHAT.start} onAction={() => navigateToConversation(navigation)} />}
         ListFooterComponent={rows?.length && !rows.some((row) => row.topic === "general") ? (
           <TouchableOpacity accessibilityRole="button" onPress={() => navigateToConversation(navigation)} style={tintButtonStyle(colors, { marginTop: 16 })}>

@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.alladinevents.app",
+      "sha256_cert_fingerprints": [
+        "7C:47:D7:BB:39:3F:34:7F:FF:F5:65:DB:5E:12:13:71:AE:F7:1D:72:39:B7:54:4C:EE:0B:25:CF:4A:54:A2:BD"
+      ]
+    }
+  }
+]

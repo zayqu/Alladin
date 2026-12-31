@@ -18,13 +18,14 @@ import { RADIUS, inputStyle, outlineButtonStyle, outlineButtonTextStyle } from "
 import { CHAT, dayAbove } from "@shared/messages.js";
 import { serverDate } from "@shared/serverTime.js";
 import { makeUseThread } from "@shared/thread.js";
+import { dateLocale } from "@shared/i18n/translate.js";
 
 const useThread = makeUseThread(React, {
   http,
   read: (topic) => `/v1/customer/getConversation/${topic}`,
   send: (topic) => `/v1/customer/sendMessage/${topic}`,
 });
-const time = (value) => serverDate(value).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+const time = (value) => serverDate(value).toLocaleTimeString(dateLocale(), { hour: "2-digit", minute: "2-digit" });
 
 /** Signed out in the meantime: sign in and come back to this conversation. */
 export default function ConversationScreen({ navigation, route }) {
@@ -69,7 +70,7 @@ function Conversation({ topic, product, navigation, colors }) {
   const page = { flex: 1, backgroundColor: colors.bg };
   if (chat.status === "loading") return <View style={[page, { justifyContent: "center" }]}><ActivityIndicator color={colors.accent} /></View>;
   if (chat.status === "missing") return <View style={page}><EmptyState icon="cube-outline" title={CHAT.missing} /></View>;
-  if (chat.status === "failed") return <View style={[page, { padding: 16 }]}><ConnectionNotice title={CHAT.loadFailed} onRetry={() => void chat.reload()} /></View>;
+  if (chat.status === "failed") return <View style={[page, { padding: 16 }]}><ConnectionNotice title={CHAT.loadFailed} onRetry={() => chat.reload()} /></View>;
 
   const asked = about ? chat.about : null;
   const send = () => {
@@ -108,7 +109,7 @@ function Conversation({ topic, product, navigation, colors }) {
             renderItem={({ item: { message, waiting, day } }) => waiting ? (
               <View style={bubble(true)}>
                 {waiting.preview ? <Image source={{ uri: waiting.preview }} accessibilityLabel={CHAT.photo} resizeMode="cover" style={picture} /> : null}
-                {waiting.body ? <Text style={body}>{waiting.body}</Text> : null}
+                {waiting.body ? <Text style={body} data-own="1">{waiting.body}</Text> : null}
                 {waiting.status === "sending" ? <Text style={small}>{CHAT.sending}</Text> : (
                   <>
                     <TouchableOpacity accessibilityRole="button" disabled={Boolean(waiting.error)} onPress={() => void chat.retry(waiting)} style={{ paddingVertical: 6 }}>
@@ -126,12 +127,12 @@ function Conversation({ topic, product, navigation, colors }) {
                 <View style={bubble(message.mine)}>
                   {message.product ? (
                     <TouchableOpacity accessibilityRole="link" onPress={() => navigation.push("ProductDetail", { productSlug: message.product.slug })} style={{ paddingBottom: 6 }}>
-                      <Text style={{ color: colors.text, fontSize: 14, fontWeight: "600", textDecorationLine: "underline" }}>{message.product.name}</Text>
+                      <Text style={{ color: colors.text, fontSize: 14, fontWeight: "600", textDecorationLine: "underline" }} data-own="1">{message.product.name}</Text>
                     </TouchableOpacity>
                   ) : null}
                   {message.file === "photo" ? <Image source={{ uri: `${API_BASE_URL}/api/v1/customer/getMessageFile/${message.id}`, headers: { Authorization: `Bearer ${token}` } }} accessibilityLabel={CHAT.photo} resizeMode="contain" style={picture} /> : null}
                   {message.file === "pdf" ? <Text style={body}>PDF. Open it on our website.</Text> : null}
-                  {message.body ? <Text selectable style={body}>{message.body}</Text> : null}
+                  {message.body ? <Text selectable style={body} data-own="1">{message.body}</Text> : null}
                   <Text style={small}>{message.mine ? "" : "Alladin, "}{time(message.created_at)}</Text>
                 </View>
               </View>

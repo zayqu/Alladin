@@ -52,7 +52,7 @@ export default function ProductCard({ product }) {
             <span className="absolute left-2 top-2 rounded px-2 py-1 text-xs font-semibold" style={{ background: "var(--text-primary)", color: "var(--bg-base)" }}>Sold out</span>
           )}
         </div>
-        <h3 className="product-card__title">{product.name}</h3>
+        <h3 className="product-card__title" data-own="1">{product.name}</h3>
         <p className="product-card__price"><ProductPrice product={product} /></p>
         {note && <p className="product-card__note">{note}</p>}
       </Link>

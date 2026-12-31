@@ -4,6 +4,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import http from "../api/http";
 import { useToastStore } from "./toastStore";
 import { isCartLine } from "@shared/productColors.js";
+import { connectionProblem } from "@shared/connection.js";
 
 const GUEST_TOKEN_KEY = "alladin-mobile-guest";
 
@@ -108,9 +109,9 @@ export const useCartStore = create(
           if (mine === latest) applyCartPayload(set, data, guest);
           else if (data.combined) set({ combined: true });
           return true;
-        } catch {
+        } catch (error) {
           // Keep existing cart snapshot on failure.
-          if (mine === latest) set({ failed: true });
+          if (mine === latest) set({ failed: connectionProblem(error) });
           return false;
         } finally {
           if (!silent) {

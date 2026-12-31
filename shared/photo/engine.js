@@ -138,15 +138,25 @@ export function unpackPhotoCode(text) {
   return toLengthOne(Float32Array.from(atob(bytes), (ch) => ch.charCodeAt(0)));
 }
 
+/** Lets the screen draw and buttons work in between, so a long comparison never freezes the phone. */
+const breathe = () => new Promise((resolve) => { setTimeout(resolve, 0); });
+const WORK_MS = 12;
+
 /**
- * The products that look most like the photo, best first.
+ * The products that look most like the photo, best first. Null when `stopped` says nobody waits for it any more.
  * @param {Float32Array} code of the customer's photo
  * @param {{product_id:number, code:string}[]} photos one line per product photo
- * @returns {{id:number, score:number}[]}
+ * @returns {Promise<{id:number, score:number}[]|null>}
  */
-export function rankProducts(code, photos, limit = 24) {
+export async function rankProducts(code, photos, { limit = 24, stopped = () => false } = {}) {
   const best = new Map();
+  let since = Date.now();
   for (const photo of photos) {
+    if (Date.now() - since > WORK_MS) {
+      await breathe();
+      if (stopped()) return null;
+      since = Date.now();
+    }
     const other = unpackPhotoCode(photo.code);
     if (!other || other.length !== code.length) continue;
     let score = 0;

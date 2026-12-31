@@ -9,6 +9,7 @@ import { useUnreadStore } from "@/stores/unreadStore.js";
 import { CHAT, dayAbove } from "@shared/messages.js";
 import { serverDate } from "@shared/serverTime.js";
 import { makeUseThread } from "@shared/thread.js";
+import { dateLocale } from "@shared/i18n/translate.js";
 
 const useThread = makeUseThread(React, {
   http: api,
@@ -17,7 +18,7 @@ const useThread = makeUseThread(React, {
   prepare: smallPhoto,
 });
 const onScreen = () => document.visibilityState === "visible";
-const time = (value) => serverDate(value).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+const time = (value) => serverDate(value).toLocaleTimeString(dateLocale(), { hour: "2-digit", minute: "2-digit" });
 
 /** A private photo or PDF: read with the customer's own sign-in, never through an open address. */
 function PrivateFile({ message }) {
@@ -106,9 +107,9 @@ export default function Conversation({ topic, product }) {
             <React.Fragment key={message.id}>
               {day ? <p className="py-1 text-center text-sm" style={{ color: "var(--text-muted)" }}>{day}</p> : null}
               <Bubble mine={message.mine}>
-                {message.product ? <Link to={`/products/${message.product.slug}`} className="block text-sm font-semibold underline underline-offset-4">{message.product.name}</Link> : null}
+                {message.product ? <Link to={`/products/${message.product.slug}`} className="block text-sm font-semibold underline underline-offset-4" data-own="1">{message.product.name}</Link> : null}
                 {message.file ? <PrivateFile message={message} /> : null}
-                {message.body ? <p className="whitespace-pre-line break-words">{message.body}</p> : null}
+                {message.body ? <p className="whitespace-pre-line break-words" data-own="1">{message.body}</p> : null}
                 <p className="text-xs" style={{ color: "var(--text-secondary)" }}>{message.mine ? "" : "Alladin, "}{time(message.created_at)}</p>
               </Bubble>
             </React.Fragment>
@@ -117,7 +118,7 @@ export default function Conversation({ topic, product }) {
         {chat.outbox.map((item) => (
           <Bubble key={item.key} mine>
             {item.file ? <p className="text-sm font-semibold">{CHAT.photo}</p> : null}
-            {item.body ? <p className="whitespace-pre-line break-words">{item.body}</p> : null}
+            {item.body ? <p className="whitespace-pre-line break-words" data-own="1">{item.body}</p> : null}
             {item.status === "sending" ? (
               <p role="status" className="text-xs" style={{ color: "var(--text-secondary)" }}>{CHAT.sending}</p>
             ) : (
@@ -133,14 +134,14 @@ export default function Conversation({ topic, product }) {
       <form onSubmit={send} className="space-y-2 border-t p-3" style={{ borderColor: "var(--border)" }}>
         {asked ? (
           <p className="flex items-center gap-2 text-sm">
-            <span className="min-w-0 truncate">About <strong>{asked.name}</strong></span>
+            <span className="min-w-0 truncate">About <strong data-own="1">{asked.name}</strong></span>
             <button type="button" onClick={() => setAbout(false)} aria-label="Not about this product" className="p-1.5"><XMarkIcon className="h-4 w-4" /></button>
           </p>
         ) : null}
         {file ? (
           <p className="flex items-center gap-2 text-sm">
             {preview ? <img src={preview} alt="" className="h-14 w-14 rounded-lg object-cover" /> : null}
-            <span className="min-w-0 truncate">{file.name}</span>
+            <span className="min-w-0 truncate" data-own="1">{file.name}</span>
             <button type="button" onClick={() => setFile(null)} aria-label={CHAT.removeFile} className="p-1.5"><XMarkIcon className="h-4 w-4" /></button>
           </p>
         ) : null}

@@ -20,6 +20,8 @@ import RemoteImage from "../components/RemoteImage";
 import { PHOTO_SURFACE } from "@shared/design-tokens/theme.js";
 import { ORDER_GROUPS } from "@shared/storefrontLabels.js";
 import { serverDate } from "@shared/serverTime.js";
+import { connectionProblem } from "@shared/connection.js";
+import { dateLocale } from "@shared/i18n/translate.js";
 
 export default function OrdersScreen({ navigation, route }) {
   // In the menu the page stays and offers to sign in; opened from elsewhere it goes to the sign-in page.
@@ -58,8 +60,8 @@ export default function OrdersScreen({ navigation, route }) {
           setOrders([]);
           setMeta(null);
         }
-      } catch {
-        setFailed(true);
+      } catch (error) {
+        setFailed(connectionProblem(error));
       } finally {
         setBusy(false);
         setRefreshing(false);
@@ -112,7 +114,7 @@ export default function OrdersScreen({ navigation, route }) {
         ListHeaderComponent={
           <View style={{ marginHorizontal: -16, marginBottom: 16 }}>
             {tabMode ? <ScreenHeader title="Orders" /> : null}
-            {failed && orders.length > 0 ? <ConnectionNotice compact title="We can’t load your orders right now" body="This is what we knew at your last visit." busy={busy} onRetry={() => void load({})} style={{ marginHorizontal: 16, marginBottom: 12 }} /> : null}
+            {failed && orders.length > 0 ? <ConnectionNotice reason={failed} compact title="We can’t load your orders right now" body="This is what we knew at your last visit." busy={busy} onRetry={() => load({})} style={{ marginHorizontal: 16, marginBottom: 12 }} /> : null}
             {orders.length > 0 || group ? (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
                 {ORDER_GROUPS.map(([value, label]) => (
@@ -128,7 +130,7 @@ export default function OrdersScreen({ navigation, route }) {
           busy ? (
             <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />
           ) : failed ? (
-            <ConnectionNotice title="We can’t load your orders right now" body="They are safe. Check your connection, then try again." onRetry={() => void load({})} />
+            <ConnectionNotice reason={failed} title="We can’t load your orders right now" body="They are safe. Check your connection, then try again." onRetry={() => load({})} />
           ) : (
             <EmptyState
               icon="cube-outline"
@@ -151,7 +153,7 @@ export default function OrdersScreen({ navigation, route }) {
                 {item.first_item ?? item.order_number}{item.item_count > 1 ? ` and ${item.item_count - 1} more` : ""}
               </Text>
               <Text style={{ color: colors.muted, marginTop: 3, fontSize: 13, lineHeight: 18 }}>
-                {item.order_number} · {serverDate(item.created_at).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })}
+                {item.order_number} · {serverDate(item.created_at).toLocaleDateString(dateLocale(), { year: "numeric", month: "short", day: "numeric" })}
                 {item.current_location_name ? ` · ${item.current_location_name}` : ""}
               </Text>
               <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: 10 }}>

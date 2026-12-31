@@ -100,7 +100,7 @@ export default function ReportProblemScreen({ navigation, route }) {
           {items.length > 1 ? (
             <Choices label="Item" colors={colors} value={itemId} onChange={setItemId} options={problemItems(items).map((i) => ({ value: i.id, label: i.label }))} />
           ) : (
-            <Text style={{ marginTop: 16, fontSize: 16, fontWeight: "600", color: colors.text }}>{item?.product_name}</Text>
+            <Text style={{ marginTop: 16, fontSize: 16, fontWeight: "600", color: colors.text }} data-own="1">{item?.product_name}</Text>
           )}
           {item?.product_image ? (
             <View style={{ width: 88, height: 88, marginTop: 12, borderRadius: RADIUS.md, overflow: "hidden", borderWidth: 1, borderColor: colors.border }}>

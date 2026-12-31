@@ -41,7 +41,7 @@ export default function BrandCard({ brand, variant = "tile" }) {
             <BrandInitial name={brand.name} />
           )}
         </div>
-        <span className="catalogue-chip__label">{brand.name}</span>
+        <span className="catalogue-chip__label" data-own="1">{brand.name}</span>
       </Link>
     );
   }

@@ -16,6 +16,8 @@ import { useUserStore } from "../stores/userStore";
 import { outlineButtonStyle, outlineButtonTextStyle, panelStyle, sectionTitleStyle } from "../theme/ui";
 import { shortTime } from "@shared/messages.js";
 import { NOTICES, NOTICE_GROUPS, mergeOlder, newestNotice, noticeRows, noticeScreen, noticeSections } from "@shared/notices.js";
+import { connectionProblem } from "@shared/connection.js";
+import { dateLocale } from "@shared/i18n/translate.js";
 
 const ICON = { orders: "cube-outline", requests: "pricetags-outline", messages: "chatbubble-ellipses-outline" };
 const STORAGE_KEY = "alladin_notices";
@@ -42,8 +44,8 @@ export default function NotificationsScreen({ navigation }) {
       void AsyncStorage.setItem(STORAGE_KEY, JSON.stringify({ userId, at: Date.now(), data: fresh })).catch(() => {});
       const newest = newestNotice(fresh);
       if (newest && fresh.notices.some((n) => n.new)) void http.post("/v1/customer/readNotices", { id: newest }).catch(() => {});
-    } catch {
-      setFailed(true);
+    } catch (error) {
+      setFailed(connectionProblem(error));
       try {
         const kept = JSON.parse(await AsyncStorage.getItem(STORAGE_KEY));
         if (kept?.userId === userId) {
@@ -72,15 +74,15 @@ export default function NotificationsScreen({ navigation }) {
     try {
       const { data: more } = await http.get("/v1/customer/getNotices", { params: { before: data.notices.at(-1).id }, timeout: 20_000 });
       setData((now) => mergeOlder(now, more));
-    } catch {
-      setFailed(true);
+    } catch (error) {
+      setFailed(connectionProblem(error));
     }
   };
 
   const page = { flex: 1, backgroundColor: colors.bg };
   if (!authed || (data === null && !failed)) return <View style={[page, { justifyContent: "center" }]}><ActivityIndicator color={colors.accent} /></View>;
   const rows = noticeRows(data);
-  const time = savedAt ? new Date(savedAt).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : null;
+  const time = savedAt ? new Date(savedAt).toLocaleString(dateLocale(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : null;
 
   return (
     <SafeAreaView style={page} edges={["bottom", "left", "right"]}>
@@ -94,13 +96,13 @@ export default function NotificationsScreen({ navigation }) {
         renderSectionHeader={({ section }) => <Text accessibilityRole="header" style={sectionTitleStyle(colors, { marginTop: 18, marginBottom: 10 })}>{section.title}</Text>}
         ListHeaderComponent={(
           <View style={{ gap: 14 }}>
-            {failed && data ? <ConnectionNotice compact title={NOTICES.loadFailed} body={time ? NOTICES.saved(time) : undefined} busy={busy} onRetry={() => void load()} /> : null}
+            {failed && data ? <ConnectionNotice reason={failed} compact title={NOTICES.loadFailed} body={time ? NOTICES.saved(time) : undefined} busy={busy} onRetry={() => load()} /> : null}
             {data ? <PushPermission quiet /> : null}
             {rows.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{NOTICE_GROUPS.map(([value, label]) => <Chip key={value} label={label} active={group === value} onPress={() => setGroup(value)} />)}</View> : null}
           </View>
         )}
         ListEmptyComponent={data === null
-          ? <ConnectionNotice title={NOTICES.loadFailed} busy={busy} onRetry={() => void load()} />
+          ? <ConnectionNotice reason={failed} title={NOTICES.loadFailed} busy={busy} onRetry={() => load()} />
           : rows.length
             ? <Text style={{ color: colors.muted, textAlign: "center", marginTop: 40, fontSize: 15 }}>{NOTICES.emptyGroup}</Text>
             : <EmptyState icon="notifications-outline" title={NOTICES.emptyTitle} body={NOTICES.emptyBody} />}

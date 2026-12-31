@@ -24,6 +24,18 @@ import { PHOTO_SEARCH } from "@shared/storefrontLabels.js";
 // base64: the hidden page cannot open a file of the app, so it gets the photo itself.
 const PICK = { mediaTypes: ["images"], quality: 0.5, base64: true, exif: false };
 
+/** The last list and its mark. It is long, so the server only sends it again when something changed. */
+let kept = null;
+async function photoCodes() {
+  const { status, data, headers } = await publicHttp.get("/v1/getPhotoCodesPublic", {
+    timeout: 20_000,
+    headers: kept?.mark ? { "If-None-Match": kept.mark } : {},
+    validateStatus: (code) => code === 200 || (code === 304 && kept !== null),
+  });
+  if (status === 200) kept = { photos: data.photos, mark: headers?.etag };
+  return kept.photos;
+}
+
 /** Search by photo: choose, frame the product, see what looks like it. The photo stays on the phone. */
 export default function PhotoSearchScreen({ navigation }) {
   const { colors } = useAppTheme();
@@ -63,12 +75,14 @@ export default function PhotoSearchScreen({ navigation }) {
     const mine = ++search.current;
     setStage("searching");
     try {
-      const [{ data }, code] = await Promise.all([
-        publicHttp.get("/v1/getPhotoCodesPublic", { timeout: 20_000 }),
+      const [photos, code] = await Promise.all([
+        photoCodes(),
         reader.current.read(`data:${photo.mimeType ?? "image/jpeg"};base64,${photo.base64}`, box),
       ]);
-      if (data.photos.length === 0) throw new Error("No product photos to compare with");
-      const ids = rankProducts(code, data.photos).map((r) => r.id);
+      if (photos.length === 0) throw new Error("No product photos to compare with");
+      const ranked = await rankProducts(code, photos, { stopped: () => mine !== search.current });
+      if (!ranked) return;
+      const ids = ranked.map((r) => r.id);
       const rows = ids.length ? (await fetchCatalogPage({ ids: ids.join(","), per_page: ids.length, currency_id: currencyId ?? undefined })).rows : [];
       if (mine !== search.current) return;
       setProducts([...rows].sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)));

@@ -56,7 +56,7 @@ export default function NavCategoriesMenu() {
                       ) : (
                         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded text-xs font-bold" style={{ background: "var(--bg-muted)", color: "var(--text-secondary)" }} aria-hidden>{cat.name?.charAt(0) ?? "?"}</span>
                       )}
-                      <span className="line-clamp-2 font-medium leading-snug">{cat.name}</span>
+                      <span className="line-clamp-2 font-medium leading-snug" data-own="1">{cat.name}</span>
                     </Link>
                   </li>
                 );

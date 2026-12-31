@@ -13,7 +13,7 @@ export default function CategoryCard({ category }) {
     <Link to={`/categories/${category.slug ?? category.id}`} className="category-card">
       <span className="category-card__text">
         <span>
-          <span className="block text-xl font-bold leading-tight md:text-2xl">{category.name}</span>
+          <span className="block text-xl font-bold leading-tight md:text-2xl" data-own="1">{category.name}</span>
           {count > 0 && <span className="mt-1 block" style={{ color: "#6b6b6b" }}>{count} {count === 1 ? "product" : "products"}</span>}
         </span>
         <span className="category-card__go" aria-hidden><ArrowRightIcon className="h-5 w-5" /></span>

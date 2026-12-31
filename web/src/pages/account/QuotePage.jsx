@@ -69,12 +69,12 @@ export default function QuotePage() {
             <div className="flex gap-4">
               <QuotePhoto quote={quote} className="h-28 w-28" />
               <div className="min-w-0">
-                <h2 className="break-words text-lg font-semibold">{quote.title}</h2>
-                {quote.description ? <p className="mt-1 whitespace-pre-line break-words">{quote.description}</p> : null}
+                <h2 className="break-words text-lg font-semibold" data-own="1">{quote.title}</h2>
+                {quote.description ? <p className="mt-1 whitespace-pre-line break-words" data-own="1">{quote.description}</p> : null}
                 {quote.product ? <Link to={`/products/${quote.product.slug}`} className="mt-2 inline-block font-semibold underline underline-offset-4">See it in the shop</Link> : null}
               </div>
             </div>
-            {quote.note ? <p className="whitespace-pre-line break-words">{quote.note}</p> : null}
+            {quote.note ? <p className="whitespace-pre-line break-words" data-own="1">{quote.note}</p> : null}
           </StorePanel>
           <section><h2 className="mb-3 text-lg font-semibold">{REQUESTS.terms}</h2><Rows rows={terms(quote)} /></section>
         </div>

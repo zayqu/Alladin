@@ -264,8 +264,12 @@ export function normalizeBrandFromApi(settings) {
     ios_app_version: settings.ios_app_version,
     app_minimum_version: settings.app_minimum_version,
     delivery_time: settings.delivery_time || "",
+    express_time: settings.express_time || "",
     orders_paused: settings.orders_paused === true,
     has_returns_policy: settings.has_returns_policy === true,
+    has_terms: settings.has_terms === true,
+    has_shipping_agents: settings.has_shipping_agents === true,
+    google_review_url: settings.google_review_url || "",
   };
 }
 

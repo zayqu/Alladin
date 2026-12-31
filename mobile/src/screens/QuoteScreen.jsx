@@ -35,7 +35,7 @@ export default function QuoteScreen({ navigation, route }) {
   const name = quote ? quoteName(quote) : null;
   React.useLayoutEffect(() => { if (name) navigation.setOptions({ title: name }); }, [navigation, name]);
 
-  if (!authed || status !== "ready") return <RequestProblem status={authed ? status : "loading"} onRetry={() => void load()} />;
+  if (!authed || status !== "ready") return <RequestProblem status={authed ? status : "loading"} onRetry={() => load()} />;
   const page = { flex: 1, backgroundColor: colors.bg };
   const back = () => navigation.navigate("Request", { id });
   // Replaced by a newer version, or taken back: the request shows what counts now.
@@ -88,11 +88,11 @@ export default function QuoteScreen({ navigation, route }) {
             <View style={{ flexDirection: "row", gap: 14 }}>
               <QuotePhoto quote={quote} size={96} />
               <View style={{ flex: 1 }}>
-                <Text style={{ color: colors.text, fontSize: 17, fontWeight: "600" }}>{quote.title}</Text>
-                {quote.description ? <Text style={[body, { marginTop: 4 }]}>{quote.description}</Text> : null}
+                <Text style={{ color: colors.text, fontSize: 17, fontWeight: "600" }} data-own="1">{quote.title}</Text>
+                {quote.description ? <Text style={[body, { marginTop: 4 }]} data-own="1">{quote.description}</Text> : null}
               </View>
             </View>
-            {quote.note ? <Text style={[body, { marginTop: 12 }]}>{quote.note}</Text> : null}
+            {quote.note ? <Text style={[body, { marginTop: 12 }]} data-own="1">{quote.note}</Text> : null}
           </View>
           <Text style={heading}>{REQUESTS.terms}</Text>
           <View style={panelStyle(colors, { paddingHorizontal: 16, paddingVertical: 6 })}>

@@ -42,8 +42,8 @@ export default function RequestPage() {
             <h2 className="break-words text-xl font-semibold">{request.what}</h2>
             <p className="mt-1" style={muted}>{amountLine(request)}, {request.deliver_country}{request.needed_by ? `. ${neededLine(request)}` : ""}</p>
             <RequestStateLine row={request} />
-            {request.details ? <p className="mt-3 whitespace-pre-line break-words">{request.details}</p> : null}
-            {request.product ? <Link to={`/products/${request.product.slug}`} className="mt-3 inline-block font-semibold underline underline-offset-4">{request.product.name}</Link> : null}
+            {request.details ? <p className="mt-3 whitespace-pre-line break-words" data-own="1">{request.details}</p> : null}
+            {request.product ? <Link to={`/products/${request.product.slug}`} className="mt-3 inline-block font-semibold underline underline-offset-4" data-own="1">{request.product.name}</Link> : null}
             {request.photos.length ? <div className="mt-4 flex flex-wrap gap-3">{request.photos.map((photo) => <PrivatePhoto key={photo} path={`getRequestPhoto/${photo}`} alt={REQUESTS.photosTitle} className="h-24 w-24" opens />)}</div> : null}
           </section>
 
@@ -58,7 +58,7 @@ export default function RequestPage() {
                       <QuotePhoto quote={quote} />
                       <div className="min-w-0">
                         <p className="text-sm" style={muted}>{quoteName(quote)}</p>
-                        <h3 className="break-words font-semibold">{quote.title}</h3>
+                        <h3 className="break-words font-semibold" data-own="1">{quote.title}</h3>
                       </div>
                     </div>
                     {isOpen(quote) ? (

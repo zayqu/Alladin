@@ -1,5 +1,5 @@
 import React from "react";
-import { useParams, Link, useNavigate } from "react-router-dom";
+import { useParams, Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useReturnHere } from "@/utils/signInReturn.js";
 import { HeartIcon, ShareIcon, StarIcon } from "@heroicons/react/24/outline";
 import { HeartIcon as HeartSolid, StarIcon as StarSolid } from "@heroicons/react/24/solid";
@@ -8,6 +8,8 @@ import { usePageHead } from "@/hooks/usePageHead.js";
 import { useStoreThemeStore } from "@/stores/storeThemeStore.js";
 import WriteToUs from "@/components/shop/WriteToUs.jsx";
 import { REQUESTS } from "@shared/requests.js";
+import { REVIEWS, reviewCount } from "@shared/reviews.js";
+import { useProductReviews } from "@/hooks/useProductReviews.js";
 import { CHAT } from "@shared/messages.js";
 import NotFoundPage from "@/pages/shop/NotFoundPage.jsx";
 import { useCartStore } from "@/stores/cartStore.js";
@@ -29,7 +31,9 @@ import { imagesForColor, productColors, unitsInCart } from "@shared/productColor
 import { saveBuyNow } from "@/utils/buyNow.js";
 import { BUY_NOW, CATALOG_LIST, quantityHelp } from "@shared/storefrontLabels.js";
 import ColorQuantities from "@/components/shop/ColorQuantities.jsx";
+import { deliveryText } from "@shared/shipping.js";
 import { serverDate } from "@shared/serverTime.js";
+import { dateLocale } from "@shared/i18n/translate.js";
 
 const StarRating = ({ rating, size = "w-4 h-4" }) => (
   <div role="img" aria-label={`${rating} of 5 stars`} className="flex items-center gap-0.5">
@@ -51,7 +55,7 @@ function Fact({ label, value }) {
 
 function ProductDetail({ idOrSlug }) {
   const navigate = useNavigate();
-  const deliveryTime = useStoreThemeStore((s) => s.brand.delivery_time);
+  const delivery = deliveryText(useStoreThemeStore((s) => s.brand));
   const here = useReturnHere();
   const { showToast } = useToast();
   const addItem = useCartStore((s) => s.addItem);
@@ -63,7 +67,7 @@ function ProductDetail({ idOrSlug }) {
 
   const [product, setProduct] = React.useState(null);
   const [relatedProducts, setRelatedProducts] = React.useState([]);
-  const [reviews, setReviews] = React.useState([]);
+  const reviews = useProductReviews(idOrSlug);
   const [images, setImages] = React.useState([]);
   const [loading, setLoading] = React.useState(true);
   const [loadError, setLoadError] = React.useState(false);
@@ -94,7 +98,13 @@ function ProductDetail({ idOrSlug }) {
     [product, wishlistItems]
   );
 
-  const [showReviewForm, setShowReviewForm] = React.useState(false);
+  // From an email or an order: the form is open and in view.
+  const [params] = useSearchParams();
+  const asked = params.get("review") === "1";
+  const [showReviewForm, setShowReviewForm] = React.useState(asked && isAuthenticated);
+  const reviewRef = React.useRef(null);
+  const ready = Boolean(product);
+  React.useEffect(() => { if (asked && ready) reviewRef.current?.scrollIntoView({ block: "start" }); }, [asked, ready]);
   const [reviewForm, setReviewForm] = React.useState({ rating: 5, title: "", body: "" });
   const [submittingReview, setSubmittingReview] = React.useState(false);
 
@@ -117,8 +127,6 @@ function ProductDetail({ idOrSlug }) {
         const imgs = pRes.data.images ?? [];
         setImages(imgs);
         setLoadError(false);
-        // Reviews come by themselves; without them the product can still be bought.
-        api.get(`/api/v1/getProductReviews/${idOrSlug}`).then((r) => !cancelled && setReviews(r.data.reviews ?? [])).catch(() => {});
         if (p.category_id) {
           api
             .get("/api/v1/getProductsPublic", {
@@ -247,11 +255,9 @@ function ProductDetail({ idOrSlug }) {
       });
       setShowReviewForm(false);
       setReviewForm({ rating: 5, title: "", body: "" });
-      const r = await api.get(`/api/v1/getProductReviews/${idOrSlug}`);
-      setReviews(r.data.reviews ?? []);
-      showToast("Review submitted — it will appear after approval");
-    } catch {
-      showToast("Could not submit review", "error");
+      showToast(REVIEWS.thanks);
+    } catch (error) {
+      showToast(error.response?.data?.error ?? REVIEWS.notSent, "error");
     } finally {
       setSubmittingReview(false);
     }
@@ -269,9 +275,6 @@ function ProductDetail({ idOrSlug }) {
     );
   }
 
-  const avgRating = reviews.length
-    ? Math.round(reviews.reduce((s, r) => s + r.rating, 0) / reviews.length)
-    : 0;
   const inStock = canOrderMinimum(product);
 
   const stock = stockQuantity(product);
@@ -305,7 +308,7 @@ function ProductDetail({ idOrSlug }) {
           <div>
             {product.brand_name && <p className="mb-1 text-sm" style={{ color: "var(--text-secondary)" }}>{product.brand_name}</p>}
             <div className="flex items-start justify-between gap-3">
-              <h1 className="store-page-title">{product.name}</h1>
+              <h1 className="store-page-title" data-own="1">{product.name}</h1>
               <div className="-mr-2.5 -mt-1 flex shrink-0">
                 <button type="button" onClick={handleShare} aria-label="Share this product" className="p-2.5">
                   <ShareIcon className="h-6 w-6" />
@@ -315,11 +318,11 @@ function ProductDetail({ idOrSlug }) {
                 </button>
               </div>
             </div>
-            {product.description && <p className="mt-2 whitespace-pre-line text-[1.0625rem] leading-snug" style={{ color: "var(--text-secondary)" }}>{product.description}</p>}
-            {reviews.length > 0 && (
+            {product.description && <p className="mt-2 whitespace-pre-line text-[1.0625rem] leading-snug" style={{ color: "var(--text-secondary)" }} data-own="1">{product.description}</p>}
+            {reviews.total > 0 && (
               <div className="mt-3 flex items-center gap-2">
-                <StarRating rating={avgRating} />
-                <span className="text-sm" style={{ color: "var(--text-secondary)" }}>{reviews.length} review{reviews.length !== 1 ? "s" : ""}</span>
+                <StarRating rating={Math.round(reviews.average)} />
+                <span className="text-sm" style={{ color: "var(--text-secondary)" }}>{reviews.average.toFixed(1)}, {reviewCount(reviews.total)}</span>
               </div>
             )}
           </div>
@@ -385,13 +388,14 @@ function ProductDetail({ idOrSlug }) {
           <Fact label="Colours" value={colors.map((c) => c.name).join(", ")} />
           <Fact label="Minimum order" value={`${minimum} ${minimum === 1 ? "piece" : "pieces"}`} />
           <Fact label="Brand" value={product.brand_name} />
-          <Fact label="Delivery" value={deliveryTime ? `About ${deliveryTime}` : null} />
+          <Fact label="Delivery" value={delivery} />
           <Fact label="Availability" value={inStock ? "In stock" : "Out of stock"} />
         </dl>
       </section>
 
+      <div ref={reviewRef} className="scroll-mt-32">
       <StorePanel
-        title={`Customer reviews (${reviews.length})`}
+        title={reviews.rows ? `Customer reviews (${reviews.total})` : "Customer reviews"}
         className="!space-y-6"
       >
         <div className="flex justify-end -mt-2">
@@ -453,33 +457,35 @@ function ProductDetail({ idOrSlug }) {
           </form>
         )}
 
-        {reviews.length === 0 ? (
-          <p className="text-center py-8 text-sm" style={{ color: "var(--text-muted)" }}>
-            No reviews yet.{" "}
-            {isAuthenticated ? "Be the first to review this product." : "Sign in to leave the first review."}
-          </p>
+        {!reviews.rows ? (
+          <div role="status" className="py-8 text-center text-sm" style={{ color: "var(--text-secondary)" }}>
+            <p>{reviews.failed ? REVIEWS.failed : REVIEWS.loading}</p>
+            {reviews.failed && <button type="button" onClick={() => void reviews.more()} className="btn-outline mt-3 px-4 py-2 text-sm">{REVIEWS.retry}</button>}
+          </div>
+        ) : reviews.rows.length === 0 ? (
+          <p className="text-center py-8 text-sm" style={{ color: "var(--text-muted)" }}>{isAuthenticated ? REVIEWS.none : REVIEWS.noneSignedOut}</p>
         ) : (
-          <div className="space-y-4 divide-y" style={{ borderColor: "var(--border)" }}>
-            {reviews.map((r) => (
-              <article key={r.id} className="pt-4 first:pt-0">
+          <div className="space-y-4">
+            {reviews.rows.map((r) => (
+              <article key={r.id} className="border-t pt-4 first:border-t-0 first:pt-0" style={{ borderColor: "var(--border)" }}>
                 <div className="flex items-start justify-between gap-4 mb-2">
                   <div>
                     <p className="font-semibold text-sm" style={{ color: "var(--text-primary)" }}>
-                      {r.customer_name ?? r.user_name ?? "Customer"}
+                      {r.customer_name ?? "Customer"}
                     </p>
                     <StarRating rating={r.rating} size="w-3.5 h-3.5" />
                   </div>
                   <time className="text-xs shrink-0" style={{ color: "var(--text-muted)" }}>
-                    {serverDate(r.created_at).toLocaleDateString()}
+                    {serverDate(r.created_at).toLocaleDateString(dateLocale())}
                   </time>
                 </div>
                 {r.title && (
-                  <p className="font-semibold text-sm mb-1" style={{ color: "var(--text-primary)" }}>
+                  <p className="font-semibold text-sm mb-1" style={{ color: "var(--text-primary)" }} data-own="1">
                     {r.title}
                   </p>
                 )}
                 {r.body && (
-                  <p className="text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+                  <p className="text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }} data-own="1">
                     {r.body}
                   </p>
                 )}
@@ -487,7 +493,14 @@ function ProductDetail({ idOrSlug }) {
             ))}
           </div>
         )}
+        {reviews.rows && reviews.rows.length < reviews.total && (
+          <div className="text-center">
+            {reviews.failed && <p role="status" className="mb-2 text-sm" style={{ color: "var(--text-secondary)" }}>{REVIEWS.failed}</p>}
+            <button type="button" disabled={reviews.busy} onClick={() => void reviews.more()} className="btn-outline px-4 py-2 text-sm disabled:opacity-50">{reviews.busy ? REVIEWS.loading : reviews.failed ? REVIEWS.retry : REVIEWS.more}</button>
+          </div>
+        )}
       </StorePanel>
+      </div>
 
       {relatedProducts.length > 0 && (
         <section>

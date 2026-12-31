@@ -19,8 +19,11 @@ import ShippingQuote from "@/components/shop/ShippingQuote.jsx";
 import StoreNotice from "@/components/shop/StoreNotice.jsx";
 import { proofWaiting } from "@shared/paymentProof.js";
 import { ORDER_LOAD, STOCK_REVIEW, orderNext, paymentKey } from "@shared/orderHelp.js";
-import { OWN_AGENT, agentLines, paidInTotal, shippingText, showsShippingQuote } from "@shared/shipping.js";
+import ReviewAsk from "@/components/shop/ReviewAsk.jsx";
+import OwnAgentInstead from "@/components/shop/OwnAgentInstead.jsx";
+import { OWN_AGENT, agentLines, canUseOwnAgent, paidInTotal, shippingLabel, shippingText, showsShippingQuote } from "@shared/shipping.js";
 import { serverDate } from "@shared/serverTime.js";
+import { dateLocale } from "@shared/i18n/translate.js";
 
 const OrderDetailPage = () => {
   usePageHead("Order", { noindex: true });
@@ -97,14 +100,14 @@ const OrderDetailPage = () => {
       </nav>
       {problem === "failed" ? (
         <StoreNotice action={<button type="button" onClick={retry} className="btn-outline">{ORDER_LOAD.retry}</button>}>
-          {ORDER_LOAD.stale} {known.at.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}.
+          {ORDER_LOAD.stale} {known.at.toLocaleTimeString(dateLocale(), { hour: "2-digit", minute: "2-digit" })}.
         </StoreNotice>
       ) : null}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="store-page-title break-all">Order {order.order_number}</h1>
           <p className="mt-1 text-sm" style={{ color: "var(--text-muted)" }}>
-            Placed {serverDate(order.created_at).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" })}
+            Placed {serverDate(order.created_at).toLocaleDateString(dateLocale(), { year: "numeric", month: "long", day: "numeric" })}
           </p>
         </div>
         <div className="flex gap-2 flex-wrap">
@@ -119,6 +122,7 @@ const OrderDetailPage = () => {
 
       <div className="grid lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-6">
+          <ReviewAsk order={order} items={items} />
           <StorePanel title="Items">
             <div className="space-y-4">
               {items.map((item) => (
@@ -165,7 +169,7 @@ const OrderDetailPage = () => {
                 </div>
               ) : null}
               <div className="flex justify-between text-sm">
-                <span style={{ color: "var(--text-muted)" }}>Shipping</span>
+                <span style={{ color: "var(--text-muted)" }}>{shippingLabel(order)}</span>
                 <span style={{ color: "var(--text-primary)" }}>{shippingText(order, quote, formatMoneyTzs)}</span>
               </div>
               <div className="flex justify-between font-bold text-lg pt-2 border-t" style={{ borderColor: "var(--border)" }}>
@@ -188,7 +192,7 @@ const OrderDetailPage = () => {
                     <div className="min-w-0">
                       <p className="font-semibold">{event.title}</p>
                       {event.detail ? <p className="mt-0.5 text-sm" style={{ color: "var(--text-secondary)" }}>{event.detail}</p> : null}
-                      <p className="mt-0.5 text-sm" style={{ color: "var(--text-muted)" }}>{serverDate(event.created_at).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}</p>
+                      <p className="mt-0.5 text-sm" style={{ color: "var(--text-muted)" }}>{serverDate(event.created_at).toLocaleString(dateLocale(), { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}</p>
                     </div>
                   </li>
                 ))}
@@ -202,6 +206,7 @@ const OrderDetailPage = () => {
           {showsShippingQuote(order) ? (
             <StorePanel title="Shipping">
               <ShippingQuote order={order} quote={quote} onChanged={refresh} />
+              {canUseOwnAgent(order, quote) ? <OwnAgentInstead order={order} onChanged={refresh} /> : null}
             </StorePanel>
           ) : null}
           <StorePanel title={order.shipping_by === OWN_AGENT ? "Your agent in China" : "Delivery address"}>

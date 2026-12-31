@@ -24,6 +24,7 @@ import { BANNER_PLACEMENTS } from "../constants/bannerPlacements";
 import { cleanPriceRange, priceRangeIn } from "@shared/productPriceMath.js";
 import { PRODUCT_SORT_OPTIONS, CATALOG_LIST } from "@shared/storefrontLabels.js";
 import { useTabScreenPadding } from "../hooks/useTabScreenPadding";
+import { connectionProblem } from "@shared/connection.js";
 
 function useDebounced(value, ms) {
   const [v, setV] = React.useState(value);
@@ -157,7 +158,7 @@ export default function ProductListScreen({ route, navigation }) {
     } catch (error) {
       if (isCurrent()) {
         setList((previous) => previous?.key === filterKey ? { ...previous, saved: true } : previous);
-        setLoadError(error.response ? "server" : "offline");
+        setLoadError(connectionProblem(error));
       }
     } finally {
       if (isCurrent()) {
@@ -282,7 +283,7 @@ export default function ProductListScreen({ route, navigation }) {
       </View>
 
       {loadError ? (
-        <ConnectionNotice compact={rows.length > 0} reason={loadError} busy={refreshing} onRetry={() => void onRefresh()} style={{ marginHorizontal: 16, marginBottom: 12 }} />
+        <ConnectionNotice compact={rows.length > 0} reason={loadError} busy={refreshing} onRetry={() => onRefresh()} style={{ marginHorizontal: 16, marginBottom: 12 }} />
       ) : null}
 
       {loading && rows.length === 0 && !refreshing ? (

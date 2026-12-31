@@ -1,6 +1,7 @@
 /* Asking for a price: the same words and rules on the website and in the app. */
 import { exactTzs } from "./settlement.js";
 import { serverDate } from "./serverTime.js";
+import { dateLocale } from "./i18n/translate.js";
 
 export const REQUESTS = {
   title: "Requests",
@@ -72,8 +73,8 @@ const GROUP = { ready: "action", expired: "action", looking: "waiting", ordered:
 export const inGroup = (row, group) => !group || GROUP[row.state] === group;
 
 const count = (n) => Number(n).toLocaleString("en-US");
-const plainDay = (date, year = false) => new Date(`${date}T12:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short", ...(year ? { year: "numeric" } : {}) });
-const day = (value) => serverDate(value).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+const plainDay = (date, year = false) => new Date(`${date}T12:00:00`).toLocaleDateString(dateLocale(), { day: "numeric", month: "short", ...(year ? { year: "numeric" } : {}) });
+const day = (value) => serverDate(value).toLocaleDateString(dateLocale(), { day: "numeric", month: "short" });
 
 export const amountLine = (row) => `${count(row.quantity)} ${row.unit}, ${row.deliver_city}`;
 export const neededLine = (row) => (row.needed_by ? `Needed by ${plainDay(row.needed_by, true)}` : "");

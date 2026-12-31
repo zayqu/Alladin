@@ -24,7 +24,7 @@ export default function RequestScreen({ navigation, route }) {
   const number = request?.number;
   React.useLayoutEffect(() => { if (number) navigation.setOptions({ title: number }); }, [navigation, number]);
 
-  if (!authed || status !== "ready") return <RequestProblem status={authed ? status : "loading"} onRetry={() => void load()} />;
+  if (!authed || status !== "ready") return <RequestProblem status={authed ? status : "loading"} onRetry={() => load()} />;
   const close = async () => {
     try {
       const { data } = await http.post(`/v1/customer/closeQuoteRequest/${id}`);
@@ -43,7 +43,7 @@ export default function RequestScreen({ navigation, route }) {
         <Text style={{ color: colors.text, fontSize: 20, lineHeight: 26, fontWeight: "700" }}>{request.what}</Text>
         <Text style={[muted, { marginTop: 4 }]}>{amountLine(request)}, {request.deliver_country}{request.needed_by ? `. ${neededLine(request)}` : ""}</Text>
         <RequestStateLine row={request} />
-        {request.details ? <Text style={[body, { marginTop: 12 }]}>{request.details}</Text> : null}
+        {request.details ? <Text style={[body, { marginTop: 12 }]} data-own="1">{request.details}</Text> : null}
         {request.photos.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 14 }}>{request.photos.map((photo) => <PrivatePhoto key={photo} path={`getRequestPhoto/${photo}`} size={88} label={REQUESTS.photosTitle} />)}</View> : null}
 
         {request.quotes.length ? <Text style={title}>{REQUESTS.prices}</Text> : null}
@@ -58,7 +58,7 @@ export default function RequestScreen({ navigation, route }) {
                   <QuotePhoto quote={quote} />
                   <View style={{ flex: 1 }}>
                     <Text style={muted}>{quoteName(quote)}</Text>
-                    <Text style={{ color: colors.text, fontSize: 16, fontWeight: "600" }}>{quote.title}</Text>
+                    <Text style={{ color: colors.text, fontSize: 16, fontWeight: "600" }} data-own="1">{quote.title}</Text>
                   </View>
                 </View>
                 {open ? compareRows(quote).map(([label, value]) => <SummaryRow key={label} label={label} value={value} colors={colors} />) : <Text style={body}>{exactTzs(quote.unit_price_tzs)} each. {quoteState(quote)}</Text>}

@@ -20,6 +20,7 @@ import { clearCheckoutDraft, readAttempt, readCheckoutDraft, saveAttempt, saveOr
 import {
   navigateToCart,
   navigateToPrivacyPolicy,
+  navigateToStack,
 } from "../navigation/getRootNavigation";
 import { useRequireAuth } from "../navigation/useRequireAuth";
 import {
@@ -33,7 +34,8 @@ import {
 import { useStoreThemeStore } from "../stores/storeThemeStore";
 import { BUY_NOW, CART, CHECKOUT, ORDERS_PAUSED, PRIVACY, ORDER_CONFIRM } from "@shared/storefrontLabels.js";
 import { REQUESTS } from "@shared/requests.js";
-import { AGENT_FIELDS, EMPTY_AGENT, OWN_AGENT, SHIPPING, SHIPPING_CHOICES, shippingConsent, shippingPayload } from "@shared/shipping.js";
+import { TERMS } from "@shared/help.js";
+import { AGENT_FIELDS, EMPTY_AGENT, OWN_AGENT, SHIPPING, SHIPPING_CHOICES, shippingConsent, shippingLabel, shippingPayload, shippingSpeeds } from "@shared/shipping.js";
 import { clearCheckoutForm, readCheckoutForm, saveCheckoutForm } from "@shared/checkoutForm.js";
 import { ALREADY_PLACED, NO_ANSWER, basketOf, checkoutAttempt, reviewedBasket } from "@shared/checkoutAttempt.js";
 import { usePrivacyPolicyStore, userNeedsPolicyAcceptance } from "../stores/privacyPolicyStore";
@@ -137,6 +139,8 @@ export default function CheckoutScreen({ navigation, route }) {
   const draftCouponAutoApplied = React.useRef(false);
   const [policyAccepted, setPolicyAccepted] = React.useState(false);
   const brand = useStoreThemeStore((s) => s.brand);
+  const speeds = shippingSpeeds(brand);
+  const speed = form.shipping_speed || "normal";
   const ordersPaused = brand.orders_paused;
   const policy = usePrivacyPolicyStore((s) => s.policy);
   const fetchPolicy = usePrivacyPolicyStore((s) => s.fetchPolicy);
@@ -340,7 +344,7 @@ export default function CheckoutScreen({ navigation, route }) {
           customer_name: form.customer_name,
           customer_phone: form.customer_phone,
           customer_email: form.customer_email?.trim() || undefined,
-          ...shippingPayload(form),
+          ...shippingPayload(form, brand),
           shipping_notes: form.shipping_notes || undefined,
           notes: form.shipping_notes || undefined,
           payment_method: form.payment_method,
@@ -454,6 +458,13 @@ export default function CheckoutScreen({ navigation, route }) {
               {SHIPPING_CHOICES.map((choice) => (
                 <Choice key={choice.value} choice={choice} colors={colors} selected={form.shipping_by === choice.value} onSelect={() => { set("shipping_by", choice.value); setFieldErrors({}); }} />
               ))}
+              {!ownAgent && speeds.length ? (
+                <>
+                  <Text style={{ color: colors.text, fontSize: 16, fontWeight: "600", marginTop: 12 }}>{SHIPPING.speed}</Text>
+                  {speeds.map((choice) => <Choice key={choice.value} choice={choice} colors={colors} selected={speed === choice.value} onSelect={() => { set("shipping_speed", choice.value); setFieldErrors({}); }} />)}
+                  {errorText("shipping_speed")}
+                </>
+              ) : null}
             </Section>
 
             <Section title={ownAgent ? "Your details" : "Contact"} colors={colors}>
@@ -558,16 +569,16 @@ export default function CheckoutScreen({ navigation, route }) {
               {discountTzs > 0 && couponCode.trim() ? (
                 <SummaryRow colors={colors} label={`Coupon (${couponCode.trim()})`} value={`− ${fmt(discountTzs)}`} valueColor={colors.success} />
               ) : null}
-              <SummaryRow colors={colors} label="Shipping" value={ownAgent ? "By your agent" : "Not included"} />
+              <SummaryRow colors={colors} label={shippingLabel({ shipping_speed: !ownAgent && speeds.length ? speed : null })} value={ownAgent ? "By your agent" : "Not included"} />
               <SummaryRow colors={colors} label="Import duties and taxes" value="Not included" />
               <SummaryRow colors={colors} total label="To pay now" value={fmt(totalTzs)} />
             </View>
 
             <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 18, marginTop: 14 }}>
-              By placing your order you agree to our delivery and payment terms.
+              {brand.has_terms ? <>{TERMS.agree} <Text onPress={() => navigateToStack(navigation, "Terms")} accessibilityRole="link" style={{ color: colors.text, fontWeight: "600", textDecorationLine: "underline" }}>{TERMS.title.toLowerCase()}</Text>. </> : "By placing your order you agree to pay the amount shown. "}Import duties and taxes are not included.
             </Text>
 
-            {ownAgent ? null : <Tick checked={shippingUnderstood} onChange={setShippingUnderstood} colors={colors}>{shippingConsent(brand)}</Tick>}
+            {ownAgent ? null : <Tick checked={shippingUnderstood} onChange={setShippingUnderstood} colors={colors}>{shippingConsent(brand, speed)}</Tick>}
             {mustAcceptPolicy ? (
               <Tick checked={policyAccepted} onChange={setPolicyAccepted} colors={colors}>
                 {PRIVACY.checkoutCheckbox}{" "}

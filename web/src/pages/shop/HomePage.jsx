@@ -87,7 +87,7 @@ export default function HomePage() {
       {categories.length > 1 && (
         <nav aria-label="Categories" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0" style={{ scrollbarWidth: "none" }}>
           <Link to="/products" className="store-chip">All</Link>
-          {categories.map((c) => <Link key={c.id} to={categoryPath(c)} className="store-chip">{c.name}</Link>)}
+          {categories.map((c) => <Link key={c.id} to={categoryPath(c)} className="store-chip" data-own="1">{c.name}</Link>)}
         </nav>
       )}
 

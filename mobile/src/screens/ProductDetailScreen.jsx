@@ -19,6 +19,12 @@ import ProductPrice from "../components/shop/ProductPrice";
 import { formatLinePrice, formatProductPrice } from "../utils/formatProductPrice";
 import { CHAT } from "@shared/messages.js";
 import { REQUESTS } from "@shared/requests.js";
+import { connectionProblem } from "@shared/connection.js";
+import { REVIEWS, reviewCount } from "@shared/reviews.js";
+import { deliveryText } from "@shared/shipping.js";
+import { serverDate } from "@shared/serverTime.js";
+import { askStoreReview } from "../utils/askStoreReview";
+import { useProductReviews } from "../hooks/useProductReviews";
 import { BUY_NOW, quantityHelp } from "@shared/storefrontLabels.js";
 import { useAppTheme } from "../hooks/useAppTheme";
 import { useToastStore } from "../stores/toastStore";
@@ -43,6 +49,7 @@ import {
   outlineButtonStyle,
   outlineButtonTextStyle,
 } from "../theme/ui";
+import { dateLocale } from "@shared/i18n/translate.js";
 
 function normalizeImageUrl(row) {
   if (!row) return null;
@@ -142,19 +149,38 @@ function Specifications({ rows, colors }) {
   );
 }
 
-export default function ProductDetailScreen({ route, navigation }) {
-  const deliveryTime = useStoreThemeStore((s) => s.brand.delivery_time);
+/** Every product starts fresh: no number, colour, photo, review or half-written text stays behind from the one before. */
+export default function ProductDetailScreen(props) {
+  const { productId, productSlug } = props.route.params ?? {};
+  return <ProductDetail key={String(productSlug || productId)} {...props} />;
+}
+
+function Stars({ rating, colors, size = 14 }) {
+  const n = Math.round(rating);
+  return <Text accessibilityLabel={`${n} of 5 stars`} style={{ color: colors.accentInk, fontSize: size }}>{"★".repeat(n)}<Text style={{ color: colors.border, fontSize: size }}>{"★".repeat(5 - n)}</Text></Text>;
+}
+
+function MoreReviews({ label, busy, onPress, colors }) {
+  return (
+    <TouchableOpacity accessibilityRole="button" disabled={busy} onPress={() => void onPress()} style={outlineButtonStyle(colors, { opacity: busy ? 0.5 : 1 })}>
+      <Text style={outlineButtonTextStyle(colors)}>{label}</Text>
+    </TouchableOpacity>
+  );
+}
+
+function ProductDetail({ route, navigation }) {
+  const delivery = deliveryText(useStoreThemeStore((s) => s.brand));
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const slideWidth = Math.max(260, windowWidth - 32);
   const relatedCardWidth = productGridCardWidth(windowWidth);
 
-  const { productId, productSlug } = route.params ?? {};
+  const { productId, productSlug, review: asked } = route.params ?? {};
   const idOrSlug = productSlug || productId;
   const [product, setProduct] = React.useState(null);
   const [relatedProducts, setRelatedProducts] = React.useState([]);
   const [images, setImages] = React.useState([]);
-  const [reviews, setReviews] = React.useState([]);
+  const reviews = useProductReviews(idOrSlug);
   const [loading, setLoading] = React.useState(true);
   const [loadError, setLoadError] = React.useState(false);
   const [loadAttempt, setLoadAttempt] = React.useState(0);
@@ -164,13 +190,14 @@ export default function ProductDetailScreen({ route, navigation }) {
   const minimum = minimumOrderQuantity(product);
   const inStock = canOrderMinimum(product);
   const [addBusy, setAddBusy] = React.useState(false);
-  const [showReviewForm, setShowReviewForm] = React.useState(false);
+  const [showReviewForm, setShowReviewForm] = React.useState(Boolean(asked));
   const [reviewForm, setReviewForm] = React.useState({ rating: 5, title: "", body: "" });
   const [submittingReview, setSubmittingReview] = React.useState(false);
 
   const galleryScrollRef = React.useRef(null);
   const pageScrollRef = React.useRef(null);
   const colorTop = React.useRef(0);
+  const shownReview = React.useRef(false);
   const [pickedColor, setPickedColor] = React.useState(null);
   const [quantities, setQuantities] = React.useState({});
   const [colorMissing, setColorMissing] = React.useState(false);
@@ -222,7 +249,6 @@ export default function ProductDetailScreen({ route, navigation }) {
     let active = true;
     setLoading(true);
     setLoadError(false);
-    setReviews([]);
     setRelatedProducts([]);
     const params = { currency_id: selectedCurrencyId ?? undefined };
     void publicHttp.get(`/v1/getProductPublic/${idOrSlug}`, { params, timeout: 20_000 })
@@ -247,26 +273,13 @@ export default function ProductDetailScreen({ route, navigation }) {
         setProduct(null);
         setImages([]);
         const gone = error.response?.status === 404;
-        setLoadError(gone ? false : error.response ? "server" : "offline");
+        setLoadError(gone ? false : connectionProblem(error));
         if (gone) useRecentlyViewedStore.getState().forget(idOrSlug);
       })
       .finally(() => { if (active) setLoading(false); });
 
-    void publicHttp.get(`/v1/getProductReviews/${idOrSlug}`, { timeout: 20_000 })
-      .then(({ data }) => { if (active) setReviews(data.reviews ?? []); })
-      .catch(() => {});
-
     return () => { active = false; };
   }, [idOrSlug, loadAttempt, selectedCurrencyId, trackView]);
-
-  React.useEffect(() => {
-    setCarouselIndex(0);
-    setQty(1);
-    setShowReviewForm(false);
-    setPickedColor(null);
-    setQuantities({});
-    setColorMissing(false);
-  }, [idOrSlug]);
 
   const setColorQuantity = (name, quantity) => {
     setQuantities((previous) => ({ ...previous, [name]: quantity }));
@@ -324,11 +337,10 @@ export default function ProductDetailScreen({ route, navigation }) {
       });
       setShowReviewForm(false);
       setReviewForm({ rating: 5, title: "", body: "" });
-      const r = await http.get(`/v1/getProductReviews/${idOrSlug}`);
-      setReviews(r.data.reviews ?? []);
-      useToastStore.getState().show("Thank you. Your review will show once it is approved.");
+      useToastStore.getState().show(REVIEWS.thanks);
+      void askStoreReview();
     } catch (e) {
-      Alert.alert("Review", e?.response?.data?.error ?? "Could not submit review");
+      Alert.alert("Review", e?.response?.data?.error ?? REVIEWS.notSent);
     } finally {
       setSubmittingReview(false);
     }
@@ -437,7 +449,7 @@ export default function ProductDetailScreen({ route, navigation }) {
     ["Category", product.category_name],
     ["Brand", product.brand_name],
     ["Minimum order", `${minimum} ${minimum === 1 ? "piece" : "pieces"}`],
-    ["Delivery", deliveryTime && `About ${deliveryTime}`],
+    ["Delivery", delivery],
     ["Availability", inStock ? (stockQty === null ? "In stock" : `${stockQty} in stock`) : "Out of stock"],
   ].filter(([, value]) => value);
   const stickyBottom = Math.max(insets.bottom, 8);
@@ -520,16 +532,12 @@ export default function ProductDetailScreen({ route, navigation }) {
         {product.brand_name || product.category_name ? (
           <Text style={{ fontSize: 13, color: colors.muted }}>{product.brand_name || product.category_name}</Text>
         ) : null}
-        <Text style={{ fontSize: 24, fontWeight: "700", color: colors.text, marginTop: 4, lineHeight: 30 }}>{product.name}</Text>
+        <Text style={{ fontSize: 24, fontWeight: "700", color: colors.text, marginTop: 4, lineHeight: 30 }} data-own="1">{product.name}</Text>
 
-        {reviews.length > 0 ? (
+        {reviews.total > 0 ? (
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 8 }}>
-            <Text style={{ color: colors.accent, fontSize: 14 }}>
-              {"★".repeat(Math.round(reviews.reduce((s, r) => s + r.rating, 0) / reviews.length))}
-            </Text>
-            <Text style={{ color: colors.muted, fontSize: 13 }}>
-              ({reviews.length} review{reviews.length !== 1 ? "s" : ""})
-            </Text>
+            <Stars rating={reviews.average} colors={colors} />
+            <Text style={{ color: colors.muted, fontSize: 13 }}>{reviews.average.toFixed(1)}, {reviewCount(reviews.total)}</Text>
           </View>
         ) : null}
 
@@ -563,7 +571,7 @@ export default function ProductDetailScreen({ route, navigation }) {
         {product.description ? (
           <View style={{ marginTop: 24 }}>
             <Text style={sectionTitleStyle(colors, { marginBottom: 8 })}>Description</Text>
-            <Text style={{ color: colors.text, lineHeight: 22, fontSize: 15 }}>{product.description}</Text>
+            <Text style={{ color: colors.text, lineHeight: 22, fontSize: 15 }} data-own="1">{product.description}</Text>
           </View>
         ) : null}
 
@@ -581,9 +589,13 @@ export default function ProductDetailScreen({ route, navigation }) {
           </Text>
         </View>
 
-        <View style={[panelStyle(colors, { marginTop: 24, padding: 14 })]}>
+        <View
+          // From an order: the form is open and in view.
+          onLayout={(e) => { if (asked && !shownReview.current) { shownReview.current = true; pageScrollRef.current?.scrollTo({ y: e.nativeEvent.layout.y - 12, animated: false }); } }}
+          style={panelStyle(colors, { marginTop: 24, padding: 14 })}
+        >
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-            <Text style={{ fontWeight: "600", fontSize: 17, color: colors.text }}>Reviews</Text>
+            <Text style={{ fontWeight: "600", fontSize: 17, color: colors.text }}>{reviews.rows ? `Reviews (${reviews.total})` : "Reviews"}</Text>
             {token ? (
               <TouchableOpacity onPress={() => setShowReviewForm((v) => !v)}>
                 <Text style={{ color: colors.text, fontWeight: "600", fontSize: 13 }}>
@@ -599,11 +611,11 @@ export default function ProductDetailScreen({ route, navigation }) {
 
           {showReviewForm ? (
             <View style={{ marginBottom: 16 }}>
-              <Text style={{ color: colors.muted, fontSize: 12, marginBottom: 6 }}>Rating (1–5)</Text>
-              <View style={{ flexDirection: "row", gap: 8, marginBottom: 10 }}>
+              <Text style={{ color: colors.muted, fontSize: 14 }}>Rating</Text>
+              <View style={{ flexDirection: "row", marginLeft: -10, marginBottom: 6 }}>
                 {[1, 2, 3, 4, 5].map((n) => (
-                  <TouchableOpacity key={n} onPress={() => setReviewForm((f) => ({ ...f, rating: n }))}>
-                    <Text style={{ fontSize: 22, color: n <= reviewForm.rating ? colors.accent : colors.border }}>★</Text>
+                  <TouchableOpacity key={n} accessibilityRole="button" accessibilityLabel={`${n} of 5 stars`} accessibilityState={{ selected: n === reviewForm.rating }} onPress={() => setReviewForm((f) => ({ ...f, rating: n }))} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
+                    <Text style={{ fontSize: 26, color: n <= reviewForm.rating ? colors.accentInk : colors.border }}>★</Text>
                   </TouchableOpacity>
                 ))}
               </View>
@@ -632,26 +644,32 @@ export default function ProductDetailScreen({ route, navigation }) {
             </View>
           ) : null}
 
-          {reviews.length === 0 ? (
-            <Text style={{ color: colors.muted, fontSize: 13 }}>
-              {token ? "No reviews yet. Be the first to review this product." : "No reviews yet. Sign in to leave the first review."}
-            </Text>
+          {!reviews.rows ? (
+            <View accessibilityLiveRegion="polite" style={{ gap: 10, alignItems: "flex-start" }}>
+              <Text style={{ color: colors.muted, fontSize: 14 }}>{reviews.failed ? REVIEWS.failed : REVIEWS.loading}</Text>
+              {reviews.failed ? <MoreReviews label={REVIEWS.retry} onPress={reviews.more} colors={colors} /> : null}
+            </View>
+          ) : reviews.rows.length === 0 ? (
+            <Text style={{ color: colors.muted, fontSize: 14 }}>{token ? REVIEWS.none : REVIEWS.noneSignedOut}</Text>
           ) : (
-            reviews.map((r) => (
-              <View
-                key={r.id}
-                style={{
-                  paddingVertical: 12,
-                  borderTopWidth: StyleSheet.hairlineWidth,
-                  borderTopColor: colors.border,
-                }}
-              >
-                <Text style={{ fontWeight: "700", color: colors.text }}>{r.title || r.customer_name || r.user_name || "Customer"}</Text>
-                <Text style={{ color: colors.accent, fontSize: 12, marginTop: 2 }}>{"★".repeat(r.rating)}</Text>
-                {r.body ? <Text style={{ color: colors.muted, marginTop: 6, lineHeight: 18, fontSize: 13 }}>{r.body}</Text> : null}
+            reviews.rows.map((r) => (
+              <View key={r.id} style={{ paddingVertical: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }}>
+                <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 12 }}>
+                  <Text style={{ flex: 1, fontWeight: "600", fontSize: 14, color: colors.text }}>{r.customer_name || "Customer"}</Text>
+                  <Text style={{ color: colors.muted, fontSize: 13 }}>{serverDate(r.created_at).toLocaleDateString(dateLocale())}</Text>
+                </View>
+                <Stars rating={r.rating} colors={colors} size={13} />
+                {r.title ? <Text style={{ fontWeight: "600", fontSize: 14, color: colors.text, marginTop: 6 }} data-own="1">{r.title}</Text> : null}
+                {r.body ? <Text style={{ color: colors.muted, marginTop: 4, lineHeight: 20, fontSize: 14 }} data-own="1">{r.body}</Text> : null}
               </View>
             ))
           )}
+          {reviews.rows && reviews.rows.length < reviews.total ? (
+            <View style={{ gap: 8, marginTop: 8 }}>
+              {reviews.failed ? <Text accessibilityLiveRegion="polite" style={{ color: colors.muted, fontSize: 14 }}>{REVIEWS.failed}</Text> : null}
+              <MoreReviews label={reviews.busy ? REVIEWS.loading : reviews.failed ? REVIEWS.retry : REVIEWS.more} busy={reviews.busy} onPress={reviews.more} colors={colors} />
+            </View>
+          ) : null}
         </View>
 
         {relatedProducts.length > 0 ? (

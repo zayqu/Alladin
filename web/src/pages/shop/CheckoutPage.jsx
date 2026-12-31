@@ -22,7 +22,10 @@ import StorePanel from "@/components/shop/StorePanel.jsx";
 import PaymentIcon from "@/components/shop/PaymentIcon.jsx";
 import PayPalButton from "@/components/shop/PayPalButton.jsx";
 import { BUY_NOW, CART, CHECKOUT, PRIVACY, ORDER_CONFIRM } from "@shared/storefrontLabels.js";
-import { AGENT_FIELDS, EMPTY_AGENT, OWN_AGENT, SHIPPING, SHIPPING_CHOICES, shippingConsent, shippingPayload } from "@shared/shipping.js";
+import { TERMS } from "@shared/help.js";
+import AgentFields from "@/components/shop/AgentFields.jsx";
+import FieldError from "@/components/shop/FieldError.jsx";
+import { EMPTY_AGENT, OWN_AGENT, SHIPPING, SHIPPING_CHOICES, shippingConsent, shippingLabel, shippingPayload, shippingSpeeds } from "@shared/shipping.js";
 import { REQUESTS } from "@shared/requests.js";
 import { chargeNote, exactTzs } from "@shared/settlement.js";
 import { clearCheckoutForm, readCheckoutForm, saveCheckoutForm } from "@shared/checkoutForm.js";
@@ -31,13 +34,6 @@ import { useStoreThemeStore } from "@/stores/storeThemeStore.js";
 import { usePrivacyPolicyStore, userNeedsPolicyAcceptance } from "@/stores/privacyPolicyStore.js";
 
 const accountPhone = (user) => (user?.phone ? `${user.country_code ?? ""}${user.phone}` : "");
-
-const FieldError = ({ name, errors }) =>
-  errors[name] ? (
-    <p id={`${name}-error`} role="alert" className="text-xs mt-1.5 text-red-600 dark:text-red-400">
-      {errors[name]}
-    </p>
-  ) : null;
 
 /** One option of a list where the customer picks one. */
 const Choice = ({ name, choice, selected, onSelect, icon }) => (
@@ -105,6 +101,8 @@ const CheckoutPage = () => {
   const [couponBusy, setCouponBusy] = React.useState(false);
   const [policyAccepted, setPolicyAccepted] = React.useState(false);
   const brand = useStoreThemeStore((s) => s.brand);
+  const speeds = shippingSpeeds(brand);
+  const speed = form.shipping_speed || "normal";
   const policy = usePrivacyPolicyStore((s) => s.policy);
   const fetchPolicy = usePrivacyPolicyStore((s) => s.fetchPolicy);
 
@@ -314,7 +312,7 @@ const CheckoutPage = () => {
           customer_email: form.customer_email?.trim() || undefined,
           guest_email: undefined,
           guest_phone: undefined,
-          ...shippingPayload(form),
+          ...shippingPayload(form, brand),
           shipping_notes: form.shipping_notes || undefined,
           notes: form.shipping_notes || undefined,
           payment_method: form.payment_method,
@@ -414,6 +412,13 @@ const CheckoutPage = () => {
                   <Choice key={choice.value} name="shipping_by" choice={choice} selected={form.shipping_by === choice.value} onSelect={() => { set("shipping_by", choice.value); setFieldErrors({}); }} />
                 ))}
               </div>
+              {!ownAgent && speeds.length ? (
+                <div className="mt-5 space-y-3" role="radiogroup" aria-labelledby="shipping-speed">
+                  <p id="shipping-speed" className="font-semibold">{SHIPPING.speed}</p>
+                  {speeds.map((choice) => <Choice key={choice.value} name="shipping_speed" choice={choice} selected={speed === choice.value} onSelect={() => { set("shipping_speed", choice.value); setFieldErrors({}); }} />)}
+                  <FieldError name="shipping_speed" errors={fieldErrors} />
+                </div>
+              ) : null}
             </StorePanel>
 
             <StorePanel title={ownAgent ? "Your details" : "Delivery"}>
@@ -551,16 +556,7 @@ const CheckoutPage = () => {
 
             {ownAgent ? (
               <StorePanel title={SHIPPING.agentTitle}>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  {AGENT_FIELDS.map((f) => (
-                    <div key={f.key} className={f.key === "agent_address" ? "sm:col-span-2" : ""}>
-                      <label htmlFor={f.key} className="text-sm font-medium mb-1.5 block" style={{ color: "var(--text-secondary)" }}>{f.label}{f.optional ? "" : " *"}</label>
-                      <input id={f.key} value={form[f.key]} onChange={(e) => { set(f.key, e.target.value); setFieldErrors((errors) => ({ ...errors, [f.error]: undefined })); }} required={!f.optional} type={f.phone ? "tel" : "text"} autoComplete="off" className="store-input" {...invalid(f.error)} />
-                      <FieldError name={f.error} errors={fieldErrors} />
-                      {f.hint ? <p className="mt-1.5 text-xs" style={{ color: "var(--text-muted)" }}>{f.hint}</p> : null}
-                    </div>
-                  ))}
-                </div>
+                <AgentFields form={form} errors={fieldErrors} onChange={(f, value) => { set(f.key, value); setFieldErrors((errors) => ({ ...errors, [f.error]: undefined })); }} />
               </StorePanel>
             ) : null}
 
@@ -654,7 +650,7 @@ const CheckoutPage = () => {
                   </div>
                 )}
                 <div className="flex justify-between">
-                  <span style={{ color: "var(--text-muted)" }}>Shipping</span>
+                  <span style={{ color: "var(--text-muted)" }}>{shippingLabel({ shipping_speed: !ownAgent && speeds.length ? speed : null })}</span>
                   <span>{ownAgent ? "By your agent" : "Not included"}</span>
                 </div>
                 <div
@@ -668,13 +664,13 @@ const CheckoutPage = () => {
               </div>
 
               <p className="text-xs leading-relaxed" style={{ color: "var(--text-muted)" }}>
-                By placing your order you agree to pay the amount shown. Taxes or duties may apply separately where required.
+                {brand.has_terms ? <>{TERMS.agree} <Link to="/terms" target="_blank" className="font-semibold underline">{TERMS.title.toLowerCase()}</Link>. </> : "By placing your order you agree to pay the amount shown. "}Import duties and taxes are not included.
               </p>
 
               {ownAgent ? null : (
                 <label className="flex items-start gap-2.5 text-sm cursor-pointer" style={{ color: "var(--text-secondary)" }}>
                   <input type="checkbox" checked={shippingUnderstood} onChange={(e) => setShippingUnderstood(e.target.checked)} required className="mt-0.5 w-4 h-4 shrink-0 accent-(--brand-primary)" />
-                  <span>{shippingConsent(brand)}</span>
+                  <span>{shippingConsent(brand, speed)}</span>
                 </label>
               )}
 

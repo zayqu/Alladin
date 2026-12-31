@@ -1,4 +1,7 @@
 import { useThemePreferences } from "@/hooks/useThemePreferences.js";
+import { chooseLanguage } from "@/i18n/language.js";
+import { LANGUAGES } from "@shared/i18n/languages.js";
+import { language } from "@shared/i18n/translate.js";
 import { APPEARANCE, getAppearanceHint } from "@shared/storefrontLabels.js";
 
 function ThemeChip({ label, selected, onClick }) {
@@ -23,12 +26,11 @@ export default function AccountAppearanceSection({ className = "" }) {
 
   return (
     <section className={className}>
-      <h2
-        className="text-xs font-bold tracking-wide mb-2.5"
-        style={{ color: "var(--text-muted)" }}
-      >
-        {APPEARANCE.title.toUpperCase()}
-      </h2>
+      <h2 className="mb-2.5 text-xs font-bold uppercase tracking-wide" style={{ color: "var(--text-muted)" }}>Language</h2>
+      <div className="mb-6 flex flex-wrap gap-2.5">
+        {LANGUAGES.map((l) => <ThemeChip key={l.code} label={l.name} selected={l.code === language()} onClick={() => chooseLanguage(l.code)} />)}
+      </div>
+      <h2 className="mb-2.5 text-xs font-bold uppercase tracking-wide" style={{ color: "var(--text-muted)" }}>{APPEARANCE.title}</h2>
       <div className="flex flex-wrap gap-2.5">
         <ThemeChip
           label={APPEARANCE.system}

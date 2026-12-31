@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { shippingConsent } from "./shipping.js";
+import { shippingConsent, shippingPayload, shippingSpeeds } from "./shipping.js";
 import { businessLines, helpQuestions } from "./help.js";
 import { dayAbove, mergeMessages, previewText, refusal } from "./messages.js";
 
@@ -37,5 +37,12 @@ test("the delivery time shows only when the owner wrote it", () => {
   const brand = { delivery_time: "30 to 35 days after payment" };
   assert.match(shippingConsent(brand), /pay it separately\. Delivery takes about 30 to 35 days/);
   assert.doesNotMatch(shippingConsent({}), /Delivery/);
+  // Express is only a choice when the owner says how long it takes.
+  const form = { shipping_by: "alladin", shipping_speed: "express" };
+  assert.deepEqual([shippingSpeeds(brand).length, shippingPayload(form, brand).shipping_speed], [0, undefined]);
+  const fast = { ...brand, express_time: "7 days" };
+  assert.deepEqual([shippingSpeeds(fast).length, shippingPayload(form, fast).shipping_speed, shippingPayload({}, fast).shipping_speed], [2, "express", "normal"]);
+  assert.match(shippingConsent(fast, "express"), /about 7 days/);
+  assert.equal(shippingPayload({ ...form, shipping_by: "own_agent" }, fast).shipping_speed, undefined);
   assert.equal(helpQuestions(brand).length, helpQuestions({}).length + 1);
 });

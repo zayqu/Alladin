@@ -2,6 +2,7 @@
 import { proofWaiting } from "./paymentProof.js";
 import { serverDate } from "./serverTime.js";
 import { OWN_AGENT, agentWords } from "./shipping.js";
+import { dateLocale } from "./i18n/translate.js";
 
 export const ORDER_LOAD = {
   failedTitle: "We can’t load your order right now",
@@ -21,7 +22,7 @@ export const STOCK_REVIEW = {
   next: "We check if we can get the missing pieces, then write to you.",
 };
 
-const moment = (date) => serverDate(date).toLocaleString(undefined, { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+const moment = (date) => serverDate(date).toLocaleString(dateLocale(), { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
 
 /** Whether the pieces of an unpaid order are still kept: "kept", "ended", or null when that says nothing. */
 export function holdState(order, now = Date.now()) {

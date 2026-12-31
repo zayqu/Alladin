@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import http from "../api/http";
+import { connectionProblem } from "@shared/connection.js";
 
 export function selectWishlistCount(state) {
   return state.items.length;
@@ -15,9 +16,9 @@ export const useWishlistStore = create((set, get) => ({
     try {
       const { data } = await http.get("/v1/customer/getWishlist");
       set({ items: data.items ?? data.wishlist ?? [], failed: false });
-    } catch {
+    } catch (error) {
       // A failed connection is not an empty wishlist: keep what is showing.
-      set({ failed: true });
+      set({ failed: connectionProblem(error) });
     } finally {
       if (!silent) set({ loading: false });
     }

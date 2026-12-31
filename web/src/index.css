@@ -973,6 +973,45 @@ html {
   background: transparent;
 }
 
+/* On a phone only the globe; the list of the phone itself opens over it. */
+.store-header-language {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 0.5rem 0.25rem;
+}
+
+.store-header-language select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.store-header-language:focus-within {
+  outline: 2px solid var(--brand-primary);
+  border-radius: 0.375rem;
+}
+
+@media (max-width: 339px) {
+  .store-header-language {
+    display: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  .store-header-language select {
+    position: static;
+    padding: 0 0.25rem;
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+    background: transparent;
+    opacity: 1;
+  }
+}
+
+.store-header-language option,
 .store-header-currency option {
   color: #1d1d1f;
 }

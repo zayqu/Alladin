@@ -12,7 +12,7 @@ import { useAppTheme } from "../hooks/useAppTheme";
 import { useFormatMoney } from "../hooks/useFormatMoney";
 import { readOrderReceipt } from "../utils/checkoutDraft";
 import { panelStyle, primaryButtonStyle, primaryButtonTextStyle, outlineButtonStyle, outlineButtonTextStyle, screenTitleStyle, sectionTitleStyle } from "../theme/ui";
-import { shippingText } from "@shared/shipping.js";
+import { shippingLabel, shippingText } from "@shared/shipping.js";
 import { ORDER_CONFIRM } from "@shared/storefrontLabels.js";
 import { SummaryRow } from "../components/shop/Rows";
 import PendingPayment from "../components/shop/PendingPayment";
@@ -186,7 +186,7 @@ export default function OrderConfirmScreen({ navigation, route }) {
         {displayName(order) ? <SummaryRow colors={colors} label="Name" value={displayName(order)} /> : null}
         {displayPhone(order) ? <SummaryRow colors={colors} label="Phone" value={displayPhone(order)} /> : null}
         {addressLine(order) ? <SummaryRow colors={colors} label="Address" value={addressLine(order)} /> : null}
-        <SummaryRow colors={colors} label="Shipping" value={shippingText(order, null, fmt)} />
+        <SummaryRow colors={colors} label={shippingLabel(order)} value={shippingText(order, null, fmt)} />
         <SummaryRow colors={colors} total label="Total" value={fmt(order.total_tzs)} />
 
         {token ? (

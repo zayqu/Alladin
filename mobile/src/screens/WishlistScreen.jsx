@@ -75,7 +75,7 @@ export default function WishlistScreen() {
         }
         ListEmptyComponent={
           failed ? (
-            <ConnectionNotice onRetry={() => void fetchWishlist()} style={{ marginHorizontal: 16 }} />
+            <ConnectionNotice reason={failed} onRetry={() => fetchWishlist()} style={{ marginHorizontal: 16 }} />
           ) : (
             <EmptyState icon="heart-outline" title={WISHLIST.emptyTitle} body="Tap the heart on a product to keep it here." action={WISHLIST.browseProducts} onAction={() => navigateToHomeTab(navigation)} />
           )

@@ -31,7 +31,7 @@ export default function HandoverFiles({ order, files }) {
             {file.file === "pdf" ? (
               <button type="button" onClick={() => void openPdf(file.id)} className="flex aspect-square w-full flex-col items-center justify-center gap-2 rounded-lg font-semibold" style={{ background: "var(--bg-muted)" }}><DocumentTextIcon className="h-8 w-8" aria-hidden />{HANDOVER.pdf}</button>
             ) : <PrivatePhoto path={`getHandoverFile/${file.id}`} alt={file.note || HANDOVER.photo} className="aspect-square w-full" opens />}
-            {file.note ? <p className="mt-1.5 break-words text-sm">{file.note}</p> : null}
+            {file.note ? <p className="mt-1.5 break-words text-sm" data-own="1">{file.note}</p> : null}
           </li>
         ))}
       </ul>

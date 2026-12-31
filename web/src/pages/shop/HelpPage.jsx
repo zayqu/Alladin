@@ -4,7 +4,8 @@ import BusinessDetails from "@/components/shop/BusinessDetails.jsx";
 import WriteToUs from "@/components/shop/WriteToUs.jsx";
 import { useStoreThemeStore } from "@/stores/storeThemeStore.js";
 import { Link } from "react-router-dom";
-import { HELP, RETURNS, helpQuestions } from "@shared/help.js";
+import { HELP, RETURNS, TERMS, helpQuestions } from "@shared/help.js";
+import { AGENTS } from "@shared/shipping.js";
 import { CHAT } from "@shared/messages.js";
 
 /** Common questions for everyone; a personal question goes to the messages. */
@@ -28,7 +29,13 @@ export default function HelpPage() {
           </details>
         ))}
       </div>
-      {hasReturns ? <Link to="/returns" className="btn-outline w-full sm:w-auto">{RETURNS.title}</Link> : null}
+      {hasReturns || brand.has_terms || brand.has_shipping_agents ? (
+        <div className="flex flex-wrap gap-3">
+          {hasReturns ? <Link to="/returns" className="btn-outline w-full sm:w-auto">{RETURNS.title}</Link> : null}
+          {brand.has_shipping_agents ? <Link to="/shipping-agents" className="btn-outline w-full sm:w-auto">{AGENTS.title}</Link> : null}
+          {brand.has_terms ? <Link to="/terms" className="btn-outline w-full sm:w-auto">{TERMS.title}</Link> : null}
+        </div>
+      ) : null}
       <StorePanel title={HELP.more}>
         <p style={{ color: "var(--text-secondary)" }}>{CHAT.signIn}</p>
         <WriteToUs className="btn-primary w-full sm:w-auto" />

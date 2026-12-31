@@ -15,6 +15,7 @@ import BannerPlacementStrip from "../components/shop/BannerPlacementStrip";
 import { useBanners } from "../hooks/useBanners";
 import { BANNER_PLACEMENTS } from "../constants/bannerPlacements";
 import { CATALOG_CROSS_LINKS } from "@shared/storefrontLabels.js";
+import { connectionProblem } from "@shared/connection.js";
 
 export default function CategoriesScreen({ navigation }) {
   const { banners: categoryBanners } = useBanners(BANNER_PLACEMENTS.CATEGORY_BANNER);
@@ -34,7 +35,7 @@ export default function CategoriesScreen({ navigation }) {
       setRows(asList(r.data.categories));
     } catch (error) {
       setRows([]);
-      setLoadError(error.response ? "server" : "offline");
+      setLoadError(connectionProblem(error));
     } finally {
       if (!silent) setLoading(false);
     }
@@ -66,7 +67,7 @@ export default function CategoriesScreen({ navigation }) {
       <ScreenHeader title="Categories" />
 
       {loadError && rows.length === 0 ? (
-        <ConnectionNotice reason={loadError} onRetry={() => void load()} style={{ marginHorizontal: 16, marginBottom: 12 }} />
+        <ConnectionNotice reason={loadError} onRetry={() => load()} style={{ marginHorizontal: 16, marginBottom: 12 }} />
       ) : null}
 
       <FlatList

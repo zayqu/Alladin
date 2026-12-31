@@ -4,7 +4,8 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  // Every element is made by src/i18n, which draws its text in the customer's language.
+  plugins: [react({ jsxImportSource: "@/i18n" }), tailwindcss()],
   server: {
     fs: { allow: [fileURLToPath(new URL("..", import.meta.url))] },
     proxy: {

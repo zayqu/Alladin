@@ -52,7 +52,9 @@ function PhotoSearch({ url }) {
     try {
       const [{ data }, code] = await Promise.all([api.get("/api/v1/getPhotoCodesPublic"), readPhoto(image, box)]);
       if (data.photos.length === 0) throw new Error("No product photos to compare with");
-      const ids = rankProducts(code, data.photos).map((r) => r.id);
+      const ranked = await rankProducts(code, data.photos, { stopped: () => mine !== search.current });
+      if (!ranked) return;
+      const ids = ranked.map((r) => r.id);
       const rows = await loadProducts(ids);
       if (mine !== search.current) return;
       setFound(ids);

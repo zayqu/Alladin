@@ -1,4 +1,5 @@
 import React from "react";
+import { translate } from "@shared/i18n/translate.js";
 import { usePageHead } from "@/hooks/usePageHead.js";
 import { Link } from "react-router-dom";
 import AccountShell from "@/components/shop/AccountShell.jsx";
@@ -115,7 +116,7 @@ const ProfilePage = () => {
 
   const handleDeleteAccount = async (e) => {
     e.preventDefault();
-    if (!window.confirm("Permanently delete your account? This cannot be undone. You will be signed out.")) {
+    if (!window.confirm(translate("Permanently delete your account? This cannot be undone. You will be signed out."))) {
       return;
     }
     setDeleting(true);

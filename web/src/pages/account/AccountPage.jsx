@@ -1,6 +1,6 @@
 import React from "react";
 import { Link, Navigate } from "react-router-dom";
-import { ArrowUturnLeftIcon, BellIcon, ChatBubbleLeftEllipsisIcon, ChevronRightIcon, CubeIcon, DocumentTextIcon, HeartIcon, QuestionMarkCircleIcon, TagIcon, UserIcon } from "@heroicons/react/24/outline";
+import { ArrowUturnLeftIcon, BellIcon, ChatBubbleLeftEllipsisIcon, ChevronRightIcon, CubeIcon, DocumentTextIcon, ShieldCheckIcon, HeartIcon, QuestionMarkCircleIcon, TagIcon, UserIcon } from "@heroicons/react/24/outline";
 import { usePageHead } from "@/hooks/usePageHead.js";
 import { useStoreThemeStore } from "@/stores/storeThemeStore.js";
 import { useUnreadStore } from "@/stores/unreadStore.js";
@@ -29,7 +29,7 @@ export default function AccountPage() {
   usePageHead("Account", { noindex: true });
   const user = useUserStore((s) => (s.token ? s.user ?? {} : null));
   const signOut = useUserStore((s) => s.signOut);
-  const hasReturns = useStoreThemeStore((s) => s.brand.has_returns_policy);
+  const { has_returns_policy: hasReturns, has_terms: hasTerms } = useStoreThemeStore((s) => s.brand);
   const { unread, notices } = useUnreadStore();
   const [leaving, setLeaving] = React.useState(false);
   if (window.matchMedia("(min-width: 1024px)").matches) return <Navigate to="/account/orders" replace />;
@@ -64,7 +64,8 @@ export default function AccountPage() {
       <Rows rows={[
         { to: "/help", Icon: QuestionMarkCircleIcon, title: "Help" },
         hasReturns && { to: "/returns", Icon: ArrowUturnLeftIcon, title: "Returns" },
-        { to: "/privacy-policy", Icon: DocumentTextIcon, title: "Privacy policy" },
+        hasTerms && { to: "/terms", Icon: DocumentTextIcon, title: "Terms of service" },
+        { to: "/privacy-policy", Icon: ShieldCheckIcon, title: "Privacy policy" },
       ]} />
       {user ? <button type="button" disabled={leaving} onClick={() => void leave()} className="btn-outline w-full disabled:opacity-60">Sign out</button> : null}
     </div>

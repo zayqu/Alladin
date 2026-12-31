@@ -139,7 +139,7 @@ const CartPage = () => {
             </p>
           )}
           <StorePanel className="!p-0 overflow-hidden">
-            <ul className="divide-y" style={{ borderColor: "var(--border)" }}>
+            <ul className="divide-y divide-[var(--border)]">
               {items.map((item) => (
                 <li
                   key={item.id}

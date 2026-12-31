@@ -25,7 +25,7 @@ export default function NoticeSettingsScreen({ navigation }) {
   const page = { flex: 1, backgroundColor: colors.bg };
 
   if (!authed || status === "loading") return <View style={[page, { justifyContent: "center" }]}><ActivityIndicator color={colors.accent} /></View>;
-  if (status === "failed") return <View style={[page, { padding: 16 }]}><ConnectionNotice title={NOTICES.loadFailed} onRetry={() => void load()} /></View>;
+  if (status === "failed") return <View style={[page, { padding: 16 }]}><ConnectionNotice title={NOTICES.loadFailed} onRetry={() => load()} /></View>;
   return (
     <SafeAreaView style={page} edges={["bottom", "left", "right"]}>
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 14 }}>

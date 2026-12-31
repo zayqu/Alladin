@@ -22,6 +22,7 @@ import { navigateToProductList } from "../navigation/navigateProductList";
 import { productGridCardWidth, sectionTitleStyle } from "../theme/ui";
 import { asList } from "../utils/apiList";
 import { HOME_SECTIONS } from "@shared/storefrontLabels.js";
+import { connectionProblem } from "@shared/connection.js";
 
 const ROWS = 6;
 const TIMEOUT = 20_000;
@@ -108,7 +109,7 @@ export default function HomeScreen({ navigation }) {
     } catch (error) {
       if (!isCurrent()) return;
       setData((previous) => previous?.currencyId === currencyId ? { ...previous, saved: true } : previous);
-      setLoadError(error.response ? "server" : "offline");
+      setLoadError(connectionProblem(error));
       setFailures((n) => n + 1);
     } finally {
       if (isCurrent()) {

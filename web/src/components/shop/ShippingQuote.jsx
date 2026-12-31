@@ -6,6 +6,7 @@ import WriteToUs from "@/components/shop/WriteToUs.jsx";
 import { useCurrencyStore } from "@/stores/currencyStore.js";
 import { SHIPPING } from "@shared/shipping.js";
 import { exactTzs } from "@shared/settlement.js";
+import { dateLocale } from "@shared/i18n/translate.js";
 
 /** The shipping price of a paid order: wait for it, answer it, pay it. */
 export default function ShippingQuote({ order, quote, onChanged }) {
@@ -59,8 +60,8 @@ export default function ShippingQuote({ order, quote, onChanged }) {
       <p className="text-sm">{SHIPPING.offered}</p>
       <div className="space-y-1 p-4" style={{ background: "var(--brand-primary-soft)", borderRadius: "var(--radius-md)" }}>
         {amount}
-        {quote.note ? <p className="text-sm">{quote.note}</p> : null}
-        <p className="text-sm" style={muted}>Valid until {new Date(`${quote.valid_until}T12:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })}. {SHIPPING.notIncluded}</p>
+        {quote.note ? <p className="text-sm" data-own="1">{quote.note}</p> : null}
+        <p className="text-sm" style={muted}>Valid until {new Date(`${quote.valid_until}T12:00:00`).toLocaleDateString(dateLocale(), { day: "numeric", month: "long", year: "numeric" })}. {SHIPPING.notIncluded}</p>
       </div>
       <button type="button" disabled={busy !== ""} onClick={() => void answer(true)} className="btn-primary w-full disabled:opacity-50">{busy === "yes" ? "Saving…" : SHIPPING.accept}</button>
       <button type="button" disabled={busy !== ""} onClick={() => void answer(false)} className="btn-outline w-full disabled:opacity-50">{busy === "no" ? "Saving…" : SHIPPING.refuse}</button>

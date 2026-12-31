@@ -13,6 +13,7 @@ import { useAppTheme } from "../hooks/useAppTheme";
 import { useRequireAuth } from "../navigation/useRequireAuth";
 import { panelStyle, primaryButtonStyle, primaryButtonTextStyle } from "../theme/ui";
 import { REQUESTS, REQUEST_GROUPS, amountLine, inGroup } from "@shared/requests.js";
+import { connectionProblem } from "@shared/connection.js";
 
 /** Everything this customer asked a price for. */
 export default function RequestsScreen({ navigation }) {
@@ -26,13 +27,13 @@ export default function RequestsScreen({ navigation }) {
       const { data } = await http.get("/v1/customer/getQuoteRequests", { timeout: 20_000 });
       setRows(data.requests);
       setFailed(false);
-    } catch {
-      setFailed(true);
+    } catch (error) {
+      setFailed(connectionProblem(error));
     }
   }, []);
   useFocusEffect(React.useCallback(() => { if (authed) void load(); }, [authed, load]));
 
-  if (!authed || rows === null) return <RequestProblem status={failed ? "failed" : "loading"} onRetry={() => void load()} />;
+  if (!authed || rows === null) return <RequestProblem status={failed ? "failed" : "loading"} onRetry={() => load()} />;
   const ask = () => navigation.navigate("NewRequest");
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={["bottom", "left", "right"]}>
@@ -43,7 +44,7 @@ export default function RequestsScreen({ navigation }) {
         ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
         ListHeaderComponent={rows.length ? (
           <View style={{ marginBottom: 16, gap: 12 }}>
-            {failed ? <ConnectionNotice compact title={REQUESTS.loadFailed} body="Showing what we knew." onRetry={() => void load()} /> : null}
+            {failed ? <ConnectionNotice reason={failed} compact title={REQUESTS.loadFailed} body="Showing what we knew." onRetry={() => load()} /> : null}
             <TouchableOpacity accessibilityRole="button" onPress={ask} style={primaryButtonStyle(colors)}><Text style={primaryButtonTextStyle(colors)}>{REQUESTS.ask}</Text></TouchableOpacity>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{REQUEST_GROUPS.map(([value, label]) => <Chip key={value} label={label} active={group === value} onPress={() => setGroup(value)} />)}</View>
           </View>

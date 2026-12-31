@@ -7,7 +7,7 @@ import {
   UserIcon,
   ChatBubbleLeftEllipsisIcon,
   HeartIcon,
-  MapPinIcon,
+  GlobeAltIcon,
 } from "@heroicons/react/24/outline";
 import { Toaster } from "react-hot-toast";
 import { useUserStore } from "@/stores/userStore.js";
@@ -31,6 +31,10 @@ import BannerPopup from "@/components/shop/BannerPopup.jsx";
 import PrivacyPolicyGate from "@/components/shop/PrivacyPolicyGate.jsx";
 import { useBanners } from "@/hooks/useBanners.js";
 import { BANNER_PLACEMENTS } from "@/constants/bannerPlacements.js";
+import { LANGUAGES } from "@shared/i18n/languages.js";
+import { language } from "@shared/i18n/translate.js";
+import { chooseLanguage } from "@/i18n/language.js";
+import { TERMS } from "@shared/help.js";
 
 function CountBadge({ count }) {
   if (!count) return null;
@@ -56,7 +60,6 @@ const ShopLayout = () => {
   const { pathname } = useLocation();
   const currencies = useCurrencyStore((s) => s.list);
   const selectedCurrencyId = useCurrencyStore((s) => s.selectedCurrencyId);
-  const preferredCurrencyId = useCurrencyStore((s) => s.preferredCurrencyId);
   const setSelectedCurrencyId = useCurrencyStore((s) => s.setSelectedCurrencyId);
   const fetchCurrencies = useCurrencyStore((s) => s.fetchCurrencies);
   const brand = useStoreThemeStore((s) => s.brand);
@@ -64,10 +67,7 @@ const ShopLayout = () => {
 
   const storeName = brand.store_name || "Alladin";
   const welcomeMsg = brand.welcome_message;
-  const currencyPreference = currencies.find((currency) => String(currency.id) === String(preferredCurrencyId))?.id ?? "";
-  const currencyCode = currencies.find((currency) => currency.id === selectedCurrencyId)?.code;
-  const automaticLabel = currencyCode && currencyPreference === "" ? `${currencyCode} (auto)` : "Automatic";
-  const changeCurrency = (event) => setSelectedCurrencyId(event.target.value || null);
+  const changeCurrency = (event) => setSelectedCurrencyId(event.target.value);
 
   usePagePosition();
 
@@ -105,7 +105,7 @@ const ShopLayout = () => {
       {/* Main header — compact on mobile */}
       <header className="border-b sticky top-0 z-50" style={{ background: "var(--bg-elevated)", borderColor: "var(--border)" }}>
         <div className="store-container store-header-mobile flex items-center gap-2 md:gap-4">
-          <Link to="/" className="flex shrink-0 items-center gap-2" aria-label={`${storeName} home`}>
+          <Link to="/" className="flex shrink-0 items-center gap-2" aria-label={`Home, ${storeName}`}>
             <StoreLogo className="h-9 w-9 object-contain" />
             <span className="text-xl font-semibold tracking-tight" style={{ color: "var(--text-primary)" }}>{storeName}</span>
           </Link>
@@ -121,11 +121,15 @@ const ShopLayout = () => {
           <ShopSearchWithSuggestions className="hidden flex-1 md:block" />
 
           <div className="ml-auto flex shrink-0 items-center">
+            <label className="store-header-language" title="Language">
+              <GlobeAltIcon className="h-5 w-5" aria-hidden />
+              <select value={language()} onChange={(event) => chooseLanguage(event.target.value)} aria-label="Language">
+                {LANGUAGES.map((l) => <option key={l.code} value={l.code} lang={l.code}>{l.name}</option>)}
+              </select>
+            </label>
             {currencies.length > 1 && (
               <label className="flex items-center" title="Currency">
-                <MapPinIcon className="h-5 w-5 max-[379px]:hidden" aria-hidden />
-                <select value={currencyPreference} onChange={changeCurrency} className="store-header-currency" aria-label="Currency">
-                  <option value="">{automaticLabel}</option>
+                <select value={selectedCurrencyId ?? ""} onChange={changeCurrency} className="store-header-currency" aria-label="Currency">
                   {currencies.map((c) => <option key={c.id} value={c.id}>{c.code}</option>)}
                 </select>
               </label>
@@ -198,7 +202,8 @@ const ShopLayout = () => {
               <li>
                 <Link to="/account/profile">{isAuthenticated ? "Profile" : "Sign in"}</Link>
               </li>
-              <li><Link to="/privacy-policy">Privacy Policy</Link></li>
+              <li><Link to="/privacy-policy">Privacy policy</Link></li>
+              {brand.has_terms ? <li><Link to="/terms">{TERMS.title}</Link></li> : null}
             </ul>
           </div>
           <div>

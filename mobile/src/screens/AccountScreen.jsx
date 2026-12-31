@@ -21,6 +21,9 @@ import {
   navigateToStack,
   navigateToWishlist,
 } from "../navigation/getRootNavigation";
+import { useLanguage } from "../i18n/language";
+import { LANGUAGES } from "@shared/i18n/languages.js";
+import { useStoreThemeStore } from "../stores/storeThemeStore";
 
 function ThemeChip({ label, selected, onPress, colors }) {
   return (
@@ -49,8 +52,10 @@ function ThemeChip({ label, selected, onPress, colors }) {
 }
 
 export default function AccountScreen({ navigation }) {
+  const brand = useStoreThemeStore((s) => s.brand);
   const token = useUserStore((s) => s.token);
   const user = useUserStore((s) => s.user);
+  const { code, choose } = useLanguage();
   const signOut = useUserStore((s) => s.signOut);
   const { colors, mode, setMode, isDark } = useAppTheme();
 
@@ -100,6 +105,10 @@ export default function AccountScreen({ navigation }) {
         )}
 
         <View style={{ marginTop: 28 }}>
+          <Text style={{ fontSize: 17, fontWeight: "600", color: colors.text, marginBottom: 10 }}>Language</Text>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, marginBottom: 28 }}>
+            {LANGUAGES.map((l) => <ThemeChip key={l.code} label={l.name} selected={l.code === code} onPress={() => choose(l.code)} colors={palette} />)}
+          </View>
           <Text style={{ fontSize: 17, fontWeight: "600", color: colors.text, marginBottom: 10 }}>
             {APPEARANCE.title}
           </Text>
@@ -118,6 +127,8 @@ export default function AccountScreen({ navigation }) {
           style={{ marginTop: 28 }}
           rows={[
             { icon: "help-circle-outline", title: "Help", onPress: () => navigateToStack(navigation, "Help") },
+            ...(brand.has_returns_policy ? [{ icon: "return-down-back-outline", title: "Returns", onPress: () => navigateToStack(navigation, "ReturnsPolicy") }] : []),
+            ...(brand.has_terms ? [{ icon: "reader-outline", title: "Terms of service", onPress: () => navigateToStack(navigation, "Terms") }] : []),
             { icon: "document-text-outline", title: "Privacy policy", onPress: () => navigateToPrivacyPolicy(navigation) },
             ...(token ? [{ icon: "trash-outline", title: "Delete account", danger: true, onPress: () => navigateToDeleteAccount(navigation) }] : []),
           ]}

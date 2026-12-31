@@ -15,7 +15,7 @@ import PendingPayment from "@/components/shop/PendingPayment.jsx";
 import { orderOutcome, outcomeSteps } from "@shared/orderOutcome.js";
 import { ORDER_LOAD, paymentKey } from "@shared/orderHelp.js";
 import { ORDER_CONFIRM } from "@shared/storefrontLabels.js";
-import { shippingText } from "@shared/shipping.js";
+import { shippingLabel, shippingText } from "@shared/shipping.js";
 
 function displayName(order) {
   if (!order) return "";
@@ -151,7 +151,7 @@ const OrderConfirmPage = () => {
             ["Order number", order.order_number],
             ["Total", formatMoneyTzs(order.total_tzs)],
             ["Payment", outcome.step],
-            ["Shipping", order.shipping_by ? shippingText(order, null, formatMoneyTzs) : null],
+            [shippingLabel(order), order.shipping_by ? shippingText(order, null, formatMoneyTzs) : null],
             [order.shipping_by === "own_agent" ? "Your agent" : "Deliver to", [order.shipping_by === "own_agent" ? order.agent_name : displayName(order), order.shipping_by === "own_agent" ? order.agent_phone : displayPhone(order), addressLine(order), cityLine(order)].filter(Boolean).join(", ")],
           ].filter(([, value]) => value).map(([label, value]) => (
             <div key={label} className="store-group__row">

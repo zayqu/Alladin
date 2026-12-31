@@ -9,7 +9,8 @@ import { navigateToConversation, navigateToOrders, navigateToPrivacyPolicy, navi
 import { useUserStore } from "../stores/userStore";
 import { panelStyle, screenSubtitleStyle, screenTitleStyle, sectionTitleStyle } from "../theme/ui";
 import { useStoreThemeStore } from "../stores/storeThemeStore";
-import { HELP, RETURNS, businessLines, helpQuestions } from "@shared/help.js";
+import { AGENTS } from "@shared/shipping.js";
+import { HELP, RETURNS, TERMS, businessLines, helpQuestions } from "@shared/help.js";
 import { CHAT } from "@shared/messages.js";
 
 export default function HelpScreen({ navigation }) {
@@ -47,6 +48,8 @@ export default function HelpScreen({ navigation }) {
               ? { icon: "key-outline", title: "Change my password", hint: "In your profile", onPress: () => navigateToProfile(navigation) }
               : { icon: "key-outline", title: "I forgot my password", hint: "Get a link by email", onPress: () => navigateToStack(navigation, "ForgotPassword") },
             ...(hasReturns ? [{ icon: "return-down-back-outline", title: RETURNS.title, hint: RETURNS.hint, onPress: () => navigateToStack(navigation, "ReturnsPolicy") }] : []),
+            ...(brand.has_shipping_agents ? [{ icon: "boat-outline", title: AGENTS.title, hint: AGENTS.hint, onPress: () => navigateToStack(navigation, "ShippingAgents") }] : []),
+            ...(brand.has_terms ? [{ icon: "reader-outline", title: TERMS.title, hint: TERMS.hint, onPress: () => navigateToStack(navigation, "Terms") }] : []),
             { icon: "document-text-outline", title: "My data and privacy", hint: "Read the privacy policy", onPress: () => navigateToPrivacyPolicy(navigation) },
           ]}
         />

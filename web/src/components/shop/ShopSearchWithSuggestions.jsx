@@ -183,7 +183,7 @@ export default function ShopSearchWithSuggestions({ className = "" }) {
                   )}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="line-clamp-1 block text-sm font-medium">{p.name}</span>
+                  <span className="line-clamp-1 block text-sm font-medium" data-own="1">{p.name}</span>
                   <span className="mt-0.5 block text-xs font-bold">{formatProductPrice(p.price, p.currency_code)}</span>
                 </span>
               </li>

@@ -13,6 +13,7 @@ import ScreenHeader from "../components/shop/ScreenHeader";
 import ShopSearchBar from "../components/shop/ShopSearchBar";
 import BrandTile from "../components/shop/BrandTile";
 import { CATALOG_CROSS_LINKS } from "@shared/storefrontLabels.js";
+import { connectionProblem } from "@shared/connection.js";
 
 export default function BrandsScreen({ navigation }) {
   const [rows, setRows] = React.useState([]);
@@ -31,7 +32,7 @@ export default function BrandsScreen({ navigation }) {
       setRows(asList(r.data.brands));
     } catch (error) {
       setRows([]);
-      setLoadError(error.response ? "server" : "offline");
+      setLoadError(connectionProblem(error));
     } finally {
       if (!silent) setLoading(false);
     }
@@ -53,7 +54,7 @@ export default function BrandsScreen({ navigation }) {
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={["top", "left", "right"]}>
       <ScreenHeader title="Brands" subtitle="Shop by manufacturer" />
       {loadError && rows.length === 0 ? (
-        <ConnectionNotice reason={loadError} onRetry={() => void load()} style={{ marginHorizontal: 16, marginBottom: 12 }} />
+        <ConnectionNotice reason={loadError} onRetry={() => load()} style={{ marginHorizontal: 16, marginBottom: 12 }} />
       ) : null}
 
       <FlatList

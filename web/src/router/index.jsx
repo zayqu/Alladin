@@ -12,18 +12,20 @@ import CartPage from "@/pages/shop/CartPage.jsx";
 import NotFoundPage from "@/pages/shop/NotFoundPage.jsx";
 import PageProblem from "@/pages/PageProblem.jsx";
 import PageSpinner from "@/components/shop/PageSpinner.jsx";
+import { RETURNS, TERMS } from "@shared/help.js";
 
 /** Loaded when it is opened, so the shop itself starts faster. */
 function later(load) {
   const Page = React.lazy(load);
-  return function LaterPage() {
-    return <React.Suspense fallback={<PageSpinner />}><Page /></React.Suspense>;
+  return function LaterPage(props) {
+    return <React.Suspense fallback={<PageSpinner />}><Page {...props} /></React.Suspense>;
   };
 }
 const CheckoutPage = later(() => import("@/pages/shop/CheckoutPage.jsx"));
 const OrderConfirmPage = later(() => import("@/pages/shop/OrderConfirmPage.jsx"));
 const PhotoSearchPage = later(() => import("@/pages/shop/PhotoSearchPage.jsx"));
-const ReturnsPolicyPage = later(() => import("@/pages/shop/ReturnsPolicyPage.jsx"));
+const ShippingAgentsPage = later(() => import("@/pages/shop/ShippingAgentsPage.jsx"));
+const OwnerTextPage = later(() => import("@/pages/shop/OwnerTextPage.jsx"));
 const HelpPage = later(() => import("@/pages/shop/HelpPage.jsx"));
 const MessagesPage = later(() => import("@/pages/account/MessagesPage.jsx"));
 const RequestsPage = later(() => import("@/pages/account/RequestsPage.jsx"));
@@ -67,7 +69,9 @@ const router = createBrowserRouter([
       },
       { path: "order-confirm/:orderId", element: <OrderConfirmPage /> },
       { path: "photo-search", element: <PhotoSearchPage /> },
-      { path: "returns", element: <ReturnsPolicyPage /> },
+      { path: "returns", element: <OwnerTextPage key="returns" url="/api/v1/getReturnsPolicyPublic" words={RETURNS} /> },
+      { path: "shipping-agents", element: <ShippingAgentsPage /> },
+      { path: "terms", element: <OwnerTextPage key="terms" url="/api/v1/getTermsPublic" words={TERMS} /> },
       { path: "help", element: <HelpPage /> },
       { path: "privacy-policy", element: <PrivacyPolicyPage /> },
       {

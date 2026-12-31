@@ -29,10 +29,11 @@ export const useCurrencyStore = create(
         }
       },
 
-      setSelectedCurrencyId: (id) => set((state) => ({
-        preferredCurrencyId: id,
-        selectedCurrencyId: storefrontCurrencyId(state.list, id, state.defaultCurrency),
-      })),
+      /** Choosing the currency of the own country is no special wish: it follows the country again. */
+      setSelectedCurrencyId: (id) => set((state) => {
+        const wish = String(id) === String(state.defaultCurrency?.id) ? null : id;
+        return { preferredCurrencyId: wish, selectedCurrencyId: storefrontCurrencyId(state.list, wish, state.defaultCurrency) };
+      }),
 
       getSelectedCurrency: () => {
         const { list, selectedCurrencyId, defaultCurrency } = get();

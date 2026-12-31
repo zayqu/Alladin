@@ -12,6 +12,7 @@ import { formatMoneyTzs } from "@/hooks/formatMoney.js";
 import { ORDER_GROUPS } from "@shared/storefrontLabels.js";
 import { photoSources } from "@shared/mediaUrl.js";
 import { serverDate } from "@shared/serverTime.js";
+import { dateLocale } from "@shared/i18n/translate.js";
 
 const OrdersPage = () => {
   usePageHead("Orders", { noindex: true });
@@ -100,7 +101,7 @@ const OrdersPage = () => {
                     <OrderStatusBadge status={order.order_status} />
                   </span>
                   <span className="mt-1 block text-sm" style={{ color: "var(--text-muted)" }}>
-                    {order.order_number} · {serverDate(order.created_at).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })}
+                    {order.order_number} · {serverDate(order.created_at).toLocaleDateString(dateLocale(), { year: "numeric", month: "short", day: "numeric" })}
                     {order.current_location_name ? ` · ${order.current_location_name}` : ""}
                   </span>
                   <span className="mt-1 block font-semibold sm:hidden">{formatMoneyTzs(order.total_tzs)}</span>

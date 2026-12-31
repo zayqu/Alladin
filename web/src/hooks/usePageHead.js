@@ -1,4 +1,5 @@
 import React from "react";
+import { translate } from "@shared/i18n/translate.js";
 import { useLocation } from "react-router-dom";
 import { useStoreThemeStore } from "@/stores/storeThemeStore.js";
 
@@ -41,9 +42,11 @@ function writeSchema(graph) {
  * for the first page (StorefrontPage), this keeps them right while the customer moves around.
  * What belongs to one page only (description, picture, the product and its price) never stays behind on the next one.
  * `about` is { description, image, schema }, as the API gives it with a product.
- * `title` is empty while the page is still loading; `noindex` is for pages that do not belong in search results.
+ * `words` is empty while the page is still loading; `noindex` is for pages that do not belong in search results.
  */
-export function usePageHead(title, { noindex = false, page = 1, about } = {}) {
+export function usePageHead(words, { noindex = false, page = 1, about } = {}) {
+  // The name of a product is its own; every other title is ours.
+  const title = about ? words : translate(words);
   const { pathname } = useLocation();
   const store = useStoreThemeStore((s) => s.brand.store_name) || "Alladin";
   const welcome = useStoreThemeStore((s) => s.brand.welcome_message);

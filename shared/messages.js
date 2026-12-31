@@ -1,5 +1,6 @@
 /* Messages between a customer and the shop. The same words and rules on the website, in the app and in the admin. */
 import { serverDate } from "./serverTime.js";
+import { dateLocale } from "./i18n/translate.js";
 
 export const CHAT = {
   title: "Messages",
@@ -43,15 +44,15 @@ export const previewText = ({ text, file, mine }) => `${mine ? "You: " : ""}${te
 export function shortTime(value, now = new Date()) {
   const date = serverDate(value);
   return date.toDateString() === now.toDateString()
-    ? date.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })
-    : date.toLocaleDateString(undefined, { day: "numeric", month: "short", ...(date.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }) });
+    ? date.toLocaleTimeString(dateLocale(), { hour: "2-digit", minute: "2-digit" })
+    : date.toLocaleDateString(dateLocale(), { day: "numeric", month: "short", ...(date.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }) });
 }
 
 /** The day above the first message of each day, or null. */
 export function dayAbove(messages, index) {
   const day = (m) => serverDate(m.created_at).toDateString();
   if (index > 0 && day(messages[index - 1]) === day(messages[index])) return null;
-  return serverDate(messages[index].created_at).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
+  return serverDate(messages[index].created_at).toLocaleDateString(dateLocale(), { weekday: "long", day: "numeric", month: "long" });
 }
 
 /** Two lists into one, each message once, oldest first. */
