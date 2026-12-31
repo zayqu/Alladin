@@ -59,7 +59,7 @@ How to use it: work from top to bottom, one thing at a time. A new small request
    - The owner wanted the CJ search all the same (27 Dec): live with update 39. Orders are placed at CJ by hand. Search by photo waits for account level 3
    - Next provider: 1688, when the owner has applied and is approved. It is the best fit for chairs
    - CJ's free limit: 50,000 points a day, one word search 50, one photo search 1,000. No purchase on CJ for 30 days pauses the access
-2. **App update in the stores.** New version number, new App Store text (it still says phones and chargers), Google upload key. Ask the owner before sending it in
+2. **App update in the stores. First thing now** (owner, 31 Dec): both stores still have the July app (iPhone build 25). It only knows Pesapal, cannot order, and shows shillings with a US$ sign. It has no updates over the air, so only a new store version helps. Since update 56 the server sends old apps to the website with a popup and a clear checkout message. New version number, new App Store text (it still says phones and chargers), Google upload key. Ask the owner before sending it in
 3. **Requests and quotes** (part A below): live with update 44, tried by the owner on 28 Dec: works
 4. **Shipping agents** (the owner wants Silent Ocean as the first partner): a page customers can see and an own dashboard for each agent. They offer their price in `order_shipping_quotes`, which already keeps several prices per order. Still to add: the agent on the price and the order, sign-in and rights, only their own orders visible
 5. **Warehouses**: the same, a page and an own dashboard: goods in, storage, goods out. A `warehouses` table and stock per warehouse exist
@@ -123,6 +123,8 @@ To do:
 
 ## Waiting for the owner
 
+- **Asura blocks the app from time to time** (ticket 471606). They confirmed: robot check for the whole server, no exception possible, no date. Decision proposed: move API and database to an own server (DigitalOcean, owner opens the account; look for the $200 credit). Same address `api.daraja.co.tz`, so apps need no change. Asura makes weekly backups only
+- The Google upload key of the July app, or a reset of it in Play Console
 - **Money from other countries** (asked 28 Dec): the bank account is in TZS. The owner asks his bank: does it accept USD and EUR from abroad, SWIFT code and exact account name, fee per payment, and can he open a USD account. Then: bank details per currency (USD account for customers abroad), later cards. Until then the shop says that the exact TZS amount must arrive
 - A lawyer should confirm which currency an order from inside Tanzania may be paid in. Rules of 2025 (GN 198) ask for shillings inside the country; an amendment of 20 Nov 2026 (GN 372) leaves out contracts across the border
 - "Influencer-style Makeup Chair" (from CJ, active since 27 Dec): CJ has no way to ship it to the country asked for and it earns $3.75. Back to draft, or an own agent in China?

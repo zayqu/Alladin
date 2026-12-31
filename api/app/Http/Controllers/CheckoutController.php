@@ -501,6 +501,10 @@ class CheckoutController extends Controller
             if (StoreSetting::current()->maintenance_mode) {
                 return response()->json(['error' => 'We take no new orders right now. Your cart is saved. Please come back soon.', 'code' => 'orders_paused'], 503);
             }
+            // Written into the store apps from before version 1.1.0: they know no other way to pay, and show prices wrongly.
+            if ($request->input('payment_method') === 'pesapal') {
+                return response()->json(['error' => 'This version of the app is too old to place orders. Nothing was ordered or paid. Please order at '.preg_replace('#^https?://(www\.)?#', '', rtrim(config('app.storefront_url'), '/')).' and sign in with the same account.', 'code' => 'app_too_old'], 422);
+            }
 
             $data = $request->validate([
                 'customer_name' => 'required|string|max:191',

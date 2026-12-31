@@ -117,6 +117,19 @@ class StoreSetting extends Model
         $version = $platform ? $this->{$platform.'_app_version'} : null;
         $url = $platform ? $this->{$platform.'_app_url'} : null;
 
+        // The new app is not in the store yet, and the old one cannot take orders any more.
+        if ($platform && ! ($version && $url)) {
+            return [
+                'id' => 'old-app-order-on-website',
+                'title' => 'Please order on our website',
+                'subtitle' => 'This version of the app is too old to place orders. A new one is coming. Your account works on the website too.',
+                'image_url' => null,
+                'link_url' => rtrim(config('app.storefront_url'), '/'),
+                'button_label' => 'Open the shop',
+                'placement' => 'popup',
+            ];
+        }
+
         return $version && $url ? [
             'id' => 'app-update-'.$version,
             'title' => 'A new version of Alladin is ready',
