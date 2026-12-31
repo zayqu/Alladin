@@ -8,6 +8,7 @@ use App\Mail\ShippingQuoteMail;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\ShippingQuote;
+use App\Models\StoreSetting;
 use App\Models\User;
 use App\Services\OrderPaymentFulfillmentService;
 use Database\Seeders\AdminPermissionSeeder;
@@ -92,6 +93,50 @@ class ShippingChoiceTest extends TestCase
         $order = $this->order(['shipping_fee_tzs' => 5])->assertCreated()->json('order');
         $order = Order::findOrFail($order['id']);
         $this->assertEquals([0, 10000, 'alladin'], [$order->shipping_fee_tzs, $order->total_tzs, $order->shipping_by]);
+    }
+
+    public function test_express_is_a_choice_only_while_the_shop_offers_it(): void
+    {
+        StoreSetting::current()->update(['express_time' => null]);
+        $this->order(['shipping_speed' => 'express'])->assertStatus(422)->assertJsonStructure(['errors' => ['shipping_speed']]);
+        $this->assertNull(Order::findOrFail($this->order(self::AGENT + ['shipping_speed' => 'express'])->assertCreated()->json('order.id'))->shipping_speed);
+
+        $this->asAdmin('PUT', 'updateStoreSettings', ['express_time' => '7 days'])->assertSuccessful();
+        $this->getJson('/api/v1/getStoreThemePublic')->assertJsonPath('theme.express_time', '7 days');
+        $id = $this->order(['shipping_speed' => 'express'])->assertCreated()->json('order.id');
+        $this->getJson("/api/v1/customer/getMyOrder/{$id}")->assertOk()->assertJsonPath('order.shipping_speed', 'express');
+        $order = Order::findOrFail($id);
+        (new OwnerOrderMail($order))->assertSeeInHtml('EXPRESS');
+        (new OrderConfirmationMail($order, 'TZS', 'TZS', 'Pay here'))->assertSeeInHtml('express shipping price');
+    }
+
+    public function test_a_customer_can_take_an_own_agent_until_a_shipping_price_is_accepted(): void
+    {
+        $agent = ['shipping_by' => null] + self::AGENT;
+        $order = $this->packed([]);
+        $this->asAdmin('POST', "sendShippingQuote/{$order->id}", ['amount_tzs' => 5000])->assertCreated();
+
+        Sanctum::actingAs(User::factory()->create());
+        $this->postJson("/api/v1/customer/useOwnAgent/{$order->id}", $agent)->assertNotFound();
+        Sanctum::actingAs($this->customer);
+        $this->postJson("/api/v1/customer/useOwnAgent/{$order->id}", ['agent_phone' => '1'] + $agent)->assertStatus(422)->assertJsonStructure(['errors' => ['agent_phone']]);
+        $this->postJson("/api/v1/customer/useOwnAgent/{$order->id}", $agent)->assertOk();
+
+        $order->refresh();
+        $this->assertSame(['own_agent', 'Silent Ocean', 'Guangzhou', 'China', null], [$order->shipping_by, $order->agent_name, $order->shipping_city, $order->shipping_country, $order->shipping_region]);
+        $this->assertSame('withdrawn', ShippingQuote::sole()->status);
+        $this->assertArrayHasKey('ship', $this->waiting());
+        Sanctum::actingAs($this->customer);
+        $seen = $this->getJson("/api/v1/customer/getMyOrder/{$order->id}")->assertOk()->assertDontSee('Address before')->json('activities');
+        $this->assertContains('Goes to your own agent', array_column($seen, 'title'));
+
+        // An accepted price is money on its way: now only the team can change it.
+        $second = $this->packed([]);
+        $this->asAdmin('POST', "sendShippingQuote/{$second->id}", ['amount_tzs' => 5000])->assertCreated();
+        Sanctum::actingAs($this->customer);
+        $this->postJson("/api/v1/customer/answerShippingQuote/{$second->id}", ['quote_id' => ShippingQuote::latest('id')->value('id'), 'accept' => true])->assertOk();
+        $this->postJson("/api/v1/customer/useOwnAgent/{$second->id}", $agent)->assertStatus(422)->assertJsonStructure(['errors' => ['shipping']]);
+        $this->assertSame('alladin', $second->fresh()->shipping_by);
     }
 
     public function test_an_own_agent_gets_the_goods_in_china_and_needs_no_shipping_price(): void

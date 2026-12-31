@@ -10,6 +10,8 @@ const prefixes = [
 ];
 
 const config = {
+  // A link may open the app on any page; the shop stays behind it, so there is a way back.
+  initialRouteName: "Tabs",
   screens: {
     Tabs: {
       screens: {
@@ -42,6 +44,8 @@ const config = {
     Brands: "brands",
     Help: "help",
     ReturnsPolicy: "returns",
+    Terms: "terms",
+    ShippingAgents: "shipping-agents",
     ForgotPassword: "auth/forgot-password",
   },
 };
@@ -64,6 +68,7 @@ function getStateFromPath(path, options = config) {
     if (hasFilters) {
       return {
         routes: [
+          { name: "Tabs" },
           {
             name: "ProductList",
             params: {
@@ -88,14 +93,14 @@ function getStateFromPath(path, options = config) {
   const categoryMatch = normalized.match(/^categories\/([^/]+)$/);
   if (categoryMatch) {
     return {
-      routes: [{ name: "ProductList", params: { categorySlug: decodeURIComponent(categoryMatch[1]), title: "Category" } }],
+      routes: [{ name: "Tabs" }, { name: "ProductList", params: { categorySlug: decodeURIComponent(categoryMatch[1]), title: "Category" } }],
     };
   }
 
   const brandMatch = normalized.match(/^brands\/([^/]+)$/);
   if (brandMatch) {
     return {
-      routes: [{ name: "ProductList", params: { brandSlug: decodeURIComponent(brandMatch[1]), title: "Brand" } }],
+      routes: [{ name: "Tabs" }, { name: "ProductList", params: { brandSlug: decodeURIComponent(brandMatch[1]), title: "Brand" } }],
     };
   }
 

@@ -64,6 +64,7 @@ const PATH_TO_SUBMENU = [
   ["/orders/all", "ord-all"],
   ["/orders/pending", "ord-pending"],
   ["/orders/shipping", "ord-shipping"],
+  ["/orders/agents", "ord-agents"],
   ["/orders/returns", "ord-returns"],
   ["/orders/refunds", "ord-refunds"],
   ["/orders/view", "ord-all"],

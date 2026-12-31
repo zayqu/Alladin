@@ -12,6 +12,20 @@ import { HiOutlineShoppingBag } from "react-icons/hi2";
 import toast from "react-hot-toast";
 import ImageUploadField from "@/components/ImageUploadField.jsx";
 import { resolveMediaUrl } from "@/utils/mediaUrl.js";
+import { RETURNS_DRAFT, TERMS_DRAFT } from "@/content/policyDrafts.js";
+
+/** A page the owner writes. While the box is empty, our draft can be put in it; customers see it only after saving. */
+function OwnerText({ title, draft, value, onChange }) {
+  return (
+    <div className="admin-card p-5 space-y-3">
+      <h2 className="admin-section-title">{title}</h2>
+      <p className="text-sm text-zinc-500">Customers read this in the shop and the app. While it is empty, they see no such page.</p>
+      {value.trim() ? null : <button type="button" onClick={() => onChange(draft)} className="admin-btn-outline">Start with our draft</button>}
+      <textarea aria-label={title} value={value} onChange={(event) => onChange(event.target.value)} rows={value ? 16 : 4} className="admin-input w-full" />
+      {value === draft ? <p role="status" className="text-sm font-medium">This is our draft. Read it, change what you want, then save. A lawyer should look at it.</p> : null}
+    </div>
+  );
+}
 
 const emptyToNull = (v) => {
   const t = typeof v === "string" ? v.trim() : v;
@@ -48,8 +62,12 @@ const GeneralSettingsPage = () => {
     secondaryColor: "#0a0a0a",
     welcomeMessage: "",
     deliveryTime: "",
+    expressTime: "",
     shipsFrom: "",
     returnsPolicy: "",
+    termsOfService: "",
+    reviewAskDays: 3,
+    googleReviewUrl: "",
     privacyPolicy: "",
     privacyPolicyVersion: 0,
     privacyPolicyUpdatedAt: null,
@@ -88,8 +106,12 @@ const GeneralSettingsPage = () => {
     form.value.secondaryColor = s.secondary_color ?? "#0a0a0a";
     form.value.welcomeMessage = s.welcome_message ?? "";
     form.value.deliveryTime = s.delivery_time ?? "";
+    form.value.expressTime = s.express_time ?? "";
     form.value.shipsFrom = s.ships_from ?? "";
     form.value.returnsPolicy = s.returns_policy ?? "";
+    form.value.termsOfService = s.terms_of_service ?? "";
+    form.value.reviewAskDays = s.review_ask_days ?? 3;
+    form.value.googleReviewUrl = s.google_review_url ?? "";
     form.value.privacyPolicy = s.privacy_policy ?? "";
     form.value.privacyPolicyVersion = Number(s.privacy_policy_version ?? 0);
     form.value.privacyPolicyUpdatedAt = s.privacy_policy_updated_at ?? null;
@@ -122,8 +144,12 @@ const GeneralSettingsPage = () => {
     secondary_color: emptyToNull(form.value.secondaryColor) ?? "#0a0a0a",
     welcome_message: emptyToNull(form.value.welcomeMessage),
     delivery_time: emptyToNull(form.value.deliveryTime),
+    express_time: emptyToNull(form.value.expressTime),
     ships_from: emptyToNull(form.value.shipsFrom),
     returns_policy: emptyToNull(form.value.returnsPolicy),
+    terms_of_service: emptyToNull(form.value.termsOfService),
+    review_ask_days: Number(form.value.reviewAskDays),
+    google_review_url: emptyToNull(form.value.googleReviewUrl),
     privacy_policy: emptyToNull(form.value.privacyPolicy),
   });
 
@@ -691,9 +717,14 @@ const GeneralSettingsPage = () => {
             onChange={(event) => {
               form.value.deliveryTime = event.target.value;
             }}
-            placeholder="30 to 35 days after payment, or 7 days by express, depending on your country"
+            placeholder="30 to 35 days after payment, depending on your country"
             className={classList("admin-input w-full")}
           />
+          <div>
+            <label htmlFor="express-time" className="admin-label">Express delivery time</label>
+            <input id="express-time" type="text" maxLength={120} value={form.value.expressTime ?? ""} onChange={(event) => { form.value.expressTime = event.target.value; }} placeholder="7 days" className="admin-input w-full" />
+            <p className="mt-1 text-sm text-zinc-500">Customers can then choose normal or express at checkout. Leave it empty if you do not offer express.</p>
+          </div>
           <div>
             <label htmlFor="ships-from" className="admin-label">Orders leave from</label>
             <input id="ships-from" type="text" maxLength={120} value={form.value.shipsFrom ?? ""} onChange={(event) => { form.value.shipsFrom = event.target.value; }} placeholder="Guangzhou, China" className="admin-input w-full" />
@@ -701,20 +732,21 @@ const GeneralSettingsPage = () => {
           </div>
         </div>
 
-        <div className={classList("admin-card p-5 space-y-4")}>
-          <h2 className={classList("admin-section-title")}>Returns and refunds</h2>
-          <p className={classList("text-xs text-zinc-500 -mt-1")}>
-            Customers read this in the shop and the app. Change it whenever you want. While it is empty, they see no such page.
-          </p>
-          <textarea
-            aria-label="Returns and refunds"
-            value={form.value.returnsPolicy ?? ""}
-            onChange={(event) => {
-              form.value.returnsPolicy = event.target.value;
-            }}
-            rows={12}
-            className={classList("admin-input w-full")}
-          />
+        <OwnerText title="Returns and refunds" draft={RETURNS_DRAFT} value={form.value.returnsPolicy ?? ""} onChange={(text) => { form.value.returnsPolicy = text; }} />
+        <OwnerText title="Terms of service" draft={TERMS_DRAFT} value={form.value.termsOfService ?? ""} onChange={(text) => { form.value.termsOfService = text; }} />
+
+        <div className="admin-card p-5 space-y-4">
+          <h2 className="admin-section-title">Customer reviews</h2>
+          <div>
+            <label htmlFor="review-days" className="admin-label">Ask for a review, days after an order is delivered</label>
+            <input id="review-days" type="number" min={0} max={60} required value={form.value.reviewAskDays ?? 3} onChange={(event) => { form.value.reviewAskDays = event.target.value; }} className="admin-input w-28" />
+            <p className="mt-1 text-sm text-zinc-500">Every customer is asked once for each order, by email and in their notifications. Not while a problem is reported. With an own agent we wait 30 days more. Write 0 to ask nobody.</p>
+          </div>
+          <div>
+            <label htmlFor="google-review" className="admin-label">Link to your Google reviews</label>
+            <input id="google-review" type="url" maxLength={500} value={form.value.googleReviewUrl ?? ""} onChange={(event) => { form.value.googleReviewUrl = event.target.value; }} placeholder="https://g.page/r/…/review" className="admin-input w-full" />
+            <p className="mt-1 text-sm text-zinc-500">From your Google Business Profile, under “Ask for reviews”. While it is empty, customers only review the products in the shop.</p>
+          </div>
         </div>
 
         <div

@@ -100,7 +100,7 @@
           @if ($order->shipping_by === 'own_agent')
           We hand your goods to your agent: {{ $order->agent_name }}, {{ $order->agent_phone }}{{ $order->agent_mark ? ', shipping mark '.$order->agent_mark : '' }}. You pay your agent for shipping.
           @elseif ((float) $order->shipping_fee_tzs <= 0 && ! (! $bankDetails && $order->stock_short))
-          After packing we send you the shipping price. You accept and pay it before we ship.
+          After packing we send you the {{ $order->shipping_speed === 'express' ? 'express ' : '' }}shipping price. You accept and pay it before we ship.
           @endif
         </p>
 

@@ -181,7 +181,7 @@ const StoreSettingsPage = () => {
           <label className="text-xs text-zinc-500" htmlFor="currency-auto-rate">Daily rate</label>
           <select id="currency-auto-rate" value={form.auto_rate ? "1" : "0"} onChange={(e) => setField("auto_rate", e.target.value === "1")}
             className="admin-input w-full">
-            <option value="1">Automatic (international rate)</option>
+            <option value="1">International rate, every day</option>
             <option value="0">Set by me</option>
           </select>
         </div>
@@ -216,7 +216,7 @@ const StoreSettingsPage = () => {
         <div>
           <h1 className="admin-page-title">Currencies</h1>
           <p className="admin-page-subtitle">
-            Automatic rates follow one international feed every day. Customers see the currency of their country, or dollars when it is not in this list.
+            International rates are renewed every day from one source. Customers see the currency of their country, or dollars when it is not in this list.
           </p>
         </div>
         <button onClick={() => { setAddMode(true); setEditId(null); setForm(defaultForm); }}
@@ -282,7 +282,7 @@ const StoreSettingsPage = () => {
                       {Number(c.rate_to_tzs).toLocaleString()}
                       {c.code !== "TZS" && (
                         <span className="block text-xs text-zinc-400">
-                          {!c.auto_rate ? "Set by you" : c.rate_date ? `Automatic, ${String(c.rate_date).slice(0, 10)}` : "Automatic"}
+                          {!c.auto_rate ? "Set by you" : c.rate_date ? `International, ${String(c.rate_date).slice(0, 10)}` : "International"}
                         </span>
                       )}
                     </td>

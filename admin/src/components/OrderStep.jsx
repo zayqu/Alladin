@@ -7,6 +7,7 @@ import { formatApiErrorMessage } from "@/utils/apiError.js";
 import { OWN_AGENT, agentWords } from "@shared/shipping.js";
 import { serverDate } from "@shared/serverTime.js";
 import { exactTzs } from "@shared/settlement.js";
+import AgentPrices from "@/components/AgentPrices.jsx";
 import ShippingPrice from "@/components/ShippingPrice.jsx";
 
 /** Which step the order is at now. With the customer's own agent there is no shipping price. */
@@ -58,10 +59,12 @@ function Places({ order, places, busy, onSave }) {
 }
 
 /** The one thing to do now. Everything else about the order is below, folded away. */
-export default function OrderStep({ order, quote, places, hasProof, proofSent, dispatchProblem, busy, canEdit, canPrice, onPaid, onTakeStock, onChanged }) {
+export default function OrderStep({ order, quote, agentJobs = [], places, hasProof, proofSent, dispatchProblem, busy, canEdit, canPrice, onPaid, onTakeStock, onChanged }) {
   const [saving, setSaving] = React.useState(false);
   const { key, own, names, at } = stepOf(order, quote);
-  const agent = agentWords(order, "the");
+  const agent = agentWords(order).replace("your", "the");
+  /** The shipping agent who works for us on this order. */
+  const chosen = agentJobs.find((job) => ["chosen", "collect", "way", "done"].includes(job.step));
 
   const save = async (request, done) => {
     setSaving(true);
@@ -108,14 +111,19 @@ export default function OrderStep({ order, quote, places, hasProof, proofSent, d
     title = { offered: "Wait for the customer’s answer", accepted: "Wait for the shipping money" }[quote?.status] ?? "Send the shipping price";
     waiting = ["offered", "accepted"].includes(quote?.status);
     text = null;
-    action = <ShippingPrice key={`${quote?.id}-${quote?.status}`} bare order={order} quote={quote} canEdit={canPrice} onChanged={onChanged} />;
+    action = (
+      <div className="space-y-6">
+        {["accepted"].includes(quote?.status) ? null : <AgentPrices key={agentJobs.map((j) => j.step).join()} order={order} jobs={agentJobs} canEdit={canPrice} onChanged={onChanged} />}
+        <ShippingPrice key={`${quote?.id}-${quote?.status}`} bare order={order} quote={quote} cost={chosen} canEdit={canPrice} onChanged={onChanged} />
+      </div>
+    );
   } else if (key === "leave") {
     title = own ? `Bring the goods to ${agent}` : "Hand the goods over";
-    text = dispatchProblem ?? (own ? `${[order.agent_phone, order.shipping_address_line1, order.shipping_city].filter(Boolean).join(", ")}.${order.agent_mark ? ` Write ${order.agent_mark} on every carton.` : ""}` : "Shipping is paid. Press the button when the goods have left you.");
+    text = dispatchProblem ?? (own ? `${[order.agent_phone, order.shipping_address_line1, order.shipping_city].filter(Boolean).join(", ")}.${order.agent_mark ? ` Write ${order.agent_mark} on every carton.` : ""}` : chosen ? `Shipping is paid. ${chosen.agent} got an email and collects the goods. They press the button themselves; you can also press it here.` : "Shipping is paid. Press the button when the goods have left you.");
     action = dispatchProblem ? null : button("The goods have left", () => move("shipped", { title: "Have the goods left?", message: "The customer sees that the order is on the way.", confirmLabel: "Yes, they left" }, "The customer sees that the order is on the way"));
   } else if (key === "way") {
     title = own ? `Did ${agent} get the goods?` : "Where are the goods now?";
-    text = own ? (hasProof ? "Proof is saved in this order. Press the button when the agent has everything." : "First save photos of the cartons and the agent’s signed receipt below. Then press the button.") : "Tap the place. The customer sees it on the route.";
+    text = own ? (hasProof ? "Proof is saved in this order. Press the button when the agent has everything." : "First save photos of the cartons and the agent’s signed receipt below. Then press the button.") : `${chosen ? `${chosen.agent} has the goods and reports the way. ` : ""}Tap the place. The customer sees it on the route.`;
     const arrived = button(own ? "The agent has them" : "The customer has them", () => move("delivered", { title: own ? "Does the agent have the goods?" : "Does the customer have the goods?", message: own && !hasProof ? "No photo or signed receipt is saved in this order yet. Without it you cannot show later that the agent got the goods. This finishes the order." : "This finishes the order.", confirmLabel: "Yes, finish the order" }, "The order is finished"), own ? undefined : "admin-btn-outline");
     action = own ? arrived : (
       <>

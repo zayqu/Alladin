@@ -153,6 +153,9 @@ class CustomerController extends Controller
 
             $items = DB::table('order_items')->where('order_id', $id)->get();
             ProductPhotos::onLines($items, 'product_image');
+            $reviewed = DB::table('product_reviews')->where('user_id', $user->id)->whereIn('product_id', $items->pluck('product_id')->filter())->whereNull('deleted_at')->pluck('product_id');
+            $slugs = DB::table('products')->whereIn('id', $items->pluck('product_id')->filter())->whereNull('deleted_at')->where('status', 'active')->pluck('slug', 'id');
+            $items->each(fn ($item) => $item->product_slug = $slugs[$item->product_id] ?? null)->each(fn ($item) => $item->reviewed = $reviewed->contains($item->product_id));
 
             $payments = DB::table('payments')
                 ->where('order_id', $id)

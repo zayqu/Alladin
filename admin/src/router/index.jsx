@@ -34,6 +34,10 @@ import AllOrdersPage from "@/pages/orders/AllOrdersPage.jsx";
 import OrderDetailPage from "@/pages/orders/OrderDetailPage.jsx";
 import PendingOrdersPage from "@/pages/orders/PendingOrdersPage.jsx";
 import ShippingPage from "@/pages/orders/ShippingPage.jsx";
+import ShippingAgentsPage from "@/pages/orders/ShippingAgentsPage.jsx";
+import AgentLayout from "@/layouts/AgentLayout.jsx";
+import AgentJobsPage from "@/pages/agent/AgentJobsPage.jsx";
+import AgentJobPage from "@/pages/agent/AgentJobPage.jsx";
 import ReturnsPage from "@/pages/orders/ReturnsPage.jsx";
 import AddReturnPage from "@/pages/orders/AddReturnPage.jsx";
 import EditReturnPage from "@/pages/orders/EditReturnPage.jsx";
@@ -98,8 +102,21 @@ import {
   parentListPath,
 } from "@/stores/permissionStore.js";
 
+/** The pages of a shipping agent. After signing in, the agent comes back to the page from the email. */
+const AgentRoute = () => {
+  const isAuthenticated = useUserStore((state) => state.isAuthenticated);
+  const isAgent = useUserStore((state) => state.user?.is_agent);
+  const { pathname } = useLocation();
+  if (!isAuthenticated()) {
+    sessionStorage.setItem("alladin-admin-return-to", pathname);
+    return <Navigate to="/" replace />;
+  }
+  return isAgent ? <AgentLayout /> : <Navigate to="/dashboard" replace />;
+};
+
 const ProtectedRoute = ({ children }) => {
   const isAuthenticated = useUserStore((state) => state.isAuthenticated);
+  const isAgent = useUserStore((state) => state.user?.is_agent);
   const loaded = usePermissionStore((s) => s.loaded);
   const loadError = usePermissionStore((s) => s.loadError);
   const fetchPermissions = usePermissionStore((s) => s.fetchMyPermissions);
@@ -109,6 +126,7 @@ const ProtectedRoute = ({ children }) => {
   if (!isAuthenticated()) {
     return <Navigate to="/" replace />;
   }
+  if (isAgent) return <Navigate to="/agent" replace />;
 
   if (!loaded) {
     if (loadError) {
@@ -170,6 +188,14 @@ const router = createBrowserRouter([
     ],
   },
   {
+    path: "/agent",
+    element: <AgentRoute />,
+    children: [
+      { index: true, element: <AgentJobsPage /> },
+      { path: "jobs/:id", element: <AgentJobPage /> },
+    ],
+  },
+  {
     path: "/",
     element: <MainLayout />,
     children: [
@@ -200,6 +226,7 @@ const router = createBrowserRouter([
       { path: "orders/view/:id", element: protectedElement(<OrderDetailPage />) },
       { path: "orders/pending", element: protectedElement(<PendingOrdersPage />) },
       { path: "orders/shipping", element: protectedElement(<ShippingPage />) },
+      { path: "orders/agents", element: protectedElement(<ShippingAgentsPage />) },
       { path: "orders/returns", element: protectedElement(<ReturnsPage />) },
       { path: "orders/returns/add", element: protectedElement(<AddReturnPage />) },
       { path: "orders/returns/edit/:id", element: protectedElement(<EditReturnPage />) },

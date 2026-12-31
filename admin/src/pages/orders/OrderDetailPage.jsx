@@ -15,7 +15,7 @@ import OrderEmails from "@/components/OrderEmails.jsx";
 import PaymentProofs from "@/components/PaymentProofs.jsx";
 import HandoverFiles from "@/components/HandoverFiles.jsx";
 import OrderStep from "@/components/OrderStep.jsx";
-import { OWN_AGENT, agentLines } from "@shared/shipping.js";
+import { OWN_AGENT, agentLines, isExpress } from "@shared/shipping.js";
 import { serverDate } from "@shared/serverTime.js";
 import { exactTzs } from "@shared/settlement.js";
 
@@ -74,6 +74,9 @@ function formatActivityRow(log) {
   if (log.activity_type === "shipping_refund") return { when, who, summary: `Shipping money ${log.new_value === "returned" ? "given back" : "kept"}: ${log.note}` };
   if (log.activity_type === "refund_reference") return { when, who, summary: `Refund reference: ${log.note}` };
 
+  if (log.activity_type === "own_agent") return { when, who, summary: `The customer now uses an own agent: ${log.note}` };
+  if (log.activity_type === "delivery_address") return { when, who, summary: log.note };
+
   return { when, who, summary: "Order updated" };
 }
 
@@ -98,6 +101,7 @@ const OrderDetailPage = () => {
   const [proofs, setProofs] = React.useState([]);
   const [quote, setQuote] = React.useState(null);
   const [allQuotes, setAllQuotes] = React.useState([]);
+  const [agentJobs, setAgentJobs] = React.useState([]);
   const [route, setRoute] = React.useState(null);
   const [handover, setHandover] = React.useState([]);
   /** Why the goods may not leave yet, or null. */
@@ -126,6 +130,7 @@ const OrderDetailPage = () => {
       setProofs(data.payment_proofs ?? []);
       setQuote(data.shipping_quote ?? null);
       setAllQuotes(data.shipping_quotes ?? []);
+      setAgentJobs(data.agent_jobs ?? []);
       setRoute(data.route ?? null);
       setHandover(data.handover ?? []);
       setDispatchProblem(data.order.dispatched_at ? null : data.dispatch_problem ?? null);
@@ -236,7 +241,7 @@ const OrderDetailPage = () => {
         </button>
         <div className="min-w-0 flex-1 basis-60">
           <h1 className="admin-page-title">{order.order_number} · {order.customer_name}</h1>
-          <p className="admin-page-subtitle">{pieces} {pieces === 1 ? "piece" : "pieces"} · placed {dateTime(order.created_at)}</p>
+          <p className="admin-page-subtitle">{pieces} {pieces === 1 ? "piece" : "pieces"} · placed {dateTime(order.created_at)}{isExpress(order) ? <strong> · Express</strong> : null}</p>
         </div>
         {order.user_id && canMessage ? <Link to={`/customers/messages/order-${order.id}`} className="admin-btn-outline">Message customer</Link> : null}
       </div>
@@ -252,7 +257,7 @@ const OrderDetailPage = () => {
         <div className="admin-notice" role="status">This order is cancelled.{order.payment_status === "paid" ? " It was paid: give the money back, then record the refund below." : ""}</div>
       ) : null}
 
-      <OrderStep order={order} quote={quote} places={locations} hasProof={handover.length > 0} proofSent={proofs[0]?.status === "sent"} dispatchProblem={dispatchProblem} busy={savingPayment || savingOrder} canEdit={canEdit} canPrice={canAction("ord-shipping", "edit")} onPaid={markPaid} onTakeStock={takeStock} onChanged={() => void fetchOrder()} />
+      <OrderStep order={order} quote={quote} agentJobs={agentJobs} places={locations} hasProof={handover.length > 0} proofSent={proofs[0]?.status === "sent"} dispatchProblem={dispatchProblem} busy={savingPayment || savingOrder} canEdit={canEdit} canPrice={canAction("ord-shipping", "edit")} onPaid={markPaid} onTakeStock={takeStock} onChanged={() => void fetchOrder()} />
 
       <div className="grid items-start gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">

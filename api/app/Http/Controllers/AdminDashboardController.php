@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\DatabaseBackup;
+use App\Services\OrderMailer;
 use App\Services\ShippingQuotes;
 use App\Support\PanelRoles;
 use Exception;
@@ -147,6 +148,9 @@ class AdminDashboardController extends Controller
             'prepare' => $orders()->where('order_status', 'awaiting_fulfillment')->where('payment_status', 'paid'),
             'stock_short' => $orders()->where('stock_short', true),
             'failed_emails' => DB::table('order_emails')->where('status', 'failed')->whereNotNull('order_id'),
+            'late_emails' => OrderMailer::late(),
+            'agent_prices' => ShippingQuotes::needingPrice($shipping())->join('shipping_agent_jobs as j', 'j.order_id', '=', 'o.id')->where('j.status', 'offered')->where('j.valid_until', '>=', now()->toDateString())
+                ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('shipping_agent_jobs as c')->whereColumn('c.order_id', 'o.id')->where('c.status', 'chosen')),
             'shipping_price' => ShippingQuotes::needingPrice($shipping()),
             'shipping_money' => ShippingQuotes::awaitingMoney($shipping()),
             'ship' => ShippingQuotes::readyToShip($shipping()),
@@ -164,7 +168,7 @@ class AdminDashboardController extends Controller
         foreach ($queues as $code => $query) {
             if ($waiting = (clone $query)->count()) {
                 $timed = ! in_array($code, ['out_of_stock', 'no_photo', 'no_price'], true);
-                $out[] = ['code' => $code, 'waiting' => $waiting, 'oldest' => $timed ? $query->min(['proofs' => 'pp.created_at', 'messages' => 'c.last_message_at', 'price_requests' => 'qr.waiting_since'][$code] ?? 'created_at') : null];
+                $out[] = ['code' => $code, 'waiting' => $waiting, 'oldest' => $timed ? $query->min(['proofs' => 'pp.created_at', 'messages' => 'c.last_message_at', 'price_requests' => 'qr.waiting_since', 'late_emails' => 'next_try_at', 'agent_prices' => 'j.answered_at'][$code] ?? 'created_at') : null];
             }
         }
 

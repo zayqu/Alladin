@@ -39,7 +39,8 @@ class SourcingProductTest extends TestCase
                 'productNameEn' => 'Chair Cover ', 'productSku' => 'CJ1', 'bigImage' => 'https://cf.cjdropshipping.com/a.jpg',
                 'productImageSet' => ['https://cf.cjdropshipping.com/a.jpg', 'https://cf.cjdropshipping.com/broken.jpg', 'https://cf.cjdropshipping.com/b.jpg', 'http://127.0.0.1/secret', 'https://evil.example/x.jpg'],
                 'description' => '<p><b>Product information:</b><br>Fabric&nbsp;cotton &amp; silk</p><p>Product Image:</p><img src=x><script>',
-                'variants' => [['vid' => 'V-1', 'variantKey' => 'Red-M', 'variantSku' => 'CJ1-R', 'variantSellPrice' => 1.93, 'variantWeight' => 133]],
+                'variants' => [['vid' => 'V-1', 'variantKey' => 'Red-M', 'variantSku' => 'CJ1-R', 'variantSellPrice' => 1.93, 'variantWeight' => 133, 'variantImage' => 'https://cf.cjdropshipping.com/red.jpg'],
+                    ['vid' => 'V-2', 'variantKey' => 'Blue-M', 'variantSku' => 'CJ1-B', 'variantSellPrice' => 2.50, 'variantWeight' => 133, 'variantImage' => 'https://cf.cjdropshipping.com/b.jpg']],
             ]),
             '*/freightCalculate' => fn () => $ok($this->routes),
             '*/broken.jpg' => Http::response('', 404),
@@ -72,7 +73,7 @@ class SourcingProductTest extends TestCase
 
     public function test_added_once_as_a_draft_with_own_photos_and_own_price(): void
     {
-        $id = $this->postJson('/api/v1/admin/addSourcingProduct', $this->form(['status' => 'active']))->assertCreated()->assertJsonPath('photos', 2)->json('product_id');
+        $id = $this->postJson('/api/v1/admin/addSourcingProduct', $this->form(['status' => 'active', 'quote' => ['quantity' => 20, 'country' => 'ke', 'route' => 'Post', 'price_usd' => 8.63]]))->assertCreated()->assertJsonPath('photos', 2)->json('product_id');
 
         $product = DB::table('products')->find($id);
         $this->assertSame(['draft', 'Red chair cover', 20.0, 'TZS', 10], [$product->status, $product->name, (float) $product->price, $product->currency_code, $product->minimum_order_quantity]);
@@ -81,6 +82,11 @@ class SourcingProductTest extends TestCase
         Storage::disk('public')->assertExists($images[0]->path);
         $this->assertStringNotContainsString('cjdropshipping', $images[0]->image_url);
         $this->getJson("/api/v1/admin/getProduct/{$id}")->assertJsonPath('source.sku', 'CJ1-R')->assertJsonPath('source.option_name', 'Red-M');
+
+        // The chosen colour first, and no photo that shows the other colour.
+        Http::assertSent(fn ($r) => $r->url() === 'https://cf.cjdropshipping.com/red.jpg');
+        Http::assertNotSent(fn ($r) => $r->url() === 'https://cf.cjdropshipping.com/b.jpg');
+        $this->getJson("/api/v1/admin/getProduct/{$id}")->assertJsonPath('source.quote_quantity', 20)->assertJsonPath('source.quote_country', 'KE')->assertJsonPath('source.quote_route', 'Post');
 
         // Customers never see where it comes from or what it costs us.
         DB::table('products')->where('id', $id)->update(['status' => 'active']);
@@ -96,7 +102,7 @@ class SourcingProductTest extends TestCase
 
     public function test_wrong_input_adds_nothing(): void
     {
-        foreach ([['price' => 0], ['category_id' => 99], ['currency_code' => 'XXX'], ['id' => '../x'], ['option' => 'V-9']] as $wrong) {
+        foreach ([['price' => 0], ['category_id' => 99], ['currency_code' => 'XXX'], ['id' => '../x'], ['option' => 'V-9'], ['quote' => ['quantity' => 0, 'country' => 'KE', 'route' => 'Post', 'price_usd' => 1]]] as $wrong) {
             $this->postJson('/api/v1/admin/addSourcingProduct', $this->form($wrong))->assertStatus(422);
         }
         $this->assertSame(0, DB::table('products')->count());

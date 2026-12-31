@@ -32,7 +32,7 @@ export default function HandoverFiles({ order, files, colors }) {
                 <PrivatePhoto path={`getHandoverFile/${file.id}`} size={size} label={file.note || HANDOVER.photo} />
               </TouchableOpacity>
             )}
-            {file.note ? <Text style={{ color: colors.text, fontSize: 14, marginTop: 6 }}>{file.note}</Text> : null}
+            {file.note ? <Text style={{ color: colors.text, fontSize: 14, marginTop: 6 }} data-own="1">{file.note}</Text> : null}
           </View>
         ))}
       </View>

@@ -16,6 +16,7 @@ class RoleSeeder extends Seeder
             ['name' => 'manager', 'label' => 'Manager'],
             ['name' => 'staff', 'label' => 'Staff'],
             ['name' => 'customer', 'label' => 'Customer'],
+            ['name' => 'agent', 'label' => 'Shipping agent'],
         ];
 
         foreach ($rows as $row) {

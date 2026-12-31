@@ -10,14 +10,15 @@ const RATES = [
 const USD = RATES[1];
 const TZS = RATES[0];
 
+// \u00a0: the symbol and the number never end up on two lines.
 describe("productPriceMath", () => {
   it("converts TZS product price to USD", () => {
     assert.equal(convertWithRates(26000, "TZS", USD, RATES), 10);
-    assert.equal(formatWithRates(26000, "TZS", USD, RATES), "$ 10.00");
+    assert.equal(formatWithRates(26000, "TZS", USD, RATES), "$\u00a010.00");
   });
 
   it("converts USD product price to TZS display", () => {
-    assert.equal(formatWithRates(10, "USD", TZS, RATES), "TZS 26,000");
+    assert.equal(formatWithRates(10, "USD", TZS, RATES), "TZS\u00a026,000");
   });
 
   it("returns em dash for invalid amounts", () => {

@@ -114,7 +114,7 @@ export default function BannersPage() {
         onClose={() => setImportOpen(false)}
         onComplete={refresh}
         title="Import banners from Excel"
-        description="Download the template, add banner rows with image_url and placement, then upload. Remote images are downloaded automatically."
+        description="Download the template, add banner rows with image_url and placement, then upload. We copy the images to the shop."
         entityLabel="banner"
         downloadTemplate={downloadBannerImportTemplate}
         parseFile={parseBannerImportFile}

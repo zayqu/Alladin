@@ -107,6 +107,11 @@ final class AdminRoutePermissions
         'getOrder' => ['ord-all', 'view'],
         'updateOrderShipment' => ['ord-shipping', 'edit'],
         'sendShippingQuote' => ['ord-shipping', 'edit'],
+        'getShippingAgents' => ['ord-agents', 'view'],
+        'saveShippingAgent' => ['ord-agents', 'edit'],
+        'deleteShippingAgent' => ['ord-agents', 'edit'],
+        'askShippingAgents' => ['ord-shipping', 'edit'],
+        'chooseShippingAgent' => ['ord-shipping', 'edit'],
         'markShippingPaid' => ['ord-shipping', 'edit'],
         'withdrawShippingQuote' => ['ord-shipping', 'edit'],
         'addHandoverFiles' => ['ord-shipping', 'edit'],
@@ -119,6 +124,7 @@ final class AdminRoutePermissions
         'updateOrderStatus' => ['ord-all', 'edit'],
         'takeOrderStock' => ['ord-all', 'edit'],
         'sendOrderEmail' => ['ord-all', 'edit'],
+        'sendLateEmails' => ['ord-all', 'edit'],
 
         // Messages
         'getConversations' => ['cus-messages', 'view'],

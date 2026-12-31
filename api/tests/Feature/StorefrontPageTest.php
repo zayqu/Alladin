@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\Product;
 use App\Models\StoreSetting;
+use App\Models\User;
+use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -66,6 +68,22 @@ class StorefrontPageTest extends TestCase
         $this->assertArrayHasKey('/api/v1/getCategoriesPublic?per_page=100', $page['data']);
     }
 
+    public function test_a_thousand_reviews_do_not_make_the_product_page_heavier(): void
+    {
+        $this->seed(RoleSeeder::class);
+        $product = DB::table('products')->where('slug', 'chair-1')->value('id');
+        $user = User::factory()->create(['name' => 'Asha'])->id;
+        $rows = array_map(fn ($i) => ['product_id' => $product, 'user_id' => $user, 'rating' => $i % 2 ? 5 : 4, 'title' => "R{$i}", 'is_approved' => $i > 0, 'created_at' => now()->subMinutes(1001 - $i)], range(0, 1000));
+        foreach (array_chunk($rows, 100) as $part) {
+            DB::table('product_reviews')->insert($part);
+        }
+
+        $reviews = $this->page('/products/chair-1', 2)['data']['/api/v1/getProductReviews/chair-1'];
+        $this->assertSame([10, 1000, 4.5, 'R1000'], [count($reviews['reviews']), $reviews['total'], $reviews['average'], $reviews['reviews'][0]['title']]);
+        $this->getJson('/api/v1/getProductReviews/chair-1?page=2')->assertOk()->assertJsonPath('reviews.0.title', 'R990')->assertJsonPath('reviews.0.customer_name', 'Asha')->assertJsonMissingPath('reviews.0.user_id');
+        $this->getJson('/api/v1/getProductReviews/chair-1?page=101')->assertOk()->assertJsonCount(0, 'reviews');
+    }
+
     public function test_lists_have_pages_and_empty_or_missing_ones_are_not_offered(): void
     {
         $first = $this->page('/categories/chairs');
@@ -115,6 +133,10 @@ class StorefrontPageTest extends TestCase
         StoreSetting::current()->update(['returns_policy' => 'Tell us within 7 days.']);
         $this->getJson('/api/v1/storefront/page?path=/returns')->assertJsonPath('status', 200)->assertSee('Tell us within 7 days.');
         $this->getJson('/api/v1/getReturnsPolicyPublic')->assertJsonPath('policy.content', 'Tell us within 7 days.');
-        $this->get('/api/v1/storefront/sitemap')->assertSee('/returns');
+        $this->get('/api/v1/storefront/sitemap')->assertSee('/returns')->assertDontSee('/terms');
+        $this->getJson('/api/v1/storefront/page?path=/terms')->assertJsonPath('status', 404);
+        StoreSetting::current()->update(['terms_of_service' => 'You pay by bank transfer.']);
+        $this->getJson('/api/v1/storefront/page?path=/terms')->assertJsonPath('status', 200)->assertSee('You pay by bank transfer.');
+        $this->getJson('/api/v1/getTermsPublic')->assertJsonPath('policy.content', 'You pay by bank transfer.');
     }
 }

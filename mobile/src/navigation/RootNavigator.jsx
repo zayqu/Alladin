@@ -28,7 +28,8 @@ import RequestScreen from "../screens/RequestScreen";
 import QuoteScreen from "../screens/QuoteScreen";
 import NotificationsScreen from "../screens/NotificationsScreen";
 import NoticeSettingsScreen from "../screens/NoticeSettingsScreen";
-import ReturnsPolicyScreen from "../screens/ReturnsPolicyScreen";
+import ShippingAgentsScreen from "../screens/ShippingAgentsScreen";
+import OwnerTextScreen from "../screens/OwnerTextScreen";
 import HelpScreen from "../screens/HelpScreen";
 import ReportProblemScreen from "../screens/ReportProblemScreen";
 import CheckoutScreen from "../screens/CheckoutScreen";
@@ -228,7 +229,9 @@ function MainStack() {
       <Stack.Screen name="NoticeSettings" component={NoticeSettingsScreen} options={{ title: NOTICES.settingsTitle }} />
       <Stack.Screen name="Messages" component={MessagesScreen} options={{ title: "Messages" }} />
       <Stack.Screen name="Conversation" component={ConversationScreen} options={{ title: "Messages" }} />
-      <Stack.Screen name="ReturnsPolicy" component={ReturnsPolicyScreen} options={{ title: "Returns" }} />
+      <Stack.Screen name="ReturnsPolicy" component={OwnerTextScreen} options={{ title: "Returns" }} />
+      <Stack.Screen name="ShippingAgents" component={ShippingAgentsScreen} options={{ title: "Shipping agents" }} />
+      <Stack.Screen name="Terms" component={OwnerTextScreen} options={{ title: "Terms" }} />
       <Stack.Screen name="Help" component={HelpScreen} options={{ title: "Help" }} />
       <Stack.Screen name="Wishlist" component={WishlistScreen} options={{ title: "Wishlist" }} />
       <Stack.Screen name="Profile" component={ProfileScreen} options={{ title: "Profile" }} />

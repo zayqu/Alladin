@@ -7,7 +7,6 @@ use App\Models\StoreSetting;
 use App\Support\MoneyConverter;
 use App\Support\PanelRoles;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -150,7 +149,7 @@ class ExchangeRates
             if ($to) {
                 Mail::mailer(config('mail.default') === 'log' ? 'sendmail' : null)->raw(
                     "Some exchange rates changed more than usual, so Alladin is keeping the previous rate for now:\n\n".implode("\n", array_slice($lines, 0, 20))
-                    ."\n\nIf the new rate is still there tomorrow, it is used automatically. To use it now, open Settings, Store in the admin.",
+                    ."\n\nIf the new rate is still there tomorrow, it is used. To use it now, open Settings, Store in the admin.",
                     fn ($mail) => $mail->to($to)->subject('Alladin: exchange rate held back')
                 );
             }

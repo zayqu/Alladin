@@ -530,7 +530,7 @@ class CheckoutController extends Controller
             $data['shipping_country'] ??= DeliveryDetails::countryFromPhoneCode($user->country_code);
             $problems += DeliveryDetails::check($data);
             if ($data['shipping_by'] === ShippingChoice::OWN_AGENT && isset($problems['shipping_address_line1'])) {
-                $problems['shipping_address_line1'] = 'Enter the full address in China where your agent receives goods.';
+                $problems['shipping_address_line1'] = ShippingChoice::AGENT_ADDRESS;
             }
             if ($problems !== []) {
                 return response()->json([
@@ -657,6 +657,7 @@ class CheckoutController extends Controller
                     'shipping_country' => $data['shipping_country'],
                     'shipping_notes' => $data['shipping_notes'] ?? $data['notes'] ?? null,
                     'shipping_by' => $data['shipping_by'],
+                    'shipping_speed' => $data['shipping_speed'],
                     'agent_name' => $data['agent_name'],
                     'agent_phone' => $data['agent_phone'],
                     'agent_mark' => $data['agent_mark'],

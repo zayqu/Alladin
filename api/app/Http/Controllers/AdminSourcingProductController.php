@@ -69,6 +69,11 @@ class AdminSourcingProductController extends Controller
             'currency_code' => 'required|string|max:12',
             'minimum_order_quantity' => 'required|integer|min:1|max:999999999',
             'stock_quantity' => 'required|integer|min:0|max:999999999',
+            'quote' => 'nullable|array:quantity,country,route,price_usd',
+            'quote.quantity' => 'required_with:quote|integer|min:1|max:10000',
+            'quote.country' => 'required_with:quote|string|size:2|alpha',
+            'quote.route' => 'required_with:quote|string|max:191',
+            'quote.price_usd' => 'required_with:quote|numeric|gt:0|max:9999999',
         ]);
         $currency = strtoupper($data['currency_code']);
         if (! MoneyConverter::isKnownCurrency($currency)) {
@@ -100,14 +105,24 @@ class AdminSourcingProductController extends Controller
                 DB::table('product_sources')->insert([
                     'product_id' => $product->id, 'provider_code' => self::PROVIDER, 'external_id' => $data['id'],
                     'sku' => $option['sku'], 'option_name' => mb_substr($option['name'], 0, 191), 'cost_usd' => $option['price_usd'],
+                    'quote_quantity' => $data['quote']['quantity'] ?? null, 'quote_country' => isset($data['quote']) ? strtoupper($data['quote']['country']) : null,
+                    'quote_route' => $data['quote']['route'] ?? null, 'quote_usd' => $data['quote']['price_usd'] ?? null,
                     'created_at' => now(), 'updated_at' => now(),
                 ]);
 
                 return $product->id;
             });
 
-            return ['product_id' => $id, 'photos' => $this->copyPhotos($photos, $id, $source['images'])];
+            return ['product_id' => $id, 'photos' => $this->copyPhotos($photos, $id, self::photosOf($option, $source))];
         }, 201);
+    }
+
+    /** The photo of the chosen option first. Photos that belong to other options would promise the wrong colour. */
+    private static function photosOf(array $option, array $source): array
+    {
+        $others = array_diff(array_column($source['options'], 'image'), [$option['image'], null]);
+
+        return array_values(array_unique(array_filter([$option['image'], ...array_diff($source['images'], $others)])));
     }
 
     /** Our own copies, so the shop keeps its photos when CJ removes theirs. A photo that fails is left out. */

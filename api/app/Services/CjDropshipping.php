@@ -76,6 +76,7 @@ class CjDropshipping
                 'id' => (string) $v['vid'],
                 'name' => trim((string) ($v['variantKey'] ?? '')) ?: 'Standard',
                 'sku' => $v['variantSku'] ?? null,
+                'image' => is_string($v['variantImage'] ?? null) && self::isPhoto($v['variantImage']) ? $v['variantImage'] : null,
                 // No price is not "free".
                 'price_usd' => (float) ($v['variantSellPrice'] ?? 0) > 0 ? (float) $v['variantSellPrice'] : null,
                 'weight_grams' => (float) ($v['variantWeight'] ?? 0),

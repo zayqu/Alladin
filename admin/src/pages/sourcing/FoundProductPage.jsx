@@ -77,7 +77,10 @@ export default function FoundProductPage() {
     e.preventDefault();
     setSaving(true);
     try {
-      const { data } = await api.post("/api/v1/admin/addSourcingProduct", { ...form, id, option: optionId }, { timeout: 240000 });
+      const { data } = await api.post("/api/v1/admin/addSourcingProduct", {
+        ...form, id, option: optionId,
+        quote: cheapest ? { quantity: pieces, country, route: cheapest.name, price_usd: cheapest.price_usd } : null,
+      }, { timeout: 240000 });
       toast.success(`Saved as a draft with ${data.photos} ${data.photos === 1 ? "photo" : "photos"}`);
       navigate(`/catalogue/products/edit/${data.product_id}`);
     } catch (err) {
@@ -107,6 +110,7 @@ export default function FoundProductPage() {
             <select value={optionId} onChange={(e) => setOptionId(e.target.value)} className="admin-input w-full">
               {product.options.map((o) => <option key={o.id} value={o.id}>{o.name}, {o.price_usd > 0 ? usd(o.price_usd) : "price unknown"}</option>)}
             </select>
+            {option?.image ? <img src={option.image} alt={`Photo of ${option.name}`} className="mt-2 h-24 w-24 rounded-xl bg-white object-contain" /> : null}
           </label>
           <label className="block">
             <span className="admin-label">Pieces</span>
@@ -194,6 +198,14 @@ export default function FoundProductPage() {
                   ? `You earn about ${usd(profit)} on each piece if you pay the shipping, before import tax.`
                   : `You lose about ${usd(-profit)} on each piece if you pay the shipping.`}
             </p>
+            {cheapest && Number(form.minimum_order_quantity) > 0 && Number(form.minimum_order_quantity) < pieces ? (
+              <p role="status" className="text-sm font-medium text-red-600 dark:text-red-400">
+                This cost is for {pieces} pieces, but a customer can order {form.minimum_order_quantity}. Ask for the shipping price of {form.minimum_order_quantity}, or raise the smallest order.
+              </p>
+            ) : null}
+            {product.options.length > 1 ? (
+              <p className="text-sm text-zinc-600 dark:text-zinc-300">Only {option?.name ?? "one option"} is added, not the other {product.options.length - 1}. Check that every photo shows it before you publish.</p>
+            ) : null}
             <label className="block">
               <span className="admin-label">Description</span>
               <textarea name="description" rows={8} maxLength={10000} value={form.description} onChange={setField} className="admin-input w-full" />

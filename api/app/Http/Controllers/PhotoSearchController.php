@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 class PhotoSearchController extends Controller
 {
     /** GET getPhotoCodesPublic: the codes of every product photo customers can see. */
-    public function codes()
+    public function codes(Request $request)
     {
         $photos = $this->photos()
             ->join('product_photo_codes as pc', 'pc.product_image_id', '=', 'pi.id')
@@ -23,7 +23,12 @@ class PhotoSearchController extends Controller
             ->where(fn ($q) => $q->whereNull('p.brand_id')->orWhereNull('b.deleted_at'))
             ->orderBy('pi.id')->get(['pi.product_id', 'pc.code']);
 
-        return response()->json(['photos' => $photos])->header('Cache-Control', 'public, max-age=300');
+        // The list is long and rarely changes: whoever has it already gets an empty "not modified" answer.
+        $answer = response()->json(['photos' => $photos])->header('Cache-Control', 'public, max-age=300');
+        $answer->setEtag(md5($answer->getContent()));
+        $answer->isNotModified($request);
+
+        return $answer;
     }
 
     /** GET admin/getPhotosToRead?version=1: photos that have no code of this version yet. */
@@ -47,7 +52,8 @@ class PhotoSearchController extends Controller
             'id' => 'required|integer|exists:product_images,id',
             'code' => ['required', 'string', 'max:4000', 'regex:/^\d+:[A-Za-z0-9+\/]+={0,2}$/'],
         ]);
-        DB::table('product_photo_codes')->updateOrInsert(['product_image_id' => $data['id']], ['code' => $data['code'], 'updated_at' => now()]);
+        // Two open admin pages may send the same photo at the same moment.
+        DB::table('product_photo_codes')->upsert([['product_image_id' => $data['id'], 'code' => $data['code'], 'updated_at' => now()]], ['product_image_id'], ['code', 'updated_at']);
 
         return response()->json(['message' => 'Photo saved for search']);
     }

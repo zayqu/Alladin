@@ -5,8 +5,10 @@ namespace App\Support;
 use App\Http\Controllers\BrandController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\ShippingAgentController;
 use App\Http\Controllers\StorefrontBannerController;
 use App\Http\Controllers\StorefrontStoreController;
+use App\Models\ShippingAgent;
 use App\Models\StoreSetting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -49,6 +51,8 @@ class StorefrontPage
             $section === 'brands' => $this->brands(),
             $section === 'help' && $slug === null => $this->help(),
             $section === 'returns' && $slug === null && filled($this->store->returns_policy) => $this->returns(),
+            $section === 'shipping-agents' && $slug === null && ShippingAgent::where('is_active', true)->where('is_public', true)->exists() => $this->agents(),
+            $section === 'terms' && $slug === null && filled($this->store->terms_of_service) => $this->terms(),
             $section === 'privacy-policy' && $slug === null => $this->privacy(),
             default => null,
         };
@@ -110,6 +114,9 @@ class StorefrontPage
         $pages[] = ['/help', null];
         if (filled(StoreSetting::current()->returns_policy)) {
             $pages[] = ['/returns', StoreSetting::current()->returns_policy_updated_at];
+        }
+        if (filled(StoreSetting::current()->terms_of_service)) {
+            $pages[] = ['/terms', StoreSetting::current()->terms_updated_at];
         }
         if (StoreSetting::privacyPolicyVersion() > 0) {
             $pages[] = ['/privacy-policy', StoreSetting::current()->privacy_policy_updated_at];
@@ -293,6 +300,24 @@ class StorefrontPage
 
         return ['path' => '/returns', 'title' => $this->title('Returns and refunds'), 'heading' => 'Returns and refunds',
             'description' => "What {$this->store->store_name} accepts back, and how you get your money back.", 'text' => $this->store->returns_policy];
+    }
+
+    private function agents(): array
+    {
+        $this->allCategories();
+        $names = collect($this->ask(ShippingAgentController::class, 'publicList', [], null, 'getShippingAgentsPublic')->agents ?? [])->pluck('name')->implode(', ');
+
+        return ['path' => '/shipping-agents', 'title' => $this->title('Shipping agents'), 'heading' => 'Shipping agents',
+            'description' => "Companies that ship orders for {$this->store->store_name}: {$names}.", 'text' => $names];
+    }
+
+    private function terms(): array
+    {
+        $this->allCategories();
+        $this->ask(StorefrontStoreController::class, 'getTermsPublic');
+
+        return ['path' => '/terms', 'title' => $this->title('Terms of service'), 'heading' => 'Terms of service',
+            'description' => "The rules for buying at {$this->store->store_name}: orders, payment, shipping, returns.", 'text' => $this->store->terms_of_service];
     }
 
     private function privacy(): array

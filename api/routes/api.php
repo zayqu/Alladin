@@ -37,6 +37,7 @@ use App\Http\Controllers\AdminTaxRuleController;
 use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\AdminWarehouseController;
 use App\Http\Controllers\AdminWarehouseImportController;
+use App\Http\Controllers\AgentJobController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BrandController;
 use App\Http\Controllers\CategoryController;
@@ -54,6 +55,7 @@ use App\Http\Controllers\PhotoSearchController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProductImageController;
 use App\Http\Controllers\QuoteRequestController;
+use App\Http\Controllers\ShippingAgentController;
 use App\Http\Controllers\ShippingLocationController;
 use App\Http\Controllers\ShippingQuoteController;
 use App\Http\Controllers\StorefrontBannerController;
@@ -61,6 +63,7 @@ use App\Http\Controllers\StorefrontMediaController;
 use App\Http\Controllers\StorefrontStoreController;
 use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\EnsureAdminPermission;
+use App\Http\Middleware\EnsureShippingAgent;
 use App\Http\Middleware\MaybeAuthenticateSanctum;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -102,6 +105,8 @@ Route::prefix('v1')->group(function () {
     Route::get('storefront/sitemap', [StorefrontStoreController::class, 'sitemap']);
     Route::get('getStoreThemePublic', [StorefrontStoreController::class, 'getStoreThemePublic']);
     Route::get('getReturnsPolicyPublic', [StorefrontStoreController::class, 'getReturnsPolicyPublic']);
+    Route::get('getShippingAgentsPublic', [ShippingAgentController::class, 'publicList']);
+    Route::get('getTermsPublic', [StorefrontStoreController::class, 'getTermsPublic']);
     Route::get('getPrivacyPolicyPublic', [StorefrontStoreController::class, 'getPrivacyPolicyPublic']);
     Route::get('media/{path}', [StorefrontMediaController::class, 'show'])->where('path', '.*');
 
@@ -157,6 +162,7 @@ Route::prefix('v1')->group(function () {
         Route::get('getRequestPhoto/{id}', [QuoteRequestController::class, 'photo'])->whereNumber('id');
         Route::get('getQuotePhoto/{id}', [QuoteRequestController::class, 'quotePhoto'])->whereNumber('id');
         Route::post('answerShippingQuote/{orderId}', [ShippingQuoteController::class, 'answer'])->whereNumber('orderId');
+        Route::post('useOwnAgent/{orderId}', [ShippingQuoteController::class, 'ownAgent'])->whereNumber('orderId');
         Route::put('updateProfile', [CustomerController::class, 'updateProfile']);
         Route::put('changePassword', [CustomerController::class, 'changePassword']);
         Route::get('getWishlist', [CustomerController::class, 'getWishlist']);
@@ -165,6 +171,20 @@ Route::prefix('v1')->group(function () {
         Route::post('addReview', [CustomerController::class, 'addReview']);
         Route::post('acceptPrivacyPolicy', [CustomerController::class, 'acceptPrivacyPolicy']);
         Route::post('deleteAccount', [CustomerController::class, 'deleteAccount']);
+    });
+
+    // ── Shipping agents ───────────────────────────────────────────────────────
+    Route::prefix('agent')->middleware(['auth:sanctum', EnsureShippingAgent::class])->group(function () {
+        Route::get('getJobs', [AgentJobController::class, 'index']);
+        Route::get('getJob/{id}', [AgentJobController::class, 'show'])->whereNumber('id');
+        Route::post('offerPrice/{id}', [AgentJobController::class, 'offer'])->whereNumber('id');
+        Route::post('refuseJob/{id}', [AgentJobController::class, 'refuse'])->whereNumber('id');
+        Route::post('goodsReceived/{id}', [AgentJobController::class, 'received'])->whereNumber('id');
+        Route::post('updatePlace/{id}', [AgentJobController::class, 'place'])->whereNumber('id');
+        Route::post('goodsDelivered/{id}', [AgentJobController::class, 'delivered'])->whereNumber('id');
+        Route::post('addHandoverFiles/{id}', [AgentJobController::class, 'addFiles'])->whereNumber('id');
+        Route::get('getHandoverFile/{id}', [AgentJobController::class, 'file'])->whereNumber('id');
+        Route::post('signOut', [AuthController::class, 'adminLogout']);
     });
 
     // ── Admin ─────────────────────────────────────────────────────────────────
@@ -281,6 +301,11 @@ Route::prefix('v1')->group(function () {
         Route::get('getOrders', [OrderAdminController::class, 'getOrders']);
         Route::get('getOrder/{id}', [OrderAdminController::class, 'getOrder']);
         Route::post('updateOrderShipment/{id}', [OrderAdminController::class, 'updateOrderShipment']);
+        Route::get('getShippingAgents', [ShippingAgentController::class, 'index']);
+        Route::post('saveShippingAgent', [ShippingAgentController::class, 'save']);
+        Route::delete('deleteShippingAgent/{id}', [ShippingAgentController::class, 'destroy'])->whereNumber('id');
+        Route::post('askShippingAgents/{orderId}', [ShippingAgentController::class, 'ask'])->whereNumber('orderId');
+        Route::post('chooseShippingAgent/{orderId}', [ShippingAgentController::class, 'choose'])->whereNumber('orderId');
         Route::post('sendShippingQuote/{orderId}', [ShippingQuoteController::class, 'offer'])->whereNumber('orderId');
         Route::post('markShippingPaid/{orderId}', [ShippingQuoteController::class, 'paid'])->whereNumber('orderId');
         Route::post('withdrawShippingQuote/{orderId}', [ShippingQuoteController::class, 'withdraw'])->whereNumber('orderId');
@@ -306,6 +331,7 @@ Route::prefix('v1')->group(function () {
         Route::put('updateOrderStatus/{id}', [OrderAdminController::class, 'updateOrderStatus']);
         Route::post('takeOrderStock/{id}', [OrderAdminController::class, 'takeOrderStock'])->whereNumber('id');
         Route::post('sendOrderEmail/{id}', [OrderAdminController::class, 'sendOrderEmail'])->whereNumber('id');
+        Route::post('sendLateEmails', [OrderAdminController::class, 'sendLateEmails']);
 
         // Customers
         Route::get('getCustomers', [AdminCustomerController::class, 'getCustomers']);

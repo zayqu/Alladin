@@ -38,9 +38,14 @@ class StoreSetting extends Model
         'privacy_policy_version',
         'privacy_policy_updated_at',
         'delivery_time',
+        'express_time',
         'ships_from',
         'returns_policy',
         'returns_policy_updated_at',
+        'terms_of_service',
+        'terms_updated_at',
+        'review_ask_days',
+        'google_review_url',
         'price_lock_days',
         'admin_idle_minutes',
         'shilling_buffer_percent',
@@ -62,6 +67,8 @@ class StoreSetting extends Model
             'stock_hold_days' => 'integer',
             'privacy_policy_updated_at' => 'datetime',
             'returns_policy_updated_at' => 'datetime',
+            'terms_updated_at' => 'datetime',
+            'review_ask_days' => 'integer',
         ];
     }
 
@@ -160,8 +167,12 @@ class StoreSetting extends Model
             'ios_app_version' => $this->ios_app_version,
             'app_minimum_version' => $this->app_minimum_version,
             'delivery_time' => $this->delivery_time,
+            'express_time' => $this->express_time,
             'orders_paused' => (bool) $this->maintenance_mode,
             'has_returns_policy' => filled($this->returns_policy),
+            'has_terms' => filled($this->terms_of_service),
+            'google_review_url' => $this->google_review_url,
+            'has_shipping_agents' => ShippingAgent::where('is_active', true)->where('is_public', true)->exists(),
         ];
     }
 }

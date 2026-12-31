@@ -29,7 +29,22 @@
         "backgroundColor": "#FFFFFF"
       },
       "edgeToEdgeEnabled": true,
-      "softwareKeyboardLayoutMode": "resize"
+      "softwareKeyboardLayoutMode": "resize",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            { "scheme": "https", "host": "alladinevents.com", "pathPrefix": "/products" },
+            { "scheme": "https", "host": "alladinevents.com", "pathPrefix": "/categories" },
+            { "scheme": "https", "host": "alladinevents.com", "pathPrefix": "/brands" },
+            { "scheme": "https", "host": "alladinevents.com", "pathPrefix": "/account/orders" },
+            { "scheme": "https", "host": "alladinevents.com", "pathPrefix": "/account/requests" },
+            { "scheme": "https", "host": "alladinevents.com", "pathPrefix": "/account/messages" }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"

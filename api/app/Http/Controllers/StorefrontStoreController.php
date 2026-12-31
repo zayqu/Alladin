@@ -50,6 +50,13 @@ class StorefrontStoreController extends Controller
         return response()->json(['policy' => ['content' => $settings->returns_policy, 'updated_at' => $settings->returns_policy_updated_at]]);
     }
 
+    public function getTermsPublic()
+    {
+        $settings = StoreSetting::current();
+
+        return response()->json(['policy' => ['content' => $settings->terms_of_service, 'updated_at' => $settings->terms_updated_at]]);
+    }
+
     public function getPrivacyPolicyPublic()
     {
         try {

@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Order;
 use App\Models\OrderEmail;
-use App\Models\OrderShipmentEvent;
 use App\Models\Payment;
 use App\Models\PaymentProof;
 use App\Services\CustomerNotices;
@@ -12,8 +11,10 @@ use App\Services\OrderActivityService;
 use App\Services\OrderMailer;
 use App\Services\OrderMoves;
 use App\Services\OrderPaymentFulfillmentService;
+use App\Services\OrderShipments;
 use App\Services\OrderStock;
 use App\Services\RefundRecorder;
+use App\Services\ShippingAgents;
 use App\Services\ShippingQuotes;
 use App\Support\OrderRoute;
 use App\Support\ProductPhotos;
@@ -58,6 +59,7 @@ class OrderAdminController extends Controller
             }
 
             match ($request->input('needs')) {
+                'agent' => ShippingQuotes::needingPrice($query)->whereExists(fn ($q) => $q->selectRaw('1')->from('shipping_agent_jobs as j')->whereColumn('j.order_id', 'o.id')->where('j.status', 'offered')),
                 'stock' => $query->where('o.stock_short', true),
                 'email' => $query->whereExists(fn ($q) => $q->selectRaw('1')->from('order_emails as oe')->whereColumn('oe.order_id', 'o.id')->where('oe.status', 'failed')),
                 'proof' => $query->where('o.order_status', 'pending_payment')->whereExists(fn ($q) => $q->selectRaw('1')->from('payment_proofs as pp')->whereColumn('pp.order_id', 'o.id')->where('pp.status', 'sent')),
@@ -137,6 +139,7 @@ class OrderAdminController extends Controller
                 'shipping_quotes' => ShippingQuotes::all($id),
                 'route' => OrderRoute::of($order),
                 'handover' => HandoverController::forOrder($id),
+                'agent_jobs' => ShippingAgents::forOrder($id),
                 'dispatch_problem' => OrderMoves::dispatchProblem(Order::findOrFail($id)),
                 'payment_proofs' => PaymentProof::where('order_id', $id)->latest('id')->get()->map->present(),
                 'activity_logs' => OrderActivityService::adminLogsForOrder($id),
@@ -158,53 +161,7 @@ class OrderAdminController extends Controller
                 'note' => 'nullable|string|max:2000',
             ]);
 
-            $staffId = $request->user()?->id;
-
-            DB::transaction(function () use ($id, $data, $staffId) {
-                $order = Order::lockForUpdate()->findOrFail($id);
-                $oldOrderStatus = $order->order_status;
-                if (! empty($data['shipping_location_id'])) {
-                    $order->current_shipping_location_id = $data['shipping_location_id'];
-                }
-
-                if (! empty($data['order_status'])) {
-                    OrderMoves::to($order, $data['order_status']);
-                } elseif (! empty($data['shipping_location_id']) && $order->order_status === 'awaiting_fulfillment' && $order->payment_status === 'paid') {
-                    OrderMoves::to($order, 'processing');
-                }
-
-                $order->save();
-                app(OrderStock::class)->follow($order, $oldOrderStatus);
-
-                OrderShipmentEvent::create([
-                    'order_id' => $order->id,
-                    'shipping_location_id' => $data['shipping_location_id'] ?? null,
-                    'note' => $data['note'] ?? null,
-                    'created_by_user_id' => $staffId,
-                ]);
-
-                OrderActivityService::log(
-                    $order,
-                    'shipment',
-                    null,
-                    ! empty($data['shipping_location_id']) ? (string) $data['shipping_location_id'] : null,
-                    $data['shipping_location_id'] ?? null,
-                    $data['note'] ?? null,
-                    $staffId,
-                );
-
-                if ($oldOrderStatus !== $order->order_status) {
-                    OrderActivityService::log(
-                        $order,
-                        'order_status',
-                        $oldOrderStatus,
-                        $order->order_status,
-                        null,
-                        null,
-                        $staffId,
-                    );
-                }
-            });
+            app(OrderShipments::class)->update($id, $data, $request->user()?->id);
 
             return response()->json(['message' => 'Shipment updated'], 200);
         } catch (ValidationException|ModelNotFoundException $e) {
@@ -373,10 +330,24 @@ class OrderAdminController extends Controller
             : response()->json(['message' => 'The pieces are taken from the stock']);
     }
 
+    /** POST /admin/sendLateEmails: ten emails at a time, so the answer comes in time. */
+    public function sendLateEmails(OrderMailer $mailer)
+    {
+        $before = OrderMailer::late()->count();
+        $mailer->retryDue(10);
+        $left = OrderMailer::late()->count();
+
+        return response()->json(['message' => match (true) {
+            $left === 0 => 'Done. No email is late any more',
+            $left < $before => "Some emails are done, {$left} still wait. Press again",
+            default => 'The emails still cannot leave. We keep trying. Check the email settings if this goes on',
+        }, 'left' => $left]);
+    }
+
     /** POST /admin/sendOrderEmail/{id}: send the invoice or receipt now, or again. */
     public function sendOrderEmail(Request $request, int $id, OrderMailer $mailer)
     {
-        $data = $request->validate(['kind' => 'required|in:invoice,receipt,owner_new,owner_paid,shipping_price,shipping_answer,handover,owner_proof,proof_rejected,message,owner_message', 'ref' => 'nullable|integer|min:0']);
+        $data = $request->validate(['kind' => 'required|in:invoice,receipt,owner_new,owner_paid,shipping_price,shipping_answer,handover,owner_proof,proof_rejected,review,message,owner_message', 'ref' => 'nullable|integer|min:0']);
         $email = $mailer->sendNow(Order::findOrFail($id), $data['kind'], (int) ($data['ref'] ?? 0));
 
         return match ($email->status) {

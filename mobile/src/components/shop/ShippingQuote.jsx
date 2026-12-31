@@ -9,6 +9,7 @@ import { RADIUS, outlineButtonStyle, outlineButtonTextStyle, panelStyle, primary
 import { CHAT } from "@shared/messages.js";
 import { SHIPPING } from "@shared/shipping.js";
 import { exactTzs } from "@shared/settlement.js";
+import { dateLocale } from "@shared/i18n/translate.js";
 
 /** The shipping price of a paid order: wait for it, answer it, pay it. */
 export default function ShippingQuote({ order, quote, colors, onChanged }) {
@@ -59,9 +60,9 @@ export default function ShippingQuote({ order, quote, colors, onChanged }) {
           <Text style={body}>{SHIPPING.offered}</Text>
           <View style={box}>
             {amount}
-            {quote.note ? <Text style={body}>{quote.note}</Text> : null}
+            {quote.note ? <Text style={body} data-own="1">{quote.note}</Text> : null}
             <Text style={muted}>
-              Valid until {new Date(`${quote.valid_until}T12:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })}. {SHIPPING.notIncluded}
+              Valid until {new Date(`${quote.valid_until}T12:00:00`).toLocaleDateString(dateLocale(), { day: "numeric", month: "long", year: "numeric" })}. {SHIPPING.notIncluded}
             </Text>
           </View>
           <TouchableOpacity accessibilityRole="button" disabled={busy !== ""} onPress={() => void answer(true)} style={primaryButtonStyle(colors, { opacity: busy ? 0.6 : 1 })}>

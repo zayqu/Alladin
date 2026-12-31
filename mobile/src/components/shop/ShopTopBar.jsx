@@ -12,6 +12,8 @@ import { navigateToHomeTab, navigateToLogin, navigateToStack } from "../../navig
 import { navigateToProductDetail } from "../../navigation/navigateProductDetail";
 import { navigateToProductList } from "../../navigation/navigateProductList";
 import { useCurrencyStore } from "../../stores/currencyStore";
+import { LANGUAGES } from "@shared/i18n/languages.js";
+import { useLanguage } from "../../i18n/language";
 import { useStoreThemeStore } from "../../stores/storeThemeStore";
 import { useUserStore } from "../../stores/userStore";
 import { selectWishlistCount, useWishlistStore } from "../../stores/wishlistStore";
@@ -41,20 +43,22 @@ export default function ShopTopBar({ navigation, search = true }) {
   const token = useUserStore((s) => s.token);
   const saved = useWishlistStore(selectWishlistCount);
   const { messages, notices } = useUnread();
-  const { list, selectedCurrencyId, preferredCurrencyId, setSelectedCurrencyId } = useCurrencyStore();
+  const { list, selectedCurrencyId, setSelectedCurrencyId } = useCurrencyStore();
   const [choosing, setChoosing] = React.useState(false);
+  const { code: spoken, choose } = useLanguage();
+  const [speaking, setSpeaking] = React.useState(false);
   const [brokenLogo, setBrokenLogo] = React.useState(null);
 
   const name = brand.store_name || "Alladin";
   const code = list.find((c) => c.id === selectedCurrencyId)?.code;
-  const automatic = !list.some((c) => String(c.id) === String(preferredCurrencyId));
   const open = (screen) => (token ? navigateToStack(navigation, screen) : navigateToLogin(navigation, { next: screen }));
 
   return (
     <View style={{ paddingTop: top, backgroundColor: colors.bgElevated, borderBottomWidth: 1, borderBottomColor: colors.border, zIndex: 20 }}>
-      <CurrencyPickerModal visible={choosing} onClose={() => setChoosing(false)} currencies={list} selectedId={selectedCurrencyId} preferredId={preferredCurrencyId} onSelect={setSelectedCurrencyId} />
+      <CurrencyPickerModal visible={choosing} onClose={() => setChoosing(false)} currencies={list} selectedId={selectedCurrencyId} onSelect={setSelectedCurrencyId} />
+      <CurrencyPickerModal visible={speaking} onClose={() => setSpeaking(false)} title="Language" hint={null} currencies={LANGUAGES.map((l) => ({ id: l.code, name: l.name }))} selectedId={spoken} onSelect={choose} />
       <View style={styles.row}>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${name} home`} onPress={() => navigateToHomeTab(navigation)} style={styles.brand}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Home, ${name}`} onPress={() => navigateToHomeTab(navigation)} style={styles.brand}>
           <Image
             source={brand.logo_url && brokenLogo !== brand.logo_url ? { uri: brand.logo_url } : FALLBACK_LOGO}
             onError={() => setBrokenLogo(brand.logo_url)}
@@ -63,10 +67,12 @@ export default function ShopTopBar({ navigation, search = true }) {
           />
           <Text numberOfLines={1} style={{ flexShrink: 1, color: colors.text, fontSize: 20, fontWeight: "600", letterSpacing: -0.4 }}>{name}</Text>
         </TouchableOpacity>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Language" onPress={() => setSpeaking(true)} style={{ minHeight: 44, paddingHorizontal: 4, justifyContent: "center" }}>
+          <Ionicons name="globe-outline" size={20} color={colors.text} />
+        </TouchableOpacity>
         {code && list.length > 1 ? (
           <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Prices in ${code}. Change currency`} onPress={() => setChoosing(true)} style={styles.currency}>
-            {narrow ? null : <Ionicons name="location-outline" size={20} color={colors.text} />}
-            <Text style={{ color: colors.muted, fontSize: 14 }}>{automatic ? `${code} (auto)` : code}</Text>
+            <Text style={{ color: colors.muted, fontSize: 14 }}>{code}</Text>
             <Ionicons name="chevron-down" size={14} color={colors.muted} />
           </TouchableOpacity>
         ) : null}

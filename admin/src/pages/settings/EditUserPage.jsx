@@ -284,7 +284,7 @@ const EditUserPage = () => {
               </p>
             ) : (
               <p className="text-xs text-zinc-500">
-                Changes save automatically. The member&apos;s menu updates on their next click or within a few seconds.
+                Changes are saved at once. The member&apos;s menu updates on their next click or within a few seconds.
               </p>
             )}
             <UserRightsEditor value={rights} onChange={handleRightsChange} />

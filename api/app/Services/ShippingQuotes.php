@@ -118,6 +118,31 @@ class ShippingQuotes
         return $quote;
     }
 
+    /**
+     * The customer takes an own agent after all. Not once a price is accepted: that money may be on its way.
+     *
+     * @param  array<string, ?string>  $agent  checked by ShippingChoice
+     */
+    public function useOwnAgent(int $orderId, array $agent, int $customerId): void
+    {
+        DB::transaction(function () use ($orderId, $agent, $customerId) {
+            $order = $this->lock($orderId);
+            if ($order->shipping_by === ShippingChoice::OWN_AGENT) {
+                $this->refuse('This order already goes to your own agent.');
+            }
+            if (! in_array($order->order_status, ['pending_payment', 'awaiting_fulfillment', 'processing'], true) || (float) $order->shipping_fee_tzs > 0
+                || ShippingQuote::where('order_id', $order->id)->whereIn('status', ['accepted', 'paid'])->exists()) {
+                $this->refuse('This can no longer be changed here. Write to us about this order.');
+            }
+            self::close($order);
+            ShippingAgents::close($order);
+            $before = implode(', ', array_filter([$order->shipping_address_line1, $order->shipping_city, $order->shipping_region, $order->shipping_country]));
+            $order->update($agent + ['shipping_by' => ShippingChoice::OWN_AGENT, 'shipping_speed' => null]);
+            OrderActivityService::log($order, 'own_agent', null, null, null, $agent['agent_name'], $customerId);
+            OrderActivityService::log($order, 'delivery_address', null, null, null, 'Address before: '.$before, $customerId, showToCustomer: false);
+        });
+    }
+
     /** @param  int  $received  what really arrived in the bank account */
     public function markPaid(int $orderId, int $quoteId, int $received, ?string $bankReference, ?int $staffId): void
     {
@@ -132,6 +157,7 @@ class ShippingQuotes
             }
             $quote->update(['status' => 'paid', 'paid_at' => now(), 'received_tzs' => $received, 'bank_reference' => $bankReference, 'paid_by_user_id' => $staffId]);
             $this->log($order, $quote, $staffId);
+            ShippingAgents::shippingPaid($order);
             OrderActivityService::log($order, 'shipping_money', null, null, null, 'TZS '.number_format($received).($bankReference ? ', '.$bankReference : ''), $staffId, showToCustomer: false);
         });
     }

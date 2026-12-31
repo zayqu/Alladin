@@ -11,6 +11,9 @@ final class PanelRoles
 {
     public const ADMINISTRATOR = 'admin';
 
+    /** Signs in at the same door as the staff, but only to the pages for shipping agents. */
+    public const AGENT = 'agent';
+
     public const NAMES = ['admin', 'manager', 'staff'];
 
     /** @return list<string> */

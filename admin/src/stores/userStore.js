@@ -21,14 +21,15 @@ export const useUserStore = create(
         if (data.token) {
           axios.defaults.headers.common["Authorization"] = `Bearer ${data.token}`;
         }
-        await usePermissionStore.getState().fetchMyPermissions();
+        // A shipping agent has its own pages and no rights in the admin.
+        if (!data.user?.is_agent) await usePermissionStore.getState().fetchMyPermissions();
         writeLastActivityAt();
         return data;
       },
 
       signOut: async () => {
         try {
-          await api.post("/api/v1/admin/adminLogout");
+          await api.post(get().user?.is_agent ? "/api/v1/agent/signOut" : "/api/v1/admin/adminLogout");
         } catch {
           // Still clear local session even if token revoke fails (e.g. expired).
         }

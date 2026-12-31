@@ -15,7 +15,7 @@
         {{ $quote->status === 'accepted' ? 'Look for this amount in your bank with reference '.$quote->reference.'. Then mark the shipping as paid.' : 'Message the customer, or send another price.' }}</p>
       @else
       <h1 style="margin:0 0 12px; font-size:20px;">Your order is packed</h1>
-      <p style="margin:0 0 16px;">Hello {{ $order->customer_name }}, this is the price to ship order {{ $order->order_number }} to {{ $order->shipping_city }}, {{ $order->shipping_country }}.</p>
+      <p style="margin:0 0 16px;">Hello {{ $order->customer_name }}, this is the price to ship{{ $order->shipping_speed === 'express' ? ' by express' : '' }} order {{ $order->order_number }} to {{ $order->shipping_city }}, {{ $order->shipping_country }}.</p>
       <div style="background:#fdf5e4; border-radius:8px; padding:16px; margin-bottom:16px;">
         <p style="margin:0; font-size:22px; font-weight:700;">{{ $amount }}</p>
         @if ($quote->note)<p style="margin:8px 0 0;">{{ $quote->note }}</p>@endif

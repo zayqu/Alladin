@@ -186,3 +186,29 @@ What is done, what comes next and what waits for the owner is in [MILESTONES.md]
 - `orders.paid_at` and `refunded_at` are set by the `Order` model when `payment_status` changes. Change the status through the model, not with `DB::table`, or the dates are missing
 - Reports send the browser's `timezone`; dates in the database are UTC
 - Bank payment is always in TZS (`FOREIGN_PAYER` in `shared/settlement.js`)
+- `ClientRoutesTest` compares every `/v1/...` address in web, admin and mobile with the routes of the API. A new screen needs its route first
+- Errors in the app: `connectionProblem(error)` in `shared/connection.js` gives the reason for `ConnectionNotice`; `onRetry` returns its promise, so the button waits
+- Reviews: `shared/reviews.js` and `useProductReviews` in web and mobile. `rows: null` means no answer yet, never "no reviews"
+- Shipping speed: `store_settings.express_time` switches the choice on; `orders.shipping_speed` keeps it (null for an own agent and for older apps)
+- Late emails: `OrderMailer::late()` and `retryDue()`; the dashboard row "Emails that are late" sends them
+
+## Shipping agents, terms, review question (31 December 2026, update 57)
+
+- Role `agent` with `users.shipping_agent_id`. `EnsureShippingAgent` puts the agent on the request; `PanelRoles::NAMES` stays staff only, so an agent never reaches `/admin/*`
+- `ShippingAgentJob::step()` works out what comes next from the job, the order and the shipping quote. Name, phone and street go out only in the steps collect, way, done
+- The price of an agent is internal. `getMyOrder` must never contain it (`ShippingAgentTest`)
+- Every change of place or status goes through `OrderShipments::update`, for staff and agents
+- `OrderMailer::queue(..., $when)` plans an email for later; `compose` checks again before it leaves
+- Pages in `web/src/router` made with `later()` get their props since this update
+- Not used any more, but the upload cannot delete them on GitHub: `web/src/pages/shop/ReturnsPolicyPage.jsx`, `mobile/src/screens/ReturnsPolicyScreen.jsx`, `returns-policy-draft.md`
+- `expo-store-review` is a native part: it needs a new app build, not only an update over the air
+
+## Languages (31 December 2026, update 57)
+
+- Write every text in English in the code, as always. `shared/i18n/translate.js` looks the sentence up while it is drawn: `web/src/i18n` and `mobile/src/i18n` make every element (`jsxImportSource`)
+- The lists: `shared/i18n/<code>.json`, English sentence to translation, a changing part is `{0}`. New or changed sentence: `npm run lint` in `web` names what is missing or no longer used. Texts of the API stand in `shared/i18n/server.json`
+- A new language: a list, a line in `languages.js` with its countries (time zones), and a line in both `src/i18n/language.js`
+- Which language: the customer's choice, else the phone or computer when it is not English, else the country. Windows says Nairobi for ten countries: there English stays unless the region is Kenya or the other one that reads Kiswahili
+- Somebody's own words (products, chat, reviews, policies) get `data-own="1"` and are never translated
+- Dates: `dateLocale()`, never `undefined`. Messages outside the page (`window.confirm`): `translate()`. `Alert.alert` in the app does it by itself
+- Not translated yet: emails, notifications on the phone, country names, product names and the texts the owner writes

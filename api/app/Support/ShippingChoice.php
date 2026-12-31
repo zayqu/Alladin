@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use App\Models\StoreSetting;
+
 /** Who ships the order: Alladin, or the customer's own agent in China. */
 class ShippingChoice
 {
@@ -9,9 +11,15 @@ class ShippingChoice
 
     public const OWN_AGENT = 'own_agent';
 
+    public const EXPRESS = 'express';
+
+    public const AGENT_ADDRESS = 'Enter the full address in China where your agent receives goods.';
+
     public const RULES = [
         // Left out by older app versions: they mean Alladin.
         'shipping_by' => 'nullable|string|in:alladin,own_agent',
+        // Only a wish: the shipping price that follows says what it costs. Left out by older app versions.
+        'shipping_speed' => 'nullable|string|in:normal,express',
         'agent_name' => 'nullable|string|max:191',
         'agent_phone' => 'nullable|string|max:32',
         'agent_mark' => 'nullable|string|max:64',
@@ -31,8 +39,12 @@ class ShippingChoice
             $data[$key] = $value === '' || $data['shipping_by'] !== self::OWN_AGENT ? null : $value;
         }
         if ($data['shipping_by'] !== self::OWN_AGENT) {
-            return [];
+            $data['shipping_speed'] ??= null;
+
+            return $data['shipping_speed'] === self::EXPRESS && blank(StoreSetting::current()->express_time)
+                ? ['shipping_speed' => 'Express is not offered right now. Choose normal shipping.'] : [];
         }
+        $data['shipping_speed'] = null;
 
         $data['shipping_country'] = 'China';
         $data['shipping_region'] = null;

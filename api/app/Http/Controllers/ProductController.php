@@ -170,6 +170,10 @@ class ProductController extends Controller
         }
     }
 
+    /** Reviews on one page. */
+    private const REVIEWS = 10;
+
+    /** GET getProductReviews/{product}?page=1: newest first, with the number and average of all of them. */
     public function getProductReviewsPublic(string $identifier)
     {
         try {
@@ -183,12 +187,17 @@ class ProductController extends Controller
                 ->join('users as u', 'pr.user_id', '=', 'u.id')
                 ->where('pr.product_id', $product->id)
                 ->where('pr.is_approved', true)
-                ->whereNull('pr.deleted_at')
-                ->select('pr.*', 'u.name as customer_name')
-                ->orderByDesc('pr.created_at')
-                ->get();
+                ->whereNull('pr.deleted_at');
+            $all = (clone $reviews)->selectRaw('COUNT(*) as total, AVG(pr.rating) as average')->first();
+            // The first page of the shop asks from the inside: its own page number is not ours.
+            $page = request()->is('api/v1/getProductReviews/*') ? max(1, (int) request()->query('page', 1)) : 1;
 
-            return response()->json(['reviews' => $reviews], 200);
+            return response()->json([
+                'reviews' => $reviews->orderByDesc('pr.created_at')->orderByDesc('pr.id')->forPage($page, self::REVIEWS)
+                    ->get(['pr.id', 'pr.rating', 'pr.title', 'pr.body', 'pr.created_at', 'u.name as customer_name']),
+                'total' => (int) $all->total,
+                'average' => $all->total ? round((float) $all->average, 1) : null,
+            ], 200);
         } catch (Exception $e) {
             Log::error('Error fetching product reviews: '.$e->getMessage());
 
@@ -330,7 +339,7 @@ class ProductController extends Controller
                 'product' => $product,
                 'images' => $images,
                 'attribute_values' => $attributeValues,
-                'source' => DB::table('product_sources')->where('product_id', $id)->first(['provider_code', 'external_id', 'sku', 'option_name', 'cost_usd', 'created_at']),
+                'source' => DB::table('product_sources')->where('product_id', $id)->first(['provider_code', 'external_id', 'sku', 'option_name', 'cost_usd', 'quote_quantity', 'quote_country', 'quote_route', 'quote_usd', 'created_at']),
             ], 200);
         } catch (Exception $e) {
             Log::error('Error fetching product (admin): '.$e->getMessage());

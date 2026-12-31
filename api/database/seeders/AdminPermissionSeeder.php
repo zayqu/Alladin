@@ -74,6 +74,7 @@ class AdminPermissionSeeder extends Seeder
                     ['code' => 'ord-all', 'name' => 'All Orders', 'icon' => 'QueueListIcon', 'path' => '/orders/all', 'sort_order' => 10],
                     ['code' => 'ord-pending', 'name' => 'Pending', 'icon' => 'ClockIcon', 'path' => '/orders/pending', 'sort_order' => 20],
                     ['code' => 'ord-shipping', 'name' => 'Shipping', 'icon' => 'TruckIcon', 'path' => '/orders/shipping', 'sort_order' => 30],
+                    ['code' => 'ord-agents', 'name' => 'Shipping agents', 'icon' => 'GlobeAltIcon', 'path' => '/orders/agents', 'sort_order' => 35],
                     ['code' => 'ord-returns', 'name' => 'Returns', 'icon' => 'ArrowUturnLeftIcon', 'path' => '/orders/returns', 'sort_order' => 40],
                     ['code' => 'ord-refunds', 'name' => 'Refunds', 'icon' => 'CreditCardIcon', 'path' => '/orders/refunds', 'sort_order' => 50],
                 ],
@@ -203,6 +204,7 @@ class AdminPermissionSeeder extends Seeder
                 'ord-all' => ['view', 'edit'],
                 'ord-pending' => ['view', 'edit'],
                 'ord-shipping' => ['view', 'edit'],
+                'ord-agents' => ['view', 'edit'],
                 'ord-returns' => ['view', 'add', 'edit'],
                 'ord-refunds' => ['view'],
                 'cus-groups' => ['view', 'edit'],
@@ -230,6 +232,7 @@ class AdminPermissionSeeder extends Seeder
                 'ord-all' => ['view'],
                 'ord-pending' => ['view', 'edit'],
                 'ord-shipping' => ['view'],
+                'ord-agents' => ['view'],
                 'ord-returns' => ['view'],
                 'cus-list' => ['view'],
             ]);

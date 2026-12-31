@@ -3,10 +3,12 @@
 namespace Tests\Feature;
 
 use App\Mail\OrderConfirmationMail;
+use App\Mail\ReviewMail;
 use App\Models\Order;
 use App\Models\OrderEmail;
 use App\Models\Product;
 use App\Models\User;
+use App\Services\OrderActivityService;
 use App\Services\OrderMailer;
 use App\Services\OrderPaymentFulfillmentService;
 use Database\Seeders\AdminPermissionSeeder;
@@ -62,6 +64,61 @@ class OrderEmailTest extends TestCase
         $this->visit();
         Mail::assertSent(OrderConfirmationMail::class, 1);
         $this->assertSame(['sent', 'buyer@shop.test', 8], [OrderEmail::sole()->status, OrderEmail::sole()->sent_to, (int) Product::first()->stock_quantity]);
+    }
+
+    public function test_every_customer_is_asked_once_for_a_review_when_nothing_is_wrong(): void
+    {
+        $this->seed([RoleSeeder::class]);
+        Mail::fake();
+        $order = $this->paidOrder();
+        $order->update(['user_id' => User::factory()->create()->id, 'order_status' => 'delivered']);
+        OrderActivityService::log($order, 'order_status', 'shipped', 'delivered');
+        OrderActivityService::log($order, 'order_status', 'shipped', 'delivered');
+        $this->visit();
+        Mail::assertNotSent(ReviewMail::class);
+
+        $this->travel(4)->days();
+        $this->visit();
+        $this->travel(1)->days();
+        $this->visit();
+        Mail::assertSent(ReviewMail::class, 1);
+        (new ReviewMail($order))->assertSeeInHtml('/products/chair?review=1')->assertSeeInHtml('Report a problem')->assertDontSeeInHtml('Google');
+        $this->assertDatabaseHas('customer_notices', ['order_id' => $order->id, 'title' => 'How was your order?']);
+
+        // With a problem reported, or on its way to an own agent, it is not the moment.
+        DB::table('order_returns')->insert(['order_id' => $order->id, 'reason' => 'Broken', 'status' => 'pending', 'created_at' => now()]);
+        $this->assertFalse(OrderMailer::mayAskReview($order->fresh()));
+        OrderEmail::query()->delete();
+        $order->update(['shipping_by' => 'own_agent']);
+        OrderMailer::planReview($order);
+        $this->assertEqualsWithDelta(33, now()->diffInDays(OrderEmail::sole()->next_try_at), 0.1);
+    }
+
+    public function test_after_a_quiet_time_staff_sees_late_emails_and_sends_them(): void
+    {
+        $this->seed([RoleSeeder::class, AdminUserSeeder::class, AdminPermissionSeeder::class]);
+        Mail::fake();
+        $order = $this->paidOrder();
+        Mail::fake();
+        OrderEmail::query()->delete();
+        foreach (range(1, 12) as $ref) {
+            OrderEmail::create(['order_id' => $order->id, 'kind' => 'receipt', 'ref' => $ref, 'status' => 'waiting', 'next_try_at' => now()->subHours($ref)]);
+        }
+        // The invoice of a paid order is no longer true, and one that is not due yet stays.
+        OrderEmail::where('ref', 12)->update(['kind' => 'invoice']);
+        OrderEmail::where('ref', 1)->update(['next_try_at' => now()->addHour()]);
+
+        Sanctum::actingAs(User::where('email', 'admin@alladin.store')->firstOrFail());
+        $late = collect($this->getJson('/api/v1/admin/getDashboardStats')->json('queue'))->firstWhere('code', 'late_emails');
+        $this->assertSame(11, $late['waiting']);
+        $this->postJson('/api/v1/admin/sendLateEmails')->assertOk()->assertJsonPath('left', 1);
+        $this->postJson('/api/v1/admin/sendLateEmails')->assertOk()->assertJsonPath('left', 0);
+        $this->postJson('/api/v1/admin/sendLateEmails')->assertOk();
+        Mail::assertSent(OrderConfirmationMail::class, 10);
+        $this->assertSame(['invoice' => 'skipped', 'receipt' => 'waiting'], OrderEmail::whereIn('ref', [1, 12])->pluck('status', 'kind')->sortKeys()->all());
+
+        Sanctum::actingAs(User::factory()->create());
+        $this->postJson('/api/v1/admin/sendLateEmails')->assertForbidden();
     }
 
     public function test_after_five_tries_the_admin_sees_it_and_can_send_it(): void

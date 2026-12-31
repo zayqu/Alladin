@@ -25,8 +25,12 @@ import HandoverFiles from "../components/shop/HandoverFiles";
 import RouteLine from "../components/shop/RouteLine";
 import PendingPayment from "../components/shop/PendingPayment";
 import ShippingQuote from "../components/shop/ShippingQuote";
-import { OWN_AGENT, agentLines, paidInTotal, shippingText, showsShippingQuote } from "@shared/shipping.js";
+import ReviewAsk from "../components/shop/ReviewAsk";
+import OwnAgentInstead from "../components/shop/OwnAgentInstead";
+import { OWN_AGENT, agentLines, canUseOwnAgent, paidInTotal, shippingLabel, shippingText, showsShippingQuote } from "@shared/shipping.js";
 import { serverDate } from "@shared/serverTime.js";
+import { connectionProblem } from "@shared/connection.js";
+import { dateLocale } from "@shared/i18n/translate.js";
 
 function formatPaymentMethod(method) {
   if (!method) return "—";
@@ -76,7 +80,7 @@ export default function AccountOrderDetailScreen({ navigation, route }) {
       })
       .catch((e) => {
         const missing = e?.response?.status === 404;
-        setFailed(!missing);
+        setFailed(missing ? false : connectionProblem(e));
         if (missing) setOrder(null);
       })
       .finally(() => setLoading(false));
@@ -97,7 +101,7 @@ export default function AccountOrderDetailScreen({ navigation, route }) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg, padding: 16 }} edges={["bottom", "left", "right"]}>
         {failed ? (
-          <ConnectionNotice title={ORDER_LOAD.failedTitle} body={ORDER_LOAD.failedBody} onRetry={refresh} />
+          <ConnectionNotice reason={failed} title={ORDER_LOAD.failedTitle} body={ORDER_LOAD.failedBody} onRetry={refresh} />
         ) : (
           <EmptyState icon="cube-outline" title={ORDER_LOAD.missingTitle} body={ORDER_LOAD.missingBody} action={ORDER_LOAD.orders} onAction={() => navigation.navigate("Orders")} />
         )}
@@ -117,11 +121,11 @@ export default function AccountOrderDetailScreen({ navigation, route }) {
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={["bottom", "left", "right"]}>
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }} showsVerticalScrollIndicator={false}>
         {failed && seenAt ? (
-          <ConnectionNotice compact title={ORDER_LOAD.failedTitle} body={`${ORDER_LOAD.stale} ${seenAt.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}.`} onRetry={refresh} style={{ marginBottom: 16 }} />
+          <ConnectionNotice reason={failed} compact title={ORDER_LOAD.failedTitle} body={`${ORDER_LOAD.stale} ${seenAt.toLocaleTimeString(dateLocale(), { hour: "2-digit", minute: "2-digit" })}.`} onRetry={refresh} style={{ marginBottom: 16 }} />
         ) : null}
         <Text style={screenTitleStyle(colors)}>{order.order_number ?? `Order ${order.id}`}</Text>
         <Text style={screenSubtitleStyle(colors)}>
-          Placed {serverDate(order.created_at).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" })}
+          Placed {serverDate(order.created_at).toLocaleDateString(dateLocale(), { year: "numeric", month: "long", day: "numeric" })}
         </Text>
 
         {pending ? <PendingPayment key={paymentKey(order)} order={order} colors={colors} onChanged={refresh} /> : null}
@@ -137,6 +141,7 @@ export default function AccountOrderDetailScreen({ navigation, route }) {
           <>
             <Text style={heading}>Shipping</Text>
             <ShippingQuote order={order} quote={quote} colors={colors} onChanged={refresh} />
+            {canUseOwnAgent(order, quote) ? <OwnAgentInstead order={order} colors={colors} onChanged={refresh} /> : null}
           </>
         ) : null}
 
@@ -181,7 +186,7 @@ export default function AccountOrderDetailScreen({ navigation, route }) {
                       <Text style={{ fontWeight: "600", color: colors.text, fontSize: 15 }}>{sentence(event.title)}</Text>
                       {event.detail ? <Text style={{ color: colors.muted, marginTop: 2, fontSize: 14, lineHeight: 19 }}>{sentence(event.detail)}</Text> : null}
                       <Text style={{ color: colors.muted, marginTop: 3, fontSize: 12 }}>
-                        {serverDate(event.created_at).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+                        {serverDate(event.created_at).toLocaleString(dateLocale(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
                       </Text>
                     </View>
                   </View>
@@ -206,7 +211,7 @@ export default function AccountOrderDetailScreen({ navigation, route }) {
                 <RemoteImage uri={line.product_image} width={60} resizeMode="contain" containerStyle={{ flex: 1, backgroundColor: PHOTO_SURFACE.bg }} accessibilityLabel={line.product_name} />
               </View>
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={{ color: colors.text, fontSize: 15, lineHeight: 20 }} numberOfLines={2}>{line.product_name}</Text>
+                <Text style={{ color: colors.text, fontSize: 15, lineHeight: 20 }} numberOfLines={2} data-own="1">{line.product_name}</Text>
                 <Text style={{ color: colors.muted, marginTop: 2, fontSize: 13 }}>{line.quantity} × {fmt(line.unit_price_tzs)}</Text>
               </View>
               <Text style={{ fontWeight: "600", color: colors.text, fontSize: 15 }}>{fmt(line.line_total_tzs ?? line.total_price_tzs)}</Text>
@@ -217,12 +222,13 @@ export default function AccountOrderDetailScreen({ navigation, route }) {
             {Number(order.discount_tzs) > 0 ? (
               <SummaryRow colors={colors} label={`Discount${order.coupon_code ? ` (${order.coupon_code})` : ""}`} value={`− ${fmt(order.discount_tzs)}`} valueColor={colors.success} />
             ) : null}
-            <SummaryRow colors={colors} label="Shipping" value={shippingText(order, quote, fmt)} />
+            <SummaryRow colors={colors} label={shippingLabel(order)} value={shippingText(order, quote, fmt)} />
             <SummaryRow colors={colors} total label="Total" value={fmt(order.total_tzs)} />
             {paidInTotal(order, quote) ? <SummaryRow colors={colors} label="You paid, with shipping" value={fmt(paidInTotal(order, quote))} /> : null}
           </View>
         </View>
 
+        <ReviewAsk order={order} items={lineItems} colors={colors} navigation={navigation} />
         {problems.length > 0 ? (
           <>
             <Text style={heading}>Your reports</Text>

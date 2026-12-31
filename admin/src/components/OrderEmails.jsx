@@ -8,7 +8,11 @@ const KINDS = {
   invoice: "Invoice",
   receipt: "Receipt",
   shipping_price: "Shipping price",
+  review: "Question for a review, to the customer",
   handover: "Proof of handover",
+  agent_asked: "Question for a price, to a shipping agent",
+  agent_go: "Goods are ready, to the shipping agent",
+  owner_agent: "Price from a shipping agent, to you",
   owner_new: "New order, to you",
   owner_paid: "Paid order, to you",
   shipping_answer: "Shipping answer, to you",
@@ -30,6 +34,7 @@ function state(email) {
     case "skipped":
       return "Not needed any more";
     default:
+      if (!email.attempts && serverDate(email.next_try_at) > new Date()) return `Planned for ${when(email.next_try_at)}`;
       return email.attempts > 0 ? "Not sent yet. We try again by ourselves." : "Going out now";
   }
 }
@@ -60,7 +65,7 @@ export default function OrderEmails({ order, emails, canEdit, onChanged }) {
       <ul>
         {rows.map((email, n) => {
           // One that failed can always be tried; the server leaves it out when it no longer fits the order.
-          const canSend = canEdit && (email.status === "failed" || email.kind === fits || (["shipping_price", "handover"].includes(email.kind) && email.status !== "skipped"));
+          const canSend = canEdit && (email.status === "failed" || email.kind === fits || (["shipping_price", "handover", "review"].includes(email.kind) && email.status !== "skipped"));
           return (
             <li key={email.id} className="space-y-2 py-3" style={{ borderTop: n ? "1px solid var(--line)" : 0 }}>
               <div>

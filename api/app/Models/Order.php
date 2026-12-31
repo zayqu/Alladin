@@ -24,6 +24,7 @@ class Order extends Model
         'shipping_country',
         'shipping_notes',
         'shipping_by',
+        'shipping_speed',
         'agent_name',
         'agent_phone',
         'agent_mark',

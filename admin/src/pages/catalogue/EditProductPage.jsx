@@ -290,7 +290,7 @@ const EditProductPage = () => {
       {source ? (
         <div className="admin-card p-5 flex flex-wrap items-center justify-between gap-3 text-sm">
           <p>
-            Bought from CJdropshipping: <strong>{source.sku}</strong>, {source.option_name}. It cost ${source.cost_usd} without shipping when added. Customers do not see this.
+            Bought from CJdropshipping: <strong>{source.sku}</strong>, {source.option_name}. It cost ${source.cost_usd} without shipping when added. {source.quote_usd ? `Shipping was $${source.quote_usd} for ${source.quote_quantity} pieces to ${source.quote_country} with ${source.quote_route}. ` : ""}Customers do not see this.
           </p>
           <Link to={`/sourcing/find/${source.external_id}`} className="admin-btn-outline">Price today</Link>
         </div>

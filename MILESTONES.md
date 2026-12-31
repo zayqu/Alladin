@@ -1,6 +1,6 @@
 # Alladin 2.0 milestones
 
-The one list of what is done, what is next and what waits for the owner. Updated after every job. Last change: 28 December 2026.
+The one list of what is done, what is next and what waits for the owner. Updated after every job. Last change: 31 December 2026.
 
 New here, person or AI agent? Read `PROJECT_NOTES.md` first (rules and how everything works), then this file, then the open answers in `feedback.md`. `TODO.md` holds the background on Chinese suppliers.
 
@@ -41,6 +41,18 @@ How to use it: work from top to bottom, one thing at a time. A new small request
 | Paid orders without pieces, shipping money by its own reference, refunds that ask about shipping (FB-050 to FB-052) | update 52 |
 | Nightly locked backup of the database, with a download for administrators | update 52 |
 
+## Built and tested, waits for GitHub and going live (update 57)
+
+- Review list finished except languages: FB-060 to FB-063, FB-065, FB-069, FB-071, FB-073. Answers stand in `feedback.md`
+- Normal or express at checkout. Two times in Admin > General Settings; an empty express time hides the choice. The order, the emails and the admin show it
+- A customer can switch to an own agent in China until a shipping price is accepted; the old address stays in the history of the order
+- Reviews: average, date, ten at a time
+- Currency shows only its code, chosen by the country of the customer; the word "auto" is gone (owner, 31 Dec: avoid it everywhere)
+- Terms of service page, and drafts for Terms and Returns behind "Start with our draft" in Admin > General Settings. Customers see them after the owner saves
+- One question for a review, 3 days after "delivered" (30 days more with an own agent): email, notification and on the order. Google button when the link is filled in. The app shows the star window of the store after a review
+- **Shipping agents, first version**: own sign-in and pages (`/agent` on the admin address), prices for packed orders, choose one, collect, places, photos, delivered. Public page for agents who agreed. Staff: Orders > Shipping agents
+- Shop links open in the Android app (needs version 1.1.0 from Google Play)
+
 ## Next, in this order
 
 1. **The whole Sourcing and Providers page** (owner, 27 Dec; FB-001): not only CJ. Read the official documentation of every provider on the page (CJdropshipping, 1688, Alibaba.com, AliExpress, GullTrans and any other listed), then make the page really work for each one that can be connected.
@@ -61,7 +73,7 @@ How to use it: work from top to bottom, one thing at a time. A new small request
    - CJ's free limit: 50,000 points a day, one word search 50, one photo search 1,000. No purchase on CJ for 30 days pauses the access
 2. **App update in the stores. First thing now** (owner, 31 Dec): both stores still have the July app (iPhone build 25). It only knows Pesapal, cannot order, and shows shillings with a US$ sign. It has no updates over the air, so only a new store version helps. Since update 56 the server sends old apps to the website with a popup and a clear checkout message. New version number, new App Store text (it still says phones and chargers), Google upload key. Ask the owner before sending it in
 3. **Requests and quotes** (part A below): live with update 44, tried by the owner on 28 Dec: works
-4. **Shipping agents** (the owner wants Silent Ocean as the first partner): a page customers can see and an own dashboard for each agent. They offer their price in `order_shipping_quotes`, which already keeps several prices per order. Still to add: the agent on the price and the order, sign-in and rights, only their own orders visible
+4. **Languages** (FB-072), first part built: Kiswahili, French, Portuguese and Spanish in the shop and the app, following the country, with a globe to change it. Next: a person who speaks each language reads the payment, terms and returns words; emails and phone notifications; country names; then Arabic, Chinese, German and more
 5. **Warehouses**: the same, a page and an own dashboard: goods in, storage, goods out. A `warehouses` table and stock per warehouse exist
 6. **Then** the other parts of the table below
 
@@ -73,7 +85,7 @@ All of them are drawn in "Alladin Adaptive Design". Look at the screens before b
 | --- | --- | --- | --- |
 | A. Requests and quotes | A customer asks for a product or a big quantity with photos; Alladin sends a price; the customer compares, accepts, and it becomes an order | Messages (built), bank payment, shipping price | Decided 27 Dec: a price stays valid for 7 days |
 | B. Notifications | One list of what happened: order, price, message, payment. On phones as real notifications | Messages, orders | None |
-| C. Shipping agents | Public page and own dashboard; agents offer a price on an order | A, sign-in with rights | Silent Ocean's agreement and prices |
+| C. Shipping agents | First version built 31 Dec (update 57). Later: tariffs, invoices and payouts to agents, choosing a partner as own agent at checkout | A, sign-in with rights | Silent Ocean: company details, email for the sign-in, and a yes before they are shown to customers |
 | D. Warehouses | Goods in, storage, goods out, stock per place | C | Which warehouses, who works there |
 | E. Purchasing | Orders to suppliers in China, joined to customer orders and quotes | A | Who approves a purchase |
 | F. Business accounts | Several people of one company order together, with roles | Sign-in with rights | What a company must prove |
@@ -84,20 +96,17 @@ Smaller drawn parts to check against the shop when Figma is open: search by word
 
 ## Small list
 
-- **Ask customers for a review** (owner, 28 Dec), for Google, App Store and Google Play. Plan: once, some days after "delivered", first in the order and by email, polite and short. Android and iPhone show their own star window inside the app, which needs a part that comes with version 1.1.0. For Google, the owner needs a Google Business Profile. Rules of all three: no reward for a review, and ask every customer, not only the happy ones. Next to it always "Something is wrong? Tell us", so problems reach us first. A customer can already review a product in the shop: use that too
+- Google Business Profile for the shop (owner), then the link in Admin > General Settings > Customer reviews
 - Worldwide is the focus (owner, 27 Dec). Search knows common product words in 13 languages (`search-words.php`). For any word in any language it needs automatic translation, which costs money at most providers: choose one with the owner when more kinds of products are on sale
-- The shop and the app themselves are in English only. The reviewer notes the owner wants worldwide languages (FB-072): first the building work so any language can be added, then languages one by one, with payment and policy words checked by a person. It is a large job: after the six money and stock findings
+- Product names and descriptions stay in English. Translating them for every language costs money at most providers: choose with the owner
 - Help says "By bank transfer": right today. When another way to pay is switched on, or delivery times differ by country, make these answers follow the settings
-- Express at checkout: today the customer reads the 7 days and asks for it in the messages. Let him choose normal or express himself; the shipping price can then be sent for the chosen one
 - The old order that says Refunded (PayPal, a test by the owner): look it up in PayPal, then add the reference or set it back to paid
-- Returns page: built with update 42, empty until the owner says yes to `returns-policy-draft.md`. He wants to change it himself later: Admin > General Settings
+- Returns page: built with update 42, empty until the owner saves a text. A draft is behind the button "Start with our draft" (Admin > General Settings), the same for Terms of service. He wants to change it himself later: Admin > General Settings
 - Business details (name, address, phone, email; asked for by e-commerce law) show on Help, Returns and in the footer when all four are filled in Admin > General Settings. The China address stands there since 28 Dec. The address that stood there before is kept on the server in `~/alladin-update-42/old-address.txt`
 - The privacy policy text (Admin > Settings) does not speak of messages, photos and receipts yet; the owner approves the text
 - Apps installed before the next store update still show the WhatsApp number, because they turn the phone number in General Settings into a WhatsApp link. The number stays there as business details, so this ends only when people update the app
 - Ordering without an account is not built, and its switch is gone from the admin. Everything now goes through an account; ask the owner before building it
-- Terms of Service page is missing
 - Photos for the draft products
-- A customer who chose Alladin shipping cannot change to an own agent after ordering
 
 ## Live with update 44, still to finish
 
@@ -110,7 +119,7 @@ Smaller drawn parts to check against the shop when Figma is open: search by word
 
 ## Before any new feature: the review of 28 December (feedback.md)
 
-The six findings about money and stock (FB-040 to FB-045) are fixed with update 45, FB-046 to FB-049 with update 51, FB-050 to FB-052 with update 52, FB-053 to FB-056 with update 53, FB-057, 058, 059 and 068 with update 54, FB-064, 066 and 067 with update 55. Next: FB-073 (P1), then FB-060 to 063, 065 and 069, the P1 ones first, then languages (FB-072).
+The six findings about money and stock (FB-040 to FB-045) are fixed with update 45, FB-046 to FB-049 with update 51, FB-050 to FB-052 with update 52, FB-053 to FB-056 with update 53, FB-057, 058, 059 and 068 with update 54, FB-064, 066 and 067 with update 55. FB-060 to 063, 065, 069, 071 and 073 are built for update 57. Left: languages (FB-072), and FB-070 stays under watch.
 
 ## "Production ready" list (video from the owner, 28 December), before Google Play
 
@@ -123,8 +132,10 @@ To do:
 
 ## Waiting for the owner
 
-- **Asura blocks the app from time to time** (ticket 471606). They confirmed: robot check for the whole server, no exception possible, no date. Decision proposed: move API and database to an own server (DigitalOcean, owner opens the account; look for the $200 credit). Same address `api.daraja.co.tz`, so apps need no change. Asura makes weekly backups only
-- The Google upload key of the July app, or a reset of it in Play Console
+- **Asura** (ticket 471606): on 30 December they switched the robot check off for alladinevents.com and api.daraja.co.tz. On 31 December 145 requests from phones, none refused. If a 403 comes back, send them the time and the IP address. An own server (DigitalOcean) stays the plan B, not urgent. Asura makes weekly backups only
+- **Google upload key: DONE (checked 31 December 2026).** The upload certificate the owner downloaded from Play Console is our own Expo key, SHA-1 `37:52:0D:D4:52:E1:B5:B6:ED:29:53:C5:17:8A:34:41:A7:85:A4:D4`. Android versions built on our Expo account can now be uploaded to the store. Do not press "Request reset" or "Upgrade key" again. Still in the store: the version of 23 July 2026. Before sending 1.1.0: turn Managed publishing on, so the owner chooses when it goes live
+- **Apple:** the App Store account is still Baraka's (owner confirmed 31 Dec 2026), and Expo has no Apple sign-in. Now: Baraka signs in himself for the build, or invites the owner as Admin. Later: own company account at Apple and an app transfer from Baraka's account
+- **Shop links open in the Android app** (31 Dec 2026): `web/public/.well-known/assetlinks.json` with Google's app signing key (not the upload key), and `intentFilters` in `mobile/app.json` for products, categories, brands, orders, requests, messages. Works only in a copy installed from Google Play, version 1.1.0 or later. After the deploy check that https://alladinevents.com/.well-known/assetlinks.json answers 200 without a redirect. iPhone needs the Apple Team ID, still to do
 - **Money from other countries** (asked 28 Dec): the bank account is in TZS. The owner asks his bank: does it accept USD and EUR from abroad, SWIFT code and exact account name, fee per payment, and can he open a USD account. Then: bank details per currency (USD account for customers abroad), later cards. Until then the shop says that the exact TZS amount must arrive
 - A lawyer should confirm which currency an order from inside Tanzania may be paid in. Rules of 2025 (GN 198) ask for shillings inside the country; an amendment of 20 Nov 2026 (GN 372) leaves out contracts across the border
 - "Influencer-style Makeup Chair" (from CJ, active since 27 Dec): CJ has no way to ship it to the country asked for and it earns $3.75. Back to draft, or an own agent in China?

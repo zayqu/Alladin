@@ -4,17 +4,28 @@ import { Text } from "../Text";
 import { useAppTheme } from "../../hooks/useAppTheme";
 import { panelStyle, primaryButtonStyle, primaryButtonTextStyle, tintButtonStyle } from "../../theme/ui";
 import { internetWorks } from "../../utils/internetWorks";
+import { PROBLEM_WORDS } from "@shared/connection.js";
 import { CATALOG_LIST } from "@shared/storefrontLabels.js";
 import lamp from "../../../assets/offline-lamp.png";
 
 /**
  * Shown when the shop can't be reached. `compact` sits above saved products; otherwise it fills the empty space.
- * `reason` is "offline" (no answer came) or "server" (the shop answered with an error). No answer does not prove
+ * `reason` comes from connectionProblem() in shared/connection.js. No answer does not prove
  * that the internet is off, so nobody is told that it is: when other places answer, the problem is ours.
- * `title` and `body` replace the words about products.
+ * `title` and `body` replace the words about products. While `onRetry` is busy the button cannot be pressed again.
  */
-export default function ConnectionNotice({ reason = "offline", compact = false, busy = false, onRetry, style, title: givenTitle, body }) {
+export default function ConnectionNotice({ reason = "offline", compact = false, busy: loading = false, onRetry, style, title: givenTitle, body: givenBody }) {
   const { colors } = useAppTheme();
+  const [trying, setTrying] = React.useState(false);
+  const busy = loading || trying;
+  const retry = async () => {
+    setTrying(true);
+    try {
+      await onRetry();
+    } finally {
+      setTrying(false);
+    }
+  };
   /** null while checking. */
   const [internet, setInternet] = React.useState(null);
   React.useEffect(() => {
@@ -24,12 +35,15 @@ export default function ConnectionNotice({ reason = "offline", compact = false, 
     return () => { current = false; };
   }, [busy]);
 
-  const [problem, advice] = reason === "server" || internet
+  const known = PROBLEM_WORDS[reason];
+  const [problem, advice] = known ?? (reason === "server" || internet
     ? [CATALOG_LIST.unreachableTitle, CATALOG_LIST.unreachableBody]
     : internet === false
       ? [CATALOG_LIST.offlineTitle, CATALOG_LIST.offlineEmpty]
-      : [CATALOG_LIST.loadErrorTitle, CATALOG_LIST.loadErrorBody];
+      : [CATALOG_LIST.loadErrorTitle, CATALOG_LIST.loadErrorBody]);
   const title = givenTitle ?? problem;
+  // "Check your connection" from the page would be wrong when the shop did answer.
+  const body = known && !compact ? advice : givenBody;
 
   if (compact) {
     return (
@@ -42,7 +56,7 @@ export default function ConnectionNotice({ reason = "offline", compact = false, 
         <TouchableOpacity
           accessibilityRole="button"
           disabled={busy}
-          onPress={onRetry}
+          onPress={() => void retry()}
           style={tintButtonStyle(colors, { paddingVertical: 0, paddingHorizontal: 14, height: 40, minWidth: 84 })}
         >
           {busy ? <ActivityIndicator size="small" color={colors.text} /> : <Text style={{ color: colors.text, fontWeight: "600", fontSize: 14 }}>{CATALOG_LIST.retry}</Text>}
@@ -58,7 +72,7 @@ export default function ConnectionNotice({ reason = "offline", compact = false, 
       <Text style={{ color: colors.muted, fontSize: 15, lineHeight: 21, marginTop: 8, textAlign: "center" }}>
         {body ?? advice}
       </Text>
-      <TouchableOpacity accessibilityRole="button" disabled={busy} onPress={onRetry} style={primaryButtonStyle(colors, { marginTop: 24, alignSelf: "stretch", minHeight: 50 })}>
+      <TouchableOpacity accessibilityRole="button" disabled={busy} onPress={() => void retry()} style={primaryButtonStyle(colors, { marginTop: 24, alignSelf: "stretch", minHeight: 50 })}>
         {busy ? <ActivityIndicator color={colors.btnOnPrimary} /> : <Text style={primaryButtonTextStyle(colors)}>{CATALOG_LIST.retry}</Text>}
       </TouchableOpacity>
     </View>

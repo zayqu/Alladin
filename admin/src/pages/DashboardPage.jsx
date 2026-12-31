@@ -5,6 +5,7 @@ import api from "@/api/http";
 import { useFormatMoney } from "@/hooks/formatMoney.js";
 import { usePermissions } from "@/hooks/permission.js";
 import toast from "react-hot-toast";
+import { formatApiErrorMessage } from "@/utils/apiError.js";
 import {
   HiOutlineArrowPath,
   HiOutlineBanknotes,
@@ -45,6 +46,8 @@ const QUEUES = {
   prepare: ["Paid orders to prepare", "The customer has paid and is waiting", "/orders/all?status=awaiting_fulfillment"],
   stock_short: ["Paid orders without enough stock", "The money came after the pieces were sold. Get more, or talk to the customer", "/orders/all?needs=stock"],
   failed_emails: ["Emails that were not delivered", "Open the order and send the email again", "/orders/all?needs=email"],
+  late_emails: ["Emails that are late", "The shop sends them when somebody visits. Send them now if it was quiet", "/orders/all", "sendLateEmails"],
+  agent_prices: ["Prices from shipping agents", "Compare them, choose one, then send the customer your price", "/orders/all?needs=agent"],
   shipping_price: ["Orders that need a shipping price", "Packed. Tell the customer what shipping costs", "/orders/all?shipping=needs_price"],
   shipping_money: ["Shipping payments to check", "The customer accepted. See if the money is in your bank account", "/orders/all?shipping=accepted"],
   ship: ["Orders to ship", "Packed, with shipping paid or the customer’s own agent", "/orders/all?shipping=ready"],
@@ -64,9 +67,22 @@ function waitingSince(date) {
   return `${days} ${days === 1 ? "day" : "days"}`;
 }
 
-function ActionQueue({ queue }) {
-  const { canPath } = usePermissions();
-  const rows = queue.filter((q) => QUEUES[q.code] && canPath(QUEUES[q.code][2].split(/[?#]/)[0]));
+function ActionQueue({ queue, onChange }) {
+  const { canPath, canAction } = usePermissions();
+  const [sending, setSending] = React.useState(false);
+  const send = async (path) => {
+    setSending(true);
+    try {
+      const { data } = await api.post(`/api/v1/admin/${path}`, null, { timeout: 180_000 });
+      toast(data.message);
+      onChange();
+    } catch (error) {
+      toast.error(formatApiErrorMessage(error, "The emails could not be sent. Try again later"));
+    } finally {
+      setSending(false);
+    }
+  };
+  const rows = queue.filter((q) => QUEUES[q.code] && canPath(QUEUES[q.code][2].split(/[?#]/)[0]) && (!QUEUES[q.code][3] || canAction("ord-all", "edit")));
   return (
     <section>
       <h2 className="admin-section-title mb-3">Needs your action</h2>
@@ -75,17 +91,18 @@ function ActionQueue({ queue }) {
           <p className="px-5 py-6" style={{ color: "var(--ink-3)" }}>Nothing is waiting for you.</p>
         ) : (
           rows.map((q, i) => {
-            const [title, hint, to] = QUEUES[q.code];
+            const [title, hint, to, action] = QUEUES[q.code];
+            const Row = action ? "button" : Link;
             return (
-              <Link key={q.code} to={to} className="flex items-center gap-4 px-5 py-4 hover:bg-zinc-50 dark:hover:bg-zinc-800" style={{ borderTop: i ? "1px solid var(--line)" : 0 }}>
+              <Row key={q.code} {...(action ? { type: "button", disabled: sending, onClick: () => void send(action) } : { to })} className="flex w-full items-center gap-4 px-5 py-4 text-left hover:bg-zinc-50 disabled:opacity-60 dark:hover:bg-zinc-800" style={{ borderTop: i ? "1px solid var(--line)" : 0 }}>
                 <span className="w-10 shrink-0 text-2xl font-bold tabular-nums">{q.waiting}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block font-semibold">{title}</span>
                   <span className="block text-sm" style={{ color: "var(--ink-3)" }}>{hint}</span>
                 </span>
                 {q.oldest ? <span className="hidden shrink-0 text-sm sm:block" style={{ color: "var(--ink-3)" }}>Oldest: {waitingSince(q.oldest).toLowerCase()}</span> : null}
-                <span className="shrink-0 font-semibold">Open</span>
-              </Link>
+                <span className="shrink-0 font-semibold">{action ? (sending ? "Sending…" : "Send now") : "Open"}</span>
+              </Row>
             );
           })
         )}
@@ -191,7 +208,7 @@ const DashboardPage = () => {
         </div>
       ) : null}
 
-      {stats ? <ActionQueue queue={queue} /> : null}
+      {stats ? <ActionQueue queue={queue} onChange={() => void fetchStats()} /> : null}
 
       <h2 className="admin-section-title !mb-3">Your shop</h2>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">

@@ -45,7 +45,12 @@ class PhotoSearchTest extends TestCase
         // A new model reads every photo again.
         $this->getJson('/api/v1/admin/getPhotosToRead?version=2')->assertOk()->assertJsonCount(2, 'photos');
 
-        $this->getJson('/api/v1/getPhotoCodesPublic')->assertOk()->assertExactJson(['photos' => [['product_id' => $chair, 'code' => '1:AAAA']]]);
+        $mark = $this->getJson('/api/v1/getPhotoCodesPublic')->assertOk()->assertExactJson(['photos' => [['product_id' => $chair, 'code' => '1:AAAA']]])->headers->get('ETag');
+        // Nothing changed: nothing is sent again. A photo read once more counts as a change.
+        $this->assertSame('', $this->getJson('/api/v1/getPhotoCodesPublic', ['If-None-Match' => $mark])->assertStatus(304)->getContent());
+        $this->postJson('/api/v1/admin/savePhotoCode', ['id' => $chairPhoto, 'code' => '1:BBBB'])->assertOk();
+        $this->getJson('/api/v1/getPhotoCodesPublic', ['If-None-Match' => $mark])->assertOk()->assertJsonPath('photos.0.code', '1:BBBB');
+        $this->assertSame(1, DB::table('product_photo_codes')->where('product_image_id', $chairPhoto)->count());
         DB::table('product_images')->where('id', $chairPhoto)->update(['deleted_at' => now()]);
         $this->getJson('/api/v1/getPhotoCodesPublic')->assertOk()->assertJsonCount(0, 'photos');
     }

@@ -30,8 +30,10 @@ class AuthController extends Controller
                 ->where('users.email', $request->email)
                 ->whereNull('users.deleted_at')
                 ->whereNull('roles.deleted_at')
-                ->whereIn('roles.name', PanelRoles::NAMES)
-                ->select('users.*')
+                ->leftJoin('shipping_agents as a', 'a.id', '=', 'users.shipping_agent_id')
+                ->where(fn ($q) => $q->whereIn('roles.name', PanelRoles::NAMES)
+                    ->orWhere(fn ($agent) => $agent->where('roles.name', PanelRoles::AGENT)->where('a.is_active', true)->whereNull('a.deleted_at')))
+                ->select('users.*', 'roles.name as role_name')
                 ->first();
 
             if (! $row || ! Hash::check($request->password, $row->password)) {
@@ -45,7 +47,7 @@ class AuthController extends Controller
 
             return response()->json([
                 'message' => 'Signed in successfully',
-                'user' => $user,
+                'user' => $user->toArray() + ['is_agent' => $row->role_name === PanelRoles::AGENT],
                 'token' => $token,
             ], 200);
         } catch (ValidationException $e) {

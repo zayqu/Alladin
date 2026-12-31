@@ -4,12 +4,12 @@ import api from "@/api/http";
 import { confirm } from "@/hooks/confirm.js";
 import { formatApiErrorMessage } from "@/utils/apiError.js";
 import { exactTzs } from "@shared/settlement.js";
-import { OWN_AGENT, agentLines } from "@shared/shipping.js";
+import { OWN_AGENT, agentLines, isExpress } from "@shared/shipping.js";
 
 const day = (date) => new Date(`${date}T12:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 
 /** Who ships this order, and the shipping price: send it, see the answer, mark it paid. */
-export default function ShippingPrice({ order, quote, canEdit, onChanged, bare = false }) {
+export default function ShippingPrice({ order, quote, canEdit, onChanged, bare = false, cost = null }) {
   const [writing, setWriting] = React.useState(false);
   const [amount, setAmount] = React.useState("");
   const [note, setNote] = React.useState("");
@@ -72,6 +72,7 @@ export default function ShippingPrice({ order, quote, canEdit, onChanged, bare =
   return (
     <section className={bare ? "max-w-md space-y-3" : "admin-card space-y-3 p-5"}>
       {bare ? null : <h2 className="admin-section-title">Shipping: Alladin ships it</h2>}
+      {isExpress(order) ? <p className="font-semibold">The customer asked for express shipping.</p> : null}
       {quote ? (
         <div>
           <p className="text-lg font-bold">{exactTzs(quote.amount_tzs)}</p>
@@ -113,10 +114,11 @@ export default function ShippingPrice({ order, quote, canEdit, onChanged, bare =
             <label htmlFor="shipping-amount" className="admin-label">Shipping price in shillings (TZS)</label>
             <input id="shipping-amount" value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="numeric" placeholder="850,000" required className="admin-input w-full" />
             {valid ? <p className="mt-1 text-sm text-zinc-500">{exactTzs(number)}</p> : null}
+            {cost ? <p className={`mt-1 text-sm ${valid && number < cost.amount_tzs ? "font-semibold text-red-600 dark:text-red-400" : "text-zinc-500"}`}>{cost.agent} costs you {exactTzs(cost.amount_tzs)}.{valid ? ` You ${number < cost.amount_tzs ? "lose" : "keep"} ${exactTzs(Math.abs(number - cost.amount_tzs))}.` : ""}</p> : null}
           </div>
           <div>
             <label htmlFor="shipping-note" className="admin-label">Note for the customer (optional)</label>
-            <input id="shipping-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} placeholder="By sea, about 40 days" className="admin-input w-full" />
+            <input id="shipping-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} placeholder={isExpress(order) ? "Express, about 7 days" : "By sea, about 40 days"} className="admin-input w-full" />
           </div>
           <div>
             <label htmlFor="shipping-days" className="admin-label">The price is valid for</label>

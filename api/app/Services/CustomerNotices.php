@@ -32,6 +32,9 @@ class CustomerNotices
         if (! $log->show_to_customer || ! $order = Order::find($log->order_id)) {
             return;
         }
+        if ($log->activity_type === 'order_status' && $log->new_value === 'delivered') {
+            OrderMailer::planReview($order);
+        }
         // Nobody needs news about what they just did themselves.
         if (! $order->user_id || $log->changed_by_user_id === $order->user_id) {
             return;
@@ -62,6 +65,11 @@ class CustomerNotices
     public static function piecesAreHere(Order $order): void
     {
         self::order($order, 'order', "order-{$order->id}-pieces-".now()->timestamp, 'Your products are here', 'All pieces of your order are back. We prepare it now.');
+    }
+
+    public static function askReview(Order $order): void
+    {
+        self::order($order, 'order', "order-{$order->id}-review", 'How was your order?', 'Tell other customers in one minute. Something wrong? Tell us in the same place.');
     }
 
     public static function shippingPrice(ShippingQuote $quote): void
