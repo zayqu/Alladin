@@ -235,3 +235,5 @@ What is done, what comes next and what waits for the owner is in [MILESTONES.md]
 - `ShopTabBar` stands under every page, as on the phone website (owner, 1 January: it disappeared on a category). `WithMenu` in `RootNavigator` puts it there; the tab navigator itself has no bar. Only the sign-in windows and an open keyboard hide it
 - A new page of the app: add it to `pages` in `ShopTabBar.jsx` when it does not belong to Account
 - To a tab only with `navigateToTab`. `navigate("Tabs")` puts a second copy of the whole shop on top
+- Language, and every other list that can grow, is one line that opens a list (`CurrencyPickerModal` in the app, a `select` on the website), never a row of buttons (owner, 1 January). From 8 choices on the sheet has a search field
+- Texts in the stores are general on purpose (owner, 1 January): no kinds of products, countries, ways of paying or shipping, or names of languages. Only the data safety answers are exact

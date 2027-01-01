@@ -56,7 +56,7 @@ export default function ShopTopBar({ navigation, search = true }) {
   return (
     <View style={{ paddingTop: top, backgroundColor: colors.bgElevated, borderBottomWidth: 1, borderBottomColor: colors.border, zIndex: 20 }}>
       <CurrencyPickerModal visible={choosing} onClose={() => setChoosing(false)} currencies={list} selectedId={selectedCurrencyId} onSelect={setSelectedCurrencyId} />
-      <CurrencyPickerModal visible={speaking} onClose={() => setSpeaking(false)} title="Language" hint={null} currencies={LANGUAGES.map((l) => ({ id: l.code, name: l.name }))} selectedId={spoken} onSelect={choose} />
+      <CurrencyPickerModal visible={speaking} onClose={() => setSpeaking(false)} title="Language" hint={null} currencies={LANGUAGES.map((l) => ({ id: l.code, name: l.name, english: l.english }))} selectedId={spoken} onSelect={choose} />
       <View style={styles.row}>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Home, ${name}`} onPress={() => navigateToHomeTab(navigation)} style={styles.brand}>
           <Image

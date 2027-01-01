@@ -60,6 +60,7 @@ How to use it: work from top to bottom, one thing at a time. A new small request
 - Help: "How do I delete my account?" (Google asks for such a page), and a privacy policy draft behind "Replace with our draft" in Admin > General Settings. Saving it asks every customer to accept again
 - Google Play 1.1.0: texts in five languages, data safety answers and a new wide picture in `store/google-play`. The page in the store today is wrong: phones and chargers, one country, free shipping, and "No data collected"
 - App: the bottom menu stays on every page, as on the website (owner, 1 January, during his test)
+- Language in the account: one line that opens a list, with a search field when the list is long
 - Goes live after the owner's test of the app, so that he tests what is live
 
 ## Next, in this order

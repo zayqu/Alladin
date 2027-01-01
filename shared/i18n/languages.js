@@ -1,11 +1,16 @@
-/** The languages we have, each by its own name. A new one: a list `<code>.json`, a line here, and the countries below. */
+/**
+ * The languages we have, each by its own name; `english` is only for searching. A new one: a list `<code>.json`, a line here,
+ * and the countries below. The list can grow: no page shows all of them at once, they stand in a list that opens.
+ */
 export const LANGUAGES = [
-  { code: "en", name: "English" },
-  { code: "sw", name: "Kiswahili" },
-  { code: "fr", name: "Français" },
-  { code: "pt", name: "Português" },
-  { code: "es", name: "Español" },
+  { code: "en", name: "English", english: "English" },
+  { code: "sw", name: "Kiswahili", english: "Swahili" },
+  { code: "fr", name: "Français", english: "French" },
+  { code: "pt", name: "Português", english: "Portuguese" },
+  { code: "es", name: "Español", english: "Spanish" },
 ];
+
+export const languageName = (code) => LANGUAGES.find((language) => language.code === code)?.name ?? code;
 
 /** Where most people read this language: the time zones of those countries. */
 const ZONES = {

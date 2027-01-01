@@ -1,6 +1,6 @@
 # Google Play, version 1.1.0
 
-Prepared on the night of 31 December 2026. **Nothing here is sent.** The owner reads it, changes what he wants and says yes; only then it goes to Google.
+Prepared on 31 December 2026, made general on 1 January 2027. **Nothing here is sent.** The owner reads it, changes what he wants and says yes; only then it goes to Google.
 
 ## Why the store page must change
 
@@ -8,249 +8,206 @@ Seen on 31 December 2026 on the public page: it still sells phones and chargers,
 
 ## Texts
 
+General on purpose (owner, 1 January 2027): no kinds of products, no countries, no way of paying or shipping, no names of languages. So they stay true when the shop changes, and nobody has to rewrite them for each version. The same goes for "What's new" and the wide picture.
+
 ### English (`en-US`)
 
-**App name** (24 of 30): Alladin: Shop from China
+**App name** (24 of 30): Alladin: Online Shopping
 
-**Short description** (64 of 80): Chairs, tables, decor and more from China, sent to your country.
+**Short description** (76 of 80): Find what you need, order it in the app, and follow it until it reaches you.
 
-**What's new** (258 of 500)
-
-```
-A new Alladin:
-• Order in the app and pay by bank transfer
-• English, Kiswahili, French, Portuguese and Spanish
-• Search with a photo
-• Ask us for a price
-• Normal or express shipping, or your own agent in China
-• Follow your order, and message us in the app
-```
-
-**Full description** (1168 of 4000)
+**What's new** (87 of 500)
 
 ```
-Alladin brings products from China to your country. Chairs, tables, decor and more, for events, homes and businesses.
+A new look, easier ordering and many improvements. Thank you for shopping with Alladin.
+```
 
-FIND IT
-• Search by word, or with a photo: we show the products in our shop that look like it
-• Filter by category, brand, colour and price
-• See prices in your own currency when we have it, or in US dollars
+**Full description** (828 of 4000)
 
-ORDER FROM SMALL QUANTITIES
-• Each product shows how many pieces you must order at least
-• Mix colours when a product allows it
-• Not in the shop? Send a photo and the quantity. We look for it and send you a price
+```
+Alladin brings products from where they are made to the people who need them, at home or for a business.
 
-CHOOSE HOW IT IS SHIPPED
-• We ship it: after packing you get the shipping price, and you accept it before you pay it
-• Your own agent in China: we bring the goods there
-• Normal or express
+FIND WHAT YOU NEED
+• Search with a word or with a photo
+• Browse by category, brand and price
+• Cannot find it? Ask us, and we look for it
 
-SEE EVERYTHING IN ONE PLACE
-• Follow each step of your order
-• Write to us in the app, also with photos
+ORDER WITH CONFIDENCE
+• You always see a price before you pay it
+• Each order has its own page that shows every step
+• Your account, cart and wishlist are the same in the app and on our website
+
+WE ARE CLOSE
+• Write to us in the app whenever you have a question
 • Get a notification when something changes
 
-SAFE TO PAY
-You pay by bank transfer. Our bank details are inside your order, never in a message from somebody else. Shipping, import duties and taxes are not part of the product price.
+MADE FOR YOU
+• Use the app in your language and see prices in your currency, where we have them
+• Light or dark, as you like
 
-In English, Kiswahili, French, Portuguese and Spanish. The same account works on alladinevents.com.
+New products and improvements come all the time. Keep the app up to date to enjoy them.
+
+Questions? Open Help in the app, or visit alladinevents.com.
 ```
 
 ### Kiswahili (`sw`)
 
-**App name** (27 of 30): Alladin: Nunua kutoka China
+**App name** (24 of 30): Alladin: Nunua mtandaoni
 
-**Short description** (60 of 80): Viti, meza, mapambo na zaidi kutoka China hadi nchini kwako.
+**Short description** (70 of 80): Tafuta unachohitaji, weka oda kwenye app, na uifuatilie hadi ikufikie.
 
-**What's new** (260 of 500)
-
-```
-Alladin mpya:
-• Weka oda ndani ya app na ulipe kwa benki
-• Kiingereza, Kiswahili, Kifaransa, Kireno na Kihispania
-• Tafuta kwa picha
-• Omba bei kwetu
-• Usafirishaji wa kawaida au wa haraka, au wakala wako wa China
-• Fuatilia oda yako na utuandikie ndani ya app
-```
-
-**Full description** (1133 of 4000)
+**What's new** (95 of 500)
 
 ```
-Alladin inakuletea bidhaa kutoka China hadi nchini kwako. Viti, meza, mapambo na zaidi, kwa ajili ya matukio, nyumba na biashara.
+Mwonekano mpya, kuweka oda kwa urahisi zaidi na maboresho mengi. Asante kwa kununua na Alladin.
+```
 
-TAFUTA
-• Tafuta kwa neno au kwa picha: tunaonyesha bidhaa za dukani zinazofanana nayo
-• Chuja kwa kundi, chapa, rangi na bei
-• Ona bei kwa sarafu yako tukiwa nayo, au kwa dola za Marekani
+**Full description** (800 of 4000)
 
-WEKA ODA KUANZIA KIASI KIDOGO
-• Kila bidhaa inaonyesha idadi ya chini ya kuagiza
-• Changanya rangi pale bidhaa inaporuhusu
-• Haipo dukani? Tuma picha na idadi. Tunaitafuta na kukutumia bei
+```
+Alladin inaleta bidhaa kutoka zinakotengenezwa hadi kwa wanaozihitaji, nyumbani au kwa biashara.
 
-CHAGUA JINSI YA KUSAFIRISHA
-• Tukisafirisha sisi: baada ya kufunga mzigo unapata bei ya usafirishaji, na unaikubali kabla ya kuilipa
-• Wakala wako wa China: tunampelekea mzigo
-• Kawaida au haraka
+PATA UNACHOHITAJI
+• Tafuta kwa neno au kwa picha
+• Angalia kwa kundi, chapa na bei
+• Hujaiona? Tuulize, nasi tutakutafutia
 
-ONA KILA KITU MAHALI PAMOJA
-• Fuatilia kila hatua ya oda yako
-• Tuandikie ndani ya app, hata kwa picha
+WEKA ODA KWA UHAKIKA
+• Unaona bei kila mara kabla ya kulipa
+• Kila oda ina ukurasa wake unaoonyesha kila hatua
+• Akaunti, kikapu na bidhaa ulizopenda ni zilezile kwenye app na kwenye tovuti yetu
+
+TUKO KARIBU NAWE
+• Tuandikie ndani ya app wakati wowote ukiwa na swali
 • Pata arifa kitu kikibadilika
 
-LIPA KWA USALAMA
-Unalipa kwa benki. Taarifa zetu za benki ziko ndani ya oda yako, si kwenye ujumbe wa mtu mwingine. Usafirishaji, ushuru na kodi havimo kwenye bei ya bidhaa.
+IMETENGENEZWA KWA AJILI YAKO
+• Tumia app kwa lugha yako na uone bei kwa sarafu yako, pale tunapokuwa nazo
+• Mwanga au giza, upendavyo
 
-Kwa Kiingereza, Kiswahili, Kifaransa, Kireno na Kihispania. Akaunti hiyohiyo inafanya kazi kwenye alladinevents.com.
+Bidhaa mpya na maboresho huja kila wakati. Sasisha app yako ili uyafurahie.
+
+Una swali? Fungua Msaada kwenye app, au tembelea alladinevents.com.
 ```
 
 ### French (`fr-FR`)
 
-**App name** (26 of 30): Alladin : acheter en Chine
+**App name** (25 of 30): Alladin : achats en ligne
 
-**Short description** (65 of 80): Chaises, tables, décoration et plus, de la Chine vers votre pays.
+**Short description** (76 of 80): Trouvez, commandez dans l’application et suivez votre commande jusqu’à vous.
 
-**What's new** (292 of 500)
-
-```
-Un nouvel Alladin :
-• Commandez dans l’application et payez par virement
-• Anglais, kiswahili, français, portugais et espagnol
-• Recherche par photo
-• Demandez-nous un prix
-• Transport normal ou express, ou votre transitaire en Chine
-• Suivez votre commande et écrivez-nous dans l’application
-```
-
-**Full description** (1335 of 4000)
+**What's new** (117 of 500)
 
 ```
-Alladin apporte des produits de Chine jusque dans votre pays. Chaises, tables, décoration et plus, pour les événements, la maison et les entreprises.
+Un nouveau design, des commandes plus simples et de nombreuses améliorations. Merci de faire vos achats avec Alladin.
+```
 
-TROUVEZ
-• Cherchez avec un mot ou une photo : nous montrons les produits de la boutique qui lui ressemblent
-• Filtrez par catégorie, marque, couleur et prix
-• Voyez les prix dans votre monnaie si nous l’avons, ou en dollars
+**Full description** (1017 of 4000)
 
-COMMANDEZ EN PETITES QUANTITÉS
-• Chaque produit indique le nombre minimum de pièces
-• Mélangez les couleurs quand le produit le permet
-• Pas dans la boutique ? Envoyez une photo et la quantité. Nous cherchons et vous envoyons un prix
+```
+Alladin apporte les produits de leur lieu de fabrication jusqu’aux personnes qui en ont besoin, à la maison ou pour une entreprise.
 
-CHOISISSEZ LE TRANSPORT
-• Nous expédions : après l’emballage, vous recevez le prix du transport et l’acceptez avant de le payer
-• Votre transitaire en Chine : nous lui apportons la marchandise
-• Normal ou express
+TROUVEZ CE QU’IL VOUS FAUT
+• Cherchez avec un mot ou une photo
+• Parcourez par catégorie, marque et prix
+• Vous ne trouvez pas ? Demandez-nous, et nous cherchons pour vous
 
-TOUT AU MÊME ENDROIT
-• Suivez chaque étape de votre commande
-• Écrivez-nous dans l’application, aussi avec des photos
+COMMANDEZ EN CONFIANCE
+• Vous voyez toujours un prix avant de le payer
+• Chaque commande a sa page, qui montre chaque étape
+• Votre compte, votre panier et vos favoris sont les mêmes dans l’application et sur notre site
+
+NOUS SOMMES PROCHES DE VOUS
+• Écrivez-nous dans l’application dès que vous avez une question
 • Recevez une notification quand quelque chose change
 
-PAYEZ EN SÉCURITÉ
-Vous payez par virement bancaire. Nos coordonnées bancaires sont dans votre commande, jamais dans le message d’une autre personne. Le transport, les droits et les taxes ne sont pas compris dans le prix du produit.
+FAIT POUR VOUS
+• Utilisez l’application dans votre langue et voyez les prix dans votre monnaie, quand nous les avons
+• Clair ou sombre, comme vous voulez
 
-En anglais, kiswahili, français, portugais et espagnol. Le même compte fonctionne sur alladinevents.com.
+De nouveaux produits et des améliorations arrivent sans cesse. Gardez l’application à jour pour en profiter.
+
+Une question ? Ouvrez l’Aide dans l’application ou visitez alladinevents.com.
 ```
 
 ### Portuguese (`pt-BR`)
 
-**App name** (24 of 30): Alladin: compre da China
+**App name** (23 of 30): Alladin: compras online
 
-**Short description** (60 of 80): Cadeiras, mesas, decoração e mais, da China para o seu país.
+**Short description** (68 of 80): Encontre, faça o pedido no aplicativo e acompanhe até chegar a você.
 
-**What's new** (260 of 500)
-
-```
-Um novo Alladin:
-• Faça o pedido no aplicativo e pague por transferência
-• Inglês, suaíli, francês, português e espanhol
-• Busca por foto
-• Peça um preço
-• Envio normal ou expresso, ou o seu agente na China
-• Acompanhe o pedido e escreva para nós no aplicativo
-```
-
-**Full description** (1165 of 4000)
+**What's new** (88 of 500)
 
 ```
-A Alladin leva produtos da China até o seu país. Cadeiras, mesas, decoração e mais, para eventos, casas e empresas.
+Visual novo, pedidos mais fáceis e muitas melhorias. Obrigado por comprar com a Alladin.
+```
 
-ENCONTRE
-• Busque por palavra ou por foto: mostramos os produtos da loja parecidos com ela
-• Filtre por categoria, marca, cor e preço
-• Veja os preços na sua moeda, se a tivermos, ou em dólares
+**Full description** (864 of 4000)
 
-PEÇA EM PEQUENAS QUANTIDADES
-• Cada produto mostra o número mínimo de peças
-• Misture as cores quando o produto permitir
-• Não está na loja? Envie uma foto e a quantidade. Procuramos e enviamos um preço
+```
+A Alladin leva produtos de onde são feitos até quem precisa deles, em casa ou na empresa.
 
-ESCOLHA O ENVIO
-• Nós enviamos: depois de embalar, você recebe o preço do frete e aceita antes de pagar
-• O seu agente na China: levamos a mercadoria até ele
-• Normal ou expresso
+ENCONTRE O QUE PRECISA
+• Busque com uma palavra ou com uma foto
+• Navegue por categoria, marca e preço
+• Não encontrou? Pergunte, e nós procuramos para você
 
-TUDO EM UM SÓ LUGAR
-• Acompanhe cada passo do seu pedido
-• Escreva para nós no aplicativo, também com fotos
+PEÇA COM CONFIANÇA
+• Você sempre vê um preço antes de pagar
+• Cada pedido tem a sua página, que mostra cada passo
+• A sua conta, o carrinho e os favoritos são os mesmos no aplicativo e no nosso site
+
+ESTAMOS PERTO
+• Escreva para nós no aplicativo sempre que tiver uma dúvida
 • Receba uma notificação quando algo mudar
 
-PAGUE COM SEGURANÇA
-Você paga por transferência bancária. Os nossos dados bancários estão dentro do seu pedido, nunca na mensagem de outra pessoa. Frete, taxas e impostos de importação não fazem parte do preço do produto.
+FEITO PARA VOCÊ
+• Use o aplicativo no seu idioma e veja os preços na sua moeda, quando os tivermos
+• Claro ou escuro, como preferir
 
-Em inglês, suaíli, francês, português e espanhol. A mesma conta funciona em alladinevents.com.
+Novos produtos e melhorias chegam o tempo todo. Mantenha o aplicativo atualizado para aproveitar.
+
+Dúvidas? Abra a Ajuda no aplicativo ou visite alladinevents.com.
 ```
 
 ### Spanish (`es-419`)
 
-**App name** (27 of 30): Alladin: compra desde China
+**App name** (25 of 30): Alladin: compras en línea
 
-**Short description** (52 of 80): Sillas, mesas, decoración y más, de China a tu país.
+**Short description** (72 of 80): Encuentra, haz tu pedido en la aplicación y síguelo hasta que te llegue.
 
-**What's new** (257 of 500)
-
-```
-Un nuevo Alladin:
-• Haz tu pedido en la aplicación y paga por transferencia
-• Inglés, suajili, francés, portugués y español
-• Búsqueda por foto
-• Pídenos un precio
-• Envío normal o exprés, o tu agente en China
-• Sigue tu pedido y escríbenos en la aplicación
-```
-
-**Full description** (1196 of 4000)
+**What's new** (84 of 500)
 
 ```
-Alladin lleva productos de China hasta tu país. Sillas, mesas, decoración y más, para eventos, hogares y negocios.
+Nueva imagen, pedidos más fáciles y muchas mejoras. Gracias por comprar con Alladin.
+```
 
-ENCUENTRA
-• Busca con una palabra o con una foto: mostramos los productos de la tienda que se le parecen
-• Filtra por categoría, marca, color y precio
-• Mira los precios en tu moneda si la tenemos, o en dólares
+**Full description** (886 of 4000)
 
-PIDE EN CANTIDADES PEQUEÑAS
-• Cada producto muestra el número mínimo de piezas
-• Mezcla colores cuando el producto lo permite
-• ¿No está en la tienda? Envía una foto y la cantidad. Lo buscamos y te enviamos un precio
+```
+Alladin lleva productos desde donde se fabrican hasta quienes los necesitan, en casa o en un negocio.
 
-ELIGE EL ENVÍO
-• Lo enviamos nosotros: después de empacar recibes el precio del envío y lo aceptas antes de pagarlo
-• Tu agente en China: le llevamos la mercancía
-• Normal o exprés
+ENCUENTRA LO QUE NECESITAS
+• Busca con una palabra o con una foto
+• Explora por categoría, marca y precio
+• ¿No lo encuentras? Pregúntanos y lo buscamos por ti
 
-TODO EN UN SOLO LUGAR
-• Sigue cada paso de tu pedido
-• Escríbenos en la aplicación, también con fotos
+PIDE CON CONFIANZA
+• Siempre ves un precio antes de pagarlo
+• Cada pedido tiene su página, que muestra cada paso
+• Tu cuenta, tu carrito y tus favoritos son los mismos en la aplicación y en nuestro sitio
+
+ESTAMOS CERCA
+• Escríbenos en la aplicación cuando tengas una pregunta
 • Recibe una notificación cuando algo cambie
 
-PAGA CON SEGURIDAD
-Pagas por transferencia bancaria. Nuestros datos bancarios están dentro de tu pedido, nunca en el mensaje de otra persona. El envío, los aranceles y los impuestos no forman parte del precio del producto.
+HECHO PARA TI
+• Usa la aplicación en tu idioma y mira los precios en tu moneda, cuando los tengamos
+• Claro u oscuro, como prefieras
 
-En inglés, suajili, francés, portugués y español. La misma cuenta funciona en alladinevents.com.
+Siempre llegan nuevos productos y mejoras. Mantén la aplicación actualizada para disfrutarlos.
+
+¿Preguntas? Abre la Ayuda en la aplicación o visita alladinevents.com.
 ```
 
 ## Store settings

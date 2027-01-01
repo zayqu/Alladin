@@ -22,7 +22,8 @@ import {
   navigateToWishlist,
 } from "../navigation/getRootNavigation";
 import { useLanguage } from "../i18n/language";
-import { LANGUAGES } from "@shared/i18n/languages.js";
+import { LANGUAGES, languageName } from "@shared/i18n/languages.js";
+import CurrencyPickerModal from "../components/CurrencyPickerModal";
 import { useStoreThemeStore } from "../stores/storeThemeStore";
 
 function ThemeChip({ label, selected, onPress, colors }) {
@@ -56,6 +57,7 @@ export default function AccountScreen({ navigation }) {
   const token = useUserStore((s) => s.token);
   const user = useUserStore((s) => s.user);
   const { code, choose } = useLanguage();
+  const [speaking, setSpeaking] = React.useState(false);
   const signOut = useUserStore((s) => s.signOut);
   const { colors, mode, setMode, isDark } = useAppTheme();
 
@@ -105,10 +107,16 @@ export default function AccountScreen({ navigation }) {
         )}
 
         <View style={{ marginTop: 28 }}>
-          <Text style={{ fontSize: 17, fontWeight: "600", color: colors.text, marginBottom: 10 }}>Language</Text>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, marginBottom: 28 }}>
-            {LANGUAGES.map((l) => <ThemeChip key={l.code} label={l.name} selected={l.code === code} onPress={() => choose(l.code)} colors={palette} />)}
-          </View>
+          <ListRows colors={colors} style={{ marginBottom: 28 }} rows={[{ icon: "globe-outline", title: "Language", hint: languageName(code), onPress: () => setSpeaking(true) }]} />
+          <CurrencyPickerModal
+            visible={speaking}
+            onClose={() => setSpeaking(false)}
+            title="Language"
+            hint={null}
+            currencies={LANGUAGES.map((l) => ({ id: l.code, name: l.name, english: l.english }))}
+            selectedId={code}
+            onSelect={choose}
+          />
           <Text style={{ fontSize: 17, fontWeight: "600", color: colors.text, marginBottom: 10 }}>
             {APPEARANCE.title}
           </Text>

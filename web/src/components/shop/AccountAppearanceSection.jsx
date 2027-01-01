@@ -26,10 +26,10 @@ export default function AccountAppearanceSection({ className = "" }) {
 
   return (
     <section className={className}>
-      <h2 className="mb-2.5 text-xs font-bold uppercase tracking-wide" style={{ color: "var(--text-muted)" }}>Language</h2>
-      <div className="mb-6 flex flex-wrap gap-2.5">
-        {LANGUAGES.map((l) => <ThemeChip key={l.code} label={l.name} selected={l.code === language()} onClick={() => chooseLanguage(l.code)} />)}
-      </div>
+      <label htmlFor="account-language" className="mb-2.5 block text-xs font-bold uppercase tracking-wide" style={{ color: "var(--text-muted)" }}>Language</label>
+      <select id="account-language" value={language()} onChange={(event) => chooseLanguage(event.target.value)} className="store-select mb-6 w-full max-w-sm">
+        {LANGUAGES.map((l) => <option key={l.code} value={l.code} lang={l.code}>{l.name}</option>)}
+      </select>
       <h2 className="mb-2.5 text-xs font-bold uppercase tracking-wide" style={{ color: "var(--text-muted)" }}>{APPEARANCE.title}</h2>
       <div className="flex flex-wrap gap-2.5">
         <ThemeChip
