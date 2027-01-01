@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Order;
+use App\Models\OrderReceipt;
 use App\Models\Payment;
 use App\Models\ShippingQuote;
 use Illuminate\Support\Facades\DB;
@@ -33,6 +34,10 @@ class RefundRecorder
             }
 
             $this->shipping($order, $shipping, $staffId);
+            $open = (int) OrderReceipt::where('order_id', $order->id)->where('purpose', 'goods')->whereNull('voided_at')->sum('amount_tzs');
+            if ($open > 0) {
+                OrderReceipt::create(['order_id' => $order->id, 'amount_tzs' => -$open, 'reference' => $reference, 'moved_on' => now(), 'note' => 'Refund', 'recorded_by_user_id' => $staffId]);
+            }
 
             $oldOrderStatus = $order->order_status;
             $order->update(['payment_status' => 'refunded', 'order_status' => 'refunded']);

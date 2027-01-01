@@ -39,6 +39,7 @@ const buildLast30DaysRevenue = (rows) => {
 /** What each waiting list means, and the page where it is handled. */
 const QUEUES = {
   backup: ["Backup needs you", "No password yet, or no new backup for two days", "/settings/general#backup"],
+  money_back: ["Money to send back", "More came than the order costs, or the order was cancelled", "/orders/all?needs=money_back"],
   proofs: ["Payment receipts to check", "A customer says the money is sent. Look in your bank account, then confirm", "/orders/all?needs=proof"],
   messages: ["Messages to answer", "A customer wrote to you and waits for an answer", "/customers/messages"],
   price_requests: ["Price requests to answer", "A customer asks what something costs", "/sourcing/requests"],

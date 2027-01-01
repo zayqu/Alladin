@@ -6,6 +6,9 @@ import { confirm } from "@/hooks/confirm.js";
 import toast from "react-hot-toast";
 import { formatApiErrorMessage } from "@/utils/apiError.js";
 import { asList } from "@/utils/apiList.js";
+import { usePermissions } from "@/hooks/permission.js";
+import ReceiveOrder from "@/components/ReceiveOrder.jsx";
+import StatusBadge from "@/components/StatusBadge.jsx";
 
 export default function EditPurchaseOrderPage() {
   const navigate = useNavigate();
@@ -13,7 +16,11 @@ export default function EditPurchaseOrderPage() {
   const oid = Number(id);
 
   const [loading, setLoading] = React.useState(true);
+  const { canAction } = usePermissions();
   const [draft, setDraft] = React.useState(true);
+  /** As the server knows it, with what arrived per line. */
+  const [saved, setSaved] = React.useState({ order: null, items: [] });
+  const [reads, setReads] = React.useState(0);
   const [reference, setReference] = React.useState("");
 
   const [suppliers, setSuppliers] = React.useState([]);
@@ -64,6 +71,7 @@ export default function EditPurchaseOrderPage() {
         const po = data.purchase_order;
         const ls = Array.isArray(data.items) ? data.items : [];
         if (c || !po) return;
+        setSaved({ order: po, items: ls });
         const isDraft = String(po.status) === "draft";
         setDraft(isDraft);
         setReference(po.reference ?? `#${po.id}`);
@@ -92,7 +100,7 @@ export default function EditPurchaseOrderPage() {
     return () => {
       c = true;
     };
-  }, [oid, navigate]);
+  }, [oid, navigate, reads]);
 
   const addRow = () => setItems((prev) => [...prev, { productId: "", quantity: 1, unitCostTzs: "" }]);
   const removeRow = (idx) => setItems((prev) => (prev.length > 1 ? prev.filter((_, i) => i !== idx) : prev));
@@ -180,19 +188,14 @@ export default function EditPurchaseOrderPage() {
           <ArrowLeftIcon className="w-5 h-5" aria-hidden />
         </Link>
         <div>
-          <h1 className="admin-page-title">Edit Purchase Order</h1>
+          <h1 className="admin-page-title">{draft ? "Edit Purchase Order" : "Purchase Order"}</h1>
           <p className="admin-page-subtitle">
             <span className="text-brand">{reference}</span>
           </p>
         </div>
       </div>
 
-      {!draft ? (
-        <div className="rounded-xl border border-brand/30 bg-brand/10 px-4 py-3 text-sm text-brand">
-          This order is no longer a draft; line items cannot be edited from the admin UI. Supplier and totals are shown
-          for reference only.
-        </div>
-      ) : null}
+      {!draft && saved.order ? <ReceiveOrder key={`${saved.order.status}-${saved.order.updated_at}`} order={saved.order} items={saved.items} canEdit={canAction("inv-purchase", "edit")} onChanged={() => setReads((n) => n + 1)} /> : null}
 
       <form onSubmit={(ev) => void submit(ev)} className="space-y-6">
         <div className="admin-card p-5 space-y-4">
@@ -247,24 +250,16 @@ export default function EditPurchaseOrderPage() {
               </select>
             </div>
             <div className="sm:col-span-2">
-              <label className="admin-label">Status</label>
-              <select
-                value={status}
-                onChange={(ev) => setStatus(ev.target.value)}
-                disabled={!draft}
-                className="admin-input w-full"
-              >
-                <option value="draft">Draft</option>
-                <option value="ordered">Ordered</option>
-                <option value="partial">Partial</option>
-                <option value="received">Received</option>
-                <option value="cancelled">Cancelled</option>
-              </select>
+              <span className="admin-label">Status</span>
               {draft ? (
-                <p className="text-xs text-zinc-500 mt-1">
-                  Changing status away from draft locks line-item editing on subsequent saves.
-                </p>
-              ) : null}
+                <>
+                  <select value={status} onChange={(ev) => setStatus(ev.target.value)} aria-label="Status" className="admin-input w-full">
+                    <option value="draft">Draft</option>
+                    <option value="ordered">Ordered</option>
+                  </select>
+                  <p className="text-sm text-zinc-500 mt-1">Choose Ordered once the supplier has it. Then it can no longer be changed here.</p>
+                </>
+              ) : <StatusBadge status={status} />}
             </div>
           </div>
         </div>
@@ -362,7 +357,8 @@ export default function EditPurchaseOrderPage() {
         </div>
 
         <div className="flex items-center justify-between">
-          <button
+          {saved.items.some((item) => item.quantity_received > 0) ? <span /> : (
+            <button
             type="button"
             onClick={() => void confirmDelete()}
             className="px-5 py-2.5 rounded-lg bg-red-500/15 hover:bg-red-500/25 text-red-400 text-sm font-medium transition-colors flex items-center gap-2"
@@ -370,6 +366,7 @@ export default function EditPurchaseOrderPage() {
             <TrashIcon className="w-4 h-4" aria-hidden />
             Delete PO
           </button>
+          )}
           <div className="flex gap-3">
             <Link
               to="/inventory/purchase-orders"

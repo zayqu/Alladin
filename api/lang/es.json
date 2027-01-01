@@ -115,5 +115,14 @@
  "sets": "juegos",
  "shipping mark {0}": "marca de envío {0}",
  "{0} each": "{0} cada una",
- "{0} for {1}, before shipping": "{0} por {1}, antes del envío"
+ "{0} for {1}, before shipping": "{0} por {1}, antes del envío",
+ "A part of your money arrived for order {0}": "Llegó una parte de su dinero para el pedido {0}",
+ "{0} is still missing": "Todavía faltan {0}",
+ "{0} arrived for order {1}. Thank you.": "Llegaron {0} para el pedido {1}. Gracias.",
+ "Please send the rest to the same bank account, with the same order number. Sometimes a bank on the way keeps a fee. If you sent the full amount, write to us.": "Envíe el resto a la misma cuenta bancaria, con el mismo número de pedido. A veces un banco intermediario se queda con una comisión. Si envió el importe completo, escríbanos.",
+ "We pack your order when all of the money is here.": "Preparamos su pedido cuando haya llegado todo el dinero.",
+ "A part of your money arrived": "Llegó una parte de su dinero",
+ "We sent money back to you": "Le devolvimos dinero",
+ "TZS {0} arrived. TZS {1} is still missing.": "Llegaron TZS {0}. Todavía faltan TZS {1}.",
+ "This order was cancelled after payment. Message us about your money.": "Este pedido se canceló después del pago. Escríbenos sobre tu dinero."
 }

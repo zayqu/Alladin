@@ -65,10 +65,7 @@ class CustomerNoticeTest extends TestCase
 
     private function paid(): void
     {
-        $this->staff()->postJson('/api/v1/admin/updateOrderPaymentStatus/'.$this->order->id, ['payment_status' => 'paid']);
-        if ($this->order->fresh()->payment_status !== 'paid') {
-            $this->putJson('/api/v1/admin/updateOrderPaymentStatus/'.$this->order->id, ['payment_status' => 'paid'])->assertOk();
-        }
+        $this->staff()->postJson('/api/v1/admin/recordOrderMoney/'.$this->order->id, $this->bankMoney((float) $this->order->total_tzs))->assertOk()->assertJsonPath('money.paid', true);
     }
 
     public function test_an_order_tells_its_steps_once_and_reading_clears_the_number(): void

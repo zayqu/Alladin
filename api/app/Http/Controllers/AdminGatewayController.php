@@ -138,10 +138,10 @@ class AdminGatewayController extends Controller
                 'fee_note' => $data['fee_note'] ?? null,
                 'instructions' => $data['instructions'] ?? null,
                 'credentials' => GatewayCredentials::merge($data['provider_code'], null, $data['credentials'] ?? []),
-                'mode' => $data['mode'] ?? 'live',
+                'mode' => $data['mode'] ?? 'test',
                 'currency_code' => strtoupper($data['currency_code'] ?? 'TZS'),
-                // Gateways without a working integration are saved switched off.
-                'is_active' => CheckoutGateways::isIntegrated($data['provider_code']) && ($data['is_active'] ?? true),
+                // Gateways without a working integration are saved switched off, and an online one is only switched on by choice.
+                'is_active' => CheckoutGateways::isIntegrated($data['provider_code']) && ($data['is_active'] ?? CheckoutGateways::needsInstructions($data['provider_code'])),
                 'capture_immediately' => array_key_exists('capture_immediately', $data) ? (bool) $data['capture_immediately'] : true,
                 'sort_order' => $data['sort_order'] ?? 0,
                 'created_at' => now(),
@@ -184,6 +184,10 @@ class AdminGatewayController extends Controller
             return response()->json(['error' => 'This gateway is not connected to checkout yet, so it cannot be switched on.'], 422);
         }
 
+        if (isset($data['mode']) && $data['mode'] !== $current->mode && ! GatewayCredentials::complete($code, $data['credentials'] ?? [])) {
+            return response()->json(['error' => 'Write all '.$data['mode'].' keys too. Keys for testing and keys for real money are not the same.'], 422);
+        }
+
         $patch = [];
         foreach ([
             'provider_code', 'display_name', 'description', 'fee_note', 'instructions',
@@ -204,6 +208,11 @@ class AdminGatewayController extends Controller
             try {
                 $patch['updated_at'] = now();
                 DB::table('payment_gateways')->where('id', $id)->update($patch);
+                if ($active && ! CheckoutGateways::rightMode($code)) {
+                    DB::table('payment_gateways')->where('id', $id)->update(['is_active' => false]);
+
+                    return response()->json(['error' => 'Saved, but switched off: these are keys for testing, and customers need to pay with real money.'], 422);
+                }
                 Log::info('Payment gateway updated', ['gateway_id' => $id, 'by_user_id' => $request->user()?->id, 'fields' => array_keys($patch)]);
             } catch (Exception $e) {
                 Log::error('updateGateway: '.$e->getMessage());

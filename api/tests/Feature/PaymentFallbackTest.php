@@ -175,7 +175,7 @@ class PaymentFallbackTest extends TestCase
         app(AdminPermissionService::class)->grantAllRights($staff->id);
         Sanctum::actingAs($staff);
         foreach (['paid', 'pending', 'paid'] as $status) {
-            $this->putJson("/api/v1/admin/updateOrderPaymentStatus/{$id}", ['payment_status' => $status])->assertOk();
+            $this->putJson("/api/v1/admin/updateOrderPaymentStatus/{$id}", ['payment_status' => $status] + $this->bankMoney(20000))->assertOk();
         }
 
         $this->assertSame(48, (int) DB::table('products')->value('stock_quantity'));
@@ -196,6 +196,10 @@ class PaymentFallbackTest extends TestCase
         $this->assertSame('pending', Order::first()->payment_status);
 
         $this->postJson('/api/v1/azampay/callback', $this->signed($key, array_merge($data, ['amount' => '5'])))->assertOk();
+        // A true signature alone says nothing about how much money came, or in which currency.
+        $this->postJson('/api/v1/azampay/callback', $this->signed($key, array_diff_key($data, ['amount' => 1])))->assertOk();
+        $this->postJson('/api/v1/azampay/callback', $this->signed($key, $data + ['currency' => 'USD']))->assertOk();
+        $this->assertStringContainsString('Check it in AzamPay', Payment::first()->raw_payload['last_error']['message']);
         $this->assertSame('pending', Order::first()->payment_status);
 
         $this->postJson('/api/v1/azampay/callback', $this->signed($key, $data))->assertOk();

@@ -19,7 +19,7 @@ export function useBulkDelete(items, { submenu, route, idsKey, one, many, messag
     setDeleting(true);
     try {
       const { data } = await api.post(`/api/v1/admin/${route}`, { [idsKey]: selected });
-      toast.success(`${data.deleted_count} deleted.${data.unavailable_count ? ` ${data.unavailable_count} already gone.` : ""}`);
+      toast.success(`${data.deleted_count} deleted.${data.unavailable_count ? ` ${data.unavailable_count} not deleted.` : ""}`);
       clear();
       refresh();
     } catch (e) {

@@ -80,7 +80,7 @@ class OrderStatusManagementTest extends TestCase
 
         $this->putJson("/api/v1/admin/updateOrderPaymentStatus/{$order->id}", [
             'payment_status' => 'paid',
-        ])->assertOk();
+        ] + $this->bankMoney(10000))->assertOk();
 
         $this->assertDatabaseHas('order_activity_logs', [
             'order_id' => $order->id,

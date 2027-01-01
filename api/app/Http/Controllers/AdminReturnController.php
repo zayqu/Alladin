@@ -2,12 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Order;
+use App\Services\OrderReturns;
 use App\Support\ProductPhotos;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Validation\ValidationException;
 
 class AdminReturnController extends Controller
 {
@@ -99,84 +100,32 @@ class AdminReturnController extends Controller
         }
     }
 
+    /** POST /admin/addReturn: a return that staff writes down, by the same rules as a report from the customer. */
     public function addReturn(Request $request)
     {
-        try {
-            $data = $request->validate([
-                'order_id' => 'required|integer|exists:orders,id',
-                'product_id' => 'nullable|integer|exists:products,id',
-                'reason' => 'required|string|max:2000',
-                'admin_notes' => 'nullable|string|max:2000',
-            ]);
+        $data = $request->validate([
+            'order_id' => 'required|integer|exists:orders,id',
+            'order_item_id' => 'required|integer',
+            'quantity' => 'required|integer|min:1',
+            'reason' => 'required|string|max:2000',
+            'admin_notes' => 'nullable|string|max:2000',
+        ]);
+        $id = OrderReturns::add((int) $data['order_id'], (int) $data['order_item_id'], (int) $data['quantity'], fn () => trim($data['reason']), $data['admin_notes'] ?? null, $request->user()->id);
 
-            $productName = null;
-            if (! empty($data['product_id'])) {
-                $productName = DB::table('products')->where('id', $data['product_id'])->value('name');
-            }
-
-            $id = DB::table('order_returns')->insertGetId([
-                'order_id' => $data['order_id'],
-                'product_id' => $data['product_id'] ?? null,
-                'product_name' => $productName,
-                'status' => 'pending',
-                'reason' => $data['reason'],
-                'admin_notes' => $data['admin_notes'] ?? null,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-
-            return response()->json([
-                'message' => 'Return recorded',
-                'id' => $id,
-            ], 201);
-        } catch (ValidationException $e) {
-            return response()->json([
-                'message' => 'Validation failed',
-                'errors' => $e->errors(),
-            ], 422);
-        } catch (Exception $e) {
-            Log::error('addReturn: '.$e->getMessage());
-
-            return response()->json(['error' => 'Error creating return'], 500);
-        }
+        return response()->json(['message' => 'Return recorded', 'id' => $id], 201);
     }
 
+    /** PUT /admin/updateReturn/{id}. The product never changes: a wrong line is deleted and written again. */
     public function updateReturn(Request $request, int $id)
     {
-        try {
-            $exists = DB::table('order_returns')->whereNull('deleted_at')->where('id', $id)->exists();
-            if (! $exists) {
-                return response()->json(['error' => 'Not found'], 404);
-            }
+        OrderReturns::change($id, $request->validate([
+            'status' => 'sometimes|string|in:pending,approved,rejected,completed',
+            'reason' => 'sometimes|string|max:2000',
+            'admin_notes' => 'nullable|string|max:2000',
+            'quantity' => 'sometimes|integer|min:1',
+        ]), $request->user()->id);
 
-            $data = $request->validate([
-                'status' => 'sometimes|string|in:pending,approved,rejected,completed',
-                'reason' => 'sometimes|string|max:2000',
-                'admin_notes' => 'nullable|string|max:2000',
-                'product_id' => 'nullable|integer|exists:products,id',
-            ]);
-
-            if (isset($data['product_id'])) {
-                $productName = $data['product_id']
-                    ? DB::table('products')->where('id', $data['product_id'])->value('name')
-                    : null;
-                $data['product_name'] = $productName;
-            }
-
-            $data['updated_at'] = now();
-            DB::table('order_returns')->where('id', $id)->update($data);
-
-            return response()->json(['message' => 'Return updated'], 200);
-        } catch (ValidationException $e) {
-            return response()->json([
-                'message' => 'Validation failed',
-                'errors' => $e->errors(),
-            ], 422);
-        } catch (Exception $e) {
-            Log::error('updateReturn: '.$e->getMessage());
-
-            return response()->json(['error' => 'Error updating return'], 500);
-        }
+        return response()->json(['message' => 'Return updated'], 200);
     }
 
     public function deleteReturn(int $id)
@@ -191,6 +140,9 @@ class AdminReturnController extends Controller
                 'deleted_at' => now(),
                 'updated_at' => now(),
             ]);
+            if ($order = Order::find($row->order_id)) {
+                OrderReturns::log($order, (string) $row->product_name, $row->quantity, $row->status, 'deleted', request()->user()?->id);
+            }
 
             return response()->json(['message' => 'Return deleted'], 200);
         } catch (Exception $e) {

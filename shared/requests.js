@@ -109,6 +109,7 @@ export function quoteState(quote, now = new Date()) {
   if (quote.state === "expired") return `Expired on ${until}`;
   if (quote.state === "accepted") return "Accepted";
   if (quote.state === "declined") return "You refused this price";
+  if (quote.state === "passed") return "You ordered another price of this request";
   const left = Math.ceil((new Date(`${quote.valid_until}T23:59:59`) - now) / 86_400_000);
   return `Valid until ${until}${left <= 7 ? `, ${left <= 1 ? "last day" : `${left} days left`}` : ""}`;
 }

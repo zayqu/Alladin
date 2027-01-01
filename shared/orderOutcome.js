@@ -1,4 +1,4 @@
-import { STOCK_REVIEW, holdState } from "./orderHelp.js";
+import { PART_PAID, STOCK_REVIEW, holdState } from "./orderHelp.js";
 import { PROOF, proofWaiting } from "./paymentProof.js";
 import { packingSteps } from "./shipping.js";
 
@@ -31,6 +31,9 @@ export function orderOutcome(order, checked = true) {
   if (holdState(order) === "ended") {
     return { kind: "ended", title: "Check before you pay", body: "Your order is saved, but the products may be sold to someone else by now.", step: "Not paid" };
   }
+  if (order.part_paid) {
+    return { kind: "pending", title: PART_PAID.title, body: PART_PAID.next, step: PART_PAID.title };
+  }
   if (payment === "failed") {
     return { kind: "pending", title: "The payment did not go through", body: "Your order is saved. Try again, or choose another way to pay.", step: "Payment did not go through" };
   }
@@ -42,6 +45,7 @@ export function outcomeSteps(order, outcome) {
   if (outcome.kind !== "pending" && outcome.kind !== "paid") return [];
   const pay = outcome.kind === "paid" ? []
     : proofWaiting(order) ? ["We look for your money in our bank account, then email you."]
+    : order.part_paid ? [PART_PAID.next]
     : /transfer/.test(order.payment_method ?? "") ? ["Send the payment to our bank account, with your order number as the reference.", "We confirm your order when the money arrives, and email you."]
     : ["Finish the payment. We confirm your order as soon as it arrives."];
   return [...pay, ...packingSteps(order)];

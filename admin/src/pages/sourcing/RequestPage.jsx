@@ -180,8 +180,8 @@ export default function RequestPage() {
               ) : null}
             </section>
           ))}
-          {canEdit && !closed && writing === null && request.quotes.length ? <button type="button" onClick={() => setWriting("new")} className="admin-btn-outline">Send another price to compare</button> : null}
-          {canEdit && !closed && (writing === "new" || request.quotes.length === 0) ? <QuoteForm request={request} currencies={currencies} onSent={(d) => { setData(d); setWriting(null); }} onCancel={request.quotes.length ? () => setWriting(null) : null} /> : null}
+          {canEdit && request.state !== "closed" && writing === null && request.quotes.length ? <button type="button" onClick={() => setWriting("new")} className="admin-btn-outline">{request.state === "ordered" ? "Send a price for one more order" : "Send another price to compare"}</button> : null}
+          {canEdit && request.state !== "closed" && (writing === "new" || request.quotes.length === 0) ? <QuoteForm request={request} currencies={currencies} onSent={(d) => { setData(d); setWriting(null); }} onCancel={request.quotes.length ? () => setWriting(null) : null} /> : null}
           {closed && request.quotes.length === 0 ? <p className="admin-card p-5 text-zinc-500">No price was sent.</p> : null}
         </div>
       </div>

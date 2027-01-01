@@ -11,7 +11,8 @@ const AddReturnPage = () => {
   const [orders, setOrders] = React.useState([]);
   const [orderId, setOrderId] = React.useState("");
   const [items, setItems] = React.useState([]);
-  const [productId, setProductId] = React.useState("");
+  const [lineId, setLineId] = React.useState("");
+  const [quantity, setQuantity] = React.useState("1");
   const [reason, setReason] = React.useState("");
   const [notes, setNotes] = React.useState("");
   const [saving, setSaving] = React.useState(false);
@@ -20,8 +21,9 @@ const AddReturnPage = () => {
     let cancel = false;
     (async () => {
       try {
-        const { data } = await api.get("/api/v1/admin/getOrders", { params: { per_page: 80 } });
-        if (!cancel) setOrders(asList(data.orders));
+        // Only goods that left can come back.
+        const lists = await Promise.all(["delivered", "shipped"].map((status) => api.get("/api/v1/admin/getOrders", { params: { per_page: 200, order_status: status } })));
+        if (!cancel) setOrders(lists.flatMap(({ data }) => asList(data.orders)).sort((a, b) => b.id - a.id));
       } catch {
         toast.error("Could not load orders");
       }
@@ -32,9 +34,9 @@ const AddReturnPage = () => {
   React.useEffect(() => {
     if (!orderId) {
       setItems([]);
-      setProductId("");
-      return;
+      return undefined;
     }
+    setLineId("");
     let cancel = false;
     (async () => {
       try {
@@ -47,17 +49,20 @@ const AddReturnPage = () => {
     return () => { cancel = true; };
   }, [orderId]);
 
+  const line = items.find((item) => String(item.id) === lineId);
+
   const submit = async (e) => {
     e.preventDefault();
-    if (!orderId || !reason.trim()) {
-      toast.error("Choose an order and describe the reason.");
+    if (!line || !reason.trim()) {
+      toast.error("Choose the order and the product, and describe the reason.");
       return;
     }
     setSaving(true);
     try {
       await api.post("/api/v1/admin/addReturn", {
         order_id: Number(orderId),
-        product_id: productId ? Number(productId) : undefined,
+        order_item_id: line.id,
+        quantity: Number(quantity),
         reason: reason.trim(),
         admin_notes: notes.trim() || undefined,
       });
@@ -81,17 +86,18 @@ const AddReturnPage = () => {
         </Link>
         <div>
           <h1 className="admin-page-title">New return</h1>
-          <p className="admin-page-subtitle">Attach it to an existing order.</p>
+          <p className="admin-page-subtitle">For goods that were shipped. Goods still with us: cancel the order instead.</p>
         </div>
       </div>
 
       <form onSubmit={(ev) => void submit(ev)} className="space-y-6">
         <div className="admin-card p-5 space-y-4">
           <div>
-            <label className="admin-label">
+            <label htmlFor="return-order" className="admin-label">
               Order <span className="text-red-400">*</span>
             </label>
             <select
+              id="return-order"
               required
               value={orderId}
               onChange={(ev) => setOrderId(ev.target.value)}
@@ -107,20 +113,28 @@ const AddReturnPage = () => {
           </div>
 
           <div>
-            <label className="admin-label">Line item (optional)</label>
+            <label htmlFor="return-line" className="admin-label">Product <span className="text-red-400">*</span></label>
             <select
-              value={productId}
-              onChange={(ev) => setProductId(ev.target.value)}
+              id="return-line"
+              required
+              value={lineId}
+              onChange={(ev) => setLineId(ev.target.value)}
               disabled={!orderId}
               className="admin-input w-full"
             >
-              <option value="">Whole order / unspecified SKU</option>
-              {items.map((line) => (
-                <option key={line.id} value={line.product_id}>
-                  {line.product_name} × {line.quantity}
+              <option value="">Select product</option>
+              {items.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.product_name} × {item.quantity}
                 </option>
               ))}
             </select>
+          </div>
+
+          <div>
+            <label htmlFor="return-quantity" className="admin-label">How many pieces? <span className="text-red-400">*</span></label>
+            <input id="return-quantity" type="number" min={1} max={line?.quantity} step={1} required disabled={!line} value={quantity} onChange={(ev) => setQuantity(ev.target.value)} className="admin-input w-full" />
+            {line ? <p className="mt-1 text-sm text-zinc-500">The customer bought {line.quantity}.</p> : null}
           </div>
 
           <div>

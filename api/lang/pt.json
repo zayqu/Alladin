@@ -115,5 +115,14 @@
  "sets": "conjuntos",
  "shipping mark {0}": "marca de envio {0}",
  "{0} each": "{0} cada",
- "{0} for {1}, before shipping": "{0} por {1}, antes do frete"
+ "{0} for {1}, before shipping": "{0} por {1}, antes do frete",
+ "A part of your money arrived for order {0}": "Uma parte do seu dinheiro chegou para o pedido {0}",
+ "{0} is still missing": "Ainda faltam {0}",
+ "{0} arrived for order {1}. Thank you.": "{0} chegaram para o pedido {1}. Obrigado.",
+ "Please send the rest to the same bank account, with the same order number. Sometimes a bank on the way keeps a fee. If you sent the full amount, write to us.": "Envie o restante para a mesma conta bancária, com o mesmo número do pedido. Às vezes um banco intermediário retém uma taxa. Se enviou o valor total, escreva-nos.",
+ "We pack your order when all of the money is here.": "Embalamos o seu pedido quando todo o dinheiro chegar.",
+ "A part of your money arrived": "Uma parte do seu dinheiro chegou",
+ "We sent money back to you": "Devolvemos dinheiro a você",
+ "TZS {0} arrived. TZS {1} is still missing.": "Chegaram TZS {0}. Ainda faltam TZS {1}.",
+ "This order was cancelled after payment. Message us about your money.": "Este pedido foi cancelado depois do pagamento. Escreva-nos sobre o seu dinheiro."
 }

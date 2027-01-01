@@ -1,8 +1,10 @@
 import React from "react";
 import toast from "react-hot-toast";
 import api from "@/api/http";
+import MoneyArrived from "@/components/MoneyArrived.jsx";
 import { formatApiErrorMessage } from "@/utils/apiError.js";
 import { serverDate } from "@shared/serverTime.js";
+import { exactTzs } from "@shared/settlement.js";
 
 const STATES = { sent: "Waiting for your answer", confirmed: "Money arrived", rejected: "Not received", replaced: "The customer sent a newer one" };
 
@@ -36,9 +38,10 @@ function ProofFile({ proof }) {
   );
 }
 
-/** What the customer sent as proof of a bank transfer. Confirming is the same as marking the order paid. */
-export default function PaymentProofs({ proofs, amount, reference, canEdit, busy, onConfirm, onChanged }) {
+/** What the customer sent as proof of a bank transfer. The money counts once staff writes what really came. */
+export default function PaymentProofs({ proofs, order, missing, canEdit, onChanged }) {
   const [asking, setAsking] = React.useState(false);
+  const [found, setFound] = React.useState(false);
   const [answer, setAnswer] = React.useState("");
   const [sending, setSending] = React.useState(false);
   if (proofs.length === 0) return null;
@@ -62,7 +65,7 @@ export default function PaymentProofs({ proofs, amount, reference, canEdit, busy
   return (
     <section className="admin-card p-5">
       <h2 className="admin-section-title">Payment receipt from the customer</h2>
-      {proofs[0].status === "sent" ? <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-300">A receipt can be faked. First look in your bank account for <strong>{amount}</strong> with reference <strong>{reference}</strong>.</p> : null}
+      {proofs[0].status === "sent" ? <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-300">A receipt can be faked. First look in your bank account for <strong>{exactTzs(missing)}</strong> with reference <strong>{order.order_number}</strong>.</p> : null}
       <ul>
         {proofs.map((proof, n) => (
           <li key={proof.id} className="space-y-3 py-4" style={{ borderTop: n ? "1px solid var(--line)" : 0 }}>
@@ -74,7 +77,7 @@ export default function PaymentProofs({ proofs, amount, reference, canEdit, busy
             {proof.file ? <ProofFile proof={proof} /> : null}
             {proof.answer ? <p className="whitespace-pre-line break-words text-sm text-zinc-500">Your answer: {proof.answer}</p> : null}
             {proof.status === "sent" && canEdit ? (
-              asking ? (
+              found ? <MoneyArrived order={order} missing={missing} onSaved={onChanged} onClose={() => setFound(false)} /> : asking ? (
                 <form onSubmit={reject} className="space-y-3">
                   <label className="block">
                     <span className="admin-label">What should the customer know?</span>
@@ -87,8 +90,8 @@ export default function PaymentProofs({ proofs, amount, reference, canEdit, busy
                 </form>
               ) : (
                 <div className="flex flex-wrap gap-2">
-                  <button type="button" onClick={onConfirm} disabled={busy} className="admin-btn-primary">{busy ? "Saving…" : "Confirm payment"}</button>
-                  <button type="button" onClick={() => setAsking(true)} disabled={busy} className="admin-btn-outline">Not received</button>
+                  <button type="button" onClick={() => setFound(true)} className="admin-btn-primary">The money arrived</button>
+                  <button type="button" onClick={() => setAsking(true)} className="admin-btn-outline">Not received</button>
                 </div>
               )
             ) : null}

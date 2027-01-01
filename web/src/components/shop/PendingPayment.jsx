@@ -5,7 +5,7 @@ import { useToast } from "@/hooks/toast.js";
 import PaymentProof from "@/components/shop/PaymentProof.jsx";
 import PayPalButton from "@/components/shop/PayPalButton.jsx";
 import { useCurrencyStore } from "@/stores/currencyStore.js";
-import { HOLD, holdEndsIn, holdState } from "@shared/orderHelp.js";
+import { HOLD, PART_PAID, holdEndsIn, holdState } from "@shared/orderHelp.js";
 import { proofWaiting } from "@shared/paymentProof.js";
 import { exactTzs, FOREIGN_PAYER } from "@shared/settlement.js";
 import { CHECKOUT, ORDER_CONFIRM } from "@shared/storefrontLabels.js";
@@ -19,6 +19,9 @@ export default function PendingPayment({ order, onChanged }) {
   const hold = holdState(order);
   // After the hold the products may be gone, so the bank details wait until the customer has checked.
   const instructions = hold === "ended" ? null : order.payment_instructions;
+  /** Some of the money is in the bank already. */
+  const part = order.part_paid;
+  const amount = part?.missing_tzs ?? order.total_tzs;
   const displayCode = useCurrencyStore((s) => s.getSelectedCurrency)()?.code;
 
   React.useEffect(() => {
@@ -103,8 +106,10 @@ export default function PendingPayment({ order, onChanged }) {
           style={{ background: "var(--brand-primary-soft)", borderRadius: "var(--radius-md)" }}
         >
           <p className="font-semibold" style={{ color: "var(--text-primary)" }}>{ORDER_CONFIRM.bankDetailsTitle}</p>
-          <p className="text-xl font-bold select-all">{exactTzs(order.total_tzs)}</p>
-          {displayCode && displayCode !== "TZS" ? <p className="text-sm">About {formatMoneyTzs(order.total_tzs)}. {FOREIGN_PAYER}</p> : null}
+          {part ? <p role="status">{PART_PAID.rest(part)}</p> : null}
+          <p className="text-xl font-bold select-all">{exactTzs(amount)}</p>
+          {part ? <p className="text-sm">{PART_PAID.fee}</p> : null}
+          {displayCode && displayCode !== "TZS" ? <p className="text-sm">About {formatMoneyTzs(amount)}. {FOREIGN_PAYER}</p> : null}
           <p className="text-sm whitespace-pre-line break-words select-all" style={{ color: "var(--text-primary)" }}>{instructions}</p>
           <p className="text-sm" style={{ color: "var(--text-primary)" }}>
             Reference: <strong className="break-all text-base select-all">{order.order_number}</strong>

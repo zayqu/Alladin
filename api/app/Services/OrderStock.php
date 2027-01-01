@@ -6,6 +6,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\StoreSetting;
+use App\Support\OrderChanged;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -83,6 +84,9 @@ class OrderStock
     {
         return DB::transaction(function () use ($order) {
             $order = Order::query()->lockForUpdate()->findOrFail($order->id);
+            if (! $order->waitsForPayment()) {
+                throw new OrderChanged;
+            }
             if ($order->reserved_until?->isFuture()) {
                 return true;
             }

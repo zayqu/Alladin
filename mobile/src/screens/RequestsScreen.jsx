@@ -11,8 +11,9 @@ import EmptyState from "../components/shop/EmptyState";
 import { PrivatePhoto, RequestProblem, RequestStateLine } from "../components/shop/RequestParts";
 import { useAppTheme } from "../hooks/useAppTheme";
 import { useRequireAuth } from "../navigation/useRequireAuth";
-import { panelStyle, primaryButtonStyle, primaryButtonTextStyle } from "../theme/ui";
+import { outlineButtonStyle, outlineButtonTextStyle, panelStyle, primaryButtonStyle, primaryButtonTextStyle } from "../theme/ui";
 import { REQUESTS, REQUEST_GROUPS, amountLine, inGroup } from "@shared/requests.js";
+import { NOTICES } from "@shared/notices.js";
 import { connectionProblem } from "@shared/connection.js";
 
 /** Everything this customer asked a price for. */
@@ -22,10 +23,13 @@ export default function RequestsScreen({ navigation }) {
   const [rows, setRows] = React.useState(null);
   const [failed, setFailed] = React.useState(false);
   const [group, setGroup] = React.useState("");
+  const [more, setMore] = React.useState(false);
+  const [busy, setBusy] = React.useState(false);
   const load = React.useCallback(async () => {
     try {
       const { data } = await http.get("/v1/customer/getQuoteRequests", { timeout: 20_000 });
       setRows(data.requests);
+      setMore(Boolean(data.more));
       setFailed(false);
     } catch (error) {
       setFailed(connectionProblem(error));
@@ -34,6 +38,17 @@ export default function RequestsScreen({ navigation }) {
   useFocusEffect(React.useCallback(() => { if (authed) void load(); }, [authed, load]));
 
   if (!authed || rows === null) return <RequestProblem status={failed ? "failed" : "loading"} onRetry={() => load()} />;
+  const older = async () => {
+    setBusy(true);
+    try {
+      const { data } = await http.get("/v1/customer/getQuoteRequests", { params: { before: rows.at(-1).id }, timeout: 20_000 });
+      setRows((now) => [...now, ...data.requests]);
+      setMore(Boolean(data.more));
+    } catch (error) {
+      setFailed(connectionProblem(error));
+    }
+    setBusy(false);
+  };
   const ask = () => navigation.navigate("NewRequest");
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={["bottom", "left", "right"]}>
@@ -49,6 +64,7 @@ export default function RequestsScreen({ navigation }) {
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{REQUEST_GROUPS.map(([value, label]) => <Chip key={value} label={label} active={group === value} onPress={() => setGroup(value)} />)}</View>
           </View>
         ) : null}
+        ListFooterComponent={more ? <TouchableOpacity accessibilityRole="button" disabled={busy} onPress={() => void older()} style={outlineButtonStyle(colors, { marginTop: 16, opacity: busy ? 0.6 : 1 })}><Text style={outlineButtonTextStyle(colors)}>{NOTICES.older}</Text></TouchableOpacity> : null}
         ListEmptyComponent={rows.length
           ? <Text style={{ color: colors.muted, textAlign: "center", marginTop: 32, fontSize: 15 }}>{REQUESTS.emptyGroup}</Text>
           : <EmptyState icon="pricetags-outline" title={REQUESTS.emptyTitle} body={REQUESTS.emptyBody} action={REQUESTS.ask} onAction={ask} />}

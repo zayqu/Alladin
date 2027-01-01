@@ -2,13 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Order;
 use App\Models\Product;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseOrderItem;
+use App\Models\WarehouseProduct;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class AdminPurchaseOrderController extends Controller
@@ -83,10 +86,10 @@ class AdminPurchaseOrderController extends Controller
     {
         try {
             $data = $request->validate([
-                'supplier_id' => 'required|integer|exists:suppliers,id',
-                'warehouse_id' => 'nullable|integer|exists:warehouses,id',
+                'supplier_id' => ['required', 'integer', self::open('suppliers')],
+                'warehouse_id' => ['nullable', 'integer', self::open('warehouses')],
                 'currency_id' => 'nullable|integer|exists:currencies,id',
-                'status' => 'nullable|string|max:32|in:draft,ordered,partial,received,cancelled',
+                'status' => 'nullable|string|in:draft,ordered',
                 'expected_date' => 'nullable|date',
                 'notes' => 'nullable|string|max:5000',
                 'items' => 'required|array|min:1',
@@ -101,7 +104,7 @@ class AdminPurchaseOrderController extends Controller
                 foreach ($data['items'] as $row) {
                     $p = Product::query()->whereNull('deleted_at')->find($row['product_id']);
                     if (! $p) {
-                        throw new \RuntimeException('Product not found');
+                        self::refuse('One of the products is gone. Choose another.');
                     }
                     $qty = (int) $row['quantity_ordered'];
                     $cost = (float) $row['unit_cost_tzs'];
@@ -115,6 +118,7 @@ class AdminPurchaseOrderController extends Controller
                     ];
                 }
 
+                self::fits($subtotal);
                 $tax = 0;
                 $total = $subtotal + $tax;
 
@@ -141,7 +145,7 @@ class AdminPurchaseOrderController extends Controller
                         'purchase_order_id' => $order->id,
                         'product_id' => $L['product']->id,
                         'product_name' => $L['product']->name,
-                        'sku' => $L['product']->sku,
+                        'sku' => (string) $L['product']->sku,
                         'quantity_ordered' => $L['quantity_ordered'],
                         'quantity_received' => 0,
                         'unit_cost_tzs' => $L['unit_cost_tzs'],
@@ -155,8 +159,6 @@ class AdminPurchaseOrderController extends Controller
             return response()->json(['message' => 'Purchase order created', 'purchase_order' => $po], 201);
         } catch (ValidationException $e) {
             return response()->json(['message' => 'Validation failed', 'errors' => $e->errors()], 422);
-        } catch (\RuntimeException $e) {
-            return response()->json(['error' => $e->getMessage()], 422);
         } catch (Exception $e) {
             Log::error('addPurchaseOrder: '.$e->getMessage());
 
@@ -172,15 +174,11 @@ class AdminPurchaseOrderController extends Controller
                 return response()->json(['error' => 'Not found'], 404);
             }
 
-            if ($order->status !== 'draft') {
-                return response()->json(['error' => 'Only draft orders can be edited via this endpoint'], 422);
-            }
-
             $data = $request->validate([
-                'supplier_id' => 'sometimes|integer|exists:suppliers,id',
-                'warehouse_id' => 'nullable|integer|exists:warehouses,id',
+                'supplier_id' => ['sometimes', 'integer', self::open('suppliers')],
+                'warehouse_id' => ['nullable', 'integer', self::open('warehouses')],
                 'currency_id' => 'nullable|integer|exists:currencies,id',
-                'status' => 'nullable|string|max:32|in:draft,ordered,partial,received,cancelled',
+                'status' => 'nullable|string|in:draft,ordered',
                 'expected_date' => 'nullable|date',
                 'notes' => 'nullable|string|max:5000',
                 'items' => 'sometimes|array|min:1',
@@ -189,7 +187,11 @@ class AdminPurchaseOrderController extends Controller
                 'items.*.unit_cost_tzs' => 'required|numeric|min:0',
             ]);
 
-            DB::transaction(function () use ($order, $data) {
+            DB::transaction(function () use (&$order, $data) {
+                $order = PurchaseOrder::query()->lockForUpdate()->findOrFail($order->id);
+                if ($order->status !== 'draft') {
+                    self::refuse('This order was already sent to the supplier, so it can no longer be changed.');
+                }
                 foreach (['supplier_id', 'warehouse_id', 'currency_id', 'status', 'expected_date', 'notes'] as $f) {
                     if (array_key_exists($f, $data)) {
                         $order->{$f} = $data[$f];
@@ -203,7 +205,7 @@ class AdminPurchaseOrderController extends Controller
                     foreach ($data['items'] as $row) {
                         $p = Product::query()->whereNull('deleted_at')->find($row['product_id']);
                         if (! $p) {
-                            throw new \RuntimeException('Product not found');
+                            self::refuse('One of the products is gone. Choose another.');
                         }
                         $qty = (int) $row['quantity_ordered'];
                         $cost = (float) $row['unit_cost_tzs'];
@@ -214,7 +216,7 @@ class AdminPurchaseOrderController extends Controller
                             'purchase_order_id' => $order->id,
                             'product_id' => $p->id,
                             'product_name' => $p->name,
-                            'sku' => $p->sku,
+                            'sku' => (string) $p->sku,
                             'quantity_ordered' => $qty,
                             'quantity_received' => 0,
                             'unit_cost_tzs' => $cost,
@@ -222,6 +224,7 @@ class AdminPurchaseOrderController extends Controller
                         ]);
                     }
 
+                    self::fits($subtotal);
                     $order->subtotal_tzs = $subtotal;
                     $order->tax_tzs = 0;
                     $order->total_tzs = $subtotal;
@@ -237,13 +240,104 @@ class AdminPurchaseOrderController extends Controller
             return response()->json(['message' => 'Purchase order updated', 'purchase_order' => $order->fresh()], 200);
         } catch (ValidationException $e) {
             return response()->json(['message' => 'Validation failed', 'errors' => $e->errors()], 422);
-        } catch (\RuntimeException $e) {
-            return response()->json(['error' => $e->getMessage()], 422);
         } catch (Exception $e) {
             Log::error('updatePurchaseOrder: '.$e->getMessage());
 
             return response()->json(['error' => 'Error updating purchase order'], 500);
         }
+    }
+
+    /** Only suppliers and warehouses that are in use can get a new order. */
+    private static function open(string $table)
+    {
+        return Rule::exists($table, 'id')->whereNull('deleted_at')->where('is_active', true);
+    }
+
+    /**
+     * POST /admin/receivePurchaseOrder/{id}: pieces that really arrived, counted by a person, per line. The status follows
+     * from the count. `before` is what the page showed, so the same delivery sent twice is not counted twice.
+     */
+    public function receivePurchaseOrder(Request $request, int $id)
+    {
+        $data = $request->validate([
+            'lines' => 'required|array|min:1|max:500',
+            'lines.*.id' => 'required|integer|distinct',
+            'lines.*.before' => 'required|integer|min:0',
+            'lines.*.arrived' => 'required|integer|min:0',
+            'add_to_stock' => 'required|boolean',
+        ]);
+        $order = DB::transaction(function () use ($id, $data) {
+            $order = PurchaseOrder::query()->lockForUpdate()->findOrFail($id);
+            if (! in_array($order->status, ['ordered', 'partial'], true)) {
+                self::refuse($order->status === 'draft' ? 'This is still a draft. First mark it as ordered.' : 'Nothing more can arrive for this order.');
+            }
+            $items = PurchaseOrderItem::query()->where('purchase_order_id', $id)->orderBy('product_id')->lockForUpdate()->get()->keyBy('id');
+            $came = collect($data['lines'])->keyBy('id')->filter(fn ($line) => $line['arrived'] > 0);
+            if ($came->isEmpty()) {
+                self::refuse('Write how many pieces arrived.');
+            }
+            foreach ($came as $itemId => $line) {
+                $item = $items[$itemId] ?? null;
+                if (! $item || $item->quantity_received !== (int) $line['before']) {
+                    self::refuse('This order just changed. Load the page again and look at what arrived.');
+                }
+                $left = $item->quantity_ordered - $item->quantity_received;
+                if ($line['arrived'] > $left) {
+                    self::refuse("{$item->product_name}: only {$left} pieces were still to come. Write the extra pieces in a new order.");
+                }
+            }
+            foreach ($items->only($came->keys()->all()) as $item) {
+                $pieces = (int) $came[$item->id]['arrived'];
+                $item->increment('quantity_received', $pieces);
+                if ($order->warehouse_id) {
+                    WarehouseProduct::query()->firstOrCreate(['warehouse_id' => $order->warehouse_id, 'product_id' => $item->product_id], ['quantity' => 0])->increment('quantity', $pieces);
+                }
+                if ($data['add_to_stock']) {
+                    Product::withTrashed()->whereKey($item->product_id)->increment('stock_quantity', $pieces);
+                }
+            }
+            $all = $items->every(fn (PurchaseOrderItem $item) => $item->quantity_received >= $item->quantity_ordered);
+            $order->update(['status' => $all ? 'received' : 'partial', 'received_at' => $all ? now() : null]);
+            Log::info('Purchase order received', ['purchase_order_id' => $id, 'by_user_id' => request()->user()?->id, 'pieces' => $came->map(fn ($line) => $line['arrived'])->all(), 'added_to_stock' => $data['add_to_stock']]);
+
+            return $order;
+        });
+
+        return response()->json(['message' => $order->status === 'received' ? 'Everything arrived' : 'Saved. The rest is still to come', 'purchase_order' => $order]);
+    }
+
+    /** POST /admin/endPurchaseOrder/{id}: nothing more will come. What arrived stays counted. */
+    public function endPurchaseOrder(int $id)
+    {
+        $order = DB::transaction(function () use ($id) {
+            $order = PurchaseOrder::query()->lockForUpdate()->findOrFail($id);
+            if (! in_array($order->status, ['ordered', 'partial'], true)) {
+                self::refuse('Only an order that is on its way can be ended.');
+            }
+            $order->update(['status' => $order->status === 'partial' ? 'closed' : 'cancelled']);
+
+            return $order;
+        });
+
+        return response()->json(['message' => $order->status === 'closed' ? 'Ended. What arrived stays counted' : 'Order cancelled', 'purchase_order' => $order]);
+    }
+
+    private static function fits(float $total): void
+    {
+        if ($total > Order::MOST_TZS) {
+            self::refuse('This total is higher than one order can be. Check the prices and quantities.');
+        }
+    }
+
+    /** Orders of which pieces arrived stay in the books. */
+    private static function removable()
+    {
+        return PurchaseOrder::query()->whereDoesntHave('items', fn ($q) => $q->where('quantity_received', '>', 0));
+    }
+
+    private static function refuse(string $why): never
+    {
+        throw ValidationException::withMessages(['lines' => $why]);
     }
 
     public function deletePurchaseOrder(int $id)
@@ -254,6 +348,9 @@ class AdminPurchaseOrderController extends Controller
                 return response()->json(['error' => 'Not found'], 404);
             }
 
+            if (! self::removable()->whereKey($id)->exists()) {
+                return response()->json(['error' => 'Pieces of this order arrived, so it stays in the books.'], 422);
+            }
             PurchaseOrderItem::query()->where('purchase_order_id', $id)->delete();
             $order->delete();
 
@@ -273,9 +370,10 @@ class AdminPurchaseOrderController extends Controller
         ]);
 
         $deleted = DB::transaction(function () use ($data) {
-            PurchaseOrderItem::query()->whereIn('purchase_order_id', $data['purchase_order_ids'])->delete();
+            $ids = self::removable()->whereKey($data['purchase_order_ids'])->pluck('id');
+            PurchaseOrderItem::query()->whereIn('purchase_order_id', $ids)->delete();
 
-            return PurchaseOrder::query()->whereKey($data['purchase_order_ids'])->delete();
+            return PurchaseOrder::query()->whereKey($ids)->delete();
         });
 
         return response()->json([

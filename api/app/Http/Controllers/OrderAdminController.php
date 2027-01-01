@@ -9,8 +9,8 @@ use App\Models\PaymentProof;
 use App\Services\CustomerNotices;
 use App\Services\OrderActivityService;
 use App\Services\OrderMailer;
+use App\Services\OrderMoney;
 use App\Services\OrderMoves;
-use App\Services\OrderPaymentFulfillmentService;
 use App\Services\OrderShipments;
 use App\Services\OrderStock;
 use App\Services\RefundRecorder;
@@ -62,6 +62,7 @@ class OrderAdminController extends Controller
                 'agent' => ShippingQuotes::needingPrice($query)->whereExists(fn ($q) => $q->selectRaw('1')->from('shipping_agent_jobs as j')->whereColumn('j.order_id', 'o.id')->where('j.status', 'offered')),
                 'stock' => $query->where('o.stock_short', true),
                 'email' => $query->whereExists(fn ($q) => $q->selectRaw('1')->from('order_emails as oe')->whereColumn('oe.order_id', 'o.id')->where('oe.status', 'failed')),
+                'money_back' => OrderMoney::toGiveBack($query),
                 'proof' => $query->where('o.order_status', 'pending_payment')->whereExists(fn ($q) => $q->selectRaw('1')->from('payment_proofs as pp')->whereColumn('pp.order_id', 'o.id')->where('pp.status', 'sent')),
                 default => null,
             };
@@ -141,6 +142,9 @@ class OrderAdminController extends Controller
                 'handover' => HandoverController::forOrder($id),
                 'agent_jobs' => ShippingAgents::forOrder($id),
                 'dispatch_problem' => OrderMoves::dispatchProblem(Order::findOrFail($id)),
+                'waits_for_goods' => Order::findOrFail($id)->waitsForGoods(),
+                'money' => OrderMoney::state(Order::findOrFail($id)),
+                'receipts' => OrderMoney::lines($id),
                 'payment_proofs' => PaymentProof::where('order_id', $id)->latest('id')->get()->map->present(),
                 'activity_logs' => OrderActivityService::adminLogsForOrder($id),
                 'emails' => OrderEmail::where('order_id', $id)->orderBy('id')->get(['id', 'kind', 'ref', 'sent_to', 'status', 'attempts', 'next_try_at', 'sent_at', 'created_at']),
@@ -173,99 +177,94 @@ class OrderAdminController extends Controller
         }
     }
 
-    public function markPaymentPaid(Request $request, int $id)
+    public function markPaymentPaid(Request $request, int $id, OrderMoney $money)
     {
         $request->merge(['payment_status' => 'paid']);
 
-        return $this->updatePaymentStatus($request, $id);
+        return $this->updatePaymentStatus($request, $id, $money);
     }
 
-    public function updatePaymentStatus(Request $request, int $id)
+    /**
+     * PUT /admin/updateOrderPaymentStatus/{id}. "paid" needs the money as the bank shows it, see OrderMoney; the only
+     * exception is an old order that says refunded without any proof, which is set back.
+     */
+    public function updatePaymentStatus(Request $request, int $id, OrderMoney $money)
     {
-        try {
-            $data = $request->validate([
-                'payment_status' => 'required|string|in:pending,unpaid,paid,refunded',
-                'refund_reference' => 'nullable|string|max:120',
-            ]);
+        $data = $request->validate([
+            'payment_status' => 'required|string|in:pending,unpaid,paid,refunded',
+            'refund_reference' => 'nullable|string|max:120',
+        ]);
+        $order = Order::find($id);
+        if (! $order) {
+            return response()->json(['error' => 'Order not found'], 404);
+        }
+        $to = $data['payment_status'];
+        $staffId = $request->user()?->id;
+        if ($to === 'refunded') {
+            app(RefundRecorder::class)->record($order, $data['refund_reference'] ?? null, $staffId, $request->only(['shipping_refund', 'shipping_refund_note']));
 
-            $order = Order::find($id);
-            if (! $order) {
-                return response()->json(['error' => 'Order not found'], 404);
-            }
+            return response()->json(['message' => 'Refund written down'], 200);
+        }
+        if ($to === 'paid' && in_array($order->payment_status, ['pending', 'unpaid', 'failed'], true)) {
+            return $this->moneyArrived($request, $id, $money);
+        }
 
-            if ($order->payment_status === $data['payment_status'] && $data['payment_status'] !== 'refunded') {
-                return response()->json(['message' => 'Payment status unchanged'], 200);
-            }
-
-            $staffId = $request->user()?->id;
-            if ($data['payment_status'] === 'refunded') {
-                app(RefundRecorder::class)->record($order, $data['refund_reference'] ?? null, $staffId, $request->only(['shipping_refund', 'shipping_refund_note']));
-
-                return response()->json(['message' => 'Refund written down'], 200);
+        // Decided on the order as it is now, not as it was when the page was opened.
+        $changed = DB::transaction(function () use ($id, $to, $staffId) {
+            $order = Order::lockForUpdate()->findOrFail($id);
+            $old = $order->only(['payment_status', 'order_status']);
+            if ($old['payment_status'] === $to) {
+                return false;
             }
             // A label without proof can be corrected back to paid; a refund with its reference is final.
-            if ($order->payment_status === 'refunded' && ($data['payment_status'] !== 'paid' || RefundRecorder::hasReference($order))) {
-                return response()->json(['error' => 'This order was refunded. Its payment can no longer be changed.'], 422);
+            if ($old['payment_status'] === 'refunded' && ($to !== 'paid' || RefundRecorder::hasReference($order))) {
+                throw ValidationException::withMessages(['payment_status' => 'This order was refunded. Its payment can no longer be changed.']);
             }
-            $oldPaymentStatus = $order->payment_status;
-            $oldOrderStatus = $order->order_status;
+            if ($to === 'paid' && $old['payment_status'] !== 'refunded') {
+                throw ValidationException::withMessages(['payment_status' => 'This order just changed. Load the page again.']);
+            }
 
-            DB::transaction(function () use ($order, $data, $staffId, $oldPaymentStatus, $oldOrderStatus) {
-                // An unpaid order gets paid: also reduce stock, count the coupon and send the receipt.
-                if ($data['payment_status'] === 'paid' && ! in_array($oldPaymentStatus, ['paid', 'refunded'], true) && ! in_array($oldOrderStatus, ['cancelled', 'refunded'], true)) {
-                    app(OrderPaymentFulfillmentService::class)->fulfillPaidOrder($order, clearCart: false);
+            $order->payment_status = $to;
+            if ($to === 'paid' && in_array($order->order_status, ['pending_payment', 'refunded'], true)) {
+                $order->order_status = 'awaiting_fulfillment';
+            }
+            $order->save();
+            app(OrderStock::class)->follow($order, $old['order_status']);
+
+            $payments = Payment::where('order_id', $order->id);
+            if ($to === 'paid') {
+                $payments->whereIn('status', ['pending', 'processing', 'requires_action', 'refunded'])->update(['status' => 'completed', 'updated_at' => now()]);
+            } else {
+                OrderMoney::takeBack($order, $staffId);
+                $payments->whereIn('status', ['completed', 'processing', 'requires_action'])->update(['status' => 'pending', 'updated_at' => now()]);
+            }
+            foreach ($old as $what => $before) {
+                if ($before !== $order->{$what}) {
+                    OrderActivityService::log($order, $what, $before, $order->{$what}, null, null, $staffId);
                 }
+            }
 
-                $order->payment_status = $data['payment_status'];
+            return true;
+        });
 
-                if ($data['payment_status'] === 'paid' && in_array($order->order_status, ['pending_payment', 'refunded'], true)) {
-                    $order->order_status = 'awaiting_fulfillment';
-                }
+        return response()->json($changed ? ['message' => 'Payment status updated', 'stock_short' => (bool) $order->fresh()->stock_short] : ['message' => 'Payment status unchanged'], 200);
+    }
 
-                $order->save();
-                app(OrderStock::class)->follow($order, $oldOrderStatus);
+    /** POST /admin/recordOrderMoney/{id}: money for the goods that arrived in the bank, also when it is a part or too much. */
+    public function moneyArrived(Request $request, int $id, OrderMoney $money)
+    {
+        $state = $money->arrived($id, $request->validate(OrderMoney::RULES, OrderMoney::MESSAGES), $request->user()?->id);
 
-                if ($data['payment_status'] === 'paid') {
-                    Payment::where('order_id', $order->id)
-                        ->whereIn('status', ['pending', 'processing', 'requires_action', 'refunded'])
-                        ->update(['status' => 'completed', 'updated_at' => now()]);
-                } elseif (in_array($data['payment_status'], ['pending', 'unpaid'], true)) {
-                    Payment::where('order_id', $order->id)
-                        ->whereIn('status', ['completed', 'processing', 'requires_action'])
-                        ->update(['status' => 'pending', 'updated_at' => now()]);
-                }
+        return response()->json(['message' => $state['paid'] ? 'The order is paid' : 'Saved. A part of the money is still missing', 'money' => $state, 'stock_short' => (bool) Order::find($id)?->stock_short]);
+    }
 
-                OrderActivityService::log(
-                    $order,
-                    'payment_status',
-                    $oldPaymentStatus,
-                    $data['payment_status'],
-                    null,
-                    null,
-                    $staffId,
-                );
+    /** POST /admin/recordOrderMoneyBack/{id}: extra money that was already sent back to the customer. */
+    public function moneyWentBack(Request $request, int $id, OrderMoney $money)
+    {
+        $rules = OrderMoney::RULES;
+        unset($rules['short_reason']);
 
-                if ($oldOrderStatus !== $order->order_status) {
-                    OrderActivityService::log(
-                        $order,
-                        'order_status',
-                        $oldOrderStatus,
-                        $order->order_status,
-                        null,
-                        null,
-                        $staffId,
-                    );
-                }
-            });
-
-            return response()->json(['message' => 'Payment status updated', 'stock_short' => (bool) $order->fresh()->stock_short], 200);
-        } catch (ValidationException $e) {
-            throw $e;
-        } catch (Exception $e) {
-            Log::error('Error updating payment status: '.$e->getMessage());
-
-            return response()->json(['error' => 'Error updating payment'], 500);
-        }
+        return response()->json(['message' => 'Written down', 'money' => $money->wentBack($id, $request->validate($rules, OrderMoney::MESSAGES), $request->user()?->id)]);
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -313,6 +312,25 @@ class OrderAdminController extends Controller
         }
     }
 
+    /** POST /admin/confirmOrderGoods/{id}: goods made or bought for this customer are all here, and a person looked at them. */
+    public function confirmGoods(Request $request, int $id)
+    {
+        $request->validate(['all_here' => 'required|accepted']);
+        DB::transaction(function () use ($request, $id) {
+            $order = Order::lockForUpdate()->findOrFail($id);
+            if (! $order->waitsForGoods()) {
+                return;
+            }
+            if ($order->payment_status !== 'paid' || ! in_array($order->order_status, ['awaiting_fulfillment', 'processing'], true)) {
+                throw ValidationException::withMessages(['all_here' => 'This can be said once the order is paid and not cancelled.']);
+            }
+            $order->forceFill(['goods_checked_at' => now(), 'goods_checked_by_user_id' => $request->user()->id])->save();
+            OrderActivityService::log($order, 'goods_checked', null, null, null, null, $request->user()->id, showToCustomer: false);
+        });
+
+        return response()->json(['message' => 'Saved. You can pack the order now']);
+    }
+
     /** POST /admin/takeOrderStock/{id}: the pieces that were missing are back in stock. */
     public function takeOrderStock(int $id, OrderStock $stock)
     {
@@ -347,7 +365,7 @@ class OrderAdminController extends Controller
     /** POST /admin/sendOrderEmail/{id}: send the invoice or receipt now, or again. */
     public function sendOrderEmail(Request $request, int $id, OrderMailer $mailer)
     {
-        $data = $request->validate(['kind' => 'required|in:invoice,receipt,owner_new,owner_paid,shipping_price,shipping_answer,handover,owner_proof,proof_rejected,review,message,owner_message', 'ref' => 'nullable|integer|min:0']);
+        $data = $request->validate(['kind' => 'required|in:invoice,receipt,owner_new,owner_paid,shipping_price,shipping_answer,handover,owner_proof,proof_rejected,part_paid,review,message,owner_message', 'ref' => 'nullable|integer|min:0']);
         $email = $mailer->sendNow(Order::findOrFail($id), $data['kind'], (int) ($data['ref'] ?? 0));
 
         return match ($email->status) {

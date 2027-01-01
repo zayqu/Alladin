@@ -15,6 +15,7 @@ const EditReturnPage = () => {
   const [ret, setRet] = React.useState(null);
   const [status, setStatus] = React.useState("pending");
   const [reason, setReason] = React.useState("");
+  const [quantity, setQuantity] = React.useState("");
   const [adminNotes, setAdminNotes] = React.useState("");
 
   React.useEffect(() => {
@@ -28,6 +29,7 @@ const EditReturnPage = () => {
           setRet(r);
           setStatus(r.status ?? "pending");
           setReason(r.reason ?? "");
+          setQuantity(String(r.quantity ?? ""));
           setAdminNotes(r.admin_notes ?? "");
         }
       } catch {
@@ -46,6 +48,7 @@ const EditReturnPage = () => {
     try {
       await api.put(`/api/v1/admin/updateReturn/${id}`, {
         status,
+        ...(ret.ordered_quantity ? { quantity: Number(quantity) } : {}),
         reason: reason.trim(),
         admin_notes: adminNotes.trim() || null,
       });
@@ -125,6 +128,13 @@ const EditReturnPage = () => {
               <option value="rejected">Rejected</option>
             </select>
           </div>
+
+          {ret.ordered_quantity ? (
+            <div>
+              <label htmlFor="return-quantity" className="admin-label">Pieces</label>
+              <input id="return-quantity" type="number" min={1} max={ret.ordered_quantity} step={1} required value={quantity} onChange={(ev) => setQuantity(ev.target.value)} className="admin-input w-full" />
+            </div>
+          ) : null}
 
           <div>
             <label className="admin-label">Reason</label>

@@ -9,6 +9,9 @@ class Order extends Model
 {
     use SoftDeletes;
 
+    /** The most one order can cost, in whole shillings. Well below what the database can keep. */
+    public const MOST_TZS = 999_999_999_999;
+
     protected $fillable = [
         'order_number',
         'checkout_key',
@@ -75,6 +78,7 @@ class Order extends Model
             'reserved_until' => 'datetime',
             'stock_short' => 'boolean',
             'dispatched_at' => 'datetime',
+            'goods_checked_at' => 'datetime',
             'paid_at' => 'datetime',
             'refunded_at' => 'datetime',
         ];
@@ -98,5 +102,17 @@ class Order extends Model
     public function payments()
     {
         return $this->hasMany(Payment::class);
+    }
+
+    /** Made or bought for this customer after a price request: the goods do not lie in the stock, so a person says when they are here. */
+    public function waitsForGoods(): bool
+    {
+        return ! $this->goods_checked_at && ! $this->dispatched_at && $this->items()->whereNotNull('quote_id')->exists();
+    }
+
+    /** The customer can still pay or cancel it. */
+    public function waitsForPayment(): bool
+    {
+        return in_array($this->payment_status, ['pending', 'unpaid', 'failed'], true) && $this->order_status === 'pending_payment';
     }
 }

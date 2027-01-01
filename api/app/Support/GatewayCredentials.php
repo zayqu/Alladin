@@ -53,13 +53,21 @@ class GatewayCredentials
             fn (string $v) => $v !== ''
         );
 
-        return $new === [] ? $stored : Crypt::encryptString(json_encode(array_merge(self::decode($stored), $new)));
+        return $new === [] ? $stored : Crypt::encryptString(json_encode(array_merge(self::decode($stored) ?? [], $new)));
+    }
+
+    /** Test keys and live keys are different keys: another mode needs all of them again. */
+    public static function complete(string $code, array $input): bool
+    {
+        return array_filter(self::keys($code), fn (string $key) => blank($input[$key] ?? null)) === [];
     }
 
     public static function apply(string $code): void
     {
         $row = DB::table('payment_gateways')->where('provider_code', $code)->whereNull('deleted_at')->first(['credentials', 'mode']);
         $saved = self::decode($row?->credentials);
+        // Saved keys that cannot be read stop this way of paying. The older keys of the server never take their place unseen.
+        $saved ??= array_fill_keys(self::keys($code), null);
         if ($saved === []) {
             return;
         }
@@ -71,7 +79,8 @@ class GatewayCredentials
         }
     }
 
-    private static function decode(?string $stored): array
+    /** Null when something is saved that cannot be read. */
+    private static function decode(?string $stored): ?array
     {
         if (! $stored) {
             return [];
@@ -82,7 +91,7 @@ class GatewayCredentials
         } catch (\Throwable) {
             Log::error('Saved gateway keys could not be read. Enter them again in Admin → Payments → Gateways.');
 
-            return [];
+            return null;
         }
     }
 }

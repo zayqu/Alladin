@@ -19,15 +19,20 @@ import ScreenHeader from "../components/shop/ScreenHeader";
 import { BANNER_PLACEMENTS } from "../constants/bannerPlacements";
 import { navigateToProductDetail } from "../navigation/navigateProductDetail";
 import { navigateToProductList } from "../navigation/navigateProductList";
-import { productGridCardWidth, sectionTitleStyle } from "../theme/ui";
+import { panelStyle, productGridCardWidth, sectionTitleStyle, tintButtonStyle } from "../theme/ui";
 import { asList } from "../utils/apiList";
-import { HOME_SECTIONS } from "@shared/storefrontLabels.js";
-import { connectionProblem } from "@shared/connection.js";
+import { CATALOG_LIST, HOME_SECTIONS } from "@shared/storefrontLabels.js";
+import { connectionProblem, retryDelay, wrongAnswer } from "@shared/connection.js";
+import { categoryRows, mainCategories } from "../utils/homeRows";
 
 const ROWS = 6;
 const TIMEOUT = 20_000;
 
-function ProductRow({ title, products, navigation, cardWidth, browseOnly, onSeeAll }) {
+/** What came of it, without stopping the others. */
+const settled = (promise) => promise.then((value) => ({ value }), (error) => ({ error }));
+const featured = (products, category) => ({ title: category?.name ?? HOME_SECTIONS.featured, category, products: products.slice(0, 8) });
+
+function ProductRow({ title, products, navigation, cardWidth, browseOnly, onSeeAll, onRetry }) {
   const { colors } = useAppTheme();
   return (
     <View style={{ marginTop: 24, paddingHorizontal: 16 }}>
@@ -39,6 +44,14 @@ function ProductRow({ title, products, navigation, cardWidth, browseOnly, onSeeA
           </TouchableOpacity>
         ) : null}
       </View>
+      {onRetry ? (
+        <View style={panelStyle(colors, { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10, paddingHorizontal: 14 })}>
+          <Text style={{ color: colors.muted, flex: 1, fontSize: 15 }}>{CATALOG_LIST.loadErrorTitle}</Text>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${CATALOG_LIST.retry} ${title}`} onPress={onRetry} style={tintButtonStyle(colors, { paddingVertical: 0, paddingHorizontal: 14, height: 44 })}>
+            <Text style={{ color: colors.text, fontWeight: "600", fontSize: 14 }}>{CATALOG_LIST.retry}</Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
       <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 12, rowGap: 16 }}>
         {products.map((p) => (
           <ProductCard key={p.id} product={p} width={cardWidth} browseOnly={browseOnly} onPress={() => navigateToProductDetail(navigation, p)} />
@@ -66,8 +79,10 @@ export default function HomeScreen({ navigation }) {
   const [refreshing, setRefreshing] = React.useState(false);
   /** False, "offline" or "server". */
   const [loadError, setLoadError] = React.useState(false);
-  const [failures, setFailures] = React.useState(0);
-  const request = React.useRef(0);
+  const [retryIn, setRetryIn] = React.useState(null);
+  const failures = React.useRef(0);
+  /** Stops what is still on its way when the page asks again. */
+  const request = React.useRef(null);
 
   const current = data?.currencyId === currencyId ? data : null;
   const rows = current?.rows ?? [];
@@ -75,62 +90,68 @@ export default function HomeScreen({ navigation }) {
   const showingSaved = Boolean(current?.saved);
 
   const load = React.useCallback(async () => {
-    const id = ++request.current;
-    const isCurrent = () => id === request.current;
-    const firstPage = { page: 1, per_page: CATALOG_PAGE_SIZE, currency_id: currencyId ?? undefined };
+    request.current?.abort();
+    const { signal } = request.current = new AbortController();
+    const money = { currency_id: currencyId ?? undefined };
+    const firstPage = { page: 1, per_page: CATALOG_PAGE_SIZE, ...money };
+    setRetryIn(null);
 
     // Products kept from last time, so there is something to look at straight away and without internet.
     const saved = await readCatalogSnapshot(firstPage);
-    if (!isCurrent()) return;
+    if (signal.aborted) return;
     if (saved.length) {
-      setData((previous) => previous?.currencyId === currencyId ? previous : {
-        currencyId, saved: true, categories: [], rows: [{ title: HOME_SECTIONS.featured, products: saved.slice(0, 8) }],
-      });
+      setData((previous) => previous?.currencyId === currencyId ? previous : { currencyId, saved: true, categories: [], rows: [featured(saved)] });
     }
 
-    try {
-      const [first, response] = await Promise.all([
-        fetchCatalogPage(firstPage),
-        publicHttp.get("/v1/getCategoriesPublic", { timeout: TIMEOUT, params: { per_page: 100 } }),
-      ]);
-      const all = asList(response.data.categories);
-      const main = all.filter((c) => !all.some((parent) => parent.id === c.parent_id))
-        .sort((a, b) => a.sort_order - b.sort_order || b.product_count - a.product_count);
-      const loaded = main.length > 1
-        ? await Promise.all(main.slice(0, ROWS).map(async (category) => ({
-            title: category.name,
-            category,
-            products: (await fetchCatalogPage({ page: 1, per_page: 4, category_id: category.id, currency_id: currencyId ?? undefined })).rows,
-          })))
-        : [{ title: main[0]?.name ?? HOME_SECTIONS.featured, category: main[0], products: first.rows.slice(0, 8) }];
-      if (!isCurrent()) return;
-      setData({ currencyId, saved: false, categories: main, rows: loaded.filter((row) => row.products.length > 0) });
+    const menuAnswer = settled(publicHttp.get("/v1/getCategoriesPublic", { signal, timeout: TIMEOUT, params: { per_page: 100 } })
+      .then((response) => asList(response.data.categories, null) ?? Promise.reject(wrongAnswer("Invalid category response"))));
+    // The newest products are shown as soon as they are here; the categories follow.
+    const first = await settled(fetchCatalogPage(firstPage, signal));
+    if (signal.aborted) return;
+    if (first.value) {
+      setData((previous) => previous?.currencyId === currencyId && !previous.saved ? previous : { currencyId, saved: false, categories: [], rows: first.value.rows.length ? [featured(first.value.rows)] : [] });
       setLoadError(false);
-    } catch (error) {
-      if (!isCurrent()) return;
-      setData((previous) => previous?.currencyId === currencyId ? { ...previous, saved: true } : previous);
-      setLoadError(connectionProblem(error));
-      setFailures((n) => n + 1);
-    } finally {
-      if (isCurrent()) {
-        setLoading(false);
-        setRefreshing(false);
-      }
+      setLoading(false);
     }
+
+    const menu = await menuAnswer;
+    const main = mainCategories(menu.value ?? []);
+    const shown = main.slice(0, ROWS);
+    const results = main.length > 1
+      ? await Promise.all(shown.map((category) => settled(fetchCatalogPage({ page: 1, per_page: 4, category_id: category.id, ...money }, signal).then((page) => page.rows))))
+      : [];
+    if (signal.aborted) return;
+
+    const problem = [first, menu, ...results].find((part) => part.error)?.error;
+    const something = Boolean(first.value) || results.some((part) => part.value);
+    setData((previous) => {
+      const before = previous?.currencyId === currencyId ? previous : null;
+      if (!something) return before && { ...before, saved: true };
+      if (main.length > 1) return { currencyId, saved: false, categories: main, rows: categoryRows(shown, results, before?.rows) };
+      // No categories came: the newest products stay, and the categories from before too.
+      if (menu.error && before?.categories.length) return before;
+      const rest = first.value?.rows ?? [];
+      return { currencyId, saved: false, categories: main, rows: rest.length ? [featured(rest, main[0])] : [] };
+    });
+    setLoadError(something ? false : connectionProblem(problem));
+    setLoading(false);
+    setRefreshing(false);
+    failures.current = problem ? failures.current + 1 : 0;
+    // The connection often comes back by itself: load again without the customer having to tap.
+    if (problem) setRetryIn(retryDelay(failures.current, problem));
   }, [currencyId]);
 
   React.useEffect(() => {
     setLoading(true);
     void load();
-    return () => { request.current += 1; };
+    return () => request.current?.abort();
   }, [load]);
 
-  // The connection often comes back by itself: load again without the customer having to tap.
   React.useEffect(() => {
-    if (!failures) return undefined;
-    const timer = setTimeout(() => void load(), 10_000);
+    if (retryIn === null) return undefined;
+    const timer = setTimeout(() => void load(), retryIn);
     return () => clearTimeout(timer);
-  }, [failures, load]);
+  }, [retryIn, load]);
 
   const onRefresh = () => {
     setRefreshing(true);
@@ -171,7 +192,8 @@ export default function HomeScreen({ navigation }) {
             products={row.products}
             navigation={navigation}
             cardWidth={cardWidth}
-            browseOnly={showingSaved}
+            browseOnly={showingSaved || row.old}
+            onRetry={row.failed ? onRefresh : undefined}
             onSeeAll={() => openCategory(row.category)}
           />
         ))}

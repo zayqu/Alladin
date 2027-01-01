@@ -115,5 +115,14 @@
  "sets": "seti",
  "shipping mark {0}": "alama ya mzigo {0}",
  "{0} each": "{0} kwa kimoja",
- "{0} for {1}, before shipping": "{0} kwa {1}, kabla ya usafirishaji"
+ "{0} for {1}, before shipping": "{0} kwa {1}, kabla ya usafirishaji",
+ "A part of your money arrived for order {0}": "Sehemu ya pesa yako ya oda {0} imefika",
+ "{0} is still missing": "Bado {0}",
+ "{0} arrived for order {1}. Thank you.": "{0} zimefika kwa oda {1}. Asante.",
+ "Please send the rest to the same bank account, with the same order number. Sometimes a bank on the way keeps a fee. If you sent the full amount, write to us.": "Tafadhali tuma kiasi kilichobaki kwenye akaunti ileile ya benki, kwa namba ileile ya oda. Wakati mwingine benki ya njiani hukata ada. Kama ulituma kiasi chote, tuandikie.",
+ "We pack your order when all of the money is here.": "Tunafunga oda yako pesa yote ikishafika.",
+ "A part of your money arrived": "Sehemu ya pesa yako imefika",
+ "We sent money back to you": "Tumekurudishia pesa",
+ "TZS {0} arrived. TZS {1} is still missing.": "TZS {0} zimefika. Bado TZS {1}.",
+ "This order was cancelled after payment. Message us about your money.": "Oda hii ilighairiwa baada ya malipo. Tuandikie kuhusu pesa yako."
 }

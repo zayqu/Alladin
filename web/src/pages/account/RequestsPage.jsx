@@ -3,23 +3,34 @@ import { Link } from "react-router-dom";
 import { ChevronRightIcon, ClipboardDocumentListIcon } from "@heroicons/react/24/outline";
 import api from "@/api/http.js";
 import { usePageHead } from "@/hooks/usePageHead.js";
+import { useToast } from "@/hooks/toast.js";
 import AccountShell from "@/components/shop/AccountShell.jsx";
 import PrivatePhoto from "@/components/shop/PrivatePhoto.jsx";
 import { RequestProblem, RequestStateLine } from "@/components/shop/RequestParts.jsx";
 import { REQUESTS, REQUEST_GROUPS, amountLine, inGroup } from "@shared/requests.js";
+import { NOTICES } from "@shared/notices.js";
 
 /** Everything this customer asked a price for. */
 export default function RequestsPage() {
   usePageHead(REQUESTS.title, { noindex: true });
+  const { showToast } = useToast();
   const [rows, setRows] = React.useState(null);
   const [failed, setFailed] = React.useState(false);
   const [group, setGroup] = React.useState("");
+  /** False, true when older ones exist, or "busy" while they come. */
+  const [more, setMore] = React.useState(false);
   const load = React.useCallback(() => {
     api.get("/api/v1/customer/getQuoteRequests", { timeout: 15_000 })
-      .then(({ data }) => { setRows(data.requests); setFailed(false); })
+      .then(({ data }) => { setRows(data.requests); setMore(Boolean(data.more)); setFailed(false); })
       .catch(() => setFailed(true));
   }, []);
   React.useEffect(load, [load]);
+  const older = () => {
+    setMore("busy");
+    api.get("/api/v1/customer/getQuoteRequests", { params: { before: rows.at(-1).id }, timeout: 15_000 })
+      .then(({ data }) => { setRows((now) => [...now, ...data.requests]); setMore(Boolean(data.more)); })
+      .catch(() => { setMore(true); showToast(REQUESTS.loadFailed, "error"); });
+  };
   const shown = (rows ?? []).filter((row) => inGroup(row, group));
 
   return (
@@ -54,6 +65,7 @@ export default function RequestsPage() {
               ))}
             </div>
           )}
+          {more ? <button type="button" disabled={more === "busy"} onClick={older} className="btn-outline mt-5 w-full disabled:opacity-60">{NOTICES.older}</button> : null}
         </>
       )}
     </AccountShell>

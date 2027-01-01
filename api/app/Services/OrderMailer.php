@@ -7,6 +7,7 @@ use App\Mail\HandoverMail;
 use App\Mail\MessageMail;
 use App\Mail\OrderConfirmationMail;
 use App\Mail\OwnerOrderMail;
+use App\Mail\PartPaidMail;
 use App\Mail\PaymentProofMail;
 use App\Mail\QuoteMail;
 use App\Mail\ReviewMail;
@@ -66,6 +67,9 @@ class OrderMailer
     public const OWNER_PROOF = 'owner_proof';
 
     public const PROOF_REJECTED = 'proof_rejected';
+
+    /** A part of the money came; `ref` is the line in the order's history that says how much. */
+    public const PART_PAID = 'part_paid';
 
     /** A new message in a conversation, to the customer or to the administrators; `ref` is the message. */
     public const MESSAGE = 'message';
@@ -206,6 +210,7 @@ class OrderMailer
             self::REVIEW => [$customer, $wantsNews && self::mayAskReview($order) ? new ReviewMail($order) : null],
             self::SHIPPING_ANSWER => [PanelRoles::administratorEmails(), in_array($quote?->status, ['accepted', 'declined'], true) ? new ShippingQuoteMail($quote, true) : null],
             self::OWNER_PROOF => [PanelRoles::administratorEmails(), $proof?->status === 'sent' ? new PaymentProofMail($proof, true) : null],
+            self::PART_PAID => [$customer, $wantsNews && ($part = OrderMoney::part($order)) ? new PartPaidMail($order, $part) : null],
             self::PROOF_REJECTED => [$customer, $wantsNews && $proof?->status === 'rejected' && $order->payment_status !== 'paid' ? new PaymentProofMail($proof) : null],
             default => [null, null],
         };
@@ -217,7 +222,7 @@ class OrderMailer
         $customer = match ($email->kind) {
             self::MESSAGE => Message::with('conversation.user')->find($email->ref)?->conversation?->user,
             self::QUOTE => Quote::with('request.user')->find($email->ref)?->request->user,
-            self::INVOICE, self::RECEIPT, self::SHIPPING_PRICE, self::HANDOVER, self::REVIEW, self::PROOF_REJECTED => $email->order?->user,
+            self::INVOICE, self::RECEIPT, self::SHIPPING_PRICE, self::HANDOVER, self::REVIEW, self::PROOF_REJECTED, self::PART_PAID => $email->order?->user,
             default => null,
         };
 

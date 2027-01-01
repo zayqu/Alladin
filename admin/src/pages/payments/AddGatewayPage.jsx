@@ -40,7 +40,7 @@ export default function AddGatewayPage() {
     credentials: {},
     mode: "test",
     currency: "TZS",
-    enabled: true,
+    enabled: false,
     capture: true,
   });
 
@@ -99,7 +99,7 @@ export default function AddGatewayPage() {
             <button
               key={p.value}
               type="button"
-              onClick={() => setForm((f) => ({ ...f, provider: p.value, credentials: {} }))}
+              onClick={() => setForm((f) => ({ ...f, provider: p.value, credentials: {}, enabled: !!integrations.find((i) => i.provider_code === p.value)?.needs_instructions }))}
               className={`flex flex-col items-center p-4 rounded-xl border-2 transition-all duration-150 ${
                 form.provider === p.value
                   ? "border-brand bg-brand/10 text-brand"

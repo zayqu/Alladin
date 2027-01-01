@@ -1,6 +1,7 @@
 /* What an order page says when it cannot be read, what happens next, and how long the pieces are kept. */
 import { proofWaiting } from "./paymentProof.js";
 import { serverDate } from "./serverTime.js";
+import { exactTzs } from "./settlement.js";
 import { OWN_AGENT, agentWords } from "./shipping.js";
 import { dateLocale } from "./i18n/translate.js";
 
@@ -12,6 +13,14 @@ export const ORDER_LOAD = {
   missingBody: "Maybe you ordered with another account. Look in your orders, or message us with your order number.",
   retry: "Try again",
   orders: "My orders",
+};
+
+/** A bank transfer came with less than the order costs. */
+export const PART_PAID = {
+  title: "A part of your money arrived",
+  rest: (part) => `${exactTzs(part.received_tzs)} arrived. Please send the rest:`,
+  fee: "Sometimes a bank on the way keeps a fee. If you sent the full amount, write to us.",
+  next: "Send the rest of the money. Then we confirm your order.",
 };
 
 /** Paid, but the pieces were sold to someone else before the money came. */
@@ -45,7 +54,7 @@ export function holdEndsIn(order, now = Date.now()) {
 }
 
 /** Changes only when something about the payment changed, so a form that is being filled in stays when the order is read again. */
-export const paymentKey = (order) => JSON.stringify([order.payment_method, order.payment_status, order.reserved_until, order.payment_proof ?? null]);
+export const paymentKey = (order) => JSON.stringify([order.payment_method, order.payment_status, order.reserved_until, order.payment_proof ?? null, order.part_paid ?? null]);
 
 /** The next step of an order, also before its first update. Null when nothing is left to happen. */
 export function orderNext(order, quote) {
@@ -56,6 +65,7 @@ export function orderNext(order, quote) {
     case "pending_payment":
       if (proofWaiting(order)) return "We look for your money in our bank account, then email you.";
       if (holdState(order) === "ended") return "Check first if you can still buy these products.";
+      if (order.part_paid) return PART_PAID.next;
       return order.payment_method === "manual_transfer" ? "We confirm your order when your money arrives, and email you." : "Finish the payment. Then we confirm your order.";
     case "awaiting_fulfillment":
       return own ? `We pack your order, then bring it to ${agent}.` : "We pack your order, then send you the shipping price.";

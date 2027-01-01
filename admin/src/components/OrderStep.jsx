@@ -7,6 +7,7 @@ import { formatApiErrorMessage } from "@/utils/apiError.js";
 import { OWN_AGENT, agentWords } from "@shared/shipping.js";
 import { serverDate } from "@shared/serverTime.js";
 import { exactTzs } from "@shared/settlement.js";
+import MoneyArrived from "@/components/MoneyArrived.jsx";
 import AgentPrices from "@/components/AgentPrices.jsx";
 import ShippingPrice from "@/components/ShippingPrice.jsx";
 
@@ -59,8 +60,9 @@ function Places({ order, places, busy, onSave }) {
 }
 
 /** The one thing to do now. Everything else about the order is below, folded away. */
-export default function OrderStep({ order, quote, agentJobs = [], places, hasProof, proofSent, dispatchProblem, busy, canEdit, canPrice, onPaid, onTakeStock, onChanged }) {
+export default function OrderStep({ order, quote, agentJobs = [], places, hasProof, proofSent, dispatchProblem, busy, canEdit, canPrice, money, waitsForGoods, onTakeStock, onChanged }) {
   const [saving, setSaving] = React.useState(false);
+  const [found, setFound] = React.useState(false);
   const { key, own, names, at } = stepOf(order, quote);
   const agent = agentWords(order).replace("your", "the");
   /** The shipping agent who works for us on this order. */
@@ -97,12 +99,21 @@ export default function OrderStep({ order, quote, agentJobs = [], places, hasPro
     action = button("Take the pieces now", onTakeStock);
   } else if (key === "pay") {
     waiting = !proofSent;
-    title = proofSent ? "Check the payment" : "Wait for the money";
+    title = proofSent ? "Check the payment" : money?.received > 0 ? "Wait for the rest of the money" : "Wait for the money";
     text = order.payment_method === "manual_transfer"
-      ? <>Look in your bank account for <strong>{exactTzs(order.total_tzs)}</strong> with reference <strong>{order.order_number}</strong>. Send nothing before the money is there. {kept}</>
+      ? <>{money?.received > 0 ? `${exactTzs(money.received)} arrived. ` : ""}Look in your bank account for <strong>{exactTzs(money?.missing ?? order.total_tzs)}</strong> with reference <strong>{order.order_number}</strong>. Send nothing before the money is there. {kept}</>
       : `Not paid yet. Send nothing until this order is paid. ${kept}`;
     // With a receipt, the answer is given next to it.
-    action = proofSent || order.payment_method !== "manual_transfer" ? null : button("The money arrived", onPaid);
+    action = proofSent || order.payment_method !== "manual_transfer" ? null
+      : found ? <MoneyArrived order={order} missing={money?.missing ?? Math.ceil(Number(order.total_tzs))} onSaved={onChanged} onClose={() => setFound(false)} />
+      : button("The money arrived", () => setFound(true));
+  } else if (waitsForGoods && key !== "way" && key !== "done") {
+    title = "Wait for the goods";
+    text = "These goods are made or bought for this customer, so they are not in your stock. Press the button when all pieces are here and you have looked at them.";
+    action = button("All pieces are here and good", async () => {
+      if (!(await confirm({ title: "Did you count and look at all pieces?", message: "After this the order can be packed and shipped.", confirmLabel: "Yes, all are here and good", variant: "warning" }))) return;
+      await save(() => api.post(`/api/v1/admin/confirmOrderGoods/${order.id}`, { all_here: true }), "Saved. You can pack the order now");
+    });
   } else if (key === "pack") {
     title = "Pack the goods";
     text = "The customer has paid. Press the button when you start, and the customer sees that you pack the order.";

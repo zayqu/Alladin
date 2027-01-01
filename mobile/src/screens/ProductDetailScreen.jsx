@@ -19,7 +19,7 @@ import ProductPrice from "../components/shop/ProductPrice";
 import { formatLinePrice, formatProductPrice } from "../utils/formatProductPrice";
 import { CHAT } from "@shared/messages.js";
 import { REQUESTS } from "@shared/requests.js";
-import { connectionProblem } from "@shared/connection.js";
+import { connectionProblem, wrongAnswer } from "@shared/connection.js";
 import { REVIEWS, reviewCount } from "@shared/reviews.js";
 import { deliveryText } from "@shared/shipping.js";
 import { serverDate } from "@shared/serverTime.js";
@@ -255,7 +255,7 @@ function ProductDetail({ route, navigation }) {
       .then(({ data }) => {
         if (!active) return;
         const loadedProduct = data?.product;
-        if (!loadedProduct) throw new Error("Invalid product response");
+        if (!loadedProduct) throw wrongAnswer("Invalid product response");
         setProduct(loadedProduct);
         setImages(data.images ?? []);
         trackView(loadedProduct);

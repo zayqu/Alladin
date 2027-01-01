@@ -113,5 +113,12 @@
  "Write a review: {0}",
  "Open: {0}",
  "Your target price for one (optional), {0}",
- "Ships to {0}"
+ "Ships to {0}",
+ "TZS {0} arrived. TZS {1} is still missing.",
+ "A part of your money is in our bank account. Please send the rest the same way.",
+ "We sent money back to you",
+ "A part of your money arrived",
+ "A part of your money is already here. Write to us, and we give it back or finish the order with you.",
+ "This order is too big for one payment. Write to us, and we arrange it with you.",
+ "You already ordered another price of this request. Write to us if you need both."
 ]

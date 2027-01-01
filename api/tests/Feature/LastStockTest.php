@@ -96,9 +96,9 @@ class LastStockTest extends TestCase
         $this->postJson("/api/v1/orders/{$late}/pay", ['payment_method' => 'manual_transfer'])->assertStatus(422)->assertJsonPath('code', 'sold_out');
 
         // The money came anyway.
-        $this->admin('PUT', "updateOrderPaymentStatus/{$late}", ['payment_status' => 'paid'])->assertOk()->assertJsonPath('stock_short', true);
+        $this->admin('POST', "recordOrderMoney/{$late}", $this->bankMoney(Order::find($late)->total_tzs))->assertOk()->assertJsonPath('stock_short', true);
         $this->assertSame(['paid', 10], [Order::find($late)->payment_status, $this->stock()]);
-        $this->admin('PUT', "updateOrderPaymentStatus/{$second}", ['payment_status' => 'paid'])->assertOk()->assertJsonPath('stock_short', false);
+        $this->admin('POST', "recordOrderMoney/{$second}", $this->bankMoney(Order::find($second)->total_tzs))->assertOk()->assertJsonPath('stock_short', false);
         $this->assertSame(0, $this->stock());
 
         // The customer knows the money arrived, and is neither told that we pack nor asked for more.
@@ -141,7 +141,7 @@ class LastStockTest extends TestCase
 
     private function pay(int $id, array $data = ['payment_status' => 'paid']): void
     {
-        $this->admin('PUT', "updateOrderPaymentStatus/{$id}", $data)->assertOk();
+        $this->admin('PUT', "updateOrderPaymentStatus/{$id}", $data['payment_status'] === 'paid' ? $data + $this->bankMoney(Order::find($id)->total_tzs) : $data)->assertOk();
     }
 
     private function paidOrder(string $who, int $pieces = 4, array $more = []): int

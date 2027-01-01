@@ -22,6 +22,16 @@ class OrderPaymentFulfillmentService
                 return false;
             }
 
+            // Money for an order that ended meanwhile: it is written down, but nothing is packed until a person decides.
+            if (in_array($order->order_status, ['cancelled', 'refunded'], true)) {
+                $order->update(['payment_status' => 'paid']);
+                $payment = Payment::query()->where('order_id', $order->id)->first();
+                $payment?->update(['status' => 'completed']);
+                $payment?->recordError((string) $payment->provider, 'The money came after this order was cancelled. Give it back, or open the order again.');
+
+                return false;
+            }
+
             // Before any other read, see OrderStock::lockFree.
             $firstTime = ! $order->stock_short && $order->items()->where('stock_taken', '>', 0)->lockForUpdate()->doesntExist();
             app(OrderStock::class)->take($order);

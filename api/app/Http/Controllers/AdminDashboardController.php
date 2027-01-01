@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Services\DatabaseBackup;
 use App\Services\OrderMailer;
+use App\Services\OrderMoney;
 use App\Services\ShippingQuotes;
 use App\Support\PanelRoles;
 use Exception;
@@ -142,6 +143,7 @@ class AdminDashboardController extends Controller
         $shipping = fn () => DB::table('orders as o')->whereNull('o.deleted_at');
         $queues = [
             'proofs' => DB::table('payment_proofs as pp')->join('orders as o', 'o.id', '=', 'pp.order_id')->whereNull('o.deleted_at')->where('o.order_status', 'pending_payment')->where('pp.status', 'sent'),
+            'money_back' => OrderMoney::toGiveBack($shipping()),
             'messages' => DB::table('conversations as c')->join('users as u', 'u.id', '=', 'c.user_id')->whereNull('u.deleted_at')->where('c.needs_answer', true),
             'price_requests' => DB::table('quote_requests as qr')->join('users as u', 'u.id', '=', 'qr.user_id')->whereNull('u.deleted_at')->where('qr.status', 'waiting'),
             'transfers' => $orders()->where('order_status', 'pending_payment')->where('payment_method', 'manual_transfer')->whereIn('payment_status', ['pending', 'unpaid']),

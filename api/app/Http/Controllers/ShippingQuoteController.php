@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Order;
+use App\Services\OrderMoney;
 use App\Services\ShippingQuotes;
 use App\Support\DeliveryDetails;
 use App\Support\ShippingChoice;
@@ -29,8 +30,8 @@ class ShippingQuoteController extends Controller
     /** POST admin/markShippingPaid/{orderId} */
     public function paid(Request $request, int $orderId)
     {
-        $data = $request->validate(['quote_id' => 'required|integer', 'received_tzs' => 'required|integer|min:1|max:9999999999', 'bank_reference' => 'nullable|string|max:120']);
-        $this->quotes->markPaid($orderId, (int) $data['quote_id'], (int) $data['received_tzs'], $data['bank_reference'] ?? null, $request->user()->id);
+        $data = $request->validate(['quote_id' => 'required|integer'] + array_diff_key(OrderMoney::RULES, ['short_reason' => 1]), OrderMoney::MESSAGES);
+        $this->quotes->markPaid($orderId, (int) $data['quote_id'], (int) $data['received_tzs'], $data['bank_reference'], $data['received_on'], $request->user()->id);
 
         return response()->json(['message' => 'Shipping marked as paid']);
     }

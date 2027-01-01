@@ -18,6 +18,7 @@ const KINDS = {
   shipping_answer: "Shipping answer, to you",
   owner_proof: "Payment receipt, to you",
   proof_rejected: "Payment not received",
+  part_paid: "A part of the money is missing",
   message: "Your message",
   owner_message: "Message from the customer, to you",
 };

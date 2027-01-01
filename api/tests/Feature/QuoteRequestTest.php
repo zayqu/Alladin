@@ -129,7 +129,7 @@ class QuoteRequestTest extends TestCase
         $this->getJson('/api/v1/customer/getMyOrder/'.$order->id)->assertOk();
         $this->getJson('/api/v1/customer/getMyOrders')->assertOk();
         $this->staff()->getJson('/api/v1/admin/getOrder/'.$order->id)->assertOk();
-        $this->postJson('/api/v1/admin/markPaymentPaid/'.$order->payments()->value('id'))->assertOk();
+        $this->postJson('/api/v1/admin/markPaymentPaid/'.$order->id, $this->bankMoney($order->total_tzs))->assertOk();
         $this->assertSame(['paid', false], [$order->fresh()->payment_status, $order->fresh()->stock_short]);
         $this->postJson('/api/v1/admin/closeQuoteRequest/'.$id, ['reason' => 'x'])->assertStatus(422);
     }
@@ -182,6 +182,82 @@ class QuoteRequestTest extends TestCase
         $this->staff()->postJson('/api/v1/admin/closeQuoteRequest/'.$id, ['reason' => 'No suitable supplier'])->assertOk();
         $this->assertSame(['closed', 'No suitable supplier'], [$this->mine($id)['state'], $this->mine($id)['closed_reason']]);
         $this->price($id)->assertStatus(422);
+    }
+
+    /** FB-101: prices of one request are alternatives, unless we send one more after the order. */
+    public function test_only_one_of_the_compared_prices_becomes_an_order(): void
+    {
+        $id = $this->ask();
+        $this->price($id);
+        $this->price($id, ['title' => 'Seoul chair', 'unit_price' => 60000]);
+        [$a, $b] = array_column($this->mine($id)['quotes'], 'id');
+        $this->travel(1)->minutes();
+        $order = Order::find($this->buy($a)->assertCreated()->json('order.id'));
+        $this->assertSame(['accepted', 'passed'], array_column($this->mine($id)['quotes'], 'state'));
+        $this->buy($b)->assertStatus(422)->assertSee('another price');
+        $this->postJson('/api/v1/getBuyNow', ['quote_id' => $b])->assertStatus(422);
+        $this->assertSame(1, Order::count());
+
+        // Meant as one more order: a price we send after the first one.
+        $this->travel(1)->minutes();
+        $this->price($id, ['title' => 'Seoul chair, second hall'])->assertOk();
+        $more = $this->mine($id)['quotes'][2];
+        $this->assertSame(['offered', 'ordered'], [$more['state'], $this->mine($id)['state']]);
+        $this->buy($more['id'])->assertCreated();
+
+        // A cancelled order frees the choice again, but the second order still counts.
+        $this->postJson("/api/v1/orders/{$order->id}/cancel")->assertOk();
+        $this->assertSame('passed', $this->mine($id)['quotes'][1]['state']);
+        $this->postJson('/api/v1/orders/'.Order::latest('id')->value('id').'/cancel')->assertOk();
+        $this->assertSame(['offered', 'offered', 'offered'], array_column($this->mine($id)['quotes'], 'state'));
+        $this->buy($b)->assertCreated();
+    }
+
+    /** FB-102: goods that are made for a customer cannot be packed or leave before a person saw them. */
+    public function test_goods_made_to_order_wait_until_they_are_here(): void
+    {
+        $id = $this->ask();
+        $this->price($id);
+        $order = Order::find($this->buy($this->mine($id)['quotes'][0]['id'])->json('order.id'));
+        $confirm = fn (array $data = ['all_here' => true]) => $this->staff()->postJson('/api/v1/admin/confirmOrderGoods/'.$order->id, $data);
+        $move = fn (string $to) => $this->staff()->putJson('/api/v1/admin/updateOrderStatus/'.$order->id, ['order_status' => $to]);
+
+        $confirm()->assertStatus(422);
+        $this->staff()->postJson('/api/v1/admin/recordOrderMoney/'.$order->id, $this->bankMoney($order->total_tzs))->assertOk();
+        $this->getJson('/api/v1/admin/getOrder/'.$order->id)->assertJsonPath('waits_for_goods', true);
+        foreach (['processing', 'shipped', 'delivered'] as $to) {
+            $move($to)->assertStatus(422);
+        }
+        $confirm([])->assertStatus(422);
+        $confirm()->assertOk();
+        $confirm()->assertOk();
+        $this->assertSame(1, DB::table('order_activity_logs')->where('activity_type', 'goods_checked')->count());
+        $move('processing')->assertOk();
+        $this->getJson('/api/v1/admin/getOrder/'.$order->id)->assertJsonPath('waits_for_goods', false);
+        $this->as($this->buyer)->getJson('/api/v1/customer/getMyOrder/'.$order->id)->assertOk()->assertJsonMissingPath('order.goods_checked_at');
+    }
+
+    /** FB-104: never more than one order can keep. */
+    public function test_a_total_that_no_order_can_keep_is_refused_before_it_is_sent(): void
+    {
+        $id = $this->ask();
+        $this->price($id, ['quantity' => 10_000_000, 'unit_price' => 1_000_000_000])->assertStatus(422)->assertSee('higher than one order');
+        $this->price($id, ['quantity' => 1000, 'unit_price' => 1_000_000_000])->assertStatus(422);
+        $this->assertSame(0, Quote::count());
+        $this->price($id, ['quantity' => 999, 'unit_price' => 1_000_000_000])->assertOk();
+        $this->buy($this->mine($id)['quotes'][0]['id'])->assertCreated()->assertJsonPath('order.total_tzs', '999000000000.00');
+    }
+
+    /** FB-105: a customer with many requests reaches the oldest one too. */
+    public function test_old_requests_come_page_by_page(): void
+    {
+        foreach (range(1, 103) as $n) {
+            QuoteRequest::create(['user_id' => $this->buyer->id, 'what' => "Chair {$n}", 'quantity' => 1, 'unit' => 'pieces', 'deliver_country' => 'France', 'deliver_city' => 'Lyon', 'client_key' => "k{$n}", 'status' => 'waiting']);
+        }
+        QuoteRequest::create(['user_id' => $this->other->id, 'what' => 'Private', 'quantity' => 1, 'unit' => 'pieces', 'deliver_country' => 'France', 'deliver_city' => 'Lyon', 'client_key' => 'o1', 'status' => 'waiting']);
+        $first = $this->as($this->buyer)->getJson('/api/v1/customer/getQuoteRequests')->assertOk()->assertJsonPath('more', true)->json('requests');
+        $rest = $this->getJson('/api/v1/customer/getQuoteRequests?before='.end($first)['id'])->assertOk()->assertJsonPath('more', false)->assertDontSee('Private')->json('requests');
+        $this->assertSame([100, 3, 'Chair 1', 103], [count($first), count($rest), end($rest)['what'], count(array_unique(array_column([...$first, ...$rest], 'id')))]);
     }
 
     public function test_a_price_in_another_currency_is_fixed_in_shillings_when_it_is_sent(): void

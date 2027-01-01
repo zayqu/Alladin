@@ -608,6 +608,9 @@ class CheckoutController extends Controller
             foreach ($items as $line) {
                 $subtotal += ((float) $line->price_tzs) * (int) $line->quantity;
             }
+            if ($subtotal > Order::MOST_TZS) {
+                return response()->json(['error' => 'This order is too big for one payment. Write to us, and we arrange it with you.', 'code' => 'too_big'], 422);
+            }
 
             $order = null;
 
@@ -715,7 +718,9 @@ class CheckoutController extends Controller
             try {
                 $payment = app(OrderPaymentStarter::class)->start($order, $data['payment_method'], $request->boolean('from_app'));
             } catch (\Throwable $e) {
-                return response()->json(['error' => $e->getMessage(), 'order' => $order], 502);
+                Log::error('Payment could not start: '.$e->getMessage(), ['order_id' => $order->id]);
+
+                return response()->json(['error' => OrderPaymentStarter::FAILED, 'order' => $order], 502);
             }
 
             return response()->json([

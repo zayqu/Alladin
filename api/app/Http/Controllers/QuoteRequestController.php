@@ -15,6 +15,9 @@ use Illuminate\Validation\Rule;
 /** The customer's own requests for a price. */
 class QuoteRequestController extends Controller
 {
+    /** Older ones come with `before`, the smallest id on screen. */
+    private const PAGE = 100;
+
     public function __construct(private readonly QuoteRequests $requests) {}
 
     private function find(Request $request, int $id): QuoteRequest
@@ -24,9 +27,10 @@ class QuoteRequestController extends Controller
 
     public function index(Request $request)
     {
-        $rows = QuoteRequest::where('user_id', $request->user()->id)->with(['photos', 'quotes.order'])->latest('id')->limit(100)->get();
+        $before = $request->validate(['before' => 'nullable|integer|min:1'])['before'] ?? null;
+        $rows = QuoteRequest::where('user_id', $request->user()->id)->when($before, fn ($q) => $q->where('id', '<', $before))->with(['photos', 'quotes.order'])->latest('id')->limit(self::PAGE + 1)->get();
 
-        return response()->json(['requests' => $rows->map(fn (QuoteRequest $r) => QuoteRequests::row($r))]);
+        return response()->json(['requests' => $rows->take(self::PAGE)->map(fn (QuoteRequest $r) => QuoteRequests::row($r)), 'more' => $rows->count() > self::PAGE]);
     }
 
     public function show(Request $request, int $id)

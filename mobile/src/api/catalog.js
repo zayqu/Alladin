@@ -1,6 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { publicHttp } from "./http";
 import { asList, paginatorMeta } from "../utils/apiList";
+import { wrongAnswer } from "@shared/connection.js";
 
 /** Saved products are for looking at without internet, never for buying, so an older copy beats an empty shop. */
 const CACHE_MAX_AGE = 30 * 24 * 60 * 60 * 1000;
@@ -25,19 +26,22 @@ export async function readCatalogSnapshot(params) {
   return [];
 }
 
-export async function fetchCatalogPage(params) {
+/** `signal` stops it when the page asks again or closes. */
+export async function fetchCatalogPage(params, signal) {
   let response;
   try {
-    response = await publicHttp.get("/v1/getProductsPublic", { params, timeout: 20_000 });
+    response = await publicHttp.get("/v1/getProductsPublic", { params, signal, timeout: 20_000 });
   } catch (error) {
     const status = error.response?.status;
+    // Once more at once, but not for an answer that would be the same, and not when nobody waits for it any more.
+    if (signal?.aborted) throw error;
     if (status && status !== 408 && status < 500) throw error;
-    response = await publicHttp.get("/v1/getProductsPublic", { params, timeout: 20_000 });
+    response = await publicHttp.get("/v1/getProductsPublic", { params, signal, timeout: 20_000 });
   }
 
   const products = response.data?.products;
   const rows = asList(products, null);
-  if (rows === null) throw new Error("Invalid catalog response");
+  if (rows === null) throw wrongAnswer("Invalid catalog response");
 
   const key = cacheKey(params);
   if (key) {

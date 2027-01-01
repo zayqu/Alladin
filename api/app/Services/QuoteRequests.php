@@ -64,6 +64,9 @@ class QuoteRequests
         if (! $tzs || round($tzs) < 1) {
             $this->refuse('This price cannot be changed into shillings. Check the currency and its rate.', 'unit_price');
         }
+        if (round($tzs) * (int) $data['quantity'] > Order::MOST_TZS) {
+            $this->refuse('This total is higher than one order can be (TZS '.number_format(Order::MOST_TZS).'). Check the price and the quantity.', 'unit_price');
+        }
         [$path, $mime] = SafeUpload::store($photo, 'quotes/'.$requestId, 'photo');
 
         try {
@@ -162,10 +165,11 @@ class QuoteRequests
     /** The line that checkout sells: exactly the quote, whatever the shop's price is today. */
     public function line(int $quoteId, ?int $userId): object
     {
-        $quote = Quote::whereHas('request', fn ($q) => $q->where('user_id', $userId ?? 0))->with(['request', 'order'])->find($quoteId);
-        if (! $quote || $quote->state() !== 'offered' || $quote->request->status === 'closed') {
+        $quote = Quote::whereHas('request', fn ($q) => $q->where('user_id', $userId ?? 0))->with(['request.quotes.order', 'order'])->find($quoteId);
+        if (! $quote) {
             $this->refuse('This price is no longer valid. Open your request to see what changed.');
         }
+        $this->mustBeOpen($quote->request, $quote);
 
         return (object) [
             'id' => null, 'quote_id' => $quote->id, 'product_id' => null, 'product_name' => $quote->title, 'plain_name' => $quote->title, 'color' => '',
@@ -177,19 +181,35 @@ class QuoteRequests
     public function accept(int $quoteId, Order $order): void
     {
         $asked = QuoteRequest::lockForUpdate()->findOrFail(Quote::whereKey($quoteId)->value('quote_request_id'));
-        $quote = Quote::with('order')->lockForUpdate()->findOrFail($quoteId);
-        if ($asked->status === 'closed' || $quote->state() !== 'offered' || $asked->user_id !== $order->user_id) {
+        if ($asked->user_id !== $order->user_id) {
             $this->refuse('This price is no longer valid. Open your request to see what changed.');
         }
+        // The other prices as they are now: the request is locked, so nobody can order one of them meanwhile.
+        // The orders with a lock too: a plain read would not show an order of the same second.
+        $quotes = Quote::where('quote_request_id', $asked->id)->with(['order' => fn ($q) => $q->lockForUpdate()])->lockForUpdate()->get();
+        $asked->setRelation('quotes', $quotes);
+        $quote = $quotes->firstWhere('id', $quoteId);
+        $this->mustBeOpen($asked, $quote);
         $quote->update(['status' => 'accepted', 'order_id' => $order->id, 'answered_at' => now()]);
         $asked->update(['status' => 'ordered', 'waiting_since' => null]);
+    }
+
+    private function mustBeOpen(QuoteRequest $asked, Quote $quote): void
+    {
+        $state = $asked->status === 'closed' ? 'closed' : $asked->stateOf($quote);
+        if ($state === 'passed') {
+            $this->refuse('You already ordered another price of this request. Write to us if you need both.');
+        }
+        if ($state !== 'offered') {
+            $this->refuse('This price is no longer valid. Open your request to see what changed.');
+        }
     }
 
     /** Requests for a list, newest first for the customer. */
     public static function row(QuoteRequest $asked): array
     {
         $current = $asked->current();
-        $open = $current->filter(fn (Quote $q) => $q->state() === 'offered');
+        $open = $current->filter(fn (Quote $q) => $asked->stateOf($q) === 'offered');
 
         return [
             'id' => $asked->id, 'number' => $asked->number(), 'what' => $asked->what, 'quantity' => $asked->quantity, 'unit' => $asked->unit,
@@ -210,11 +230,11 @@ class QuoteRequests
             'needed_by' => $asked->needed_by?->toDateString(), 'photos' => $asked->photos->pluck('id'),
             'product' => $asked->product ? $asked->product->only(['id', 'name', 'slug']) + ['image' => $photos[$asked->product_id] ?? null] : null,
             'changes_asked' => $asked->status === 'waiting' && $asked->current()->contains('changes_asked', true),
-            'quotes' => $asked->current()->map(function (Quote $q) use ($photos, $versions) {
+            'quotes' => $asked->current()->map(function (Quote $q) use ($asked, $photos, $versions) {
                 $before = $versions[$q->number]->firstWhere('version', $q->version - 1);
 
                 return $q->only(['id', 'version', 'title', 'description', 'quantity', 'unit_price', 'currency_code', 'unit_price_tzs', 'production_days', 'note', 'product_id', 'changes_asked']) + [
-                    'name' => $q->name(), 'state' => $q->state(), 'total_tzs' => $q->totalTzs(), 'valid_until' => $q->valid_until->toDateString(),
+                    'name' => $q->name(), 'state' => $asked->stateOf($q), 'total_tzs' => $q->totalTzs(), 'valid_until' => $q->valid_until->toDateString(),
                     'has_photo' => (bool) $q->photo_path, 'product_image' => $photos[$q->product_id] ?? null, 'sent_at' => $q->created_at,
                     'product' => $q->product?->status === 'active' ? $q->product->only(['name', 'slug']) : null,
                     'order' => $q->state() === 'accepted' ? $q->order?->only(['id', 'order_number', 'order_status', 'payment_status']) : null,

@@ -55,8 +55,10 @@ class EnsureAdminPermission
             return response()->json(['error' => 'You do not have permission to upload images.'], 403);
         }
 
-        if (in_array($segment, ['updateOrderShipment', 'markPaymentPaid', 'updateOrderPaymentStatus', 'updateOrderStatus'], true)) {
-            $orderScopes = ['ord-all', 'ord-pending', 'ord-shipping'];
+        $money = in_array($segment, ['markPaymentPaid', 'updateOrderPaymentStatus', 'recordOrderMoney', 'recordOrderMoneyBack'], true);
+        if ($money || in_array($segment, ['updateOrderShipment', 'updateOrderStatus'], true)) {
+            // Who only ships does not decide about money.
+            $orderScopes = $money ? ['ord-all', 'ord-pending'] : ['ord-all', 'ord-pending', 'ord-shipping'];
             foreach ($orderScopes as $code) {
                 if ($this->permissions->userCan($user->id, $code, 'edit')) {
                     return $next($request);

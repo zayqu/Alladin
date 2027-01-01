@@ -14,6 +14,7 @@ import RecordRefund from "@/components/RecordRefund.jsx";
 import OrderEmails from "@/components/OrderEmails.jsx";
 import PaymentProofs from "@/components/PaymentProofs.jsx";
 import HandoverFiles from "@/components/HandoverFiles.jsx";
+import MoneyArrived, { BankLines } from "@/components/MoneyArrived.jsx";
 import OrderStep from "@/components/OrderStep.jsx";
 import { OWN_AGENT, agentLines, isExpress } from "@shared/shipping.js";
 import { serverDate } from "@shared/serverTime.js";
@@ -21,14 +22,19 @@ import { exactTzs } from "@shared/settlement.js";
 
 const options = (values) => values.map((value) => ({ value, label: statusText(value) }));
 const ORDER_STATUSES = options(["pending_payment", "awaiting_fulfillment", "processing", "shipped", "delivered", "cancelled"]);
-const PAYMENT_STATUSES = options(["pending", "unpaid", "paid"]);
+/** Paid is not chosen here: it follows from the money that staff writes down. */
+const PAYMENT_STATUSES = options(["pending", "unpaid"]);
 const LEFT = ["shipped", "delivered"];
 
 /** What came in and what went back, goods and shipping apart. */
-function moneyOf(order, shippingPaid, proven) {
-  const goods = ["paid", "refunded"].includes(order.payment_status) ? Number(order.total_tzs) : 0;
+function moneyOf(order, shippingPaid, proven, lines) {
+  const counted = lines.filter((line) => line.purpose === "goods" && !line.voided_at);
+  const sum = (sign) => counted.reduce((n, line) => n + Math.max(0, sign * line.amount_tzs), 0);
+  // Older orders and online payments have no lines from the bank.
+  const goods = counted.length ? sum(1) : ["paid", "refunded"].includes(order.payment_status) ? Number(order.total_tzs) : 0;
+  const goodsBack = counted.length ? sum(-1) : order.payment_status === "refunded" && proven ? goods : 0;
   const shipping = shippingPaid ? Number(shippingPaid.received_tzs ?? shippingPaid.amount_tzs) : 0;
-  const returned = (order.payment_status === "refunded" && proven ? goods : 0) + (shippingPaid?.refund === "returned" ? shipping : 0);
+  const returned = goodsBack + (shippingPaid?.refund === "returned" ? shipping : 0);
   return { goods, shipping, returned, received: goods + shipping, shippingOpen: shippingPaid && !shippingPaid.refund ? shipping : 0, keptWhy: shippingPaid?.refund === "kept" ? shippingPaid.refund_note : null };
 }
 const PAYMENT_METHODS = { manual_transfer: "Bank transfer", paypal: "PayPal", azampay: "Mobile money or card" };
@@ -69,6 +75,13 @@ function formatActivityRow(log) {
   }
 
   if (log.activity_type === "handover") return { when, who, summary: `${log.new_value === "removed" ? "Proof of handover taken away" : `Proof of handover added (${log.new_value})`}${log.note ? `: ${log.note}` : ""}` };
+  if (log.activity_type === "goods_checked") return { when, who, summary: "All pieces are here and checked" };
+  if (log.activity_type === "bank_in") return { when, who, summary: `Money found in the bank: ${log.note}` };
+  if (log.activity_type === "bank_out") return { when, who, summary: `Money sent back: ${log.note}` };
+  if (log.activity_type === "money_back") return { when, who, summary: `The customer reads that money went back: ${log.note}` };
+  if (log.activity_type === "part_paid") return { when, who, summary: log.note };
+  if (log.activity_type === "less_money") return { when, who, summary: `Less money was enough. Missing: ${log.note}` };
+  if (log.activity_type === "return") return { when, who, summary: `Return of ${log.note}: ${statusText(log.new_value).toLowerCase()}` };
   if (log.activity_type === "payment_proof") return { when, who, summary: `Payment not received: ${log.note}` };
   if (log.activity_type === "shipping_money") return { when, who, summary: `Shipping money found in the bank: ${log.note}` };
   if (log.activity_type === "shipping_refund") return { when, who, summary: `Shipping money ${log.new_value === "returned" ? "given back" : "kept"}: ${log.note}` };
@@ -99,6 +112,7 @@ const OrderDetailPage = () => {
   const [items, setItems] = React.useState([]);
   const [payments, setPayments] = React.useState([]);
   const [proofs, setProofs] = React.useState([]);
+  const [bank, setBank] = React.useState({ state: null, lines: [] });
   const [quote, setQuote] = React.useState(null);
   const [allQuotes, setAllQuotes] = React.useState([]);
   const [agentJobs, setAgentJobs] = React.useState([]);
@@ -106,6 +120,7 @@ const OrderDetailPage = () => {
   const [handover, setHandover] = React.useState([]);
   /** Why the goods may not leave yet, or null. */
   const [dispatchProblem, setDispatchProblem] = React.useState(null);
+  const [waitsForGoods, setWaitsForGoods] = React.useState(false);
   const [activityLogs, setActivityLogs] = React.useState([]);
   const [emails, setEmails] = React.useState([]);
   const [locations, setLocations] = React.useState([]);
@@ -116,6 +131,7 @@ const OrderDetailPage = () => {
 
   const [savingPayment, setSavingPayment] = React.useState(false);
   const [savingOrder, setSavingOrder] = React.useState(false);
+  const [found, setFound] = React.useState(false);
 
   const fetchOrder = React.useCallback(async () => {
     setLoading(true);
@@ -128,12 +144,14 @@ const OrderDetailPage = () => {
       setItems(data.items ?? []);
       setPayments(data.payments ?? []);
       setProofs(data.payment_proofs ?? []);
+      setBank({ state: data.money ?? null, lines: data.receipts ?? [] });
       setQuote(data.shipping_quote ?? null);
       setAllQuotes(data.shipping_quotes ?? []);
       setAgentJobs(data.agent_jobs ?? []);
       setRoute(data.route ?? null);
       setHandover(data.handover ?? []);
       setDispatchProblem(data.order.dispatched_at ? null : data.dispatch_problem ?? null);
+      setWaitsForGoods(Boolean(data.waits_for_goods));
       setActivityLogs(data.activity_logs ?? []);
       setEmails(data.emails ?? []);
       setLocations(asList(locRes.data.shipping_locations));
@@ -155,24 +173,17 @@ const OrderDetailPage = () => {
   const canEdit = canAction("ord-all", "edit");
   const canMessage = canAction("cus-messages", "edit");
 
-  const markPaid = async () => {
-    const ok = await confirm({
-      title: "Has the money arrived?",
-      message: `Check your bank account for ${exactTzs(order.total_tzs)} with reference ${order.order_number}. The customer then gets a receipt and the stock goes down.`,
-      confirmLabel: "Yes, mark as paid",
-      variant: "warning",
-    });
-    if (ok) await savePaymentStatus("paid");
-  };
-
   const savePaymentStatus = async (status = paymentStatus) => {
+    if (order.payment_status === "paid") {
+      const ok = await confirm({ title: "Was it marked as paid by mistake?", message: "The transfers written down for the goods no longer count. To give money back, record a refund instead.", confirmLabel: "Yes, it is not paid", variant: "warning" });
+      if (!ok) return;
+    }
     setSavingPayment(true);
     try {
       const { data } = await api.put(`/api/v1/admin/updateOrderPaymentStatus/${order.id}`, {
         payment_status: status,
       });
-      if (data.stock_short) toast.error("Paid, but there are not enough pieces. See the note on this page.");
-      else toast.success("Payment status updated");
+      toast.success(data.message);
       await fetchOrder();
     } catch (e) {
       toast.error(formatApiErrorMessage(e, "Could not update payment status"));
@@ -228,10 +239,13 @@ const OrderDetailPage = () => {
   const unproven = order.payment_status === "refunded" && !activityLogs.some((log) => log.activity_type === "refund_reference");
   const ended = order.order_status === "cancelled" || order.payment_status === "refunded";
   // Only a refund with its reference counts as given back.
-  const money = moneyOf(order, allQuotes.find((q) => q.status === "paid"), !unproven);
+  const money = moneyOf(order, allQuotes.find((q) => q.status === "paid"), !unproven, bank.lines);
+  const missing = bank.state?.missing ?? Math.ceil(Number(order.total_tzs));
+  /** Money we should not keep: too much, or a part for an order that was cancelled. */
+  const goesBack = order.payment_status === "paid" ? bank.state?.extra ?? 0 : order.order_status === "cancelled" && order.payment_status !== "refunded" ? bank.state?.received ?? 0 : 0;
   const pieces = items.reduce((n, item) => n + Number(item.quantity), 0);
 
-  const receipts = <PaymentProofs proofs={proofs} amount={exactTzs(order.total_tzs)} reference={order.order_number} canEdit={canEdit && waitingTransfer} busy={savingPayment} onConfirm={() => void markPaid()} onChanged={() => void fetchOrder()} />;
+  const receipts = <PaymentProofs proofs={proofs} order={order} missing={missing} canEdit={canEdit && waitingTransfer} onChanged={() => void fetchOrder()} />;
 
   return (
     <div className="max-w-6xl space-y-6">
@@ -257,7 +271,7 @@ const OrderDetailPage = () => {
         <div className="admin-notice" role="status">This order is cancelled.{order.payment_status === "paid" ? " It was paid: give the money back, then record the refund below." : ""}</div>
       ) : null}
 
-      <OrderStep order={order} quote={quote} agentJobs={agentJobs} places={locations} hasProof={handover.length > 0} proofSent={proofs[0]?.status === "sent"} dispatchProblem={dispatchProblem} busy={savingPayment || savingOrder} canEdit={canEdit} canPrice={canAction("ord-shipping", "edit")} onPaid={markPaid} onTakeStock={takeStock} onChanged={() => void fetchOrder()} />
+      <OrderStep order={order} quote={quote} agentJobs={agentJobs} places={locations} hasProof={handover.length > 0} proofSent={proofs[0]?.status === "sent"} dispatchProblem={dispatchProblem} busy={savingPayment || savingOrder} canEdit={canEdit} canPrice={canAction("ord-shipping", "edit")} money={bank.state} waitsForGoods={waitsForGoods} onTakeStock={takeStock} onChanged={() => void fetchOrder()} />
 
       <div className="grid items-start gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
@@ -326,7 +340,7 @@ const OrderDetailPage = () => {
             <Fold title="Correct, cancel or refund" hint="Only when something went wrong" open={ended}>
               <div className="max-w-md space-y-5 px-5 pb-5">
               {[
-                ["Payment", "payment-status", paymentStatus, setPaymentStatus, PAYMENT_STATUSES, savePaymentStatus, savingPayment, order.payment_status],
+                ["Payment", "payment-status", paymentStatus, setPaymentStatus, PAYMENT_STATUSES.some((c) => c.value === order.payment_status) ? PAYMENT_STATUSES : [...options([order.payment_status]), ...PAYMENT_STATUSES], savePaymentStatus, savingPayment, order.payment_status],
                 ["Order", "order-status", orderStatus, setOrderStatus, ORDER_STATUSES, saveOrderStatus, savingOrder, order.order_status],
               ].map(([label, field, value, setValue, choices, save, saving, current]) => (
                 <div key={field}>
@@ -341,7 +355,7 @@ const OrderDetailPage = () => {
                 </div>
               ))}
               {order.payment_status === "paid" ? (
-                <RecordRefund paymentMethod={order.payment_method} url={`/api/v1/admin/updateOrderPaymentStatus/${order.id}`} method="put" body={{ payment_status: "refunded" }} amountTzs={order.total_tzs} shippingTzs={money.shippingOpen} onRecorded={() => void fetchOrder()} />
+                <RecordRefund paymentMethod={order.payment_method} url={`/api/v1/admin/updateOrderPaymentStatus/${order.id}`} method="put" body={{ payment_status: "refunded" }} amountTzs={bank.lines.length ? bank.state.received : order.total_tzs} shippingTzs={money.shippingOpen} onRecorded={() => void fetchOrder()} />
               ) : null}
               </div>
             </Fold>
@@ -364,7 +378,7 @@ const OrderDetailPage = () => {
             <h3 className="mb-2 mt-5 font-semibold">Money, in shillings</h3>
             <dl className="space-y-2">
               {[
-                ["Order", money.goods ? `${exactTzs(order.total_tzs)}, received` : order.order_status === "cancelled" ? "Nothing received" : `${exactTzs(order.total_tzs)}, not received yet`],
+                ["Order", order.payment_status === "pending" && money.goods > money.returned ? `${exactTzs(missing)} still missing` : money.goods ? `${exactTzs(money.goods)}, received` : order.order_status === "cancelled" ? "Nothing received" : `${exactTzs(order.total_tzs)}, not received yet`],
                 quote && order.shipping_by !== OWN_AGENT ? ["Shipping, apart", `${exactTzs(quote.status === "paid" ? money.shipping : quote.amount_tzs)}, ${{ paid: "received", accepted: "accepted, not received yet", offered: "waiting for an answer", expired: "price ran out", declined: "refused" }[quote.status]}`] : null,
                 ["Received in total", exactTzs(money.received)],
                 money.returned ? ["Given back", exactTzs(money.returned)] : null,
@@ -373,6 +387,9 @@ const OrderDetailPage = () => {
                 <div key={label} className="flex justify-between gap-4"><dt className="text-zinc-500">{label}</dt><dd className={`text-right ${text.length < 18 ? "whitespace-nowrap" : ""}`}>{text}</dd></div>
               ))}
             </dl>
+            {canEdit && !found && !waitingTransfer && order.payment_status !== "refunded" ? <button type="button" onClick={() => setFound(true)} className="admin-btn-outline mt-4 w-full">{order.payment_status === "paid" ? "Another transfer arrived" : "Money arrived for this order"}</button> : null}
+            {found ? <div className="mt-4"><MoneyArrived order={order} missing={order.payment_status === "paid" ? 0 : missing} onSaved={() => { setFound(false); void fetchOrder(); }} onClose={() => setFound(false)} /></div> : null}
+            <BankLines order={order} lines={bank.lines} backTzs={goesBack} canEdit={canEdit} onChanged={() => void fetchOrder()} />
             {money.keptWhy ? <p className="mt-2 text-sm text-zinc-500">Shipping money kept: {money.keptWhy}</p> : null}
             {allQuotes.length > 1 ? (
               <details className="mt-3 text-sm">
@@ -402,7 +419,7 @@ const OrderDetailPage = () => {
 
           {canEdit && unproven ? (
             <section className="admin-card p-5">
-              <RecordRefund paymentMethod={order.payment_method} url={`/api/v1/admin/updateOrderPaymentStatus/${order.id}`} method="put" body={{ payment_status: "refunded" }} amountTzs={order.total_tzs} shippingTzs={money.shippingOpen} onRecorded={() => void fetchOrder()} />
+              <RecordRefund paymentMethod={order.payment_method} url={`/api/v1/admin/updateOrderPaymentStatus/${order.id}`} method="put" body={{ payment_status: "refunded" }} amountTzs={bank.lines.length ? bank.state.received : order.total_tzs} shippingTzs={money.shippingOpen} onRecorded={() => void fetchOrder()} />
             </section>
           ) : null}
 

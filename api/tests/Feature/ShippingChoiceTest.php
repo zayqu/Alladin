@@ -186,11 +186,11 @@ class ShippingChoiceTest extends TestCase
         $this->assertSame([$order->id], $this->asAdmin('GET', 'getOrders?shipping=accepted')->assertOk()->json('orders.data.*.id'));
 
         // The money of the first price does not pay this one, too little is refused, and nothing is paid twice.
-        $this->asAdmin('POST', "markShippingPaid/{$order->id}", ['quote_id' => $first, 'received_tzs' => 900000])->assertStatus(422);
+        $this->asAdmin('POST', "markShippingPaid/{$order->id}", $this->bankMoney(900000, ['quote_id' => $first]))->assertStatus(422);
         $this->asAdmin('POST', "markShippingPaid/{$order->id}", ['quote_id' => $quote['id']])->assertStatus(422);
-        $this->asAdmin('POST', "markShippingPaid/{$order->id}", ['quote_id' => $quote['id'], 'received_tzs' => 849999])->assertStatus(422);
-        $this->asAdmin('POST', "markShippingPaid/{$order->id}", ['quote_id' => $quote['id'], 'received_tzs' => 850000, 'bank_reference' => 'CRDB 77'])->assertOk();
-        $this->asAdmin('POST', "markShippingPaid/{$order->id}", ['quote_id' => $quote['id'], 'received_tzs' => 850000])->assertStatus(422);
+        $this->asAdmin('POST', "markShippingPaid/{$order->id}", $this->bankMoney(849999, ['quote_id' => $quote['id']]))->assertStatus(422);
+        $this->asAdmin('POST', "markShippingPaid/{$order->id}", $this->bankMoney(850000, ['quote_id' => $quote['id'], 'bank_reference' => 'CRDB 77']))->assertOk();
+        $this->asAdmin('POST', "markShippingPaid/{$order->id}", $this->bankMoney(850000, ['quote_id' => $quote['id']]))->assertStatus(422);
         $this->asAdmin('GET', "getOrder/{$order->id}")->assertOk()->assertJsonPath('shipping_quotes.0.reference', $order->order_number.'-S2')->assertJsonPath('shipping_quotes.1.reference', $order->order_number.'-S')
             ->assertJsonPath('shipping_quotes.0.bank_reference', 'CRDB 77')->assertJsonPath('shipping_quotes.0.received_tzs', 850000);
         $this->assertSame(1, $this->waiting()['ship']);
@@ -210,7 +210,7 @@ class ShippingChoiceTest extends TestCase
     {
         $order = $this->packed();
         $id = $this->asAdmin('POST', "sendShippingQuote/{$order->id}", ['amount_tzs' => $amount])->assertCreated()->json('shipping_quote.id');
-        $this->asAdmin('POST', "markShippingPaid/{$order->id}", ['quote_id' => $id, 'received_tzs' => $amount])->assertStatus(422);
+        $this->asAdmin('POST', "markShippingPaid/{$order->id}", $this->bankMoney($amount, ['quote_id' => $id]))->assertStatus(422);
         $this->answer($order, $id, true)->assertOk();
 
         return $order;
@@ -222,7 +222,7 @@ class ShippingChoiceTest extends TestCase
         $this->asAdmin('PUT', "updateOrderStatus/{$order->id}", ['order_status' => 'cancelled'])->assertOk();
         $quote = ShippingQuote::where('order_id', $order->id)->first();
         $this->assertSame('withdrawn', $quote->status);
-        $this->asAdmin('POST', "markShippingPaid/{$order->id}", ['quote_id' => $quote->id, 'received_tzs' => 50000])->assertStatus(422);
+        $this->asAdmin('POST', "markShippingPaid/{$order->id}", $this->bankMoney(50000, ['quote_id' => $quote->id]))->assertStatus(422);
         $this->assertArrayNotHasKey('shipping_money', $this->waiting());
     }
 
@@ -231,7 +231,7 @@ class ShippingChoiceTest extends TestCase
         foreach ([['returned', null], ['kept', 'The goods had already left']] as [$answer, $why]) {
             $order = $this->accepted(50000);
             $quote = ShippingQuote::where('order_id', $order->id)->first();
-            $this->asAdmin('POST', "markShippingPaid/{$order->id}", ['quote_id' => $quote->id, 'received_tzs' => 50000])->assertOk();
+            $this->asAdmin('POST', "markShippingPaid/{$order->id}", $this->bankMoney(50000, ['quote_id' => $quote->id]))->assertOk();
             $refund = fn (array $more) => $this->asAdmin('PUT', "updateOrderPaymentStatus/{$order->id}", $more + ['payment_status' => 'refunded', 'refund_reference' => 'BANK-'.$answer]);
 
             $refund([])->assertStatus(422)->assertJsonValidationErrors('shipping_refund');

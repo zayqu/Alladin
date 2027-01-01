@@ -31,7 +31,7 @@ export default function PurchaseOrdersPage() {
     idsKey: "purchase_order_ids",
     one: "purchase order",
     many: "purchase orders",
-    message: "The orders and their item lists are removed. Stock already received does not change.",
+    message: "The orders and their item lists are removed. Orders of which pieces arrived stay.",
     refresh,
   });
 

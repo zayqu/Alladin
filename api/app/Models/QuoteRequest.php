@@ -51,6 +51,18 @@ class QuoteRequest extends Model
         return $this->quotes->whereNotIn('status', ['replaced', 'withdrawn'])->values();
     }
 
+    /**
+     * The state of one price, knowing the others: when one is ordered, the prices sent before that are `passed`.
+     * A price that we send after the order is meant as one more, and can be ordered too. Needs `quotes.order`.
+     */
+    public function stateOf(Quote $quote): string
+    {
+        $state = $quote->state();
+        $other = $state === 'offered' && $this->quotes->contains(fn (Quote $q) => $q->id !== $quote->id && $q->state() === 'accepted' && $q->answered_at?->gte($quote->created_at));
+
+        return $other ? 'passed' : $state;
+    }
+
     /** closed, ordered, ready (a price waits for the customer), expired, or looking (we work on it) */
     public function state(): string
     {

@@ -102,6 +102,8 @@ class OrderActivityService
             'own_agent' => 'Goes to your own agent',
             'handover' => 'Photos and papers added',
             'payment_proof' => 'We could not find your payment yet',
+            'part_paid' => 'A part of your money arrived',
+            'money_back' => 'We sent money back to you',
             default => 'Order update',
         };
     }

@@ -60,6 +60,17 @@ class CheckoutGateways
         return self::needsInstructions($code) ? filled($instructions) : self::service($code)->isConfigured();
     }
 
+    /** Real customers pay with live keys only, and a copy of the shop for testing never takes real money. */
+    public static function rightMode(string $code): bool
+    {
+        if (self::needsInstructions($code) || app()->environment('testing')) {
+            return true;
+        }
+        self::service($code);
+
+        return (config("services.{$code}.environment") === 'live') === app()->isProduction();
+    }
+
     /** Gateways customers can use now, in admin sort order. */
     private static function activeRows(): Collection
     {
@@ -69,7 +80,7 @@ class CheckoutGateways
             ->orderBy('sort_order')
             ->orderBy('id')
             ->get()
-            ->filter(fn ($g) => self::isConfigured($g->provider_code, $g->instructions))
+            ->filter(fn ($g) => self::isConfigured($g->provider_code, $g->instructions) && self::rightMode($g->provider_code))
             ->values();
     }
 

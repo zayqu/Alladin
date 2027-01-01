@@ -7,11 +7,13 @@ use App\Models\Payment;
 use App\Models\PaymentProof;
 use App\Services\AzamPayGateway;
 use App\Services\OrderActivityService;
+use App\Services\OrderMoney;
 use App\Services\OrderPaymentFulfillmentService;
 use App\Services\OrderPaymentStarter;
 use App\Services\OrderStock;
 use App\Services\PayPalGateway;
 use App\Support\CheckoutGateways;
+use App\Support\OrderChanged;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -29,7 +31,7 @@ class OrderPaymentController extends Controller
             return response()->json(['error' => 'Order not found'], 404);
         }
 
-        if (! in_array($order->payment_status, ['pending', 'unpaid', 'failed'], true) || $order->order_status !== 'pending_payment') {
+        if (! $order->waitsForPayment()) {
             return response()->json(['error' => 'This order is not waiting for payment'], 422);
         }
 
@@ -40,17 +42,26 @@ class OrderPaymentController extends Controller
             ], 422);
         }
 
-        if (! app(OrderStock::class)->renew($order)) {
-            return response()->json([
-                'error' => 'These products are sold out now, so please do not pay. Message us and we will look for more.',
-                'code' => 'sold_out',
-            ], 422);
+        if (! CheckoutGateways::needsInstructions($data['payment_method']) && OrderMoney::part($order)) {
+            return response()->json(['error' => 'A part of your money is in our bank account. Please send the rest the same way.'], 422);
         }
 
         try {
+            if (! app(OrderStock::class)->renew($order)) {
+                return response()->json([
+                    'error' => 'These products are sold out now, so please do not pay. Message us and we will look for more.',
+                    'code' => 'sold_out',
+                ], 422);
+            }
+
             return response()->json(['payment' => $starter->start($order, $data['payment_method'], $request->boolean('from_app'))]);
+        } catch (OrderChanged $e) {
+            return response()->json(['error' => $e->getMessage()], 422);
         } catch (\Throwable $e) {
-            return response()->json(['error' => $e->getMessage()], 502);
+            // The cause is for us; a database message is never for a customer.
+            Log::error('Payment could not start: '.$e->getMessage(), ['order_id' => $order->id]);
+
+            return response()->json(['error' => OrderPaymentStarter::FAILED], 502);
         }
     }
 
@@ -63,8 +74,11 @@ class OrderPaymentController extends Controller
                 return response()->json(['error' => 'Order not found'], 404);
             }
 
-            if (! in_array($order->payment_status, ['pending', 'unpaid', 'failed'], true) || $order->order_status !== 'pending_payment') {
+            if (! $order->waitsForPayment()) {
                 return response()->json(['error' => 'This order can no longer be cancelled here. Please contact us.'], 422);
+            }
+            if (OrderMoney::part($order)) {
+                return response()->json(['error' => 'A part of your money is already here. Write to us, and we give it back or finish the order with you.'], 422);
             }
 
             if (PaymentProof::where('order_id', $order->id)->where('status', 'sent')->exists()) {
@@ -168,11 +182,13 @@ class OrderPaymentController extends Controller
         $payment = Payment::query()->where('order_id', $order->id)->firstOrFail();
         $succeeded = strtolower((string) $request->input('transactionstatus')) === 'success';
 
-        // The amount is not signed, so it can only ever stop a payment being accepted.
+        // The amount is not signed, so it can only ever stop a payment being accepted: when it is missing, too low, or not in shillings.
         $amount = $request->input('amount');
-        if ($succeeded && is_numeric($amount) && (float) $amount < (float) $order->total_tzs) {
-            Log::error('AzamPay amount is lower than the order total', ['order_id' => $order->id, 'amount' => $amount]);
-            $payment->recordError('azampay', "Paid amount {$amount} TZS is lower than the order total. Check before shipping.");
+        $currency = strtoupper((string) $request->input('currency', 'TZS'));
+        if ($succeeded && $order->payment_status !== 'paid' && (! is_numeric($amount) || (float) $amount < (float) $order->total_tzs || $currency !== 'TZS')) {
+            $said = is_numeric($amount) ? $currency.' '.$amount : 'no amount';
+            Log::error('AzamPay payment does not fit the order', ['order_id' => $order->id, 'said' => $said]);
+            $payment->recordError('azampay', "AzamPay says paid, with {$said}. The order is TZS {$order->total_tzs}. Check it in AzamPay before shipping.");
 
             return response()->json(['message' => 'Received']);
         }

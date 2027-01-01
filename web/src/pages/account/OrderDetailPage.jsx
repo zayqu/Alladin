@@ -242,7 +242,7 @@ const OrderDetailPage = () => {
             {pending ? (
               <div className="mt-4">
                 <PendingPayment key={paymentKey(order)} order={order} onChanged={refresh} />
-                {proofWaiting(order) ? null : <CancelOrder orderId={order.id} onCancelled={refresh} />}
+                {proofWaiting(order) || order.part_paid ? null : <CancelOrder orderId={order.id} onCancelled={refresh} />}
               </div>
             ) : null}
           </StorePanel>

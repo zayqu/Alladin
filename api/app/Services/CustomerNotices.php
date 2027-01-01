@@ -47,6 +47,7 @@ class CustomerNotices
             $log->activity_type === 'payment_status' && $log->new_value === 'refunded',
             $log->activity_type === 'order_status' && in_array($log->new_value, self::STATUSES, true) => self::order($order, 'order', 'log-'.$log->id, $title, $log->note),
             $log->activity_type === 'payment_proof' => self::order($order, 'proof_rejected', 'log-'.$log->id, $title, $log->note),
+            in_array($log->activity_type, ['part_paid', 'money_back'], true) => self::order($order, 'order', 'log-'.$log->id, $title, $log->note),
             $log->activity_type === 'shipping_quote' && $log->new_value === 'paid' => self::order($order, 'order', 'log-'.$log->id, $title),
             $log->activity_type === 'handover' => self::order($order, 'order', 'log-'.$log->id, $title, $log->note),
             $log->activity_type === 'shipment' && filled($log->note) => self::order($order, 'order', 'log-'.$log->id, 'Shipment update', $log->note),
@@ -57,7 +58,11 @@ class CustomerNotices
     public static function paid(Order $order): void
     {
         if ($order->user_id) {
-            self::order($order, 'order', "order-{$order->id}-paid", 'Payment received', $order->stock_short ? 'Some pieces are sold out right now. Open your order to see what happens.' : 'We prepare your order now.');
+            self::order($order, 'order', "order-{$order->id}-paid", 'Payment received', match (true) {
+                $order->order_status === 'cancelled' => 'This order was cancelled after payment. Message us about your money.',
+                (bool) $order->stock_short => 'Some pieces are sold out right now. Open your order to see what happens.',
+                default => 'We prepare your order now.',
+            });
         }
     }
 

@@ -294,6 +294,8 @@ Route::prefix('v1')->group(function () {
         Route::get('getPurchaseOrder/{id}', [AdminPurchaseOrderController::class, 'getPurchaseOrder']);
         Route::post('addPurchaseOrder', [AdminPurchaseOrderController::class, 'addPurchaseOrder']);
         Route::put('updatePurchaseOrder/{id}', [AdminPurchaseOrderController::class, 'updatePurchaseOrder']);
+        Route::post('receivePurchaseOrder/{id}', [AdminPurchaseOrderController::class, 'receivePurchaseOrder'])->whereNumber('id');
+        Route::post('endPurchaseOrder/{id}', [AdminPurchaseOrderController::class, 'endPurchaseOrder'])->whereNumber('id');
         Route::delete('deletePurchaseOrder/{id}', [AdminPurchaseOrderController::class, 'deletePurchaseOrder']);
         Route::post('deletePurchaseOrdersBatch', [AdminPurchaseOrderController::class, 'deletePurchaseOrdersBatch']);
 
@@ -328,7 +330,10 @@ Route::prefix('v1')->group(function () {
         Route::post('rejectPaymentProof/{id}', [PaymentProofController::class, 'reject'])->whereNumber('id');
         Route::post('markPaymentPaid/{id}', [OrderAdminController::class, 'markPaymentPaid']);
         Route::put('updateOrderPaymentStatus/{id}', [OrderAdminController::class, 'updatePaymentStatus']);
+        Route::post('recordOrderMoney/{id}', [OrderAdminController::class, 'moneyArrived'])->whereNumber('id');
+        Route::post('recordOrderMoneyBack/{id}', [OrderAdminController::class, 'moneyWentBack'])->whereNumber('id');
         Route::put('updateOrderStatus/{id}', [OrderAdminController::class, 'updateOrderStatus']);
+        Route::post('confirmOrderGoods/{id}', [OrderAdminController::class, 'confirmGoods'])->whereNumber('id');
         Route::post('takeOrderStock/{id}', [OrderAdminController::class, 'takeOrderStock'])->whereNumber('id');
         Route::post('sendOrderEmail/{id}', [OrderAdminController::class, 'sendOrderEmail'])->whereNumber('id');
         Route::post('sendLateEmails', [OrderAdminController::class, 'sendLateEmails']);

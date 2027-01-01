@@ -15,11 +15,14 @@ class OrderMoves
 {
     private const LEFT = ['shipped', 'delivered'];
 
+    private const NO_GOODS = 'These goods are made or bought for this customer. First say that all pieces are here and checked.';
+
     /** Why the goods may not leave yet, in words for the staff. Null when they may. Keep it equal to ShippingQuotes::readyToShip. */
     public static function dispatchProblem(Order $order): ?string
     {
         return match (true) {
             $order->payment_status !== 'paid' => 'This order is not paid. Mark the payment first, once the money is in your account.',
+            $order->waitsForGoods() => self::NO_GOODS,
             (bool) $order->stock_short => 'There are not enough pieces for this order. Get them first, then press “Take the pieces now”.',
             $order->shipping_by === ShippingChoice::OWN_AGENT, (float) $order->shipping_fee_tzs > 0,
             ShippingQuote::where('order_id', $order->id)->where('status', 'paid')->exists() => null,
@@ -40,6 +43,7 @@ class OrderMoves
             $order->dispatched_at && $from !== 'shipped' && ! in_array($to, self::LEFT, true) => 'These goods have already left. If that is a mistake, choose Shipped first.',
             $to === 'pending_payment' => $order->payment_status === 'paid' ? 'This order is already paid.' : null,
             $order->payment_status !== 'paid' => 'This order is not paid. Mark the payment first, once the money is in your account.',
+            $to !== 'awaiting_fulfillment' && $order->waitsForGoods() => self::NO_GOODS,
             ! in_array($to, self::LEFT, true) || $order->dispatched_at => null,
             $from === 'cancelled' => 'This order was cancelled. Set it back to preparing first, so its pieces are taken from the stock again.',
             default => self::dispatchProblem($order),

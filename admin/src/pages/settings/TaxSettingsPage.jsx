@@ -154,7 +154,7 @@ export default function TaxSettingsPage() {
         <div>
           <h1 className="admin-page-title">Tax settings</h1>
           <p className="admin-page-subtitle">
-            The tax rules for each region
+            Your notes about tax in each region
           </p>
         </div>
         <PermissionActionButton
@@ -166,6 +166,8 @@ export default function TaxSettingsPage() {
           Add rule
         </PermissionActionButton>
       </div>
+
+      <div className="admin-notice" role="status"><p className="min-w-0 flex-1"><strong>Orders do not use these rules yet.</strong> The price a customer sees is the price they pay, with a rule switched on or off. Ask your accountant first how tax belongs in your prices.</p></div>
 
       {loading ? <p className="text-sm text-zinc-500">Loading…</p> : null}
 

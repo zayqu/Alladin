@@ -144,9 +144,9 @@ class ShippingQuotes
     }
 
     /** @param  int  $received  what really arrived in the bank account */
-    public function markPaid(int $orderId, int $quoteId, int $received, ?string $bankReference, ?int $staffId): void
+    public function markPaid(int $orderId, int $quoteId, int $received, string $bankReference, string $day, ?int $staffId): void
     {
-        DB::transaction(function () use ($orderId, $quoteId, $received, $bankReference, $staffId) {
+        DB::transaction(function () use ($orderId, $quoteId, $received, $bankReference, $day, $staffId) {
             $order = $this->lock($orderId);
             $quote = $this->find($order, $quoteId);
             if ($quote->state() !== 'accepted' || $order->payment_status !== 'paid') {
@@ -155,10 +155,10 @@ class ShippingQuotes
             if ($received < (float) $quote->amount_tzs) {
                 $this->refuse('TZS '.number_format((float) $quote->amount_tzs - $received).' is missing. Ask the customer to send the rest, or take this price back.');
             }
+            app(OrderMoney::class)->write($order, 'shipping', $received, $bankReference, $day, $staffId, $quote->id);
             $quote->update(['status' => 'paid', 'paid_at' => now(), 'received_tzs' => $received, 'bank_reference' => $bankReference, 'paid_by_user_id' => $staffId]);
             $this->log($order, $quote, $staffId);
             ShippingAgents::shippingPaid($order);
-            OrderActivityService::log($order, 'shipping_money', null, null, null, 'TZS '.number_format($received).($bankReference ? ', '.$bankReference : ''), $staffId, showToCustomer: false);
         });
     }
 
@@ -191,6 +191,8 @@ class ShippingQuotes
     public static function readyToShip(Builder $orders): Builder
     {
         return $orders->where('o.order_status', 'processing')->where('o.payment_status', 'paid')->where('o.stock_short', false)
+            // The same as Order::waitsForGoods.
+            ->where(fn ($q) => $q->whereNotNull('o.goods_checked_at')->orWhereNotExists(fn ($i) => $i->selectRaw('1')->from('order_items as gi')->whereColumn('gi.order_id', 'o.id')->whereNotNull('gi.quote_id')->whereNull('gi.deleted_at')))
             ->where(fn ($q) => $q->where('o.shipping_by', ShippingChoice::OWN_AGENT)->orWhere('o.shipping_fee_tzs', '>', 0)
                 ->orWhereExists(fn ($s) => $s->selectRaw('1')->from('order_shipping_quotes as sq')->whereColumn('sq.order_id', 'o.id')->where('sq.status', 'paid')));
     }

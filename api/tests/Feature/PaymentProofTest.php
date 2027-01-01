@@ -84,7 +84,7 @@ class PaymentProofTest extends TestCase
         $this->getJson('/api/v1/admin/getOrders?needs=proof')->assertJsonPath('orders.total', 1);
         $this->assertContains('proofs', array_column($this->getJson('/api/v1/admin/getDashboardStats')->assertOk()->json('queue') ?? [], 'code'));
 
-        $this->putJson('/api/v1/admin/updateOrderPaymentStatus/'.$this->order->id, ['payment_status' => 'paid'])->assertOk();
+        $this->putJson('/api/v1/admin/updateOrderPaymentStatus/'.$this->order->id, ['payment_status' => 'paid'] + $this->bankMoney($this->order->total_tzs))->assertOk();
         $this->assertSame('confirmed', $proof->fresh()->status);
         Mail::assertSent(OrderConfirmationMail::class);
         $this->getJson('/api/v1/admin/getOrders?needs=proof')->assertJsonPath('orders.total', 0);

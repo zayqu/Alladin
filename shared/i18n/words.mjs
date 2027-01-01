@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
 const { parse } = createRequire(join(root, "web/package.json"))("@babel/parser");
-const CODE = /^[A-Z][a-z]+([A-Z][a-z]+)+$|\b(px-|py-|text-(sm|xs|base|lg|zinc|red|amber|emerald)|bg-|btn-|store-|rounded-|w-full|var\(|solid|rgba?\(|calc\(|ease|linear-gradient|sans-serif|DMSans)|https?:|^@|application\/|image\/|\(m(in|ax)-width|tabindex|readAppPhoto|^Bearer |^App crashed|^Invalid (catalog|product) resp|^A page came instead|^Photo reader not|^PayPal|Loading PayPal|^Tabs$|^Alladin,?$|^(Google Play|App Store|2 MB)$|^TZS \{?|^You already have PayPal|hero carousel above|wide banner at the top|sidebar promo|^Site-wide popup|promo strip above|\.(js|png|jpg|svg)\b|^\/|=>|must be used/;
+const CODE = /^[A-Z][a-z]+([A-Z][a-z]+)+$|\b(px-|py-|text-(sm|xs|base|lg|zinc|red|amber|emerald)|bg-|btn-|store-|rounded-|w-full|var\(|solid|rgba?\(|calc\(|ease|linear-gradient|sans-serif|DMSans)|https?:|^@|application\/|image\/|\(m(in|ax)-width|tabindex|readAppPhoto|^Bearer |^App crashed|^Invalid (catalog|product|category) resp|^A page came instead|^Photo reader not|^PayPal|Loading PayPal|^Tabs$|^Alladin,?$|^(Google Play|App Store|2 MB)$|^TZS \{?|^You already have PayPal|hero carousel above|wide banner at the top|sidebar promo|^Site-wide popup|promo strip above|\.(js|png|jpg|svg)\b|^\/|=>|must be used/;
 const HOLE = "\u0000";
 
 function files(folder) {

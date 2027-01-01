@@ -282,7 +282,7 @@ export default function AccountOrderDetailScreen({ navigation, route }) {
             ) : null}
           </View>
         </View>
-        {pending && !proofWaiting(order) ? <CancelOrder orderId={order.id} colors={colors} onCancelled={refresh} /> : null}
+        {pending && !proofWaiting(order) && !order.part_paid ? <CancelOrder orderId={order.id} colors={colors} onCancelled={refresh} /> : null}
       </ScrollView>
     </SafeAreaView>
   );

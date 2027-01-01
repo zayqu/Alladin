@@ -4,12 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Models\Cart;
 use App\Models\CustomerNotice;
+use App\Models\Order;
 use App\Models\ProductReview;
 use App\Models\PushDevice;
 use App\Models\StoreSetting;
 use App\Models\Wishlist;
 use App\Services\Conversations;
 use App\Services\OrderActivityService;
+use App\Services\OrderMoney;
 use App\Services\OrderStock;
 use App\Services\QuoteRequests;
 use App\Services\ShippingQuotes;
@@ -121,7 +123,7 @@ class CustomerController extends Controller
     private static function hideStock(object $order): void
     {
         $order->stock_review = (bool) $order->stock_short && $order->payment_status === 'paid' && in_array($order->order_status, ['awaiting_fulfillment', 'processing'], true);
-        unset($order->stock_short, $order->checkout_key);
+        unset($order->stock_short, $order->checkout_key, $order->goods_checked_at, $order->goods_checked_by_user_id);
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -172,6 +174,7 @@ class CustomerController extends Controller
             $order->reserved_until = $order->reserved_until ? Carbon::parse($order->reserved_until)->toIso8601String() : null;
             self::hideStock($order);
             $order->payment_proof = PaymentProofController::latest($id);
+            $order->part_paid = OrderMoney::part(Order::findOrFail($id));
 
             $shipmentEvents = DB::table('order_shipment_events as ose')
                 ->leftJoin('shipping_locations as sl', 'ose.shipping_location_id', '=', 'sl.id')

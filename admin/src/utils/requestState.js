@@ -10,5 +10,6 @@ export const QUOTE_STATE = {
   offered: ["Waits for the customer", "is-move"],
   accepted: ["Accepted", "is-good"],
   declined: ["Refused", "is-stop"],
+  passed: ["Another one ordered", ""],
   expired: ["Expired", "is-stop"],
 };

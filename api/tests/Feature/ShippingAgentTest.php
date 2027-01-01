@@ -104,7 +104,7 @@ class ShippingAgentTest extends TestCase
         $this->as($this->customer, 'GET', "customer/getMyOrder/{$this->order->id}")->assertOk()->assertDontSee((string) (int) $cost)->assertDontSee('Ocean');
         $quote = ShippingQuote::sole()->id;
         $this->as($this->customer, 'POST', "customer/answerShippingQuote/{$this->order->id}", ['quote_id' => $quote, 'accept' => true])->assertOk();
-        $this->as($this->admin, 'POST', "admin/markShippingPaid/{$this->order->id}", ['quote_id' => $quote, 'received_tzs' => 1000000])->assertOk();
+        $this->as($this->admin, 'POST', "admin/markShippingPaid/{$this->order->id}", $this->bankMoney(1000000, ['quote_id' => $quote]))->assertOk();
         Mail::assertSent(AgentMail::class, fn ($mail) => $mail->about === 'collect' && $mail->hasTo('ocean@agent.test'));
         $this->assertSame('closed', ShippingAgentJob::find($other)->step());
         $this->as($sky, 'GET', "agent/getJob/{$other}")->assertOk()->assertDontSee('Asha');
