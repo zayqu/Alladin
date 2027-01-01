@@ -61,6 +61,12 @@ How to use it: work from top to bottom, one thing at a time. A new small request
 - Google Play 1.1.0: texts in five languages, data safety answers and a new wide picture in `store/google-play`. The page in the store today is wrong: phones and chargers, one country, free shipping, and "No data collected"
 - App: the bottom menu stays on every page, as on the website (owner, 1 January, during his test)
 - Language in the account: one line that opens a list, with a search field when the list is long
+- Feedback of 1 January (FB-074 to FB-105), what was real in the code:
+  - An order is paid only with amount, bank reference and day; one transfer counts once; money in parts, too little and too much; "Money to send back" on the dashboard (FB-074)
+  - Paying and cancelling in the same moment (FB-075); returns follow the lines of the order (FB-076); supplier orders are received by counted pieces (FB-083)
+  - Shop page of the app: one failed part no longer hides the rest (FB-077); the server always answers with data (FB-078)
+  - Online payments start in test mode and off, test and live keys never mix (FB-098, FB-099)
+  - Price requests: only one of the compared prices becomes an order (FB-101); goods made to order wait for "All pieces are here and good" (FB-102); a highest total (FB-104); older requests page by page (FB-105). The tax page says that orders do not use its rules (FB-103)
 - Goes live after the owner's test of the app, so that he tests what is live
 
 ## Next, in this order
@@ -103,6 +109,13 @@ All of them are drawn in "Alladin Adaptive Design". Look at the screens before b
 | H. Marketplace | Other sellers with checked profiles; Alladin stays between buyer and seller | All of the above | Rules, checks and fee for sellers. Not before A to G work |
 
 Smaller drawn parts to check against the shop when Figma is open: search by words with AI, saved addresses, return steps (100 to 109), payment result screens 05b to 05e.
+
+## Waiting for the owner (feedback of 1 January)
+
+- **DPO Pay** (FB-100): he sent the form on 1 January and waits for their answer. Then: a bank account in the name of the company, their fees in writing, test keys (he types them in the admin himself). Before it is switched on: every payment try on its own line (FB-097)
+- **Countries** (FB-084): goods are paid before the shipping price is known. Where does Alladin ship itself? Elsewhere only the customer's own agent or a price request
+- **Copy of photos and files** outside the server (FB-079): his computer or a USB disk
+- Facts of the products from the suppliers: size, material, weight, carton (FB-082). An accountant for tax in the prices (FB-103), and an accountant or customs agent before selling to another country (FB-091)
 
 ## Small list
 

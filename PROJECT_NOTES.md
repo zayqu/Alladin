@@ -34,7 +34,7 @@ Read this first, before any work. Update it after every job. Owner: Maziku. The 
   - Emails go through `OrderMailer`: one for a row of messages, not one for each. Photos lie on the private disk
   - Followed from Figma: list, conversation of an order, photo, "Sending", "Not sent, tap to try again", empty list, sign-in first, list beside conversation on computers. Left out: mute, report and block, which are for other sellers. Figma itself has no general conversation, help answers or admin side yet; draw them there
 - Size limit for uploads: set for the API in `api/public/.htaccess` (LiteSpeed), 6 MB. The server default is 2 MB and `.user.ini` is ignored there
-- Bank transfer: the customer presses "I have paid" inside the order and sends a photo or PDF of the receipt, or the bank's message. The owner gets it by email and sees it on the order; Confirm payment or Not received. It never changes the payment by itself. Files lie on the private disk (`payment_proofs`, `PaymentProofController`). App: photo only, with the next store version
+- Bank transfer: the customer presses "I have paid" inside the order and sends a photo or PDF of the receipt, or the bank's message. The owner gets it by email and sees it on the order; "The money arrived" (amount, bank reference, day) or Not received. It never changes the payment by itself. Files lie on the private disk (`payment_proofs`, `PaymentProofController`). App: photo only, with the next store version
 - Share button on the product page (app and shop): the phone's own share menu, or the link is copied
 - "Download the app from" store icons only in the footer on computers and tablets. Not on phones: the owner does not want them there (27 Dec). They replace the app message on the profile page; links in Admin > General Settings
 - A main category also shows the products of its sub-categories
@@ -237,3 +237,18 @@ What is done, what comes next and what waits for the owner is in [MILESTONES.md]
 - To a tab only with `navigateToTab`. `navigate("Tabs")` puts a second copy of the whole shop on top
 - Language, and every other list that can grow, is one line that opens a list (`CurrencyPickerModal` in the app, a `select` on the website), never a row of buttons (owner, 1 January). From 8 choices on the sheet has a search field
 - Texts in the stores are general on purpose (owner, 1 January): no kinds of products, countries, ways of paying or shipping, or names of languages. Only the data safety answers are exact
+
+## Money from the bank, returns, supplier orders (1 January 2027, update 58, FB-074 to FB-105)
+
+- **Only `OrderMoney` makes a bank order paid** (`POST admin/recordOrderMoney/{id}`). Each transfer is a line in `order_receipts`: more than zero came in, less than zero went back, `voided_at` no longer counts. `reference_key` is unique in the whole shop, for goods and shipping. Never mark an order paid in another way, and never ask the customer for the bank reference we wrote
+- Orders from before and online payments have no lines: `OrderMoney::state` then takes the total of a paid order
+- `part_paid` on the customer's order says what came and what is missing. Words: `PART_PAID` in `shared/orderHelp.js`
+- Whoever changes the payment of an order reads it again with `lockForUpdate` first. Use `Order::waitsForPayment()` on the locked row. `OrderChanged` means: it was cancelled or paid in the meantime
+- No `lockForUpdate` on a row that may not exist (a reference that is looked up): MariaDB locks the gap and two people wait for each other. Look without a lock, and catch `UniqueConstraintViolationException`
+- Inside a transaction a plain read shows the database as it was at the first read. What another customer did a second ago is only seen with `lockForUpdate`, also for related rows (`with(['order' => fn ($q) => $q->lockForUpdate()])`)
+- Price requests: ask `QuoteRequest::stateOf($quote)`, not `$quote->state()`, whenever a customer may act on it: it knows the other prices. `Order::waitsForGoods()`: goods of a price request have no stock of ours, so a person confirms them (`confirmOrderGoods`); `ShippingQuotes::readyToShip` holds the same rule
+- Returns only through `OrderReturns`, for customers and staff. Supplier orders: the status follows from the counted pieces, never from a choice
+- A message of an exception is never shown to people: a `QueryException` is a `RuntimeException` too
+- `shouldRenderJsonWhen` in `bootstrap/app.php`: everything under `/api` answers with data, also for a browser
+- Payment companies: `CheckoutGateways::rightMode`. The real shop needs `APP_ENV=production` for live keys; bank transfer does not depend on it
+- App, Shop page: every request stands alone (`settled`, `categoryRows`). `retryDelay` in `shared/connection.js` for every page that tries again by itself

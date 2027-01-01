@@ -1311,6 +1311,8 @@ These are counts from the current accessible log at inspection, including all re
 - **Fix:** Reuse one bank reconciliation service for goods and freight; require actual received TZS and bank transaction reference, received date, staff identity, match to intended order/payment and confirmed bank evidence. Distinguish partial, overpaid, duplicate, unmatched and late funds; reserve stock and issue paid receipt only on verified settlement. Store immutable reconciliation events, audit corrections, redact private bank references from customer/public outputs. Zero-total coupon orders use explicit zero-payment path. Do not enable alternate payment methods against owner direction.
 - **Acceptance (staging):** missing reference/amount, underpayment and reuse of same bank transfer across two orders refuse confirmation; overpayment enters an explicit reconciliation queue; exact receipt confirms once; partial receipts accumulate accurately without premature paid status; same event retry produces one payment/stock/email action; unrelated customer cannot read bank reference. Finance signs off before customer acquisition.
 
+**Answer (1 January 2027):** Done, tested, not live yet (update 58). Confirmed in the code. An order is paid only through `OrderMoney`: staff writes the whole amount in TZS, the bank's own reference and the day. Every transfer is a line in the new table `order_receipts` with the staff member, and one reference counts once in the whole shop, goods and shipping together, whatever spaces or signs it is typed with. The order number is refused as a reference. Money may come in parts: the order stays unpaid, the customer gets an email and sees what is missing, and cannot cancel or pay the full amount another way. Less money is enough only with a written reason. Too much money, or money for a cancelled order, waits on the dashboard ("Money to send back") until the return is written down. A wrong mark is taken back with its line kept. Staff who only ship can no longer mark money. Shipping money now needs a reference and a day too. An order paid in full by a coupon needs none, as before. One choice of ours to note: one transfer that really paid two orders is written as "part 2". Tests: `OrderMoneyTest` (9). Open: the owner tries it on a real transfer.
+
 ##### FB-075 — Payment retry and cancellation can race
 
 - **Category / priority / status:** Order integrity; P1, escalate to P0 if staging proves invalid settlement; NEW, source-supported concurrency risk, not reproduced.
@@ -1318,6 +1320,8 @@ These are counts from the current accessible log at inspection, including all re
 - **Impact:** Stale requests can reopen or overwrite a recently cancelled or settled order; repeated gateway sessions are a separate risk when online methods are enabled.
 - **Fix:** Serialize state transitions using a fresh locked/conditional order version and explicit transition rules; claim payment attempt before external handoff, reconcile provider events idempotently, and do not hold database locks across external calls. Preserve late genuine payments in a reconciliation state, not an automatic dispatch.
 - **Acceptance:** MySQL staging with synchronized independent sessions for pay vs cancel, admin pay vs refund/cancel, two pay attempts and lost response; assert one legal final state, one financial event, correct stock, no duplicate email/session and no resurrection of terminal order. Execute with synthetic data only.
+
+**Answer (1 January 2027):** Done, tested, not live yet (update 58). Confirmed: the check stood outside the lock, and the payment start wrote `pending_payment` back. Now `pay`, `cancel` and the staff decide on the locked order; a payment page that opens after the order was cancelled or paid changes nothing. Money for a cancelled order is written down but never opens it or takes stock. Tested on MariaDB with 8 workers, 75 rounds each of: pay and cancel, one transfer on two orders, one transfer sent three times, staff pays while the customer cancels, two returns, one delivery received twice. 450 rounds, no wrong result and no server error. The first run found a database deadlock (one of two answers was a 500, the data was right); fixed before these rounds.
 
 ##### FB-076 — Admin returns bypass the line/quantity safeguards
 
@@ -1327,12 +1331,16 @@ These are counts from the current accessible log at inspection, including all re
 - **Fix:** Shared returns service for all channels, requiring immutable order-item identity, valid quantity, authorization, allowed transitions and audited correction. Preserve legacy ambiguous records as unresolved rather than silently mapping. A verified warehouse intake (condition, count, date, staff) credits sellable stock once; damaged stock goes to a separate location. Separate refund from physical return.
 - **Acceptance:** two variants with same name, unrelated product, 0/excess quantity, duplicate and simultaneous customer/admin report, rejection/reopen, partial return and repeat intake. Total non-rejected quantity never exceeds purchased amount; no double stock credit or refund. Regression suite covers both surfaces.
 
+**Answer (1 January 2027):** Done, tested, not live yet (update 58). Confirmed. Customers and staff now use the same `OrderReturns`: a line of that order, a number of pieces, only after the goods left, and all returns of a line that were not refused are never more than was bought. Taking back a refusal checks again. The product of a return can no longer be changed. Every step stands in the history of the order, for staff only. Old returns without a line stay as they are and can be answered. Returned goods still never raise the stock by themselves: a person counts them. Tests: `ReturnsAndSuppliesTest`. Later, with a real warehouse: a place for damaged pieces.
+
 ##### FB-077 — One mobile homepage failure hides successful catalogue data (extends FB-029)
 
 - **Category / priority / status:** App performance and conversion; P1; NEW / previously partially fixed in web only.
 - **Affected:** `mobile/src/screens/HomeScreen.jsx:92–109`: all-products and categories share a Promise.all, then category rows use another Promise.all; any failed request hits a single catch and marks prior data saved. `mobile/src/api/catalog.js:27–38`: up to two 20-second requests; homepage retries after 10 seconds and lacks bounded backoff. Prior device screenshot is consistent with this behavior, but not proof that it caused that incident.
 - **Fix:** Render first successful catalogue immediately; retain valid per-section results on failures; use independent result states and scoped retry, abort/dedupe superseded queries, bounded exponential backoff with jitter and Retry-After; local cache clearly dated, never used to authorize purchase. Skeletons on cold load and stable layout; no speculative infrastructure.
 - **Acceptance:** deterministic synthetic tests for primary success/category failure, one row 503, offline cache, empty valid list, no cache, currency change mid-request, repeated refresh, timeout, 429 and reconnection. Successful rows stay usable, failure only affects its section and no duplicate in-flight request per key. Physical low-end Android slow-network trace with request counts and perceived loading; review existing web optimization without rewriting it.
+
+**Answer (1 January 2027):** Done, tested, not live yet (update 58, next app version). Confirmed. On the Shop page of the app each part stands alone: the newest products show as soon as they are here, a category that fails says so in its own row with a button, and a row from before stays to look at, not to buy. A new try stops the old one. The app tries again after 10, 20, 40 seconds up to 5 minutes, not all phones at once, and waits as long as the server asks (`Retry-After`). Tests: `homeRows.test.js`, `connection.test.mjs`, and by hand with one category, the category list and everything failing. Open: a slow real phone.
 
 ##### FB-078 — API error contract is inconsistent and invalid payloads can still be treated as offline
 
@@ -1341,12 +1349,16 @@ These are counts from the current accessible log at inspection, including all re
 - **Fix:** API-wide JSON error contract for /api paths independent of Accept, stable error codes and opaque correlation IDs; correct 401/session-expired, 403/denied, 404/405 route/version, 429/rate, 5xx/server, timeout, invalid/unknown payload distinctions. Do not conclude device internet is off from a failed transport probe. Return action-specific, translated copy and one retry at a time. Log only redacted diagnostics.
 - **Acceptance:** low-rate unsigned GET with browser and JSON headers yields intended 401 JSON, not 500/challenge; auth with synthetic user yields expected list; missing endpoint 404, forbidden 403, throttle 429, 5xx and malformed/HTML 200 all classify correctly. No customer account or intrusive production test. Confirm actual server exception with read-only logs before claiming root cause.
 
+**Answer (1 January 2027):** Done, tested, not live yet (update 58). Cause found in the source: for a visit without `Accept: application/json` Laravel looks for a login page that we do not have, and that gives the 500. The app sends the header and got its 401. Now everything under `/api` answers with data, whoever asks: 401, 404, 405, 500 tested with the headers of a browser, and a 500 never shows its cause. An answer the app cannot read counts as our problem, never as the internet. Two places that showed a raw database message (starting a payment, a supplier order with a product without SKU) are fixed too. Not added: error codes and request numbers; nobody would read them today.
+
 ##### FB-079 — Database backup is not yet complete disaster recovery (extends FB-037)
 
 - **Category / priority / status:** Recovery; P1; NEW, scope limitation confirmed. `DatabaseBackup::make/sql` exports database only; existing test checks database restoration and access, not media. Project notes report MariaDB 61-table restore and nightly cron; milestone explicitly excludes photos/customer files. Provider confirms plan's backups weekly, not daily.
 - **Impact:** A full storage failure could restore order rows while losing product photos, receipts, customer attachments and handover evidence. Same-host copies alone cannot recover host loss.
 - **Fix:** Preserve current encrypted DB backup; design coordinated encrypted independent backups of public/private media and required config/secrets via approved secure channel; no Google Drive per owner decision. Set provisional RPO 24h and RTO 4h subject to owner/infrastructure validation, retention, capacity and restore ownership. Use approved offline/off-host copy and verify checksum, manifest, permissions, key recovery and alert when stale.
 - **Acceptance:** Restore synthetic DB + public/private media into isolated environment; compare counts, checksums, links, order balances and access permissions. Report elapsed time, data age, lost-file scenario and recovery runbook; confirm actual cron files and external monitoring privately before operational sign-off.
+
+**Answer (1 January 2027):** Right, still open. The nightly backup holds the database only. Photos of products, receipts and files of customers are not in it, and the copy outside the server is not running yet. Waits for the owner: the weekly copy to his own computer or USB disk (he said no to Google Drive). Listed in `MILESTONES.md`.
 
 ##### FB-080 — Store disclosures and release migration must match the actual app (extends FB-025/036/073)
 
@@ -1355,6 +1367,8 @@ These are counts from the current accessible log at inspection, including all re
 - **Fix:** Compare real data inventory, purposes, sharing/retention, deletion, security and privacy policy to Google/Apple declarations; confirm legal/owner review, update general brand copy/screenshots, review localized store listings. Preserve no product-specific, country-specific or payment-method promises in enduring store text. Publish only after explicit owner release approval; old app fallback must explain why and link to working web, not accept an incorrect payment.
 - **Acceptance:** Inspect both public listings, install approved artifact on actual Android+iOS, validate version, build/channel, login, old-version fallback, deep links, notifications, device permissions, account deletion and privacy terms; independently match declarations to actual behavior. No submission or signing changes in this audit.
 
+**Answer (1 January 2027):** Prepared, waits for the owner. Texts in five languages, general on purpose, and data safety answers that fit what the app really keeps are in `store/google-play`. Nothing is sent before he says yes.
+
 ##### FB-081 — Worldwide localization must cover the customer decision, not only navigation (extends FB-072)
 
 - **Category / priority / status:** International UX, content and SEO; P1; IN_PROGRESS.
@@ -1362,12 +1376,16 @@ These are counts from the current accessible log at inspection, including all re
 - **Fix:** owner requirement is worldwide language capability, not five or thirteen as a fixed limit. Data-driven BCP 47/CLDR registry, scalable searchable native-name picker, device and explicit choice, fallback per missing key, no hard-coded relationship between language, shipping destination or currency. Prioritize reviewed payment/returns/error translations; Arabic RTL, Chinese, Hindi, German, Russian, Turkish and other requested locales progressively. Support pluralization, locale-safe quantities, dates, currencies, addresses, fonts/script shaping, universal Unicode and translated catalogue, emails, support, SEO and legal content. Do not promise every language today or pay for translation without approval.
 - **Acceptance:** parity check for keys/parameters, native review critical wording, fixtures for RTL/CJK/accents and varied locale/region switches, no truncation on phone/tablet/desktop, meaningful fallback, localized indexable URL/canonical/hreflang only for actually translated verified pages. Track locale completeness and untranslated content per release.
 
+**Answer (1 January 2027):** Partly done (updates 57 and 58): five languages, also in emails, phone notifications and country names; currency and country do not depend on the language; the choice is one searchable list. `startLanguage` puts another language of the phone before English on purpose, because English is often only the factory setting; a choice of the customer always wins. Later: languages written from right to left, Chinese, translated product texts (costs money), and a native reader for the words about paying and returning.
+
 ##### FB-082 — Catalogue purchase readiness and operational growth
 
 - **Category / priority / status:** Product merchandising, growth/operations; P2; QUEUED as evidence-backed improvements and hypotheses, not claimed defects where a feature is untested. Extends FB-010/015/026–028/038/039/065.
 - **Evidence:** sample live Oval Medallion Chair showed name, USD 22.80, MOQ 10, colours, estimated delivery and in-stock label; description/specs did not establish dimensions, material, weight/packaging, stackability, assembly, verified load capacity or landed cost. Public competitor samples: Alibaba [gold chair listings](https://www.alibaba.com/countrysearch/CN/chair-gold_2.html) offered a gold event chair around USD 23.50, MOQ 10 and other differing MOQs; [local Jiji banquet chair](https://jiji.co.tz/temeke/furniture/banquet-chair-zpvQteRLrv5Wpc4Hv19gjPm0.html) advertised TZS 75,000. Non-identical products, unverified current stock, supplier terms or landed pricing. Do not claim a price advantage from this sample.
 - **Fix:** verified supplier specs, front/back and variation photos (white background, original product), stable SKU identity and duplicate detection, MOQ/quantity-tier transparency and comparable landed-cost or clearly marked freight quote. Provide approved delivery, returns, warranty/damaged-goods and customs information for eligible destinations. Maintain owner-approved optional own shipping and bank transfer. Source buyer needs before adding comparison, quote/pro-forma download, saved lists, stock alerts, business purchasing accounts, volume tiers, repeat ordering, supplier performance/cost history, margin alerts, inventory movement reporting and financial exports. Use existing request/quote, wishlist, reviews and admin modules first; no duplicate feature. Prioritize actual buyer friction over decorative UI.
 - **Acceptance:** 10 representative chairs/tables with verified supplier dimensions, materials, variants, weights, carton/MOQ, price and images; 3 like-for-like supplier quotes with taxes, freight/duties responsibility, lead times, warranty and commercial terms. No unverified load rating or free freight. Owner approves terms, then evaluate actual consented buyer feedback from event planners, venues, hotels and rentals; prospect outreach/campaign publication remains on hold. Measure product view → valid MOQ → registration → order → confirmed payment → delivery/repeat with redacted first-party events and genuine purchases only.
+
+**Answer (1 January 2027):** Waits for facts from suppliers: size, material, weight, carton and load of each product. We do not invent them.
 
 #### D. Prioritized next implementation gates (reconciled, no change to owner sequence)
 
@@ -1541,6 +1559,8 @@ Each entry below last checked 1 January 2027 EAT. Effort is illustrative enginee
 - Dependencies/effort/cost: stock/returns FB-016/076 and payment; 4–8 PD, partner/implementation costs unknown.
 - Acceptance/verification: staging API tests create received/cancelled reject; two partial receipts sum exact quantity, duplicate receipt idempotent, excess rejected, concurrent receipt and cancelled PO reject, correct movement and PO status, unchanged existing stock. No production attempt. Implementation response pending.
 
+**Answer (1 January 2027):** Done, tested, not live yet (update 58). Confirmed, and worse than written: after "ordered" nothing could be received at all. Now an order starts as draft or ordered, only with a supplier and warehouse in use. "What arrived" counts pieces per product, never more than ordered, and the same delivery sent twice counts once. Partial and received follow from that count. Staff says each time if the pieces go into the stock of the shop; the warehouse of the order counts them always. "Nothing more comes" closes the rest. Orders of which pieces arrived cannot be deleted. Found on the way: a product without SKU could not be ordered; fixed. Tests: `ReturnsAndSuppliesTest`. Later: cost in another currency, tax.
+
 #### FB-084 — Country availability is not fulfillment eligibility
 - Category/platform/component: international checkout, web/mobile/admin/API, [delivery.php](api/config/delivery.php), [DeliveryDetails.php](api/app/Support/DeliveryDetails.php); **P1 / NEW, C/H**.
 - Evidence: country list includes AU/others without proving service. Market table above; genuine international checkout/return not verified. Root cause hypothesis: country metadata separate from merchant/route/product eligibility.
@@ -1549,12 +1569,16 @@ Each entry below last checked 1 January 2027 EAT. Effort is illustrative enginee
 - Dependencies/effort/cost: partner contracts, compliance FB-091, payment FB-074/090; 5–10 PD, legal/quote costs unknown.
 - Acceptance: unsupported market/product cannot pay; supported synthetic lane passes checkout→PO→delivery→return; change lane after quote forces requote, own-agent handoff works, split order discloses, no zero freight on absent route. Verify staging integration + legal signoff, no activation. Pending.
 
+**Answer (1 January 2027):** Needs a decision of the owner, nothing built. Today goods are paid first and shipping is priced after packing, so somebody in a country without a route can pay before we know the shipping price. The own agent is always possible. Simplest step: a list in the admin of countries where Alladin ships itself; elsewhere only "my own agent" or a price request.
+
 #### FB-085 — Third-party warehouse custody and real inventory
 - Category/platform/component: warehouse admin/API/partner portal, [AdminWarehouseController.php](api/app/Http/Controllers/AdminWarehouseController.php) lines 68–132,151–208; **P1 / NEW, C/H**.
 - Evidence: inspected controller accepts identifiers, address, active and stock interface; partner contract/warehouse capability, intake/QC workflow and custody not established here. 
 - Impact: stock mismatch, stolen/damaged goods, hidden storage/dispatch costs. Fix: virtual warehouse register and custody ledger section 10; expected/inbound/hold/allocated/released, carton scan, QC, damage evidence, permissions, quote rates. Keep current inventory functionality.
 - Dependencies/effort/cost: FB-083, supplier & partner signed agreement, 6–12 PD; storage/handling per actual quote only.
 - Acceptance: simulated partner sees only own location, partial cartons and damaged line quarantine, duplicate scan no extra stock, reconciliation opening+movements=closing, matched PO, aging alert and partner exit export. No live warehouse contract. Pending.
+
+**Answer (1 January 2027):** Later, when the owner has a contract with a warehouse. Receiving by count (FB-083) is the first part of it.
 
 #### FB-086 — Quote engine must preserve landed-cost confidence
 - Category/platform/component: product/checkout/shipping admin/agent API; [ShippingAgents.php](api/app/Services/ShippingAgents.php) lines 22–98 and existing FB-001 trial; **P1 / NEW, V/C/H**.
@@ -1563,11 +1587,15 @@ Each entry below last checked 1 January 2027 EAT. Effort is illustrative enginee
 - Dependencies/effort/cost: FB-084/085 and partner quotes, 5–12 PD; no integration fee known.
 - Acceptance: synthetic bulky/10/100/500, two agents, no route, dim weight, expired/change address, ownership, mixed supplier and double callback; no quote implies RFQ, never free; total and margin reconcile; no carrier production request. Pending.
 
+**Answer (1 January 2027):** Later. Today a person gives the shipping price, with prices of agents next to it. Sizes and weights of cartons must come first (FB-082).
+
 #### FB-087 — Supplier qualification and SKU/contract lifecycle
 - Category/platform/component: sourcing and supplier admin/portal; [AdminSupplierController.php](api/app/Http/Controllers/AdminSupplierController.php) 55–108, FB-001; **P1 / NEW, C/H**.
 - Evidence: basic supplier fields inspected, CJ draft lookup not actual purchase/sync; qualification, ownership, QA and two comparable contracts unproven.
 - Impact: counterfeit/mismatched products, late delivery, price drift and fraud. Fix: approved supplier+SKU variant mapping, tier quote/expiry, lead time, evidence, inspection, bank-change controls, scorecard/backup, scoped portal, draft-only import.
 - Dependencies/effort/cost: catalogue FB-082, terms/QC; 5–10 PD, sample/inspection quote unknown. Acceptance: unverified supplier cannot receive real PO, stale quote requires approval, duplicate variant blocked, incorrect cert/stock/price flags, portal isolation, no automatic product publish. Synthetic integration. Pending.
+
+**Answer (1 January 2027):** Later. Waits for real suppliers.
 
 #### FB-088 — Order-to-PO routing and external operation idempotency
 - Category/platform/component: automation/order/admin API, [OrderPaymentFulfillmentService.php](api/app/Services/OrderPaymentFulfillmentService.php), [AdminPurchaseOrderController.php](api/app/Http/Controllers/AdminPurchaseOrderController.php); **P1 / NEW, C/H**.
@@ -1575,11 +1603,15 @@ Each entry below last checked 1 January 2027 EAT. Effort is illustrative enginee
 - Impact: duplicate procurement, abandoned order, unmatched bill. Fix: draft PO split by verified supplier/warehouse, link order/variant/quantity and quote snapshot, outbox, versioned idempotency, approval after cleared funds and caps, reconcile before external retry; retry/dead-letter, partial and exception.
 - Dependencies/effort/cost: FB-074/075/083/087/089/090; 8–15 PD, provider API commercial terms unknown. Acceptance: duplicate/out-of-order payments create exactly one draft per group, partial and supplier rejection, network timeout after accepted external PO reconciles, insufficient margin/funds hold, no real supplier orders. Stage fake adapters. Pending.
 
+**Answer (1 January 2027):** Later. Orders to suppliers are made by hand until there are enough of them.
+
 #### FB-089 — Landed margin and cash controls
 - Category/platform/component: accounting, pricing, admin/report API; [AdminPurchaseOrderController.php](api/app/Http/Controllers/AdminPurchaseOrderController.php) 83–166, PROJECT_NOTES lines 188; **P1 / NEW, C/H**.
 - Evidence: TZS PO unit cost and tax zero; simulation section 15 shows 3 negative unit-economics scenarios plus air sensitivity; not actual losses. End-to-end realized margin/settlement ledger not verified.
 - Impact: revenue may rise while cash drains; hidden FX/gateway/shipping. Fix: immutable multi-currency transaction snapshots, cost breakdown, margin floor, funds/reserve and exception hold; balanced subledger and accountant export; price floor per variant/route, actual vs quote reconciliation.
 - Dependencies/effort/cost: FB-074, 083,086,090; 8–15 PD plus accountant/fees not quoted. Acceptance: recalc reproducibly all 7 cases to cent, negative contribution blocks auto approve, FX rate remains immutable after quote, partial/refund/chargeback and fees reconcile, balanced ledger and closed period. Synthetic tests plus accountant review. Pending.
+
+**Answer (1 January 2027):** Later. The warning is useful: in the example, 10 chairs at $22.80 leave about $5.50 before packing, damage and time. The owner should look at the prices before the first big order.
 
 #### FB-090 — International merchant settlement and payout qualification
 - Category/platform/component: payments web/mobile/API/admin; PROJECT_NOTES lines 13,188, provider official evidence section 14; **P1 / BLOCKED (commercial approval), C/R/H**. Existing confirmed payment integrity FB-074 stays P0.
@@ -1587,11 +1619,15 @@ Each entry below last checked 1 January 2027 EAT. Effort is illustrative enginee
 - Impact: payment refusal, unavailable merchant payouts, funds frozen, FX/legal risk. Fix: verified business bank and merchant onboarding, written methods/fees/reserves/payout terms/refunds/chargebacks, sandbox callbacks and reconciliation, decision for lawful settlement currencies. Preserve owner bank-only rule until approved.
 - Dependencies/effort/cost: owner approval, provider agreement, local legal check FB-091, FB-074/075; 5–12 PD + onboarding time/fees unknown. Acceptance: sandbox success/fail/timeout/redelivery/wrong currency/amount/partial/refund/chargeback and reserve reconcile; approved live pilot only separately, bank deposit match and support documented. No activation here. Pending.
 
+**Answer (1 January 2027):** Waits for the answer of DPO, see FB-100.
+
 #### FB-091 — Country-specific legal, tax and product-safety release gate
 - Category/platform/component: international compliance/admin/checkout/help; sections 8,14,25 and BOT notice; **P1 / BLOCKED (external verification), R/H**.
 - Evidence: domestic TZS requirement and EU/UK changes verified public guidance; exact HS, duty, merchant legal and data terms not validated. 
 - Impact: penalties, seized goods, unsafe products, unexpected tax/returns. Fix: market-by-market legal checklist, transparent merchant/origin, import responsibility, restrictions, privacy, safety/returns, invoice tax and FX policy approved by relevant professional; no marketplace escrow.
 - Dependencies/effort/cost: qualified broker/accountant/adviser and owner; 2–5 PD configuration plus advice costs unknown. Acceptance: dated evidence and signoff for each activated lane/SKU; blocked country never charged; correct local currency, declarations, taxes and consent in synthetic tests. Pending.
+
+**Answer (1 January 2027):** Waits for the owner: an accountant or customs agent for each country, starting with one.
 
 #### FB-092 — Global locale architecture and operational language quality
 - Category/platform/component: web/mobile/admin/email/SEO; extends FB-072/081, PROJECT_NOTES 30; **P1 / QUEUED, C/H**.
@@ -1599,11 +1635,15 @@ Each entry below last checked 1 January 2027 EAT. Effort is illustrative enginee
 - Impact: unreadable checkout or legal/payment misunderstanding, weak search. Fix: scalable BCP 47 locale registry, native language names, explicit override, fallback English with clear unavailable translation, RTL, ICU formatting/plurals, locale strategy independent of country/currency; content and transactional emails, help, errors, SEO and product specs translated with human approval for financial/legal strings. Enable all reliably supported languages in stages; no claim every world language shipped.
 - Dependencies/effort/cost: FB-081, translation reviewers; 8–20 PD for framework then per-locale cost unknown. Acceptance: EN/SW + representative Arabic RTL, Chinese, French and other target-market languages complete checkout in staging, no raw keys/clipping, locale persistence, missing translations fail gracefully, currencies and shipping remain correct, measured coverage per locale. Pending.
 
+**Answer (1 January 2027):** The list of languages can grow without new pages (FB-081). Each new language costs work and a reader.
+
 #### FB-093 — Exception-first operations dashboard and partner permissions
 - Category/platform/component: admin/warehouse/supplier/agent/finance; sections 13/16/20; **P2 / QUEUED, H**.
 - Evidence: existing agents and admin foundations C; consolidated exception queue and partner permission evidence U. Impact: sole founder cannot handle silently failed jobs, fraud or delayed dispatch.
 - Fix: one queue/worklist with severity/age/owner/next action, audit, provider health, alerts and role/beneficiary-change approvals; partner restricted to own records; daily money/stock/ship reconciliation.
 - Dependencies/effort/cost: FB-083–091, 5–10 PD, alert/monitor service unknown. Acceptance: 20 synthetic mixed orders with failure events show assigned severity without duplicate notifications; partner cannot see other records, correction audited, SLA escalation and daily reconcile. Pending.
+
+**Answer (1 January 2027):** Partly there: the dashboard lists what waits, oldest first, now also money to send back. Later: who takes it, and until when.
 
 #### FB-094 — Brand/domain migration decision
 - Category/platform/component: brand, URLs, mobile/API/email, SEO; section 24; **P3 / BLOCKED (choice/clearance), H**.
@@ -1611,17 +1651,23 @@ Each entry below last checked 1 January 2027 EAT. Effort is illustrative enginee
 - Fix: no purchase now; shortlist verified RDAP/retail renewals, trademark counsel, handles and brand test; migration plan backward-compatible with old clients.
 - Dependencies/effort/cost: owner approval and trademark review, 3–8 PD migration if later approved + actual domain/legal cost unknown. Acceptance: clearance evidenced, old URLs redirect correctly, mobile/API backward compatibility and callbacks tested in staging, search/email records validated; no DNS change. Pending.
 
+**Answer (1 January 2027):** Not now. The owner keeps the name and the address.
+
 #### FB-095 — Evidence-gated low-cost first commercial pilot
 - Category/platform/component: growth/operations; FB-027/028/082, sections 9/22/26/27; **P1 / BLOCKED (payment & owner approval), H**.
 - Evidence: no verified real buyer/paid order, acquisition remains draft. Impact: uncertain demand/contribution, risk of premature outreach.
 - Fix: capped Tanzania pilot with 1–3 verified SKUs, two comparable landed quotes, no stock purchase, cleared bank match, exact promised timing, owner-approved consent-based outreach. 7-day discovery, 14-day offer test, 30-day delivery/retention review. Stop if no profitable quote, unverified funds, missing route or dispute unresolved; pause at 3 orders until reconciliation. No artificial users.
 - Dependencies/effort/cost: FB-074/075, 084–091, owner approval; 2–5 PD prep, real costs only after approval, no ads. Acceptance: genuine registration and paid, fulfilled/reconciled order with consent-based feedback, actual contribution positive after costs, delivery and return evidence; no success claimed until independently verified. Pending.
 
+**Answer (1 January 2027):** Waits for the owner, after update 58 is live and tried with one real bank transfer.
+
 #### FB-096 — Controlled AI and integration reliability
 - Category/platform/component: operations, automation security, queue; [queue.php](api/config/queue.php), sections 20–23; **P2 / QUEUED, C/H**.
 - Evidence: database queue default in source; actual worker health/scale U. AI procurement autonomy not validated. Impact: cascading retries, invented specs/fees, PII and spend.
 - Fix: deterministic workflow first, scoped read-only model draft support, redacted input, cost ceiling, human approval, automated tests with simulated provider responses; job lag/error, outbox and circuit-breaker.
 - Dependencies/effort/cost: FB-088/093, FB-029–033 and staging; 5–10 PD, no model budget approved. Acceptance: prompt/injected supplier data cannot trigger payout/PO/refund, no leaked secrets, duplicate timeline event handled, worker recovery and fallback, cost cap with no provider calls. Pending.
+
+**Answer (1 January 2027):** Later. No AI decides about money or orders today.
 
 ### 29. Verification evidence and readiness scorecard
 0 = verified missing or blocker; 1 = partial evidence/major gate; 2 = implemented/observed but incomplete end-to-end signoff; 3 = independently verified in intended live context, complete launch gate; U = unavailable evidence. Scores are conservative judgments, not percentages, and do not certify production. V/C/R/H/U as above.
@@ -1711,12 +1757,16 @@ No outreach/application was submitted, no external account was created, no sensi
 - Recommendation: separate immutable attempt/event records linked to single order and purpose goods/freight; unique provider+merchant/environment+transaction ID and internal idempotency key; verified amount/currency snapshot; explicit created/pending/ambiguous/failed/expired/settled/refunded/chargeback states. If result ambiguous, query provider/reconcile before retry or fallback; do not silently switch methods. Finalize under transaction lock and deduplication; capture repeat or late valid payment into exception queue, not dispatch/reopen terminal order. Retain existing user-facing clear status.
 - Acceptance: synthetic remote acceptance+timeout, fallback only on definitive failure or explicit reconciled user choice; concurrent double-click, cancel plus callback, delayed old-provider payment, duplicate provider ID across orders, replay and different device; preserve both attempts with one legal fulfillment, no duplicate stock/receipt and exact ledger. Provider mock in isolated stage only; requirement before DPO. Estimated 5–10 person-days; cost unknown; implementation pending.
 
+**Answer (1 January 2027):** First part done (update 58): when another payment page opens, the reference of the earlier one is kept, and an order that changed meanwhile is left alone. The full list of attempts belongs to the work for the first online payment company (FB-100) and comes before it is switched on. All online payment is off.
+
 #### FB-098 — Verified payment amount/currency and provider status required
 - Category: financial integrity / provider callback / P1 NEW (P0 before activating affected online provider).
 - Evidence: [AzamPayGateway.php](api/app/Services/AzamPayGateway.php) lines 15–16,66–78 authenticates callback fields that omit amount/currency. [OrderPaymentController.php](api/app/Http/Controllers/OrderPaymentController.php) lines 163–197 checks an optional numeric amount only to reject smaller values then marks paid after status success; no authoritative provider amount/currency lookup in this path. PayPal path checks USD amount/order number from capture, a useful pattern. Current AzamPay disabled by owner direction; no evidence of fraudulent payment or live exposure.
 - Impact: callback authenticity alone does not establish funds received at correct value, currency, merchant or current attempt; under/over/late payments and discrepancies can incorrectly trigger stock and receipts. 
 - Recommendation: for DPO and every future online provider, use authoritative server-to-server verification tied to exact attempt, merchant/mode/status/reference, expected currency and integer minor units (provider currency precision), received amount and transaction identifier. Missing/unverifiable/partial/extra amounts held for reconciliation; never fulfill from redirect or unsigned client values. Record external event once, do not accept unknown transaction; keep terminal orders terminal, reconcile genuine late funds. Do not enable legacy online methods without equivalent verification. 
 - Acceptance: mock invalid signature, authentic callback with absent amount, currency mismatch, partial/overpayment, wrong merchant, unknown attempt, wrong mode, repeated events, verified pending then success, failure after success, late payment after cancelled/refunded; only exact verified payment eligible for fulfillment once; refund/exception reconciles. Stage test no provider traffic. Dependencies FB-074/075/097; effort 4–8 PD, cost unknown; pending.
+
+**Answer (1 January 2027):** Done for the code we have (update 58). AzamPay says paid without an amount, with too little, or in another currency: nothing is marked, and staff reads why. PayPal already checked amount, currency and order. For DPO the same rule comes with the work itself. Both are switched off.
 
 #### FB-099 — Gateway test/live mode and readiness are not a hard release boundary
 - Category: admin configuration / API integration safety / P1 NEW; P0 release gate before online activation.
@@ -1725,12 +1775,16 @@ No outreach/application was submitted, no external account was created, no sensi
 - Recommendation: default inactive/test, explicit environment allowlist: staging cannot send live, production cannot offer sandbox. Separate credential records per provider/merchant/mode, redact secrets, reject ambiguous/failed decryption without env fallback, test connection without funds, record merchant identifier and verification freshness; mode change invalidates readiness; independent activation approval and audit. Consistent gateway kill switch for new attempts while still processing verified existing callbacks/refunds. No live credentials in source/logs/client. Do not add DPO as active by default.
 - Acceptance: fake credentials test/live separately, inactive hidden, missing/corrupt keys fail closed, test mode incapable of issuing production call even if selected, mode flip forces re-verification, public response no secret, non-authorized user no update, deactivate prevents new attempt and preserves settlement handling. Effort 3–6 PD, depends FB-090/097; no spending; pending.
 
+**Answer (1 January 2027):** Done, tested, not live yet (update 58). Confirmed. A new online payment starts in test mode and switched off. The real shop offers only live keys, a copy for testing only test keys. Another mode asks for all keys again. Saved keys that cannot be read stop the payment, and the older keys of the server no longer take their place. Test: `ApiErrorsTest`.
+
 #### FB-100 — DPO onboarding and hosted gateway implementation
 - Category: commercial release / web, mobile, API, finance / P1 BLOCKED external approval; owner selects DPO; FB-090 extends.
 - Evidence: DPO advertised local merchant services and Bank of Tanzania listing above; authorization/contract, live payout, fees/limits and business bank setup not independently verified. New gateway absent in source integration registry; [RefundRecorder.php](api/app/Services/RefundRecorder.php) lines 12–49 records a separately performed refund using reference, not actual provider refund confirmation or partial money settlement.
 - Impact: new merchant cannot simply add display name or turn button on; customer payments are not assured; settlement delay, FX/fees and chargebacks may destroy cash/margin. Refund recording alone cannot confirm funds returned.
 - Recommendation: qualify company, verified settlement account and written terms; acquire official current merchant-side DPO API docs and sandbox (not guessed endpoint/credentials); implementation provider interface with create/verify/status/refund/report, test/live mode, hosted 3DS checkout and safe mobile deep link; event deduplication/attempt ledger, payment and clearing vs payout states, daily finance reconciliation incl fee VAT/FX/reserve/refund/chargeback, goods and optional shipping independently tracked. Prefer hosted checkout to minimize card-data scope; confirm PCI responsibilities with acquirer, do not store card details. No automatic payment fallbacks until FB-097; no actual funds before independent owner-authorized pilot.
 - Acceptance: DPO written company eligibility and contract, verified account, approved fees/currency/merchant limits, certified sandbox successful/failed/abandoned/3DS challenge, lost app network/deep link, duplicate/reordered callback, wrong money, partial and late payments, actual refund/chargeback reconciliation simulated, shipping optional and no bank disable, UI supports international card without wallet sign-up where DPO confirms it, locale/error behavior, provider outage with safe retry; all existing tests pass. Separate authorized one-order controlled live settlement proof and finance signoff; not done now. Estimated 7–15 PD plus onboarding, exact charges unknown. 
+
+**Answer (1 January 2027):** Blocked, nothing built. The owner sent the form to DPO and waits for their answer (see the follow-up of 18:55). Open: a bank account in the name of the company, their fees and payout in writing, and test keys. The keys go into the admin by the owner himself. Then we build it in test mode, after FB-097. Bank transfer stays as it is.
 
 **Priority order for implementation agent:** P0 FB-074 first; FB-075/097–099 payment-state hardening, FB-084/086/089/091 and merchant readiness; then DPO sandbox (FB-100), returns and actual payout/reconciliation, verified device and staging journey. Preserve existing approved milestones unless owner explicitly reprioritizes. Do not implement Skrill/Pesapal or any alternate gateway from this update. No production activation, merchant payment or domain migration. 
 **Verification limitations:** Current branch identical to previous, source and public documentation inspected; user-selected provider and company registration self-reported, merchant UI blocked by security verification, no account submitted/no bank documents uploaded, no new tests/runtime/settlement evidence. Earlier source, audit and all 96 stable IDs retained. New IDs 097–100.
@@ -1755,12 +1809,16 @@ No outreach/application was submitted, no external account was created, no sensi
 - Recommendation: default to one accepted alternative per request group, with a distinct, explicitly labelled multi-lot workflow if wanted. Under the existing parent lock validate siblings, use persisted selection/order identity and close competing alternatives atomically; after cancellation or settled refund apply a defined reopening policy. Display selected order and unavailable alternatives in both clients.
 - Acceptance: two offers A/B for the same request; one successful checkout, second from another device or parallel transaction returns clear conflict and no order/payment; retries of A return original outcome under FB-097; intentional separately authorized lots remain possible; expiry/cancellation/reopen, staff revision and cross-user denial tested. Pending staging regression; no actual duplicate order established.
 
+**Answer (1 January 2027):** Done, tested, not live yet (update 58). Confirmed, also by test: on MariaDB two devices ordered both prices in 12 of 30 tries. Prices of one request are alternatives now: when one is ordered, the others say "You ordered another price of this request", in the shop, the app and the admin. A cancelled order frees the choice. A price that staff sends after the order is meant as one more and can be ordered too (button "Send a price for one more order"). After the fix: 60 tries with two devices, always one order. The cause in the same moment was a plain read of the other order inside the transaction; it is read with a lock now. Tests in `QuoteRequestTest`.
+
 ##### FB-102 — A made-to-order line may be treated as physically ready without receiving stock
 - Category / screen: wholesale quote checkout, operations/order fulfillment/shipping; **P1 / OPEN (source-confirmed missing positive readiness check in this path)**; extends FB-083/085/088.
 - Evidence: [QuoteRequests.php](api/app/Services/QuoteRequests.php#L162-L173) deliberately emits product_id null even when quotation has catalogue product_id. [CheckoutController.php](api/app/Http/Controllers/CheckoutController.php#L677-L695) copies the null and the quote reference into order items, with no production/receipt fields. [OrderStock.php](api/app/Services/OrderStock.php#L103-L119) sets stock_short false if no stock-bearing lines enter its loop (its needed() filters on product_id, lines 152–153). [QuoteRequestTest.php](api/tests/Feature/QuoteRequestTest.php#L120-L133) expressly expects the null line and paid/false stock_short. [OrderMoves.php](api/app/Services/OrderMoves.php#L19-L27) allows paid, non-short own-agent orders or orders with shipping paid; it does not specifically require made-to-order receipt/QC evidence.
 - Impact: a paid custom or quoted item that has yet to be manufactured could be marked ready/shipped through normal staff actions; physical dispatch not observed. Null product_id is reasonable for custom procurement, but must not mean available.
 - Recommendation: preserve immutable quoted item spec, product reference (where linked), production lead time, quote version, quantity and fulfilment type; create an explicit procurement/receipt/QC gate for non-stock items and mixed orders. Integrate FB-083/085/088; own-agent collection also requires positive readiness. Do not automatically take ordinary stock for bespoke orders.
 - Acceptance: paid custom order with no received goods cannot enter ready/dispatch; partial or failed QC remains blocked; full verified receipt permits correct dispatch once freight/own-agent requirements met. Ordinary catalogue last-stock tests unchanged; no silent status changes after duplicate payment or cancellation. Staging only.
+
+**Answer (1 January 2027):** Done, tested, not live yet (update 58). Confirmed. An order with a line from a price request cannot be packed, shipped or delivered before staff says "All pieces are here and good" (who and when stand in the history). It also counts for the list "Ready to ship". The ordinary stock is never used for it. Later, with a warehouse: count and check per line (FB-085).
 
 ##### FB-103 — Tax rules can be configured without changing the order total
 - Category / screen: admin Tax settings, payment/checkout/invoice; **P1 / OPEN (source-confirmed disconnect on reviewed checkout path)**; extends FB-013/091.
@@ -1769,6 +1827,8 @@ No outreach/application was submitted, no external account was created, no sensi
 - Recommendation: first document accountant-approved tax-inclusive/exclusive market rules (do not arbitrarily add a tax or rate); disable/label ineffective tax settings until supported. Use one server-side calculation for review/charge/invoice/refund with immutable rule version, amount, basis and rounding, distinguish unknown/import duty from zero and block unsupported markets when required. Keep optional freight separate and apply approved treatment to each charge.
 - Acceptance: synthetic standard/reduced/zero rates and destinations; active/inactive and overlapping rule priorities; tax-inclusive vs exclusive prices, coupon, optional shipping, refunds and rule change after order; review total equals payment and invoice to currency minor unit. Existing orders unaffected. Qualified market-specific sign-off required before international activation.
 
+**Answer (1 January 2027):** The page now says it plainly: orders do not use these rules, the price on screen is the price to pay. Whether tax belongs in the prices, and how, is for the owner and his accountant; then it is built once for checkout, invoice and refund.
+
 ##### FB-104 — Allowed quote amounts can exceed order database capacity
 - Category / screen: admin send quote, customer quote and checkout; **P1 / OPEN (source-confirmed numeric range mismatch)**.
 - Evidence: [AdminQuoteRequestController.php](api/app/Http/Controllers/AdminQuoteRequestController.php#L46-L56) permits quantity up to 10,000,000 and unit price up to 1,000,000,000 in selected currency; [QuoteRequests.php](api/app/Services/QuoteRequests.php#L63-L88) checks currency conversion and rounds the unit price but no maximum aggregate amount. [Quote.php](api/app/Models/Quote.php#L44-L47) multiplies unit price by quantity. [2026_05_06_100009_create_orders_and_order_items_tables.php](api/database/migrations/2026_05_06_100009_create_orders_and_order_items_tables.php#L36-L52) declares DECIMAL(15,2) order subtotal, total and line amount, maximum 9,999,999,999,999.99 TZS. Pure arithmetic at allowed TZS inputs yields 10,000,000,000,000,000 TZS, beyond that column range; even an accepted quote may exceed the checkout representation. [CheckoutController.php](api/app/Http/Controllers/CheckoutController.php#L730-L733) falls back to a generic 500 for exceptions. No database write attempted; exact behavior depends on deployed database mode/schema.
@@ -1776,12 +1836,16 @@ No outreach/application was submitted, no external account was created, no sensi
 - Recommendation: set business and gateway transaction ceilings well below storage maximum, use exact decimal/minor-unit arithmetic and check aggregate/line amounts after conversion before sending, revising or checkout. Return helpful 422 and keep valid prior version; finance approves limits; avoid widening columns unless needed end-to-end.
 - Acceptance: at and beyond configured boundary, USD/TZS and fractional currency fixtures; quote, checkout, payment attempt and invoice agree; oversize/rate-overflow rejected with helpful error, no partial order or notification; test underlying production-like database in authorized staging. Pending.
 
+**Answer (1 January 2027):** Done, tested, not live yet (update 58). Confirmed. One order can be TZS 999,999,999,999 at most (`Order::MOST_TZS`), checked when a price is sent, at checkout, for supplier orders and for money that arrived, with a clear message. The database keeps ten times as much.
+
 ##### FB-105 — Quote request history silently stops at 100 entries
 - Category / screen: customer account / sourcing requests; **P2 / OPEN (source-confirmed response cap)**.
 - Evidence: [QuoteRequestController.php](api/app/Http/Controllers/QuoteRequestController.php#L25-L29) fetches the newest 100 rows with no pagination or continuation metadata. Admin [AdminQuoteRequestController.php](api/app/Http/Controllers/AdminQuoteRequestController.php#L24-L31) uses paginate(20). There is an owner-scoped individual show path; old requests are not deleted by the cap. This is not a current data-loss report.
 - Impact: repeat business customers with larger histories cannot reliably find older negotiations/orders through the account list and may create repeat requests.
 - Recommendation: bounded cursor/page pagination with status/search, stable descending ordering and explicit load-more; preserve mobile/web scroll and owner scoping, avoid eager loading unnecessary versions on lists.
 - Acceptance: synthetic customer with 101+ requests can access and search oldest and newest with no duplicates or missing results during pagination; another user's data is never returned; stable response payload/latency and error retry verified. Pending.
+
+**Answer (1 January 2027):** Done, tested, not live yet (update 58). The list comes in pages of 100 with "Show older", in the shop and the app. Older apps see the newest 100 as before.
 
 #### Prioritized implementation backlog and validation sequence (supersedes no earlier accepted closure)
 
