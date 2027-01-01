@@ -1,13 +1,12 @@
 import React from "react";
 import { FlatList, Modal, Pressable, TouchableOpacity, View, StyleSheet } from "react-native";
 import { Text } from "./Text";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { initialWindowMetrics } from "react-native-safe-area-context";
 import { useAppTheme } from "../hooks/useAppTheme";
 
 /** A sheet to choose one of a list: the currency, or the language. */
 export default function CurrencyPickerModal({ visible, onClose, title = "Currency", hint = "Prices are shown in this currency. A bank transfer is always paid in the amount and currency on your order.", currencies, selectedId, onSelect }) {
   const { colors } = useAppTheme();
-  const insets = useSafeAreaInsets();
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
@@ -18,7 +17,7 @@ export default function CurrencyPickerModal({ visible, onClose, title = "Currenc
             {
               backgroundColor: colors.bgElevated,
               borderColor: colors.border,
-              paddingBottom: Math.max(insets.bottom, 16),
+              paddingBottom: Math.max(initialWindowMetrics?.insets.bottom ?? 0, 16),
             },
           ]}
           onPress={(e) => e.stopPropagation()}

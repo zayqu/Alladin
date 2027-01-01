@@ -13,7 +13,7 @@ export default function ToastHost() {
   if (!message) return null;
 
   return (
-    <View pointerEvents="none" style={[styles.wrap, { bottom: Math.max(insets.bottom, 12) + 56 }]}>
+    <View pointerEvents="none" style={[styles.wrap, { bottom: Math.max(insets.bottom, 12) + 68 }]}>
       <View
         style={[
           styles.bubble,

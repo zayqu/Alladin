@@ -170,7 +170,7 @@ export default function CheckoutScreen({ navigation, route }) {
       // Never start paying from a cart we could not check: the cart screen says so and tries again.
       void fetchCart(selectedCurrencyId, { silent: true }).then((loaded) => {
         if (loaded || cartChecked.current) setCartLoading(false);
-        else navigation.replace("Tabs", { screen: "CartTab" });
+        else navigateToCart(navigation);
         cartChecked.current = true;
       });
       return;
@@ -405,7 +405,7 @@ export default function CheckoutScreen({ navigation, route }) {
   React.useEffect(() => {
     if (buyNow || orderPlaced.current || cartLoading) return;
     if (items.length === 0) {
-      navigation.replace("Tabs", { screen: "CartTab" });
+      navigateToCart(navigation);
     }
   }, [buyNow, cartLoading, items.length, navigation]);
 

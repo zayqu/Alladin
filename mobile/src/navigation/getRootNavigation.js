@@ -1,3 +1,5 @@
+import { StackActions } from "@react-navigation/native";
+
 const TAB_ROUTE_MARKERS = ["HomeTab", "ShopTab", "CategoriesTab", "CartTab", "OrdersTab", "AccountTab"];
 const STACK_ROUTE_MARKERS = [
   "Tabs",
@@ -58,7 +60,8 @@ export function navigateToTab(navigation, tabScreen) {
     return;
   }
 
-  getRootNavigation(navigation)?.navigate("Tabs", { screen: tabScreen });
+  // Back to the tabs that are open below. `navigate` would put a second copy of the whole shop on top.
+  getRootNavigation(navigation)?.dispatch(StackActions.popTo("Tabs", { screen: tabScreen }));
 }
 
 export function navigateToStack(navigation, screen, params) {

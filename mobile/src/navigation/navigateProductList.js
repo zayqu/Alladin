@@ -1,4 +1,4 @@
-import { getRootNavigation } from "./getRootNavigation";
+import { getRootNavigation, navigateToTab } from "./getRootNavigation";
 
 /**
  * Open product listing — Shop tab when unfiltered, stack ProductList when filtered.
@@ -20,7 +20,7 @@ export function navigateToProductList(navigation, raw = {}) {
   if (!nav?.navigate) return;
 
   if (!hasFilters) {
-    nav.navigate("Tabs", { screen: "ShopTab" });
+    navigateToTab(nav, "ShopTab");
     return;
   }
 

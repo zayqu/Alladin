@@ -1,5 +1,5 @@
 import { Linking } from "react-native";
-import { getRootNavigation, navigateToBrands } from "../navigation/getRootNavigation";
+import { getRootNavigation, navigateToBrands, navigateToTab } from "../navigation/getRootNavigation";
 import { navigateToProductList } from "../navigation/navigateProductList";
 import { HOME_SECTIONS } from "@shared/storefrontLabels.js";
 
@@ -21,7 +21,7 @@ export function handleBannerPress(banner, navigation) {
   const params = Object.fromEntries(new URLSearchParams(query));
 
   if (pathname === "" || pathname === "home") {
-    parent?.navigate("Tabs", { screen: "HomeTab" });
+    navigateToTab(navigation, "HomeTab");
     return;
   }
 
@@ -35,7 +35,7 @@ export function handleBannerPress(banner, navigation) {
   }
 
   if (pathname === "categories") {
-    parent?.navigate("Tabs", { screen: "CategoriesTab" });
+    navigateToTab(navigation, "CategoriesTab");
     return;
   }
 
@@ -45,7 +45,7 @@ export function handleBannerPress(banner, navigation) {
   }
 
   if (pathname === "cart") {
-    parent?.navigate("Tabs", { screen: "CartTab" });
+    navigateToTab(navigation, "CartTab");
     return;
   }
 

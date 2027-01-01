@@ -7,8 +7,8 @@ import {
   useNavigationContainerRef,
 } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import { Image, Platform, StyleSheet, View } from "react-native";
-import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
+import { View } from "react-native";
+import { SafeAreaProvider, initialWindowMetrics } from "react-native-safe-area-context";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import HomeScreen from "../screens/HomeScreen";
 import CategoriesScreen from "../screens/CategoriesScreen";
@@ -40,7 +40,7 @@ import WishlistScreen from "../screens/WishlistScreen";
 import ProfileScreen from "../screens/ProfileScreen";
 import DeleteAccountScreen from "../screens/DeleteAccountScreen";
 import PrivacyPolicyScreen from "../screens/PrivacyPolicyScreen";
-import { useCartStore, selectCartItemCount } from "../stores/cartStore";
+import { useCartStore } from "../stores/cartStore";
 import { useWishlistStore } from "../stores/wishlistStore";
 import { useCurrencyStore } from "../stores/currencyStore";
 import { useUserStore } from "../stores/userStore";
@@ -54,6 +54,7 @@ import { onPushTap, registerPhone } from "../utils/push";
 import { NOTICES, noticeScreen } from "@shared/notices.js";
 import { canSearchByPhoto } from "../utils/photoParts";
 import BannerPopup from "../components/shop/BannerPopup";
+import ShopTabBar from "../components/shop/ShopTabBar";
 import ShopTopBar from "../components/shop/ShopTopBar";
 import UpdateNotice from "../components/shop/UpdateNotice";
 import { useAppUpdate } from "../hooks/useAppUpdate";
@@ -62,117 +63,28 @@ import PrivacyPolicyGate from "../components/shop/PrivacyPolicyGate";
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
 
-const TAB_ICONS = {
-  shop: require("../../assets/tabs/shop.png"),
-  categories: require("../../assets/tabs/categories.png"),
-  cart: require("../../assets/tabs/cart.png"),
-  orders: require("../../assets/tabs/orders.png"),
-  account: require("../../assets/tabs/account.png"),
-};
-
-function tabIcon(name, color) {
-  return <Image source={TAB_ICONS[name]} style={{ width: 24, height: 24, tintColor: color }} accessibilityIgnoresInvertColors />;
-}
-
-function cartTabBadge(itemCount) {
-  if (itemCount <= 0) return undefined;
-  if (itemCount > 99) return "99+";
-  return itemCount;
-}
-
-const TAB_BAR_BODY_HEIGHT = 56;
-
 function MainTabs() {
-  const itemCount = useCartStore(selectCartItemCount);
   const { update, postpone } = useAppUpdate();
   const { colors } = useAppTheme();
   const navigation = useNavigation();
-  const insets = useSafeAreaInsets();
-  const bottomInset = Math.max(insets.bottom, Platform.OS === "android" ? 10 : 0);
-  const tabBarHeight = TAB_BAR_BODY_HEIGHT + bottomInset;
 
   return (
     <>
     <Tab.Navigator
+      // The menu itself stands under every page, also those above the tabs: see WithMenu.
+      tabBar={() => null}
       screenOptions={{
         // The search finds products, not orders: it is not on the Orders and Account tabs.
         header: ({ navigation: nav, route }) => <ShopTopBar navigation={nav} search={!["OrdersTab", "AccountTab"].includes(route.name)} />,
-        tabBarStyle: {
-          borderTopWidth: StyleSheet.hairlineWidth,
-          borderTopColor: colors.border,
-          backgroundColor: colors.tabBarBg,
-          paddingTop: 6,
-          paddingBottom: bottomInset,
-          height: tabBarHeight + 6,
-        },
-        tabBarLabelStyle: {
-          fontSize: 11,
-          fontFamily: fontFor(500),
-          marginBottom: 0,
-        },
-        tabBarInactiveTintColor: colors.muted,
-        tabBarActiveTintColor: colors.text,
       }}
     >
-      <Tab.Screen
-        name="HomeTab"
-        component={HomeScreen}
-        options={{
-          title: "Shop",
-          tabBarIcon: ({ color }) => tabIcon("shop", color),
-        }}
-      />
-      <Tab.Screen
-        name="ShopTab"
-        component={ProductListScreen}
-        initialParams={{ title: "All products", tabMode: true }}
-        options={{
-          // The full product list: opened from the Shop page, not from the menu.
-          title: "All products",
-          tabBarButton: () => null,
-          tabBarItemStyle: { display: "none" },
-        }}
-      />
-      <Tab.Screen
-        name="CategoriesTab"
-        component={CategoriesScreen}
-        options={{
-          title: "Categories",
-          tabBarIcon: ({ color }) => tabIcon("categories", color),
-        }}
-      />
-      <Tab.Screen
-        name="CartTab"
-        component={CartScreen}
-        options={{
-          title: "Cart",
-          tabBarBadge: cartTabBadge(itemCount),
-          tabBarBadgeStyle: {
-            backgroundColor: colors.accent,
-            color: colors.btnOnPrimary,
-            fontSize: 10,
-            fontWeight: "700",
-          },
-          tabBarIcon: ({ color }) => tabIcon("cart", color),
-        }}
-      />
-      <Tab.Screen
-        name="OrdersTab"
-        component={OrdersScreen}
-        initialParams={{ tabMode: true }}
-        options={{
-          title: "Orders",
-          tabBarIcon: ({ color }) => tabIcon("orders", color),
-        }}
-      />
-      <Tab.Screen
-        name="AccountTab"
-        component={AccountScreen}
-        options={{
-          title: "Account",
-          tabBarIcon: ({ color }) => tabIcon("account", color),
-        }}
-      />
+      <Tab.Screen name="HomeTab" component={HomeScreen} options={{ title: "Shop" }} />
+      {/* The full product list: opened from the Shop page, not from the menu. */}
+      <Tab.Screen name="ShopTab" component={ProductListScreen} initialParams={{ title: "All products", tabMode: true }} options={{ title: "All products" }} />
+      <Tab.Screen name="CategoriesTab" component={CategoriesScreen} options={{ title: "Categories" }} />
+      <Tab.Screen name="CartTab" component={CartScreen} options={{ title: "Cart" }} />
+      <Tab.Screen name="OrdersTab" component={OrdersScreen} initialParams={{ tabMode: true }} options={{ title: "Orders" }} />
+      <Tab.Screen name="AccountTab" component={AccountScreen} options={{ title: "Account" }} />
     </Tab.Navigator>
     {/* One message at a time: a new version comes first. */}
     {update ? <UpdateNotice colors={colors} update={update} onLater={postpone} /> : (
@@ -185,11 +97,24 @@ function MainTabs() {
   );
 }
 
+/** All pages with the menu under them. The pages measure their own space, so they leave no second gap for the edge of the phone. */
+function WithMenu({ state, navigation, children }) {
+  return (
+    <View style={{ flex: 1 }}>
+      <SafeAreaProvider style={{ flex: 1 }} initialMetrics={PAGE_METRICS}>{children}</SafeAreaProvider>
+      <ShopTabBar state={state} navigation={navigation} />
+    </View>
+  );
+}
+
+const PAGE_METRICS = initialWindowMetrics && { ...initialWindowMetrics, insets: { ...initialWindowMetrics.insets, bottom: 0 } };
+
 function MainStack() {
   const { colors } = useAppTheme();
 
   return (
     <Stack.Navigator
+      layout={WithMenu}
       screenOptions={{
         headerTintColor: colors.text,
         headerStyle: { backgroundColor: colors.tabBarBg },

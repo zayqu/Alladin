@@ -9,6 +9,7 @@ import { useUserStore } from "../stores/userStore";
 import { useAppTheme } from "../hooks/useAppTheme";
 import { useRequireAuth } from "../navigation/useRequireAuth";
 import { panelStyle, screenTitleStyle, dangerButtonStyle, dangerButtonTextStyle, outlineButtonTextStyle, tintButtonStyle } from "../theme/ui";
+import { navigateToTab } from "../navigation/getRootNavigation";
 
 export default function DeleteAccountScreen({ navigation }) {
   const authed = useRequireAuth(navigation, { nextScreen: "DeleteAccount" });
@@ -45,7 +46,7 @@ export default function DeleteAccountScreen({ navigation }) {
       Alert.alert("Account deleted", data?.message ?? "Your account has been permanently deleted.", [
         {
           text: "OK",
-          onPress: () => navigation.navigate("Tabs", { screen: "AccountTab" }),
+          onPress: () => navigateToTab(navigation, "AccountTab"),
         },
       ]);
     } catch (e) {

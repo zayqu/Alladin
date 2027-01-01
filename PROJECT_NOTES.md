@@ -229,3 +229,9 @@ What is done, what comes next and what waits for the owner is in [MILESTONES.md]
 - Countries: kept and sent by their English name, shown with `countryName()` / `countryChoices()`. The lists in `shared/i18n/countries` are written by `node shared/i18n/countries.mjs`, from Unicode
 - Deleting an account also removes its phones and notices
 - `store/google-play/README.md`: texts, data safety answers and steps for version 1.1.0. Nothing is sent without the owner's yes
+
+## The menu of the app (1 January 2027)
+
+- `ShopTabBar` stands under every page, as on the phone website (owner, 1 January: it disappeared on a category). `WithMenu` in `RootNavigator` puts it there; the tab navigator itself has no bar. Only the sign-in windows and an open keyboard hide it
+- A new page of the app: add it to `pages` in `ShopTabBar.jsx` when it does not belong to Account
+- To a tab only with `navigateToTab`. `navigate("Tabs")` puts a second copy of the whole shop on top
