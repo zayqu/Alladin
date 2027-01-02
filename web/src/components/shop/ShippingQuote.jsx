@@ -2,10 +2,11 @@ import React from "react";
 import api from "@/api/http.js";
 import { formatMoneyTzs } from "@/hooks/formatMoney.js";
 import { useToast } from "@/hooks/toast.js";
+import CopyValue, { BankValues } from "@/components/shop/CopyValue.jsx";
 import WriteToUs from "@/components/shop/WriteToUs.jsx";
 import { useCurrencyStore } from "@/stores/currencyStore.js";
 import { SHIPPING } from "@shared/shipping.js";
-import { exactTzs } from "@shared/settlement.js";
+import { COPY, copyAmount, exactTzs } from "@shared/settlement.js";
 import { dateLocale } from "@shared/i18n/translate.js";
 
 /** The shipping price of a paid order: wait for it, answer it, pay it. */
@@ -48,9 +49,9 @@ export default function ShippingQuote({ order, quote, onChanged }) {
     return (
       <div className="space-y-3 p-4" style={{ background: "var(--brand-primary-soft)", borderRadius: "var(--radius-md)" }}>
         <p className="font-semibold">{SHIPPING.accepted}</p>
-        {amount}
+        <CopyValue value={copyAmount(quote.amount_tzs)} label={COPY.amount}>{amount}</CopyValue>
         <p className="whitespace-pre-line break-words text-sm select-all">{quote.instructions}</p>
-        <p className="text-sm">Reference: <strong className="break-all text-base select-all">{quote.reference}</strong></p>
+        <BankValues instructions={quote.instructions} reference={quote.reference} />
         <p className="text-sm" style={muted}>{SHIPPING.acceptedNote}</p>
       </div>
     );

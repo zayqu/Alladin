@@ -19,6 +19,7 @@ import Chip from "../components/shop/Chip";
 import RemoteImage from "../components/RemoteImage";
 import { PHOTO_SURFACE } from "@shared/design-tokens/theme.js";
 import { ORDER_GROUPS } from "@shared/storefrontLabels.js";
+import { orderTurn } from "@shared/orderHelp.js";
 import { serverDate } from "@shared/serverTime.js";
 import { connectionProblem } from "@shared/connection.js";
 import { dateLocale } from "@shared/i18n/translate.js";
@@ -152,6 +153,7 @@ export default function OrdersScreen({ navigation, route }) {
               <Text style={{ fontWeight: "600", color: colors.text, fontSize: 16, lineHeight: 21 }} numberOfLines={2}>
                 {item.first_item ?? item.order_number}{item.item_count > 1 ? ` and ${item.item_count - 1} more` : ""}
               </Text>
+              {orderTurn(item) ? <Text style={{ color: colors.accentInk, fontWeight: "600", fontSize: 15, lineHeight: 20, marginTop: 4 }}>{orderTurn(item)}</Text> : null}
               <Text style={{ color: colors.muted, marginTop: 3, fontSize: 13, lineHeight: 18 }}>
                 {item.order_number} · {serverDate(item.created_at).toLocaleDateString(dateLocale(), { year: "numeric", month: "short", day: "numeric" })}
                 {item.current_location_name ? ` · ${item.current_location_name}` : ""}

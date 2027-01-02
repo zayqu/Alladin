@@ -31,7 +31,7 @@ export function ShillingAmount({ tzs, className = "text-2xl font-bold" }) {
   return (
     <div>
       <p className={className}>{exactTzs(tzs)}</p>
-      {code && code !== "TZS" ? <p className="text-sm" style={{ color: "var(--text-secondary)" }}>About {formatMoneyTzs(tzs)}</p> : null}
+      {code && code !== "TZS" ? <p className="text-sm" style={{ color: "var(--text-secondary)" }}>About {formatMoneyTzs(tzs)}.</p> : null}
     </div>
   );
 }

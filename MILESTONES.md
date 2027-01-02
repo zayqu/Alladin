@@ -1,6 +1,6 @@
 # Alladin 2.0 milestones
 
-The one list of what is done, what is next and what waits for the owner. Updated after every job. Last change: 31 December 2026.
+The one list of what is done, what is next and what waits for the owner. Updated after every job. Last change: 2 January 2027.
 
 New here, person or AI agent? Read `PROJECT_NOTES.md` first (rules and how everything works), then this file, then the open answers in `feedback.md`. `TODO.md` holds the background on Chinese suppliers.
 
@@ -67,6 +67,14 @@ How to use it: work from top to bottom, one thing at a time. A new small request
   - Shop page of the app: one failed part no longer hides the rest (FB-077); the server always answers with data (FB-078)
   - Online payments start in test mode and off, test and live keys never mix (FB-098, FB-099)
   - Price requests: only one of the compared prices becomes an order (FB-101); goods made to order wait for "All pieces are here and good" (FB-102); a highest total (FB-104); older requests page by page (FB-105). The tax page says that orders do not use its rules (FB-103)
+- Can a customer finish an order without trouble? (owner, 2 January). Tested from a new account to delivered, in the app. It works. Made easier:
+  - Checkout of the app shows the customer's own currency, and under it the exact shillings, as the website does
+  - Every empty field is marked and the page goes to the first one
+  - "Copy" for the amount, the account number and the reference, in app and website
+  - The list of orders says "Your turn" when the shipping price waits for the customer
+  - Website on a phone: how to pay stands first on the order page, no longer under the address
+  - One bank transfer for several orders is never counted for more than it is (FB-106)
+- Still not easy: paying only by bank transfer, twice (products, then shipping), and hard from another country: an account in shillings, and no SWIFT code in our texts. That ends with DPO, or with an account in US dollars
 - Goes live after the owner's test of the app, so that he tests what is live
 
 ## Next, in this order
@@ -130,6 +138,7 @@ Smaller drawn parts to check against the shop when Figma is open: search by word
 - Apps installed before the next store update still show the WhatsApp number, because they turn the phone number in General Settings into a WhatsApp link. The number stays there as business details, so this ends only when people update the app
 - Ordering without an account is not built, and its switch is gone from the admin. Everything now goes through an account; ask the owner before building it
 - Photos for the draft products
+- After accepting the shipping price there is no "I have paid" for the shipping money (2 January)
 
 ## Live with update 44, still to finish
 

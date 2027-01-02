@@ -56,6 +56,11 @@ export function holdEndsIn(order, now = Date.now()) {
 /** Changes only when something about the payment changed, so a form that is being filled in stays when the order is read again. */
 export const paymentKey = (order) => JSON.stringify([order.payment_method, order.payment_status, order.reserved_until, order.payment_proof ?? null, order.part_paid ?? null]);
 
+/** In the list of orders, where "Preparing" does not say that the shipping waits for the customer. Null when it does not. */
+export function orderTurn(order) {
+  return { offered: "Your turn: accept the shipping price", accepted: "Your turn: pay the shipping" }[order.shipping_quote?.status] ?? null;
+}
+
 /** The next step of an order, also before its first update. Null when nothing is left to happen. */
 export function orderNext(order, quote) {
   const own = order.shipping_by === OWN_AGENT;

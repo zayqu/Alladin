@@ -1,20 +1,25 @@
 import React from "react";
 import { TouchableOpacity, View } from "react-native";
 import { Text } from "../Text";
+import CopyValue, { BankValues } from "./CopyValue";
 import http from "../../api/http";
+import { useFormatMoney } from "../../hooks/useFormatMoney";
+import { useCurrencyStore } from "../../stores/currencyStore";
 import { useNavigation } from "@react-navigation/native";
 import { navigateToConversation } from "../../navigation/getRootNavigation";
 import { useToastStore } from "../../stores/toastStore";
 import { RADIUS, outlineButtonStyle, outlineButtonTextStyle, panelStyle, primaryButtonStyle, primaryButtonTextStyle, tintButtonStyle } from "../../theme/ui";
 import { CHAT } from "@shared/messages.js";
 import { SHIPPING } from "@shared/shipping.js";
-import { exactTzs } from "@shared/settlement.js";
+import { COPY, copyAmount, exactTzs } from "@shared/settlement.js";
 import { dateLocale } from "@shared/i18n/translate.js";
 
 /** The shipping price of a paid order: wait for it, answer it, pay it. */
 export default function ShippingQuote({ order, quote, colors, onChanged }) {
   const navigation = useNavigation();
   const [busy, setBusy] = React.useState("");
+  const fmt = useFormatMoney();
+  const displayCode = useCurrencyStore((s) => s.getSelectedCurrency)()?.code;
 
   const answer = async (accept) => {
     setBusy(accept ? "yes" : "no");
@@ -32,7 +37,12 @@ export default function ShippingQuote({ order, quote, colors, onChanged }) {
   const muted = { color: colors.muted, fontSize: 14, lineHeight: 20 };
   const status = quote?.status ?? "waiting";
   const box = { backgroundColor: colors.accentSoft, borderRadius: RADIUS.md, padding: 14, gap: 8 };
-  const amount = quote ? <Text selectable style={{ color: colors.text, fontSize: 22, fontWeight: "700" }}>{exactTzs(quote.amount_tzs)}</Text> : null;
+  const amount = quote ? (
+    <>
+      <Text selectable style={{ color: colors.text, fontSize: 22, fontWeight: "700" }}>{exactTzs(quote.amount_tzs)}</Text>
+      {displayCode && displayCode !== "TZS" ? <Text style={[body, { fontSize: 14 }]}>About {fmt(quote.amount_tzs)}. You pay in shillings.</Text> : null}
+    </>
+  ) : null;
 
   return (
     <View style={panelStyle(colors, { padding: 16, gap: 12 })}>
@@ -49,9 +59,9 @@ export default function ShippingQuote({ order, quote, colors, onChanged }) {
       {status === "accepted" ? (
         <View style={box}>
           <Text style={[body, { fontWeight: "600" }]}>{SHIPPING.accepted}</Text>
-          {amount}
+          <CopyValue value={copyAmount(quote.amount_tzs)} label={COPY.amount} colors={colors}>{amount}</CopyValue>
           <Text selectable style={body}>{quote.instructions}</Text>
-          <Text selectable style={body}>Reference: <Text style={{ fontWeight: "700" }}>{quote.reference}</Text></Text>
+          <BankValues instructions={quote.instructions} reference={quote.reference} colors={colors} />
           <Text style={muted}>{SHIPPING.acceptedNote}</Text>
         </View>
       ) : null}

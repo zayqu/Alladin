@@ -107,6 +107,10 @@ class CustomerController extends Controller
             $orders = $query->paginate($request->per_page ?? 15);
             ProductPhotos::onLines($orders->items(), 'photo');
             array_map(self::hideStock(...), $orders->items());
+            foreach ($orders->items() as $order) {
+                // Says in the list when the customer has to answer or pay the shipping.
+                $order->shipping_quote = $order->order_status === 'processing' && ($quote = ShippingQuotes::current($order->id)) ? ['status' => $quote['status']] : null;
+            }
 
             return response()->json([
                 'message' => 'Orders fetched successfully',

@@ -13,7 +13,8 @@ import { useCartStore } from "../stores/cartStore";
 import { useCurrencyStore } from "../stores/currencyStore";
 import { useUserStore } from "../stores/userStore";
 import { useAppTheme } from "../hooks/useAppTheme";
-import { exactTzs } from "@shared/settlement.js";
+import { useFormatMoney } from "../hooks/useFormatMoney";
+import { chargeNote } from "@shared/settlement.js";
 import { useToastStore } from "../stores/toastStore";
 import { openPayment } from "../utils/openPayment";
 import { clearCheckoutDraft, readAttempt, readCheckoutDraft, saveAttempt, saveOrderReceipt } from "../utils/checkoutDraft";
@@ -39,8 +40,6 @@ import { AGENT_FIELDS, EMPTY_AGENT, OWN_AGENT, SHIPPING, SHIPPING_CHOICES, shipp
 import { clearCheckoutForm, readCheckoutForm, saveCheckoutForm } from "@shared/checkoutForm.js";
 import { ALREADY_PLACED, NO_ANSWER, basketOf, checkoutAttempt, reviewedBasket } from "@shared/checkoutAttempt.js";
 import { usePrivacyPolicyStore, userNeedsPolicyAcceptance } from "../stores/privacyPolicyStore";
-
-const fmt = exactTzs;
 
 /** An accepted price is bought like "Buy now", but the server brings its line. */
 const NO_ITEMS = [];
@@ -94,6 +93,8 @@ export default function CheckoutScreen({ navigation, route }) {
   const user = useUserStore((s) => s.user);
   const { items: cartItems, fetchCart, guestToken, combined } = useCartStore();
   const selectedCurrencyId = useCurrencyStore((s) => s.selectedCurrencyId);
+  const displayCode = useCurrencyStore((s) => s.getSelectedCurrency)()?.code;
+  const fmt = useFormatMoney();
   const { colors } = useAppTheme();
 
   const state = route.params ?? {};
@@ -225,6 +226,21 @@ export default function CheckoutScreen({ navigation, route }) {
   const [fieldErrors, setFieldErrors] = React.useState({});
   const [delivery, setDelivery] = React.useState({ countries: [] });
   const scrollRef = React.useRef(null);
+  const contentRef = React.useRef(null);
+  const fieldRefs = React.useRef({});
+  const keepRef = (key) => (node) => { fieldRefs.current[key] = node; };
+
+  /** Marks what is missing and goes to the highest one on the page. */
+  const showProblems = (problems) => {
+    setFieldErrors(problems);
+    const places = Object.keys(problems).map((key) => fieldRefs.current[key]).filter((node) => node && contentRef.current)
+      .map((node) => new Promise((resolve) => node.measureLayout(contentRef.current, (x, y) => resolve({ node, y }), () => resolve(null))));
+    void Promise.all(places).then((found) => {
+      const first = found.filter(Boolean).sort((a, b) => a.y - b.y)[0];
+      scrollRef.current?.scrollTo({ y: Math.max(0, (first?.y ?? 0) - 32), animated: true });
+      first?.node.focus?.();
+    });
+  };
 
   // Lists come from the server. A returning customer starts with their last address, others with the country they are in.
   const countryChosen = React.useRef(Boolean(savedForm));
@@ -312,26 +328,16 @@ export default function CheckoutScreen({ navigation, route }) {
       navigateToCart(navigation);
       return;
     }
-    const needed = ["customer_name", "customer_phone", ...(ownAgent ? AGENT_FIELDS.filter((f) => !f.optional).map((f) => f.key) : ["shipping_address_line1", "shipping_city"])];
-    if (needed.some((key) => !String(form[key] ?? "").trim())) {
-      Alert.alert("Checkout", ownAgent ? "Please fill in your name and phone, and your agent’s details." : "Please fill in name, phone, address, and city.");
-      return;
-    }
-    if (!ownAgent && !shippingUnderstood) {
-      Alert.alert("Checkout", SHIPPING.consentRequired);
-      return;
-    }
-    if (!ownAgent && !form.shipping_country) {
-      setFieldErrors((e) => ({ ...e, shipping_country: "Choose the country we send this order to." }));
-      scrollRef.current?.scrollTo({ y: 0, animated: true });
+    const needed = [["customer_name"], ["customer_phone"], ...(ownAgent ? AGENT_FIELDS.filter((f) => !f.optional).map((f) => [f.key, f.error]) : [["shipping_country"], ["shipping_city"], ["shipping_address_line1"]])];
+    const problems = Object.fromEntries(needed.filter(([key]) => !String(form[key] ?? "").trim()).map(([key, errorKey = key]) => [errorKey, key === "shipping_country" ? CHECKOUT.country : CHECKOUT.needed]));
+    if (!ownAgent && !shippingUnderstood) problems.understood = SHIPPING.consentRequired;
+    if (mustAcceptPolicy && !policyAccepted) problems.policy = PRIVACY.checkoutRequired;
+    if (Object.keys(problems).length) {
+      showProblems(problems);
       return;
     }
     if (couponCode.trim() && couponError) {
       Alert.alert("Checkout", "Fix or remove the coupon before continuing.");
-      return;
-    }
-    if (mustAcceptPolicy && !policyAccepted) {
-      Alert.alert("Checkout", PRIVACY.checkoutRequired);
       return;
     }
     setLoading(true);
@@ -385,8 +391,7 @@ export default function CheckoutScreen({ navigation, route }) {
         else void fetchCart(selectedCurrencyId, { silent: true });
       }
       if (e?.response?.data?.errors) {
-        setFieldErrors(e.response.data.errors);
-        scrollRef.current?.scrollTo({ y: 0, animated: true });
+        showProblems(e.response.data.errors);
       }
       const msg = e?.response ? e.response.data?.error ?? e.response.data?.message ?? "Checkout failed" : NO_ANSWER;
       Alert.alert("Checkout", typeof msg === "string" ? msg : "Checkout failed");
@@ -417,15 +422,23 @@ export default function CheckoutScreen({ navigation, route }) {
     );
   }
 
+  const chargeText = form.payment_method ? chargeNote(form.payment_method, totalTzs, displayCode) : "";
+
+  const tick = (key, save, checked) => {
+    save(checked);
+    setFieldErrors((e) => ({ ...e, [key]: undefined }));
+  };
+
   const errorText = (key) =>
     fieldErrors[key] ? (
-      <Text accessibilityRole="alert" style={{ color: colors.dangerText, fontSize: 12, lineHeight: 17, marginTop: 5 }}>{fieldErrors[key]}</Text>
+      <Text accessibilityRole="alert" style={{ color: colors.dangerText, fontSize: 14, lineHeight: 19, marginTop: 5 }}>{fieldErrors[key]}</Text>
     ) : null;
 
   const field = (key, placeholder, { style, errorKey = key, ...extra } = {}) => (
     <>
       <Text style={{ color: colors.muted, fontSize: 14, marginTop: 14 }}>{placeholder}</Text>
       <TextInput
+        ref={keepRef(errorKey)}
         style={[inputStyle(colors, { marginTop: 6 }), style, fieldErrors[errorKey] ? { borderColor: colors.dangerText } : null]}
         accessibilityLabel={placeholder}
         placeholderTextColor={colors.muted}
@@ -453,7 +466,7 @@ export default function CheckoutScreen({ navigation, route }) {
         >
           {ordersPaused ? <Text accessibilityLiveRegion="polite" style={{ color: colors.text, backgroundColor: colors.accentSoft, borderRadius: RADIUS.md, padding: 14, fontSize: 15, lineHeight: 21, marginBottom: 16 }}>{ORDERS_PAUSED}</Text> : null}
           {!buyNow && combined ? <Text style={{ color: colors.text, fontSize: 14, lineHeight: 20, marginBottom: 12 }}>{CART.combined}</Text> : null}
-          <View>
+          <View ref={contentRef} collapsable={false}>
             <Section title={SHIPPING.question} colors={colors}>
               {SHIPPING_CHOICES.map((choice) => (
                 <Choice key={choice.value} choice={choice} colors={colors} selected={form.shipping_by === choice.value} onSelect={() => { set("shipping_by", choice.value); setFieldErrors({}); }} />
@@ -485,14 +498,16 @@ export default function CheckoutScreen({ navigation, route }) {
               </Section>
             ) : (
             <Section title="Delivery address" colors={colors}>
-              <ListPicker
-                title="Country"
-                value={form.shipping_country}
-                options={delivery.countries}
-                onChange={(v) => set("shipping_country", v)}
-                invalid={!!fieldErrors.shipping_country}
-                colors={colors}
-              />
+              <View ref={keepRef("shipping_country")} collapsable={false}>
+                <ListPicker
+                  title="Country"
+                  value={form.shipping_country}
+                  options={delivery.countries}
+                  onChange={(v) => set("shipping_country", v)}
+                  invalid={!!fieldErrors.shipping_country}
+                  colors={colors}
+                />
+              </View>
               {errorText("shipping_country")}
               {field("shipping_region", "State / region (optional)")}
               {field("shipping_city", "City or town")}
@@ -572,18 +587,27 @@ export default function CheckoutScreen({ navigation, route }) {
               <SummaryRow colors={colors} label={shippingLabel({ shipping_speed: !ownAgent && speeds.length ? speed : null })} value={ownAgent ? "By your agent" : "Not included"} />
               <SummaryRow colors={colors} label="Import duties and taxes" value="Not included" />
               <SummaryRow colors={colors} total label="To pay now" value={fmt(totalTzs)} />
+              {chargeText ? <Text style={{ color: colors.text, fontSize: 14, fontWeight: "500", lineHeight: 20, marginTop: 8 }}>{chargeText}</Text> : null}
             </View>
 
             <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 18, marginTop: 14 }}>
               {brand.has_terms ? <>{TERMS.agree} <Text onPress={() => navigateToStack(navigation, "Terms")} accessibilityRole="link" style={{ color: colors.text, fontWeight: "600", textDecorationLine: "underline" }}>{TERMS.title.toLowerCase()}</Text>. </> : "By placing your order you agree to pay the amount shown. "}Import duties and taxes are not included.
             </Text>
 
-            {ownAgent ? null : <Tick checked={shippingUnderstood} onChange={setShippingUnderstood} colors={colors}>{shippingConsent(brand, speed)}</Tick>}
+            {ownAgent ? null : (
+              <View ref={keepRef("understood")} collapsable={false}>
+                <Tick checked={shippingUnderstood} onChange={(v) => tick("understood", setShippingUnderstood, v)} colors={colors}>{shippingConsent(brand, speed)}</Tick>
+                {errorText("understood")}
+              </View>
+            )}
             {mustAcceptPolicy ? (
-              <Tick checked={policyAccepted} onChange={setPolicyAccepted} colors={colors}>
-                {PRIVACY.checkoutCheckbox}{" "}
-                <Text onPress={() => navigateToPrivacyPolicy(navigation)} style={{ color: colors.text, fontWeight: "600", textDecorationLine: "underline" }}>{PRIVACY.policyLinkLabel}</Text>.
-              </Tick>
+              <View ref={keepRef("policy")} collapsable={false}>
+                <Tick checked={policyAccepted} onChange={(v) => tick("policy", setPolicyAccepted, v)} colors={colors}>
+                  {PRIVACY.checkoutCheckbox}{" "}
+                  <Text onPress={() => navigateToPrivacyPolicy(navigation)} style={{ color: colors.text, fontWeight: "600", textDecorationLine: "underline" }}>{PRIVACY.policyLinkLabel}</Text>.
+                </Tick>
+                {errorText("policy")}
+              </View>
             ) : null}
           </View>
         </ScrollView>
@@ -601,7 +625,7 @@ export default function CheckoutScreen({ navigation, route }) {
             disabled={loading || !form.payment_method}
             style={primaryButtonStyle(colors, { opacity: loading || !form.payment_method ? 0.55 : 1 })}
           >
-            <Text style={primaryButtonTextStyle(colors)}>{loading ? "Placing order…" : `Place order · ${fmt(totalTzs)}`}</Text>
+            <Text style={primaryButtonTextStyle(colors)}>{loading ? "Placing order…" : /transfer/.test(form.payment_method) ? "Place order" : `Pay ${fmt(totalTzs)}`}</Text>
           </TouchableOpacity>
         </View>
       </KeyboardAvoidingView>

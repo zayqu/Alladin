@@ -240,8 +240,10 @@ What is done, what comes next and what waits for the owner is in [MILESTONES.md]
 
 ## Money from the bank, returns, supplier orders (1 January 2027, update 58, FB-074 to FB-105)
 
-- **Only `OrderMoney` makes a bank order paid** (`POST admin/recordOrderMoney/{id}`). Each transfer is a line in `order_receipts`: more than zero came in, less than zero went back, `voided_at` no longer counts. `reference_key` is unique in the whole shop, for goods and shipping. Never mark an order paid in another way, and never ask the customer for the bank reference we wrote
+- **Only `OrderMoney` makes a bank order paid** (`POST admin/recordOrderMoney/{id}`). A transfer as the bank shows it is one row in `bank_transfers` (`reference_key` is unique in the whole shop). What of it belongs to an order, goods or shipping, is a line in `order_receipts`: more than zero came in, less than zero went back, `voided_at` no longer counts. All lines of a transfer together are never more than the transfer, also when two staff save at once; its whole amount is only written with `transfer_tzs`. A known reference with something added ("part 2") is refused (FB-106). Never mark an order paid in another way, and never ask the customer for the bank reference we wrote
 - Orders from before and online payments have no lines: `OrderMoney::state` then takes the total of a paid order
+- What a customer copies into the bank app (amount, account number, reference) goes through `CopyValue` and `BankValues`, on web and app. The account number only when `accountNumber()` is certain: one line with the word account and one number. So keep the line "Account number: …" in the bank details of the admin
+- What the customer has to do now stands first on the order page, and `orderTurn` says it in the list of orders
 - `part_paid` on the customer's order says what came and what is missing. Words: `PART_PAID` in `shared/orderHelp.js`
 - Whoever changes the payment of an order reads it again with `lockForUpdate` first. Use `Order::waitsForPayment()` on the locked row. `OrderChanged` means: it was cancelled or paid in the meantime
 - No `lockForUpdate` on a row that may not exist (a reference that is looked up): MariaDB locks the gap and two people wait for each other. Look without a lock, and catch `UniqueConstraintViolationException`

@@ -22,6 +22,16 @@ export function BankFields({ id, value, onChange, amountLabel, children }) {
         <p className="mt-1 text-sm text-zinc-500">The number the bank gave it, not the order number. Each transfer counts once.</p>
       </div>
       <div>
+        <label className="flex items-center gap-2"><input type="checkbox" checked={value.whole !== null} onChange={(e) => onChange({ ...value, whole: e.target.checked ? "" : null })} /> This transfer is for more than one order</label>
+        {value.whole === null ? null : (
+          <>
+            <label htmlFor={`${id}-whole`} className="admin-label mt-3">The whole transfer in the bank (TZS)</label>
+            <input id={`${id}-whole`} value={value.whole} onChange={set("whole")} inputMode="numeric" required autoComplete="off" className="admin-input w-full" />
+            <p className="mt-1 text-sm text-zinc-500">Above, write only the part for this order. All parts together are never more than this.</p>
+          </>
+        )}
+      </div>
+      <div>
         <label htmlFor={`${id}-day`} className="admin-label">Day in the bank</label>
         <input id={`${id}-day`} type="date" value={value.day} max={today()} onChange={set("day")} required className="admin-input w-full" />
       </div>
@@ -29,9 +39,9 @@ export function BankFields({ id, value, onChange, amountLabel, children }) {
   );
 }
 
-export const emptyMoney = () => ({ amount: "", reference: "", day: today() });
+export const emptyMoney = () => ({ amount: "", reference: "", day: today(), whole: null });
 export const wholeAmount = (text) => Number(String(text).replace(/[,\s]/g, ""));
-export const bankBody = (money) => ({ received_tzs: wholeAmount(money.amount), bank_reference: money.reference.trim(), received_on: money.day });
+export const bankBody = (money) => ({ received_tzs: wholeAmount(money.amount), bank_reference: money.reference.trim(), received_on: money.day, ...(money.whole === null ? {} : { transfer_tzs: wholeAmount(money.whole) }) });
 
 /** Staff found money for the goods in the bank. Only this makes an order paid. `missing` is what is still to come. */
 export default function MoneyArrived({ order, missing, onSaved, onClose }) {
@@ -111,6 +121,7 @@ export function BankLines({ order, lines, backTzs, canEdit, onChanged }) {
           <li key={line.id} className={line.voided_at ? "text-zinc-500" : ""}>
             <span className={`flex justify-between gap-4 ${line.voided_at ? "line-through" : "font-medium"}`}><span>{line.amount_tzs < 0 ? "Given back" : line.purpose === "shipping" ? "Shipping" : "Goods"}</span><span className="whitespace-nowrap">{line.amount_tzs < 0 ? "−" : ""}{exactTzs(Math.abs(line.amount_tzs))}</span></span>
             <span className="block break-words text-zinc-500">{line.reference}, {day(line.moved_on)}{line.by_name ? `, ${line.by_name}` : ""}{line.voided_at ? ". Taken back" : ""}</span>
+            {line.transfer_tzs > Math.abs(line.amount_tzs) && !line.voided_at ? <span className="block text-zinc-500">Part of a transfer of {exactTzs(line.transfer_tzs)}{line.transfer_tzs > line.used_tzs ? `. ${exactTzs(line.transfer_tzs - line.used_tzs)} of it belongs to no order yet` : ""}</span> : null}
             {line.note && line.note !== "Refund" ? <span className="block break-words text-zinc-500">Less is enough: {line.note}</span> : null}
           </li>
         ))}

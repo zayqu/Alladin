@@ -31,7 +31,7 @@ class ShippingQuoteController extends Controller
     public function paid(Request $request, int $orderId)
     {
         $data = $request->validate(['quote_id' => 'required|integer'] + array_diff_key(OrderMoney::RULES, ['short_reason' => 1]), OrderMoney::MESSAGES);
-        $this->quotes->markPaid($orderId, (int) $data['quote_id'], (int) $data['received_tzs'], $data['bank_reference'], $data['received_on'], $request->user()->id);
+        $this->quotes->markPaid($orderId, (int) $data['quote_id'], (int) $data['received_tzs'], $data, $request->user()->id);
 
         return response()->json(['message' => 'Shipping marked as paid']);
     }

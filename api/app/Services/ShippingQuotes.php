@@ -144,9 +144,9 @@ class ShippingQuotes
     }
 
     /** @param  int  $received  what really arrived in the bank account */
-    public function markPaid(int $orderId, int $quoteId, int $received, string $bankReference, string $day, ?int $staffId): void
+    public function markPaid(int $orderId, int $quoteId, int $received, array $money, ?int $staffId): void
     {
-        DB::transaction(function () use ($orderId, $quoteId, $received, $bankReference, $day, $staffId) {
+        DB::transaction(function () use ($orderId, $quoteId, $received, $money, $staffId) {
             $order = $this->lock($orderId);
             $quote = $this->find($order, $quoteId);
             if ($quote->state() !== 'accepted' || $order->payment_status !== 'paid') {
@@ -155,8 +155,8 @@ class ShippingQuotes
             if ($received < (float) $quote->amount_tzs) {
                 $this->refuse('TZS '.number_format((float) $quote->amount_tzs - $received).' is missing. Ask the customer to send the rest, or take this price back.');
             }
-            app(OrderMoney::class)->write($order, 'shipping', $received, $bankReference, $day, $staffId, $quote->id);
-            $quote->update(['status' => 'paid', 'paid_at' => now(), 'received_tzs' => $received, 'bank_reference' => $bankReference, 'paid_by_user_id' => $staffId]);
+            app(OrderMoney::class)->write($order, 'shipping', $received, $money, $staffId, $quote->id);
+            $quote->update(['status' => 'paid', 'paid_at' => now(), 'received_tzs' => $received, 'bank_reference' => trim($money['bank_reference']), 'paid_by_user_id' => $staffId]);
             $this->log($order, $quote, $staffId);
             ShippingAgents::shippingPaid($order);
         });

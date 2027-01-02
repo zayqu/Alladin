@@ -715,6 +715,7 @@ function ProductDetail({ route, navigation }) {
           </View>
           <View style={{ flexDirection: "row", gap: 10 }}>
             <TouchableOpacity
+              accessibilityRole="button"
               onPress={() => void handleAdd()}
               disabled={addBusy}
               style={tintButtonStyle(colors, { flex: 1, paddingHorizontal: 8, opacity: addBusy ? 0.5 : 1 })}
@@ -722,6 +723,7 @@ function ProductDetail({ route, navigation }) {
               <Text numberOfLines={1} style={[primaryButtonTextStyle(colors), { color: colors.text }]}>Add to cart</Text>
             </TouchableOpacity>
             <TouchableOpacity
+              accessibilityRole="button"
               onPress={handleBuyNow}
               disabled={addBusy}
               style={primaryButtonStyle(colors, { flex: 1, paddingHorizontal: 8, opacity: addBusy ? 0.5 : 1 })}

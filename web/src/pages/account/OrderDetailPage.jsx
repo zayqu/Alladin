@@ -92,6 +92,33 @@ const OrderDetailPage = () => {
   const timeline = activities.length ? activities : [];
   const pending = order.payment_status !== "paid" && order.order_status === "pending_payment";
   const cancelledUnpaid = order.order_status === "cancelled" && !["paid", "refunded"].includes(order.payment_status);
+  /** What the customer has to do now stands first, also on a phone. */
+  const shippingTurn = showsShippingQuote(order) && ["offered", "accepted"].includes(quote?.status);
+  const turn = pending || shippingTurn;
+
+  const shippingPanel = showsShippingQuote(order) ? (
+    <StorePanel title="Shipping">
+      <ShippingQuote order={order} quote={quote} onChanged={refresh} />
+      {canUseOwnAgent(order, quote) ? <OwnAgentInstead order={order} onChanged={refresh} /> : null}
+    </StorePanel>
+  ) : null;
+
+  const paymentPanel = (
+    <StorePanel title="Payment">
+      <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
+        {{ manual_transfer: "Bank transfer", paypal: "PayPal", azampay: "Mobile money or card" }[order.payment_method] ?? order.payment_method?.replace(/_/g, " ")}
+      </p>
+      <div className="mt-2">
+        {cancelledUnpaid ? <p className="text-sm">Nothing to pay</p> : <PaymentStatusBadge status={order.payment_status} />}
+      </div>
+      {pending ? (
+        <div className="mt-4">
+          <PendingPayment key={paymentKey(order)} order={order} onChanged={refresh} />
+          {proofWaiting(order) || order.part_paid ? null : <CancelOrder orderId={order.id} onCancelled={refresh} />}
+        </div>
+      ) : null}
+    </StorePanel>
+  );
 
   return (
     <div className="space-y-6">
@@ -120,8 +147,9 @@ const OrderDetailPage = () => {
         <StoreNotice action={<WriteToUs order={order.id} className="btn-outline" />}><strong>{STOCK_REVIEW.title}.</strong> {STOCK_REVIEW.body} {STOCK_REVIEW.refund}</StoreNotice>
       ) : null}
 
-      <div className="grid lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 space-y-6">
+      <div className={`grid gap-6 lg:grid-cols-3 ${turn ? "lg:grid-rows-[auto_1fr]" : ""}`}>
+        {turn ? <div className="min-w-0 lg:col-start-3 lg:row-start-1">{pending ? paymentPanel : shippingPanel}</div> : null}
+        <div className={`min-w-0 space-y-6 lg:col-span-2 ${turn ? "lg:col-start-1 lg:row-span-2 lg:row-start-1" : ""}`}>
           <ReviewAsk order={order} items={items} />
           <StorePanel title="Items">
             <div className="space-y-4">
@@ -202,13 +230,8 @@ const OrderDetailPage = () => {
           <HandoverFiles order={order} files={known.data.handover} />
         </div>
 
-        <div className="space-y-4">
-          {showsShippingQuote(order) ? (
-            <StorePanel title="Shipping">
-              <ShippingQuote order={order} quote={quote} onChanged={refresh} />
-              {canUseOwnAgent(order, quote) ? <OwnAgentInstead order={order} onChanged={refresh} /> : null}
-            </StorePanel>
-          ) : null}
+        <div className={`min-w-0 space-y-4 ${turn ? "lg:col-start-3 lg:row-start-2" : ""}`}>
+          {shippingTurn ? null : shippingPanel}
           <StorePanel title={order.shipping_by === OWN_AGENT ? "Your agent in China" : "Delivery address"}>
             {order.shipping_by === OWN_AGENT ? agentLines(order).map((line, i) => <p key={line} className={`text-sm ${i ? "" : "font-semibold"}`}>{line}</p>) : <>
             <p className="font-semibold text-sm" style={{ color: "var(--text-primary)" }}>
@@ -232,20 +255,7 @@ const OrderDetailPage = () => {
             ) : null}
           </StorePanel>
 
-          <StorePanel title="Payment">
-            <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
-              {{ manual_transfer: "Bank transfer", paypal: "PayPal", azampay: "Mobile money or card" }[order.payment_method] ?? order.payment_method?.replace(/_/g, " ")}
-            </p>
-            <div className="mt-2">
-              {cancelledUnpaid ? <p className="text-sm">Nothing to pay</p> : <PaymentStatusBadge status={order.payment_status} />}
-            </div>
-            {pending ? (
-              <div className="mt-4">
-                <PendingPayment key={paymentKey(order)} order={order} onChanged={refresh} />
-                {proofWaiting(order) || order.part_paid ? null : <CancelOrder orderId={order.id} onCancelled={refresh} />}
-              </div>
-            ) : null}
-          </StorePanel>
+          {pending ? null : paymentPanel}
 
           <OrderProblems key={order.id} order={order} items={items} problems={problems} onReported={setProblems} />
           <StorePanel title="Need help?">

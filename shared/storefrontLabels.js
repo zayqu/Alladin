@@ -70,6 +70,8 @@ export const WISHLIST = {
 };
 
 export const CHECKOUT = {
+  needed: "Please fill this in.",
+  country: "Choose the country we send this order to.",
   paymentMethodsUnavailable: "Online payment is not available right now. Please try again later.",
   paymentMethodsFailed: "We could not load the payment options. Check your connection and try again.",
 };

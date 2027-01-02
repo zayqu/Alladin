@@ -2,12 +2,13 @@ import React from "react";
 import api from "@/api/http.js";
 import { formatMoneyTzs } from "@/hooks/formatMoney.js";
 import { useToast } from "@/hooks/toast.js";
+import CopyValue, { BankValues } from "@/components/shop/CopyValue.jsx";
 import PaymentProof from "@/components/shop/PaymentProof.jsx";
 import PayPalButton from "@/components/shop/PayPalButton.jsx";
 import { useCurrencyStore } from "@/stores/currencyStore.js";
 import { HOLD, PART_PAID, holdEndsIn, holdState } from "@shared/orderHelp.js";
 import { proofWaiting } from "@shared/paymentProof.js";
-import { exactTzs, FOREIGN_PAYER } from "@shared/settlement.js";
+import { COPY, copyAmount, exactTzs, FOREIGN_PAYER } from "@shared/settlement.js";
 import { CHECKOUT, ORDER_CONFIRM } from "@shared/storefrontLabels.js";
 
 /** Unpaid order: shows bank details when paying by transfer, and every payment method that works now. */
@@ -107,13 +108,11 @@ export default function PendingPayment({ order, onChanged }) {
         >
           <p className="font-semibold" style={{ color: "var(--text-primary)" }}>{ORDER_CONFIRM.bankDetailsTitle}</p>
           {part ? <p role="status">{PART_PAID.rest(part)}</p> : null}
-          <p className="text-xl font-bold select-all">{exactTzs(amount)}</p>
+          <CopyValue value={copyAmount(amount)} label={COPY.amount}><p className="text-xl font-bold select-all">{exactTzs(amount)}</p></CopyValue>
           {part ? <p className="text-sm">{PART_PAID.fee}</p> : null}
           {displayCode && displayCode !== "TZS" ? <p className="text-sm">About {formatMoneyTzs(amount)}. {FOREIGN_PAYER}</p> : null}
           <p className="text-sm whitespace-pre-line break-words select-all" style={{ color: "var(--text-primary)" }}>{instructions}</p>
-          <p className="text-sm" style={{ color: "var(--text-primary)" }}>
-            Reference: <strong className="break-all text-base select-all">{order.order_number}</strong>
-          </p>
+          <BankValues instructions={instructions} reference={order.order_number} />
           <p className="text-sm" style={{ color: "var(--text-secondary)" }}>{ORDER_CONFIRM.bankDetailsNote}</p>
         </div>
       ) : null}

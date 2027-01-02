@@ -104,7 +104,7 @@ class OrderMoneyTest extends TestCase
 
         $this->staff('POST', "recordOrderMoney/{$second->id}", ['bank_reference' => 'ft26001ab'] + $money)->assertStatus(422)->assertSee($first->order_number);
         $this->assertSame('pending', $second->fresh()->payment_status);
-        $this->staff('POST', "recordOrderMoney/{$second->id}", ['bank_reference' => 'ft26001ab part 2'] + $money)->assertOk();
+        $this->staff('POST', "recordOrderMoney/{$second->id}", $this->bankMoney(10000))->assertOk();
 
         // The same for the money of the shipping.
         $quote = $this->shipping($first, 5000);
@@ -117,6 +117,38 @@ class OrderMoneyTest extends TestCase
         $this->assertStringNotContainsString('FT 26', $this->buyer()->getJson("/api/v1/customer/getMyOrder/{$first->id}")->assertOk()->getContent());
     }
 
+    /** FB-106: one transfer may pay several orders, but all parts together are never more than what the bank shows. */
+    public function test_one_transfer_for_several_orders_is_never_more_than_itself(): void
+    {
+        $orders = [$this->order(), $this->order(), $this->order()];
+        $pay = fn (int $n, int $amount, array $more = []) => $this->staff('POST', "recordOrderMoney/{$orders[$n]->id}", $this->bankMoney($amount, $more + ['bank_reference' => 'NMB 777 888']));
+
+        $pay(0, 10000, ['transfer_tzs' => 9000])->assertStatus(422);
+        $pay(0, 10000, ['transfer_tzs' => 16000])->assertOk()->assertJsonPath('money.paid', true);
+        $this->staff('GET', "getOrder/{$orders[0]->id}")->assertJsonPath('receipts.0.transfer_tzs', 16000)->assertJsonPath('receipts.0.used_tzs', 10000);
+        $pay(1, 10000)->assertStatus(422)->assertSee('TZS 6,000 of it is left')->assertSee($orders[0]->order_number);
+        $pay(1, 6000, ['bank_reference' => 'nmb-777-888'])->assertOk()->assertJsonPath('money.missing', 4000);
+        // Nothing is left, and a tail on the reference does not make new money.
+        $pay(2, 1)->assertStatus(422);
+        foreach (['NMB 777 888 part 2', 'nmb777888-B'] as $tail) {
+            $pay(2, 10000, ['bank_reference' => $tail])->assertStatus(422)->assertSee('something added');
+        }
+        $this->assertSame([16000, 16000], [(int) DB::table('bank_transfers')->sum('amount_tzs'), (int) OrderReceipt::whereNull('voided_at')->sum('amount_tzs')]);
+
+        // The bank shows more than was written first: the whole amount is corrected by writing it, never below what is used.
+        $pay(2, 1, ['transfer_tzs' => 15000])->assertStatus(422);
+        $pay(2, 10000, ['transfer_tzs' => 26000])->assertOk()->assertJsonPath('money.paid', true);
+
+        // A mistake taken back frees its part, and only its part.
+        $this->staff('PUT', "updateOrderPaymentStatus/{$orders[2]->id}", ['payment_status' => 'pending'])->assertOk();
+        $pay(1, 10001)->assertStatus(422);
+        $pay(1, 4000)->assertOk()->assertJsonPath('money.paid', true);
+
+        // Money that came in is never the proof of money that went out.
+        $this->staff('POST', "recordOrderMoney/{$orders[1]->id}", $this->bankMoney(500))->assertOk();
+        $this->staff('POST', "recordOrderMoneyBack/{$orders[1]->id}", $this->bankMoney(500, ['bank_reference' => 'NMB 777 888']))->assertStatus(422);
+    }
+
     private function shipping(Order $order, int $amount): int
     {
         $this->staff('PUT', "updateOrderStatus/{$order->id}", ['order_status' => 'processing'])->assertOk();
@@ -124,6 +156,18 @@ class OrderMoneyTest extends TestCase
         $this->buyer()->postJson("/api/v1/customer/answerShippingQuote/{$order->id}", ['quote_id' => $quote, 'accept' => true])->assertOk();
 
         return $quote;
+    }
+
+    public function test_the_list_of_orders_says_when_the_shipping_waits_for_the_customer(): void
+    {
+        $order = $this->order();
+        $see = fn () => $this->buyer()->getJson('/api/v1/customer/getMyOrders')->assertOk()->json('orders.data.0.shipping_quote');
+        $this->assertNull($see());
+        $this->staff('POST', "recordOrderMoney/{$order->id}", $this->bankMoney(10000))->assertOk();
+        $quote = $this->shipping($order, 5000);
+        $this->assertSame(['status' => 'accepted'], $see());
+        $this->staff('POST', "markShippingPaid/{$order->id}", ['quote_id' => $quote] + $this->bankMoney(5000, ['bank_reference' => 'SHIP 4455']))->assertOk();
+        $this->assertSame(['status' => 'paid'], $see());
     }
 
     public function test_money_in_parts_pays_only_when_all_of_it_is_there(): void

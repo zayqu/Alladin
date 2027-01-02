@@ -1,15 +1,17 @@
 import React from "react";
 import { Alert, TouchableOpacity, View } from "react-native";
 import { Text } from "../Text";
+import CopyValue, { BankValues } from "./CopyValue";
 import PaymentProof from "./PaymentProof";
 import http from "../../api/http";
 import { openPayment } from "../../utils/openPayment";
+import { useFormatMoney } from "../../hooks/useFormatMoney";
 import { useCurrencyStore } from "../../stores/currencyStore";
 import { useToastStore } from "../../stores/toastStore";
 import { panelStyle, primaryButtonStyle, primaryButtonTextStyle, outlineButtonStyle, outlineButtonTextStyle } from "../../theme/ui";
 import { HOLD, PART_PAID, holdEndsIn, holdState } from "@shared/orderHelp.js";
 import { proofWaiting } from "@shared/paymentProof.js";
-import { exactTzs, FOREIGN_PAYER } from "@shared/settlement.js";
+import { COPY, copyAmount, exactTzs, FOREIGN_PAYER } from "@shared/settlement.js";
 import { CHECKOUT, ORDER_CONFIRM } from "@shared/storefrontLabels.js";
 
 /** Unpaid order: shows bank details when paying by transfer, and every payment method that works now. */
@@ -22,6 +24,8 @@ export default function PendingPayment({ order, colors, onChanged }) {
 
   /** Some of the money is in the bank already. */
   const part = order.part_paid;
+  const amount = part?.missing_tzs ?? order.total_tzs;
+  const fmt = useFormatMoney();
   const displayCode = useCurrencyStore((s) => s.getSelectedCurrency)()?.code;
 
   React.useEffect(() => {
@@ -85,11 +89,11 @@ export default function PendingPayment({ order, colors, onChanged }) {
         <View style={panelStyle(colors, { padding: 16, gap: 10, borderWidth: 1.5, borderColor: colors.accent })}>
           <Text style={{ fontWeight: "600", fontSize: 16, color: colors.text }}>{ORDER_CONFIRM.bankDetailsTitle}</Text>
           {part ? <Text style={{ color: colors.text, fontSize: 15, lineHeight: 21 }}>{PART_PAID.rest(part)}</Text> : null}
-          <Text selectable style={{ color: colors.text, fontSize: 20, fontWeight: "700" }}>{exactTzs(part?.missing_tzs ?? order.total_tzs)}</Text>
+          <CopyValue value={copyAmount(amount)} label={COPY.amount} colors={colors}><Text selectable style={{ color: colors.text, fontSize: 20, fontWeight: "700" }}>{exactTzs(amount)}</Text></CopyValue>
           {part ? <Text style={{ color: colors.text, fontSize: 14, lineHeight: 20 }}>{PART_PAID.fee}</Text> : null}
-          {displayCode && displayCode !== "TZS" ? <Text style={{ color: colors.text, fontSize: 14, lineHeight: 20 }}>{FOREIGN_PAYER}</Text> : null}
+          {displayCode && displayCode !== "TZS" ? <Text style={{ color: colors.text, fontSize: 14, lineHeight: 20 }}>About {fmt(amount)}. {FOREIGN_PAYER}</Text> : null}
           <Text selectable style={{ color: colors.text, lineHeight: 22 }}>{instructions}</Text>
-          <Text selectable style={{ color: colors.text, fontWeight: "700" }}>Reference: {order.order_number}</Text>
+          <BankValues instructions={instructions} reference={order.order_number} colors={colors} />
           <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 18 }}>{ORDER_CONFIRM.bankDetailsNote}</Text>
         </View>
       ) : null}

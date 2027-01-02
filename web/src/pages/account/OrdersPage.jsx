@@ -11,6 +11,7 @@ import { useCurrencyStore } from "@/stores/currencyStore.js";
 import { formatMoneyTzs } from "@/hooks/formatMoney.js";
 import { ORDER_GROUPS } from "@shared/storefrontLabels.js";
 import { photoSources } from "@shared/mediaUrl.js";
+import { orderTurn } from "@shared/orderHelp.js";
 import { serverDate } from "@shared/serverTime.js";
 import { dateLocale } from "@shared/i18n/translate.js";
 
@@ -100,6 +101,7 @@ const OrdersPage = () => {
                     <span className="break-words font-semibold">{order.first_item ?? order.order_number}{order.item_count > 1 ? ` and ${order.item_count - 1} more` : ""}</span>
                     <OrderStatusBadge status={order.order_status} />
                   </span>
+                  {orderTurn(order) ? <span className="mt-1 block font-semibold" style={{ color: "var(--brand-ink)" }}>{orderTurn(order)}</span> : null}
                   <span className="mt-1 block text-sm" style={{ color: "var(--text-muted)" }}>
                     {order.order_number} · {serverDate(order.created_at).toLocaleDateString(dateLocale(), { year: "numeric", month: "short", day: "numeric" })}
                     {order.current_location_name ? ` · ${order.current_location_name}` : ""}
